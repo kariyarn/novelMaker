@@ -44,12 +44,13 @@ function fakeSupabase({key='key'}={}){
     if(p==='/rest/v1/rpc/sl_versions_list')return json(200,D.versions.filter(v=>v.path===b.p).sort((a,c)=>c.kept-a.kept).map(v=>({id:v.id,at:v.at,kept:new Date(v.kept).toISOString(),device:v.device,size:v.content.length})));
     if(p==='/rest/v1/sl_versions'){const id=+(u.searchParams.get('id')||'').replace(/^eq\./,'');const v=D.versions.find(x=>x.id===id);return json(200,v?[{content:v.content}]:[])}
     if(p==='/rest/v1/sl_files'){
+      if(!u.searchParams.get('path'))return json(200,[...D.files].sort(([a],[b])=>a<b?-1:1).map(([path,f])=>({path,content:f.content,updated_at:f.at})));      // 전체 (tools/cloud-backup.js)
       const path=(u.searchParams.get('path')||'').replace(/^eq\./,''),sha=(u.searchParams.get('sha')||'').replace(/^eq\./,''),f=D.files.get(path);
       return json(200,f&&(!sha||f.sha===sha)?[{content:f.content,device:f.device,updated_at:f.at}]:[]);
     }
     return json(404,{message:'not found'});
   }
-  return {fetch,count,db,expire(){expired=true},later(ms){clock+=ms},
+  return {fetch,count,db,del(uid,path){const D=db(uid);D.files.delete(path);D.rev++},expire(){expired=true},later(ms){clock+=ms},
     setFile(uid,path,text,device='다른 기기'){const D=db(uid);D.files.set(path,{sha:sha1(text),content:text,device,at:new Date().toISOString()});D.rev++}};
 }
 module.exports={fakeSupabase};

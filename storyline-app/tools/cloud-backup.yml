@@ -1,0 +1,32 @@
+# 스토리라인 클라우드 백업 (백업 저장소의 .github/workflows/ 에 넣어 씀 · 스크립트는 .github/scripts/cloud-backup.js)
+#   매일 Supabase 에서 작품을 받아 백업/ 폴더에 커밋 → Git 기록이 날짜별 백업 · 매일 접속하니 Supabase 가 잠들지 않음
+#   필요한 것: 저장소 Settings → Secrets and variables → Actions → SL_EMAIL · SL_PASSWORD (앱 로그인 계정)
+#   바로 한 번 돌리기: Actions → 스토리라인 백업 → Run workflow
+name: 스토리라인 백업
+on:
+  schedule:
+    - cron: '17 18 * * *'      # 매일 한국 시간 새벽 3시 17분
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: storyline-backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node .github/scripts/cloud-backup.js 백업
+        env:
+          SL_EMAIL: ${{ secrets.SL_EMAIL }}
+          SL_PASSWORD: ${{ secrets.SL_PASSWORD }}
+      - name: 바뀐 게 있으면 커밋
+        run: |
+          date -u +%FT%TZ > 백업/마지막-확인.txt      # 매일 한 줄: 저장소가 60일 조용하면 GitHub 가 예약 실행을 꺼서
+          git config user.name "storyline-backup"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A 백업
+          git diff --cached --quiet || git commit -q -m "백업 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push
