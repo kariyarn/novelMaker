@@ -1,0 +1,84 @@
+/* 폰 화면 (src/features/phone.js): 집중 모드 하나 · 위치 표시줄 · 기호 줄 · 카드 목록 · 아래에서 올라오는 목록 */
+html.phone,html.phone body{min-width:0!important;overflow:hidden;height:100%;overscroll-behavior:none}
+html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:none!important}
+#phone{position:fixed;left:0;right:0;top:0;height:var(--vvh,100dvh);z-index:40;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);
+  padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#phone button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+#phone .sp{flex:1}
+/* 위치 표시줄: 작품 › 인물 */
+.phtop{display:flex;align-items:center;gap:6px;height:50px;flex:none}
+.phwhere{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
+.phwork,.phent{display:inline-flex;align-items:center;gap:6px;min-width:0;height:36px;padding:0 10px;border-radius:10px;font-weight:600;font-size:15px}
+.phwork{max-width:42%;color:var(--sub)!important}
+.phwork span,.phent span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phent{flex:0 1 auto;background:var(--fill)!important;font-size:16px}
+.phent i,.phrow i,.phkind i,.phli i{width:10px;height:10px;border-radius:50%;flex:none}
+.phent small{color:var(--sub);font-weight:500;font-size:12px;flex:none}
+.phwork svg,.phent svg{width:14px;height:14px;flex:none;opacity:.6}
+.phsep{color:var(--sub);flex:none}
+.phmore{width:40px;height:40px;border-radius:10px;font-size:22px!important;line-height:1;flex:none}
+/* 카드 */
+.phcard{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--kc);color:#1d1d1f;border-radius:6px 6px 22px 6px;padding:12px 16px 8px;
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 14px 34px -16px rgba(0,0,0,.35);animation:zpop .22s cubic-bezier(.2,.8,.2,1)}
+.phcard.fromr{animation:phin-r .22s ease-out}.phcard.froml{animation:phin-l .22s ease-out}
+@keyframes phin-r{from{transform:translateX(24px);opacity:.4}}@keyframes phin-l{from{transform:translateX(-24px);opacity:.4}}
+.phhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:32px;font-size:13px}
+.phkind{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:99px;background:rgba(0,0,0,.07)!important;color:#1d1d1f!important;font-weight:600}
+.phchips{display:inline-flex;gap:4px;flex-wrap:wrap;min-width:0}
+.phchips .uchip{background:rgba(0,0,0,.06);color:#1d1d1f;font-size:12px}
+.phchips .uchip i{width:7px;height:7px;border-radius:50%}
+.phlinkn{color:rgba(0,0,0,.55);font-size:12px}
+.phstar{width:36px;height:32px;font-size:20px!important;color:rgba(0,0,0,.45)!important}
+.phstar.starred{color:#b07d00!important}
+.phta{flex:1;min-height:0;width:100%;box-sizing:border-box;border:0;outline:0;resize:none;background:transparent;color:#1d1d1f;caret-color:#1d1d1f;
+  font:inherit;font-size:max(16px,var(--zfs-ph,19px));line-height:1.75;padding:8px 0;-webkit-user-select:text;user-select:text}
+.phta:focus{background:transparent!important;box-shadow:none!important;border:0!important;outline:0!important}
+.phta::placeholder{color:rgba(0,0,0,.38)}
+/* 아래: 넘기기 · 새 카드 */
+.phfoot{display:flex;align-items:center;gap:4px;height:54px;flex:none;padding-bottom:env(safe-area-inset-bottom)}
+#phone.kb .phfoot{padding-bottom:0;height:46px}
+.phnav{width:44px;height:40px;border-radius:10px;font-size:26px!important;line-height:1}
+.phnav:disabled{opacity:.25;cursor:default}
+.phpos{height:36px;padding:0 10px;border-radius:10px;color:var(--sub)!important;font-variant-numeric:tabular-nums;background:var(--fill)!important}
+.phnew{height:40px;padding:0 16px;border-radius:99px;font-weight:600}
+#phone .phpri{background:var(--acc)!important;color:#fff!important}
+/* 기호 줄: 키보드가 올라왔을 때만, 키보드 바로 위 */
+.phsym{display:none;flex:none;gap:3px;margin:0 calc(-1*max(12px,env(safe-area-inset-left))) 0;padding:6px 8px;background:var(--panel);border-top:1px solid var(--line)}
+#phone.kb .phsym{display:flex}
+.phsym button{flex:1 1 0;min-width:0;height:40px;padding:0;border-radius:8px;background:var(--fill)!important;font-size:17px!important;white-space:nowrap}
+.phsym button:active{background:var(--fill2)!important}
+.phsym button:last-child{flex:0 0 auto;padding:0 10px;font-size:13px!important}
+/* 비었을 때 · 카드 목록 */
+.phempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--sub);text-align:center}
+.phempty .phpri{height:46px;padding:0 22px;border-radius:99px;font-weight:600}
+.phlistv{flex:1;min-height:0;display:flex;flex-direction:column}
+.phlh{display:flex;align-items:center;height:40px;flex:none}
+.phlh button{height:34px;padding:0 12px;border-radius:10px;background:var(--fill)!important}
+.phls{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.phli{display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 12px;border-radius:12px;background:var(--panel)!important;box-shadow:var(--shadow)}
+.phli.sel{outline:2px solid var(--acc);outline-offset:-2px}
+.phlt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.phli small{color:var(--sub);flex:none}.phli b{color:#b07d00;flex:none}
+/* 아래에서 올라오는 목록 */
+.phsheetw{position:fixed;inset:0;z-index:55}
+.phsbg{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.phsheet{position:absolute;left:0;right:0;bottom:0;max-height:78dvh;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-radius:18px 18px 0 0;
+  padding:6px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:phup .2s ease-out}
+@keyframes phup{from{transform:translateY(40px);opacity:.5}}
+.phgrip{width:38px;height:5px;border-radius:3px;background:var(--fill2);margin:4px auto 8px;flex:none}
+.phst{font-weight:700;font-size:17px;padding:2px 6px 8px;flex:none}
+.phrows{overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.phsec{font-size:12px;font-weight:600;color:var(--sub);padding:12px 8px 4px}
+.phrow{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.phrow:active{background:var(--fill)}
+.phrow.sel{background:var(--acc-soft)}
+.phrow.sel .phl{color:var(--ink)}
+.phrow .phl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phrow small{color:var(--sub);font-size:13px;flex:none}
+.phrow b{color:var(--acc);flex:none}
+.phrow.phadd{color:var(--acc);font-weight:600}
+.phrow.warn .phl{color:var(--warn)}
+/* 폰에서 뜨는 대화상자 · 알림 */
+html.phone #modal .box{width:calc(100vw - 24px)!important;padding:20px 18px 16px!important}
+html.phone #modal input,html.phone #modal textarea{font-size:16px}
+html.phone #toast{bottom:calc(84px + env(safe-area-inset-bottom))}

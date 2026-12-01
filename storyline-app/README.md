@@ -56,6 +56,7 @@
 | `storage/sync.js` | GitHub 동기화: GitHub API 로 주고받기 (예전 방식) |
 | `storage/cloud.js` | 클라우드 동기화: Supabase 로그인 · 주고받기. 서버 쪽 표 · 함수는 `supabase/schema.sql` |
 | `storage/libraryCore.js` · `storage/storeCore.js` | 작품 목록 · 저장 창구에서 파일과 상관없는 부분 (앱 · 웹이 같이 씀) |
+| `src/features/phone.js` · `styles/phone.css` | 폰 화면 (웹 · 좁은 화면): 집중 모드 하나 · 작품 › 인물 표시줄 · 기호 줄 · 카드 목록 |
 | `web/` | 웹 버전: `boot.js`(로그인 → 작품 받기 → 화면 코드 불러오기) · `webStore.js`(브라우저 IndexedDB 저장소) |
 | `tools/build-web.js` · `vercel.json` | 웹 버전 만들기 (`web-dist/`) · Vercel 설정 |
 | `note/` | 포스트잇 창 (작은 창 화면 · 다리) |

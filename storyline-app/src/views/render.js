@@ -26,6 +26,7 @@ function flipPlay(rec){
   });
 }
 function renderAll(){
+  if(document.documentElement.classList.contains('phone'))return;      // 폰 화면: 큰 화면은 그리지 않음 (features/phone.js 가 따로 그림)
   const _fl=flipRecord();FLIPON=true;try{renderAll0()}finally{FLIPON=false}flipPlay(_fl);
 }
 /* 상태가 바뀌면 다시 그림 · 저장 상태를 위쪽 표시에 반영 (history.js 가 알려 줌) */
@@ -80,7 +81,7 @@ function topMenuItems(){
       'sep',{label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},
       'sep',{label:'백업 파일 만들기',fn:exportJson},...(Repo.backups?[{label:'자동 백업에서 복구…',fn:showRestore}]:[]),{label:'불러오기 (.json)…',fn:()=>$('imp').click()},
       {label:'내보내기…',fn:()=>{UI.setTab='data';showSettings()}},
-      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
+      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
   // 하는 일 기준 3묶음 (편집 · 데이터 · 앱)
   const [u,r,,tr,,bk,...rest]=items,i=rest.indexOf('sep');
   return [{title:'편집'},u,r,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];

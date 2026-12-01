@@ -145,3 +145,61 @@ test('데스크톱 앱에서 로그인 → 작품이 서버로 → 웹(폰)에�
     assert.deepEqual(problems,[]);
   }finally{await browser.close();await close(app);fake.srv.close();site.srv.close()}
 });
+
+test('폰 화면: 집중 모드 하나 · 어디에 쓰는지 · 새 인물 · 기호 줄 · 이어 쓰기 · 카드 목록', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'});
+    const p=P.page;
+    await login(p);
+    await p.locator('#phone .phtop').waitFor({timeout:20000});
+    // 큰 화면은 숨고 · 화면 폭이 폰 그대로 (넓은 화면 min-width 가 풀림)
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
+    assert.equal(await p.evaluate(()=>window.innerWidth),390);
+    // 지금 어디에 쓰는지: 작품 › 인물
+    assert.equal(await p.locator('.phent span').first().innerText(),await p.evaluate(()=>charById(ZEN.key).name));
+    // 새 인물 만들기 → 그 인물에 쓰기
+    await p.locator('.phent').tap();
+    await p.getByRole('button',{name:'＋ 새 인물'}).tap();
+    await p.locator('.dlg .dlgin').fill('윤서');await p.locator('.dlg .dlgin').press('Enter');
+    await p.locator('.phent',{hasText:'윤서'}).waitFor();
+    assert.ok(await p.evaluate(()=>S.characters.some(c=>c.name==='윤서'&&c.id===ZEN.key)));
+    // 빈 인물: 첫 카드 · 기호 줄 (괄호는 한 쌍 · 커서는 가운데)
+    const ta=p.locator('.phta');await ta.waitFor();
+    await ta.tap();
+    await p.locator('.phsym button',{hasText:'「」'}).dispatchEvent('pointerdown');
+    await p.keyboard.type('밤');
+    await p.locator('.phsym button',{hasText:'…'}).dispatchEvent('pointerdown');
+    assert.equal(await ta.inputValue(),'「밤…」');
+    // 구분선을 넣고 이어 쓰면 카드가 하나 더 (집중 모드와 같은 규칙)
+    await p.keyboard.press('End');
+    await p.locator('.phsym button',{hasText:'구분선'}).dispatchEvent('pointerdown');
+    await p.keyboard.type('둘째 장면');
+    await p.locator('.phlinkn',{hasText:'2장 이어짐'}).waitFor();
+    assert.deepEqual(await p.evaluate(()=>zUnit(ZEN.ids[ZEN.i]).map(c=>c.text)),['「밤…」','둘째 장면']);
+    // 이 카드에 이어진 인물은 보이기만
+    assert.equal(await p.locator('.phchips .uchip').first().innerText(),'윤서');
+    // 새 카드 → 카드 목록에 3장 (이어 쓴 2장은 한 덩어리) · 누르면 그 카드로
+    await p.locator('.phnew').tap();
+    await p.locator('.phta').fill('세 번째');
+    await p.locator('.phpos').tap();
+    assert.equal(await p.locator('.phli').count(),2);
+    await p.locator('.phli').first().tap();
+    assert.match(await p.locator('.phta').inputValue(),/「밤…」/);
+    // 서버로 올라감
+    await p.evaluate(()=>appShell.sync.now());
+    const work=[...sb.db('u1').files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
+    assert.match(work,/윤서/);assert.match(work,/세 번째/);
+    // PC 화면으로 → 큰 화면 · 다시 폰 화면으로
+    await p.locator('.phmore').tap();
+    await p.getByRole('button',{name:/PC 화면으로 보기/}).tap();
+    assert.equal(await p.locator('#phone').count(),0);
+    assert.notEqual(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
+    await p.evaluate(()=>phoneStart());
+    await p.locator('#phone .phtop').waitFor();
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
