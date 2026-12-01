@@ -93,7 +93,7 @@ function syncRows(row){
   UI.syncCfg=Shell.sync.getConfig();
   if(C){
     UI.cloudInfo=C.info();const u=UI.cloudInfo.user;
-    out.push(row('클라우드 동기화',u?'회사 · 집 · 폰이 저절로 맞춰져요 (고치면 몇 초 뒤 올리고, 다른 기기 내용은 1분마다 받아요)':'로그인하면 회사 · 집 · 폰에서 같은 작품을 이어서 써요',
+    out.push(row('클라우드 동기화',u?'회사 · 집 · 폰이 저절로 맞춰져요 (고치면 몇 초 뒤 올리고, 다른 기기 내용은 1분마다 · 앱을 안 보고 있을 땐 5분마다 받아요)':'로그인하면 회사 · 집 · 폰에서 같은 작품을 이어서 써요',
       h('span',{class:'muted syncst'},cloudStatusText()),
       u?h('button',{title:'지금 바로 받고 올려요',onclick:syncNow},'지금 맞추기'):null,
       u?h('button',{onclick:cloudSignOut},'로그아웃'):h('button',{class:'on',onclick:showCloudLogin},'로그인')));
@@ -125,7 +125,7 @@ function showCloudLogin(){
   }},'로그인');
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});
   openModal(mtitle('클라우드 동기화 로그인'),
-    h('p',{class:'muted'},'회사 PC · 집 맥 · 폰(웹)이 같은 계정으로 작품을 주고받아요. 고친 내용은 몇 초 뒤 올리고, 다른 기기에서 고친 내용은 1분마다 · 창으로 돌아올 때 저절로 받아요.'),
+    h('p',{class:'muted'},'회사 PC · 집 맥 · 폰(웹)이 같은 계정으로 작품을 주고받아요. 고친 내용은 몇 초 뒤 올리고, 다른 기기에서 고친 내용은 1분마다(앱을 안 보고 있을 땐 5분마다) · 창으로 돌아올 때 저절로 받아요.'),
     h('p',{class:'muted'},'처음 로그인하면 이 컴퓨터의 작품을 서버에 올려요. 서버에 이미 작품이 있으면 받아서 카드 단위로 합쳐요.'),
     i.github?h('p',{style:'color:var(--warn)'},'GitHub 동기화를 쓰고 있었다면: 먼저 GitHub 동기화의 ‘받기’로 다른 기기 내용을 받은 뒤 로그인하세요. 그래야 합칠 일이 줄어요.'):null,
     i.secure===false?h('p',{style:'color:var(--warn)'},'⚠ 이 컴퓨터에서는 OS 열쇠고리를 쓸 수 없어서 로그인 정보를 암호화하지 않고 앱 폴더에 저장해요.'):null,

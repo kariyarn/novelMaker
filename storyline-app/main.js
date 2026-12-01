@@ -222,7 +222,11 @@ app.whenReady().then(()=>{
   ipcMain.handle('sync:now',()=>runSync({notify:false}));      // 받기 (+ 올리기)
   ipcMain.handle('sync:check',()=>runCheck());
   ipcMain.on('sync:dismiss',(e,sig)=>{eng().dismiss(sig);e.returnValue=true});
-  setInterval(()=>{if(cloudOn()||Date.now()-lastCheck>5*60*1000-5000)runCheck()},60*1000);      // 클라우드: 1분마다 (바뀐 게 없으면 요청 하나) · GitHub: 5분마다
+  // 클라우드: 앱 창(큰 창 · 포스트잇)을 보고 있으면 1분마다, 안 보고 있으면 5분마다 (창으로 돌아오면 바로 확인)
+  //   다른 기기에서 쓰는 동안 뒤에 켜 둔 앱이 1분마다 작품을 통째로 받으면 서버 전송량(무료 등급 한도)이 금방 쌓여서
+  // GitHub: 5분마다
+  const appActive=()=>!!BrowserWindow.getFocusedWindow();
+  setInterval(()=>{const gap=cloudOn()&&appActive()?0:5*60*1000-5000;if(Date.now()-lastCheck>gap)runCheck()},60*1000);
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});
