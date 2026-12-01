@@ -2,6 +2,10 @@ const {app,BrowserWindow,shell,Menu,Tray,nativeImage,ipcMain,globalShortcut,safe
 const path=require('path'),fs=require('fs'),os=require('os');
 const {create}=require('./store');
 const {createSync}=require('./storage/sync');
+const {createSyncEngine,SyncError}=require('./storage/syncCore');
+const {createCloud}=require('./storage/cloud');
+const {sha1}=require('./storage/sha1');
+const {tooNewData}=require('./storage/dataVersion');
 const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
 const {setLogDir,logDir,logError}=require('./storage/log');
@@ -9,7 +13,7 @@ const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
 const NOTE_KEY='CommandOrControl+Alt+N';      // 포스트잇 꺼내기 · 숨기기 (앱이 뒤에 있어도)
 const NOTE_ARG='--note';      // 작업 표시줄 우클릭 → 포스트잇 모드로 바로 열기
-let store,sync,updater,win=null,noteWin=null,tray=null,quitting=false;
+let store,ghSync,cloud,cloudSync,updater,win=null,noteWin=null,tray=null,quitting=false;
 const userFile=n=>path.join(app.getPath('userData'),n);
 const readJson=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){return d}};
 const logErr=where=>e=>logError(where,e);      // .catch(logErr('어디서')) 로 실패를 오류 기록에 남김
@@ -28,7 +32,7 @@ function createWindow({hidden=false}={}){
     autoHideMenuBar:!isMac,webPreferences:{contextIsolation:true,sandbox:true,spellcheck:false,backgroundThrottling:false,preload:path.join(__dirname,'preload.js')}});
   win.loadFile(path.join(__dirname,'index.html'));
   win.webContents.once('did-finish-load',()=>{setTimeout(()=>runPush().then(()=>runCheck()),1500);global.appUpdate&&global.appUpdate.ok()});      // 화면이 떴으니 새 앱 코드는 정상 (launcher.js) · 지난번에 못 올린 것 올리고 새 내용 확인
-  win.on('focus',()=>{if(Date.now()-lastCheck>60*1000)runCheck()});      // 다른 컴퓨터에서 쓰다 왔을 때: 확인만 (받기는 사용자가)
+  win.on('focus',()=>{if(Date.now()-lastCheck>(cloudOn()?10*1000:60*1000))runCheck()});      // 다른 컴퓨터에서 쓰다 왔을 때: 확인 (GitHub 는 받기는 사용자가 · 클라우드는 바로 받음)
   win.webContents.on('render-process-gone',(e,d)=>logError('큰 창 화면이 멈춤',d&&d.reason));
   win.on('closed',()=>{win=null;app.quit()});      // 큰 창을 닫으면 끔 (숨은 포스트잇 창이 남아 있어도)
 }
@@ -48,12 +52,34 @@ function setSyncConfig(c){
   if(!token)return {ok:false,error:'토큰을 넣어 주세요'};
   writeJson(CFG(),{repo:c.repo,branch:c.branch||'main',token,enc,device:(c.device||'').trim()});return {ok:true};
 }
+/* ---------- 클라우드 동기화 (Supabase): 로그인하면 GitHub 대신 이쪽 ---------- */
+// 로그인 정보는 OS 열쇠고리로 암호화해서 cloud-session.json 에 · 기기 이름은 cloud.json 에
+const CLOUD_SESS=()=>userFile('cloud-session.json'),CLOUD_CFG=()=>userFile('cloud.json');
+const cloudSession={
+  read(){const c=readJson(CLOUD_SESS(),null);if(!c||!c.data)return null;
+    try{return JSON.parse(c.enc?safeStorage.decryptString(Buffer.from(c.data,'base64')):c.data)}catch(e){logError('클라우드 로그인 정보 풀기',e);return null}},
+  write(s){
+    if(!s){try{fs.rmSync(CLOUD_SESS(),{force:true})}catch(e){logError('클라우드 로그아웃',e)}return}
+    const t=JSON.stringify(s),enc=safeStorage.isEncryptionAvailable();
+    writeJson(CLOUD_SESS(),{enc,data:enc?safeStorage.encryptString(t).toString('base64'):t});
+  },
+};
+const cloudDevice=()=>(readJson(CLOUD_CFG(),{}).device||'').trim()||os.hostname();
+// 맞춘 작품 글의 사본 (양쪽에서 고쳤을 때 합치기 기준): 서버는 마지막 글만 가지고 있어서 기기에 남김
+const BASE_DIR=()=>userFile('cloud-base'),baseFile=rel=>path.join(BASE_DIR(),encodeURIComponent(rel)+'.json');
+const cloudBases={
+  get:(rel,s)=>{const b=readJson(baseFile(rel),null);return b&&b.sha===s?b.text:null},
+  set:(rel,s,text)=>{const b=readJson(baseFile(rel),null);if(!b||b.sha!==s)writeJson(baseFile(rel),{sha:s,text})},
+};
+const cloudOn=()=>!!(cloud&&cloud.user());
+const eng=()=>cloudOn()?cloudSync:ghSync;      // 지금 쓰는 동기화
+const syncOn=()=>cloudOn()||!!syncConfig();
 let syncTimer=0;
 async function runSync({notify=true}={}){
   clearTimeout(syncTimer);syncTimer=0;
-  if(!syncConfig())return {ok:false,skipped:true,error:'동기화 설정이 없어요'};
+  if(!syncOn())return {ok:false,skipped:true,error:'동기화 설정이 없어요'};
   await callMain('typeof flushForSync==="function"&&flushForSync()').catch(logErr('동기화 전 저장'));      // 쓰던 걸 먼저 파일로
-  const r=await sync.sync();
+  const r=await eng().sync();
   if(!r.ok&&!r.skipped)logError('동기화: 받기',r.error);
   if(notify)callMain(`typeof onSyncResult==="function"&&onSyncResult(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   if(noteWin&&noteWin.isVisible())noteWin.webContents.send('note:shown');
@@ -62,25 +88,27 @@ async function runSync({notify=true}={}){
 // 평소: 고친 걸 올리기만 자동 · 다른 기기에서 고친 건 확인만 하고 화면에 알림 (받기는 사용자가 눌러서 runSync)
 async function runPush(){
   clearTimeout(syncTimer);syncTimer=0;syncFirst=0;
-  if(!syncConfig())return {ok:false,skipped:true};
+  if(!syncOn())return {ok:false,skipped:true};
   await callMain('typeof flushForSync==="function"&&flushForSync()').catch(logErr('동기화 전 저장'));
-  const r=await sync.push();
+  const r=await eng().push();
   if(!r.ok&&!r.skipped)logError('동기화: 올리기',r.error);
   callMain(`typeof onSyncPush==="function"&&onSyncPush(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
-  if(r.ok&&r.blocked&&r.blocked.length)runCheck();      // 다른 기기가 먼저 고친 작품이 있어서 못 올림: 받기를 권함
+  if(r.ok&&r.blocked&&r.blocked.length)runCheck();      // 다른 기기가 먼저 고친 작품이 있어서 못 올림: 받기를 권함 (클라우드는 바로 받음)
   return r;
 }
 let lastCheck=0;
 async function runCheck(){
-  if(!syncConfig())return {ok:false,skipped:true};
+  if(!syncOn())return {ok:false,skipped:true};
   lastCheck=Date.now();
-  const r=await sync.check();
+  const r=await eng().check();
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
+  // 클라우드: 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
+  if(cloudOn()&&r.ok&&r.pending&&r.pending.length&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
 }
 let syncFirst=0;
-const syncSoon=()=>{if(!syncConfig())return;clearTimeout(syncTimer);if(!syncFirst)syncFirst=Date.now();      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
+const syncSoon=()=>{if(!syncOn())return;clearTimeout(syncTimer);if(!syncFirst)syncFirst=Date.now();      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
   syncTimer=setTimeout(()=>{syncFirst=0;runPush()},Date.now()-syncFirst>60*1000?0:5*1000)};
 
 /* ---------- 앱 자동 업데이트: 새 앱 코드를 받아 두고, 다시 켜면 적용 (updater.js · launcher.js) ---------- */
@@ -152,7 +180,9 @@ if(!isMac)app.setAppUserModelId('local.character.storyline');
 app.whenReady().then(()=>{
   setLogDir(userFile('logs'));
   store=create(app.getPath('userData'));
-  sync=createSync({store,fetch:(u,o)=>net.fetch(u,o),getConfig:syncConfig,statePath:userFile('sync-state.json')});      // net.fetch: 회사 프록시 설정을 따름
+  ghSync=createSync({store,fetch:(u,o)=>net.fetch(u,o),getConfig:syncConfig,statePath:userFile('sync-state.json')});      // net.fetch: 회사 프록시 설정을 따름
+  cloud=createCloud({...(process.env.STORYLINE_CLOUD_URL?{url:process.env.STORYLINE_CLOUD_URL}:{}),fetch:(u,o)=>net.fetch(u,o),session:cloudSession,device:cloudDevice,sha:sha1,SyncError});      // STORYLINE_CLOUD_URL: 테스트용 가짜 서버
+  cloudSync=createSyncEngine({store,backend:cloud.backend,state:{read:()=>readJson(userFile('cloud-state.json'),{}),write:st=>writeJson(userFile('cloud-state.json'),st)},bases:cloudBases,log:logError,tooNewData});
   // 글이 정말 바뀐 저장만 올리기를 예약. 올리기 직전에 쓰던 걸 파일로 내리는 저장(flushForSync)은 같은 글이라 건너뜀
   //   (안 그러면 저장 → 5초 뒤 올리기 → 또 저장 → … 이 끝없이 돌아서 가만히 있어도 5초마다 작품 전체를 다시 저장함)
   const lastSaved=new Map();
@@ -178,12 +208,21 @@ app.whenReady().then(()=>{
   ipcMain.on('store:savePrefs',(e,t)=>{e.returnValue=store.savePrefs(t)});
   ipcMain.handle('store:savePrefsAsync',(e,t)=>store.savePrefs(t));
   /* 동기화 */
-  ipcMain.on('sync:getConfig',e=>{const c=syncConfig(),raw=readJson(CFG(),{});e.returnValue=c?{repo:c.repo,branch:c.branch,hasToken:!!c.token,plain:!!c.token&&!raw.enc,last:sync.lastSync(),secure:safeStorage.isEncryptionAvailable(),device:raw.device||'',host:os.hostname()}:null});
+  ipcMain.on('sync:getConfig',e=>{const c=syncConfig(),raw=readJson(CFG(),{});e.returnValue=c?{repo:c.repo,branch:c.branch,hasToken:!!c.token,plain:!!c.token&&!raw.enc,last:ghSync.lastSync(),secure:safeStorage.isEncryptionAvailable(),device:raw.device||'',host:os.hostname()}:null});
+  ipcMain.on('sync:cloudInfo',e=>{const u=cloud.user();e.returnValue={user:u,last:u?cloudSync.lastSync():0,device:readJson(CLOUD_CFG(),{}).device||'',host:os.hostname(),secure:safeStorage.isEncryptionAvailable(),github:!!syncConfig()}});
+  ipcMain.handle('sync:cloudSignIn',async(e,email,pw,device)=>{
+    writeJson(CLOUD_CFG(),{device:String(device||'').trim()});
+    const r=await cloud.signIn(email,pw);if(!r.ok)return r;
+    const s=await runSync({notify:false});      // 로그인하자마자 맞춤: 서버가 비었으면 이 기기 작품을 올리고, 있으면 받아서 합침
+    return {...s,ok:s.ok,signedIn:true};
+  });
+  ipcMain.handle('sync:cloudSignOut',async()=>{await cloud.signOut();cloudSync.reset();try{fs.rmSync(BASE_DIR(),{recursive:true,force:true})}catch(e){}return {ok:true}});
+  ipcMain.on('sync:setDevice',(e,d)=>{writeJson(CLOUD_CFG(),{device:String(d||'').trim()});e.returnValue=true});
   ipcMain.on('sync:setConfig',(e,c)=>{e.returnValue=setSyncConfig(c)});
   ipcMain.handle('sync:now',()=>runSync({notify:false}));      // 받기 (+ 올리기)
   ipcMain.handle('sync:check',()=>runCheck());
-  ipcMain.on('sync:dismiss',(e,sig)=>{sync.dismiss(sig);e.returnValue=true});
-  setInterval(()=>runCheck(),5*60*1000);
+  ipcMain.on('sync:dismiss',(e,sig)=>{eng().dismiss(sig);e.returnValue=true});
+  setInterval(()=>{if(cloudOn()||Date.now()-lastCheck>5*60*1000-5000)runCheck()},60*1000);      // 클라우드: 1분마다 (바뀐 게 없으면 요청 하나) · GitHub: 5분마다
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});
@@ -242,7 +281,7 @@ app.on('before-quit',e=>{
     Promise.race([noteWin.webContents.executeJavaScript('flush()'),new Promise(r=>setTimeout(r,2000))]).catch(()=>{}).finally(()=>app.quit());
     return;
   }
-  if(finalSynced||!syncConfig()||!sync)return;
+  if(finalSynced||!syncOn()||!eng())return;
   e.preventDefault();finalSynced=true;
   Promise.race([runPush(),new Promise(r=>setTimeout(r,6000))]).finally(()=>app.quit());      // 올리기만 (끄는 중에 받아서 바꾸지 않음)
 });

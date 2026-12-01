@@ -28,6 +28,12 @@ contextBridge.exposeInMainWorld('appShell',{
     now:()=>ipcRenderer.invoke('sync:now'),      // 받기 (+ 올리기)
     check:()=>ipcRenderer.invoke('sync:check'),      // 다른 기기에서 고친 게 있는지 확인만
     dismiss:sig=>ipcRenderer.sendSync('sync:dismiss',sig),      // '나중에'
+    cloud:{      // 클라우드 동기화 (로그인하면 GitHub 대신)
+      info:()=>ipcRenderer.sendSync('sync:cloudInfo'),      // {user:{id,email}|null, last, device, host, secure, github}
+      signIn:(email,pw,device)=>ipcRenderer.invoke('sync:cloudSignIn',email,pw,device),      // 로그인하고 바로 한 번 맞춤
+      signOut:()=>ipcRenderer.invoke('sync:cloudSignOut'),
+      setDevice:d=>ipcRenderer.sendSync('sync:setDevice',d),
+    },
   },
   note:{show:()=>ipcRenderer.sendSync('shell:showNote')},
   log:(where,msg)=>ipcRenderer.send('app:log',where,msg),      // 오류 기록 (logs/app.log)

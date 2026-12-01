@@ -116,8 +116,8 @@ function initWork(opts){      // 현재 작품(저장소 기준)의 데이터를
   try{
     const r=Repo.read(KEY);
     if(r.text)st=JSON.parse(r.text);
-    if(st&&tooNewData(st))noSave=tooNew=true;      // 더 새 앱에서 고친 작품: 읽기만 (옛 모양으로 덮어쓰면 새 앱이 쓴 내용이 망가질 수 있음)
     else if(Repo.native&&!opts.blank&&!r.fresh)noSave=true;      // 이미 있던 작품인데 파일을 못 읽음 → 원본을 덮어쓰지 않도록 저장을 멈춤
+    if(st&&tooNewData(st))noSave=tooNew=true;      // 더 새 앱에서 고친 작품: 읽기만 (옛 모양으로 덮어쓰면 새 앱이 쓴 내용이 망가질 수 있음)
   }catch(e){if(Repo.native&&!opts.blank)noSave=true}
   if(!st||!st.characters)st=(opts.blank||noSave)?emptyState():seed();
   S=migrate(st);

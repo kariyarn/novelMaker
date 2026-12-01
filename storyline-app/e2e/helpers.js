@@ -8,8 +8,8 @@ const APP=path.join(__dirname,'..');
 const newHome=()=>fs.mkdtempSync(path.join(os.tmpdir(),'storyline-e2e-'));
 
 // home 이 같으면 같은 작품 · 설정으로 다시 켬 (끄고 다시 켜도 남아 있는지 볼 때)
-async function launch(home){
-  const env={...process.env,STORYLINE_DATA_DIR:path.join(home,'data'),STORYLINE_USER_DATA:path.join(home,'user')};
+async function launch(home,extraEnv={}){
+  const env={...process.env,STORYLINE_DATA_DIR:path.join(home,'data'),STORYLINE_USER_DATA:path.join(home,'user'),...extraEnv};
   delete env.ELECTRON_RUN_AS_NODE;
   const args=[APP];
   if(process.platform==='linux')args.push('--no-sandbox');      // CI(리눅스)의 Chromium 프로세스 샌드박스 제한 피하기 (화면 sandbox 옵션과는 별개)

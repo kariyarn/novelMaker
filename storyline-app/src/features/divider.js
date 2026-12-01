@@ -8,13 +8,15 @@ function zenRandom(){
   const id=pool[Math.floor(Math.random()*pool.length)];ZEN.seen.push(id);zenSwitch(id,0);
 }
 function zenClose(){
-  if(!ZEN)return;clearInterval(ZEN.tm);zenTidy(ZEN.ids[ZEN.i]);const el=ZEN.el,cur=ZEN.ids[ZEN.i];ZEN=null;
+  if(!ZEN||ZEN.phone)return;      // 폰 화면은 집중 모드 하나뿐이라 닫지 않음 (features/phone.js)
+  clearInterval(ZEN.tm);zenTidy(ZEN.ids[ZEN.i]);const el=ZEN.el,cur=ZEN.ids[ZEN.i];ZEN=null;
   el.classList.add('out');setTimeout(()=>el.remove(),160);
   idxClear();renderAll();
   if(cur&&cardById(cur))selectCard(cur);
 }
 function zenDraw(){
-  if(!ZEN)return;const el=ZEN.el,list=zenCards(),i=ZEN.i,c=list[i];
+  if(!ZEN)return;if(ZEN.phone)return phoneDraw();      // 폰 화면은 따로 그림
+  const el=ZEN.el,list=zenCards(),i=ZEN.i,c=list[i];
   if(!c){zenClose();return}
   const side=(cc,dir)=>cc?h('div',{class:'zside '+(dir<0?'zl':'zr'),title:dir<0?'이전 카드 (⌥←)':'다음 카드 (⌥→)',style:`--kc0:${cardColor(cc)}`,onclick:()=>zenGo(i+dir)},h('div',{class:'zst'},(cc.text||'').replace(/\n{2,}/g,'\n').trim()||'(빈 카드)')):h('div',{class:'zside zghost '+(dir<0?'zl':'zr')},dir>0?h('div',{class:'zgh',onclick:()=>zenNew()},'＋ 새 카드',h('small',{},'⌘N')):null);
   const k=kindOf(c.kind);
@@ -92,7 +94,7 @@ document.addEventListener('keydown',e=>{
   if(e.altKey&&k==='ArrowLeft'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i-1);return}
   if(e.altKey&&k==='ArrowRight'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i+1);return}
   if((e.metaKey||e.ctrlKey)&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
-  if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();const b=ZEN.el.querySelectorAll('.zctl button');(k==='Equal'||k==='NumpadAdd'?b[1]:b[0]).click();return}
+  if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();const b=ZEN.el.querySelectorAll('.zctl button');if(b.length)(k==='Equal'||k==='NumpadAdd'?b[1]:b[0]).click();return}
   if((e.metaKey||e.ctrlKey)&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();e.stopPropagation();const rid=ZEN.ids[ZEN.i],U=zUnit(rid);if(!U.length)return;
     (async()=>{const any=U.some(c=>(c.text||'').trim());
       if(any&&!await askConfirm(U.length>1?`이어 쓴 카드 ${U.length}장을 모두 삭제할까요? 휴지통에서 되살릴 수 있어요.`:'이 카드를 삭제할까요? 휴지통에서 되살릴 수 있어요.',{ok:'삭제',danger:true}))return;
