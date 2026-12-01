@@ -217,6 +217,11 @@ app.whenReady().then(()=>{
     return {...s,ok:s.ok,signedIn:true};
   });
   ipcMain.handle('sync:cloudSignOut',async()=>{await cloud.signOut();cloudSync.reset();try{fs.rmSync(BASE_DIR(),{recursive:true,force:true})}catch(e){}return {ok:true}});
+  // 서버 백업 (작품 글의 지난 버전): 실패해도 화면이 멈추지 않게 {ok, …} 로 돌려줌
+  const wrap=fn=>async(...a)=>{try{return {ok:true,value:await fn(...a)}}catch(e){return {ok:false,error:e.message||String(e)}}};
+  ipcMain.handle('sync:backupList',wrap((e,rel)=>cloud.backups.list(rel)));
+  ipcMain.handle('sync:backupRead',wrap((e,id)=>cloud.backups.read(id)));
+  ipcMain.handle('sync:backupKeep',wrap((e,rel)=>cloud.backups.keep(rel)));
   ipcMain.on('sync:setDevice',(e,d)=>{writeJson(CLOUD_CFG(),{device:String(d||'').trim()});e.returnValue=true});
   ipcMain.on('sync:setConfig',(e,c)=>{e.returnValue=setSyncConfig(c)});
   ipcMain.handle('sync:now',()=>runSync({notify:false}));      // 받기 (+ 올리기)

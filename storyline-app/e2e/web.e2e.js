@@ -203,3 +203,38 @@ test('폰 화면: 집중 모드 하나 · 어디에 쓰는지 · 새 인물 · �
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('서버 백업: 올릴 때 지난 글이 남고 · 고른 시점으로 복구 · 복구 전 상태도 남음', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1300,height:850}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    const put=async name=>{await p.evaluate(n=>{act(()=>{S.characters.push({id:'c_'+n,name:n,board:{}})})},name);await p.evaluate(()=>appShell.sync.now())};
+    await put('첫째');      // 처음 올림 (지난 글 없음)
+    await put('둘째');      // 덮어쓰기 전 글(첫째까지) → 백업
+    await put('셋째');      // 1시간 안: 백업 안 쌓임
+    const D=sb.db('u1');
+    assert.equal(D.versions.length,1);
+    assert.match(D.versions[0].content,/첫째/);assert.doesNotMatch(D.versions[0].content,/둘째/);
+    sb.later(2*3600e3);
+    await put('넷째');      // 1시간 지남 → 셋째까지 들어간 글이 백업
+    assert.equal(D.versions.length,2);
+    // 설정 → 데이터 → 서버 백업에서 복구 → 가장 오래된 것 (첫째까지)
+    await p.evaluate(()=>{UI.setTab='data';showSettings()});
+    await p.locator('#mbox').getByRole('button',{name:'서버 백업에서 복구'}).click();
+    await p.locator('#mbox').getByRole('button',{name:'이 시점으로 복구'}).nth(1).click();
+    await p.locator('.dlg').getByRole('button',{name:'확인'}).click();
+    await p.waitForFunction(()=>!S.characters.some(c=>c.name==='둘째'),null,{timeout:10000});
+    assert.ok(await p.evaluate(()=>S.characters.some(c=>c.name==='첫째')));
+    // 복구 직전 상태(넷째까지)도 서버 백업으로 남음 · 복구한 글이 서버로 올라감
+    assert.ok(D.versions.some(v=>/넷째/.test(v.content)));
+    await p.evaluate(()=>appShell.sync.now());
+    const work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
+    assert.doesNotMatch(work,/둘째/);assert.match(work,/첫째/);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

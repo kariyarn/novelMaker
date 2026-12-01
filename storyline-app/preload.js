@@ -33,6 +33,11 @@ contextBridge.exposeInMainWorld('appShell',{
       signIn:(email,pw,device)=>ipcRenderer.invoke('sync:cloudSignIn',email,pw,device),      // 로그인하고 바로 한 번 맞춤
       signOut:()=>ipcRenderer.invoke('sync:cloudSignOut'),
       setDevice:d=>ipcRenderer.sendSync('sync:setDevice',d),
+      backups:{      // 서버 백업: 작품 글의 지난 버전 → {ok, value | error}
+        list:rel=>ipcRenderer.invoke('sync:backupList',rel),
+        read:id=>ipcRenderer.invoke('sync:backupRead',id),
+        keep:rel=>ipcRenderer.invoke('sync:backupKeep',rel),
+      },
     },
   },
   note:{show:()=>ipcRenderer.sendSync('shell:showNote')},

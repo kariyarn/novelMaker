@@ -5,7 +5,15 @@ const {sha1}=require('../storage/sha1');
 function fakeSupabase({key='key'}={}){
   const users={'me@x.com':{id:'u1',pw:'pw'},'you@x.com':{id:'u2',pw:'pw'}};
   const tokens=new Map(),refreshes=new Map(),data=new Map(),count={};let n=0,expired=false;
-  const db=uid=>{if(!data.has(uid))data.set(uid,{rev:0,files:new Map()});return data.get(uid)};
+  const db=uid=>{if(!data.has(uid))data.set(uid,{rev:0,files:new Map(),versions:[]});return data.get(uid)};
+  let vid=0,clock=0;      // clock: 시간을 앞으로 돌려 보기 (1시간 간격 흉내)
+  const now=()=>Date.now()+clock;
+  function keep(D,p,force){      // supabase/schema.sql 의 sl_keep 과 같은 규칙 (1시간에 하나 · 같은 글은 한 번)
+    const f=D.files.get(p);if(!f)return;
+    if(D.versions.some(v=>v.path===p&&v.sha===f.sha))return;
+    if(!force&&D.versions.some(v=>v.path===p&&v.kept>now()-3600e3))return;
+    D.versions.push({id:++vid,path:p,sha:f.sha,content:f.content,device:f.device,at:f.at,kept:now()});
+  }
   const json=(status,o)=>({ok:status<300,status,text:async()=>JSON.stringify(o)});
   const issue=uid=>{const a='a'+(++n),r='r'+n;tokens.set(a,uid);refreshes.set(r,uid);return {access_token:a,refresh_token:r,expires_in:3600,user:{id:uid,email:Object.keys(users).find(k=>users[k].id===uid)}}};
   async function fetch(url,{method,headers:raw,body}){
@@ -28,16 +36,20 @@ function fakeSupabase({key='key'}={}){
     }
     if(p==='/rest/v1/rpc/sl_push'){
       if(b.base_rev!==D.rev)return json(200,-1);
+      for(const f of b.files)if(/^works\/[^/]+\/storyline\.json$/.test(f.path))keep(D,f.path,false);
       for(const f of b.files)D.files.set(f.path,{sha:f.sha,content:f.content,device:b.device,at:new Date().toISOString()});
       return json(200,++D.rev);
     }
+    if(p==='/rest/v1/rpc/sl_keep'){keep(D,b.p,!!b.force);return json(204,null)}
+    if(p==='/rest/v1/rpc/sl_versions_list')return json(200,D.versions.filter(v=>v.path===b.p).sort((a,c)=>c.kept-a.kept).map(v=>({id:v.id,at:v.at,kept:new Date(v.kept).toISOString(),device:v.device,size:v.content.length})));
+    if(p==='/rest/v1/sl_versions'){const id=+(u.searchParams.get('id')||'').replace(/^eq\./,'');const v=D.versions.find(x=>x.id===id);return json(200,v?[{content:v.content}]:[])}
     if(p==='/rest/v1/sl_files'){
       const path=(u.searchParams.get('path')||'').replace(/^eq\./,''),sha=(u.searchParams.get('sha')||'').replace(/^eq\./,''),f=D.files.get(path);
       return json(200,f&&(!sha||f.sha===sha)?[{content:f.content,device:f.device,updated_at:f.at}]:[]);
     }
     return json(404,{message:'not found'});
   }
-  return {fetch,count,db,expire(){expired=true},
+  return {fetch,count,db,expire(){expired=true},later(ms){clock+=ms},
     setFile(uid,path,text,device='다른 기기'){const D=db(uid);D.files.set(path,{sha:sha1(text),content:text,device,at:new Date().toISOString()});D.rev++}};
 }
 module.exports={fakeSupabase};

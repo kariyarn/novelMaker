@@ -164,6 +164,7 @@ function loadScripts(list){
         signIn:async()=>({ok:false,error:'이미 로그인돼 있어요'}),
         signOut,
         setDevice:d=>{ls.set(DEVICE_KEY,String(d||'').trim()||null);return true},
+        backups:Object.fromEntries(['list','read','keep'].map(k=>[k,async x=>{try{return {ok:true,value:await cloud.backups[k](x)}}catch(e){return {ok:false,error:e.message||String(e)}}}])),
       },
     },
     log:(where,msg)=>log(where,msg),
