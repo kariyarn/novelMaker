@@ -1,10 +1,9 @@
-/* ============ 폰 화면 (웹 버전 · 좁은 화면): 집중 모드 하나만 ============
-   구상 · 타임라인 · 위키 같은 넓은 화면은 없음. 카드 한 장을 크게 두고 마구 쓰기 (규칙은 집중 모드와 같음: --- 이어 쓰기 · 빈 카드 정리)
-   더한 것
-     위치 표시줄: 지금 어느 작품의 · 어느 인물/설정에 쓰는지 늘 보이고, 눌러서 바꿈 (인물 · 설정은 새로 만들 수도)
-     카드 머리: 분류 · ★ · 이 카드에 이어진 인물 (보기만)
-     기호 줄: 키보드 바로 위에 … ― 「」 『』 “” ‘’ · ※ 구분선
-     카드 목록 · 랜덤 카드
+/* ============ 폰 화면 (웹 버전 · 좁은 화면): 쓰기 · 목록 두 화면 ============
+   구상 · 타임라인 · 위키 같은 넓은 화면은 없음. 카드를 한 장씩 크게 두고 마구 쓰기 (규칙은 집중 모드와 같음: --- 이어 쓰기 · 빈 카드 정리)
+   쓰기: 위에 '작품 · 인물' 한 줄 + 글. 쓰기 시작하면 위 줄이 흐려지고 글과 기호 줄만 남음
+         기호 줄(키보드 바로 위): … ― 「」 『』 “” ‘’ · ※ 구분선 | ＋ 새 카드 · ⌄ 키보드 내리기
+         쓰는 칸은 하나를 계속 씀 (카드를 넘기거나 새로 만들 때 내용만 바꿈) → iPhone 이 키보드를 닫지 않음
+   목록: 카드를 큼직하게 (2~3줄 미리보기 · 분류 · ★ · 이어진 인물) · 오른쪽 아래 ＋ · 메뉴(랜덤 카드 · 테마 · 동기화 · PC 화면)
    카드 다루기는 features/zen.js · divider.js 의 집중 모드 함수를 그대로 씀 (ZEN.phone 이면 zenDraw 가 phoneDraw 로 그림)
    켜기: src/boot.js 가 phoneMaybeStart() — 웹 버전이고 화면이 좁을 때만 (앱(Electron)에서는 안 켜짐) */
 let PHONE=null;
@@ -21,14 +20,14 @@ function phoneStart(){
   closePop();closeModal();if(ZEN&&!ZEN.phone)zenClose();
   document.documentElement.classList.add('phone');
   const el=h('div',{id:'phone'});document.body.append(el);
-  PHONE={el,view:'write',sheet:null,ta:null};
+  PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null,typT:0};
   phoneFitViewport();
   if(window.visualViewport){visualViewport.addEventListener('resize',phoneFitViewport);visualViewport.addEventListener('scroll',phoneFitViewport)}
   phoneZen(phoneDefaultKey());
 }
 function phoneStop(){      // PC 화면으로
   if(!PHONE)return;
-  if(ZEN)zenTidy(ZEN.ids[ZEN.i]);ZEN=null;
+  phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);ZEN=null;
   phSheetClose();PHONE.el.remove();PHONE=null;
   if(window.visualViewport){visualViewport.removeEventListener('resize',phoneFitViewport);visualViewport.removeEventListener('scroll',phoneFitViewport)}
   document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');
@@ -47,78 +46,114 @@ function phoneFitViewport(){
 const phEnts=()=>S.characters.filter(c=>c.kind!=='setting');
 const phSets=()=>S.characters.filter(c=>c.kind==='setting');
 const phCount=key=>cardsOf(key).filter(c=>!c.discarded&&!c.filed).length;
+const phName=key=>{const e=charById(key);return e?e.name:'미분류'};
+const phDot=key=>{const e=charById(key);return e?e.color:'var(--sub)'};
 function phoneDefaultKey(){
   const k=UIP.phoneKey;
   if(k==='none'||(k&&charById(k)))return k;
   const first=phEnts()[0]||phSets()[0];return first?first.id:'none';
 }
 function phoneZen(key,{at}={}){      // 이 인물(설정 · 미분류)의 카드로 집중 모드 상태를 새로 만듦
-  if(ZEN)zenTidy(ZEN.ids[ZEN.i]);
+  phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);
   const list=cardsOf(key).filter(c=>!c.discarded&&!c.filed).sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
   ZEN={key,ids:list.map(c=>c.id),i:Math.max(0,list.length-1),seen:[],made:new Set(),timer:null,el:PHONE.el,phone:true,dir:0};
   if(at&&ZEN.ids.includes(at))ZEN.i=ZEN.ids.indexOf(at);
   UI.sel=key;if(UIP.phoneKey!==key){UIP.phoneKey=key;saveUIP()}
+  PHONE.w=null;PHONE.rid=null;      // 위 줄(작품 · 인물)이 바뀜 → 다시 그림
   if(!ZEN.ids.length&&PHONE.view==='write')zenNew();      // 카드가 없으면 바로 빈 카드 (집중 모드와 같음 · 안 쓰고 떠나면 저절로 지워짐)
   else phoneDraw();
 }
 // 다른 기기에서 받아서 작품을 다시 읽었을 때 (features/syncUI.js) · 작품을 바꿨을 때
 function phoneReload(){
   if(!PHONE)return;const cur=ZEN&&ZEN.ids[ZEN.i],key=ZEN&&(ZEN.key==='none'||charById(ZEN.key))?ZEN.key:phoneDefaultKey();
-  ZEN=null;phoneZen(key,{at:cur});
+  const keep=PHONE.ta&&document.activeElement===PHONE.ta?[PHONE.ta.selectionStart,PHONE.ta.selectionEnd]:null;
+  ZEN=null;PHONE.rid=null;phoneZen(key,{at:cur});
+  if(keep&&PHONE.ta){PHONE.ta.focus();PHONE.ta.setSelectionRange(...keep)}
+}
+// 지금 카드를 떠나기 전: 인물 이름 자동 연결 · 저장 (쓰는 칸을 계속 쓰니 change 가 안 올 수 있어서)
+function phCommit(){
+  const rid=PHONE&&PHONE.rid;if(!rid||!cardById(rid))return;
+  zUnit(rid).forEach(x=>autoLinkCard(x));save();
 }
 
 /* ---------- 그리기 ---------- */
-const phName=key=>{const e=charById(key);return e?e.name:'미분류'};
-const phDot=key=>{const e=charById(key);return e?e.color:'var(--sub)'};
+// 위 줄: 작품 · 인물 (누르면 아래에서 고르기) — 쓰기 · 목록 공통
+function phWhere(){
+  const work=(Repo.novels&&LIB&&curNovel())?curNovel().name:'',ent=charById(ZEN.key);
+  return h('button',{class:'phwhere','aria-label':'작품 · 인물 바꾸기',onclick:phPlaceSheet},
+    work?h('span',{class:'phwk'},work):null,work?h('span',{class:'phdot'},'·'):null,
+    h('i',{style:`background:${phDot(ZEN.key)}`}),h('b',{},phName(ZEN.key)),ent&&ent.kind==='setting'?h('small',{},'설정'):null,icon('chevD'));
+}
 function phoneDraw(){
   if(!PHONE||!ZEN)return;
-  const el=PHONE.el,list=zenCards(),c=list[ZEN.i];
-  const ent=charById(ZEN.key),isSet=ent&&ent.kind==='setting';
-  const workBtn=h('button',{class:'phwork',onclick:phWorkSheet},h('span',{},(Repo.novels&&LIB&&curNovel())?curNovel().name:'작품'),icon('chevD'));
-  const entBtn=h('button',{class:'phent',onclick:phEntSheet},h('i',{style:`background:${phDot(ZEN.key)}`}),h('span',{},phName(ZEN.key)),h('small',{},isSet?'설정':ent?'인물':''),icon('chevD'));
-  const top=h('header',{class:'phtop'},h('div',{class:'phwhere'},workBtn,h('span',{class:'phsep'},'›'),entBtn),
-    h('button',{class:'phmore','aria-label':'메뉴',onclick:phMenu},'⋯'));
-  el.textContent='';el.append(top);
-  if(PHONE.view==='list'){el.append(phListView(list));PHONE.ta=null;return}
-  if(!c){
-    el.append(h('div',{class:'phempty'},h('p',{},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`),h('button',{class:'phpri',onclick:()=>zenNew()},'＋ 새 카드로 쓰기')));
-    PHONE.ta=null;return;
-  }
-  const k=kindOf(c.kind),rid=c.id,U0=zUnit(rid);
-  const kb=h('button',{class:'phkind',onclick:()=>phKindSheet(c)},h('i',{style:`background:${k.colorMode==='random'?cardColor(c):k.color}`}),k.name);
-  const star=h('button',{class:'phstar'+(c.star?' starred':''),'aria-label':c.star?'꼭 쓸 것 해제':'꼭 쓸 것',onclick:()=>{edit(()=>{if(c.star)delete c.star;else c.star=true});phoneDraw()}},c.star?'★':'☆');
-  const chips=()=>h('span',{class:'phchips','aria-label':'이 카드에 이어진 인물 · 설정'},...eff(c).map(id=>charById(id)).filter(Boolean).map(x=>h('span',{class:'uchip'},h('i',{style:`background:${x.color}`}),x.name)));
-  const link=h('span',{class:'phlinkn',hidden:U0.length<2},`${U0.length}장 이어짐`);
-  const ta=h('textarea',{class:'phta',placeholder:'생각나는 대로 적어요…\n(구분선을 넣고 이어 쓰면 새 카드가 이어져요)',spellcheck:false,autocapitalize:'off',
-    oninput:e=>{
-      if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
-        if(v.slice(ls,p)==='---'&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV,ls,p,'end')}
-      edit(()=>zenSync(rid,ta.value));const n=zUnit(rid).length;link.hidden=n<2;link.textContent=`${n}장 이어짐`},
-    onchange:()=>{zUnit(rid).forEach(x=>autoLinkCard(x));save();const ch=el.querySelector('.phchips');if(ch)ch.replaceWith(chips())}},U0.map(x=>x.text||'').join('\n'+ZDIV+'\n'));
+  if(PHONE.view==='list'){phDrawList();return}
+  if(!PHONE.w)phBuildWrite();
+  phLoadCard();
+}
+/* 쓰기 화면: 한 번만 만들고, 카드를 바꿀 때는 내용만 바꿈 */
+function phBuildWrite(){
+  const el=PHONE.el;phSheetClose();
+  const ta=h('textarea',{class:'phta',placeholder:'생각나는 대로 적어요…',spellcheck:false,autocapitalize:'off','aria-label':'카드 글'});
+  ta.addEventListener('input',e=>{
+    const rid=PHONE.rid;if(!rid||!cardById(rid))return;
+    if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
+      if(v.slice(ls,p)==='---'&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV,ls,p,'end')}
+    edit(()=>zenSync(rid,ta.value));phMeta();
+    el.classList.add('typing');clearTimeout(PHONE.typT);PHONE.typT=setTimeout(()=>el.classList.remove('typing'),2500);      // 쓰는 동안 위 줄을 흐리게
+  });
+  ta.addEventListener('change',phCommit);
+  ta.addEventListener('blur',()=>{el.classList.remove('typing')});
   PHONE.ta=ta;
-  const card=h('div',{class:'phcard'+(ZEN.dir>0?' fromr':ZEN.dir<0?' froml':''),style:`--kc0:${cardColor(c)}`},
-    h('div',{class:'phhead'},kb,chips(),link,h('span',{class:'sp'}),star),ta);
-  phSwipe(card);
-  const i=ZEN.i,n=list.length;
+  const card=h('div',{class:'phcard'},ta);phSwipe(card);
+  const top=h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
-    h('button',{class:'phnav','aria-label':'이전 카드',disabled:i<=0,onclick:()=>zenGo(i-1)},'‹'),
-    h('button',{class:'phpos',onclick:()=>{PHONE.view='list';phoneDraw()}},`${i+1} / ${n}`),
-    h('button',{class:'phnav','aria-label':'다음 카드',disabled:i>=n-1,onclick:()=>zenGo(i+1)},'›'),
+    h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
+    h('button',{class:'phpos',onclick:()=>phShowList()}),
+    h('button',{class:'phicon phnext','aria-label':'다음 카드',onclick:()=>{phCommit();zenGo(ZEN.i+1)}},'›'),
     h('span',{class:'sp'}),
-    h('button',{class:'phnew phpri',onclick:()=>zenNew()},'＋ 새 카드'));
-  el.append(card,foot,phSymBar());
-  ZEN.dir=0;
+    h('button',{class:'phfab','aria-label':'새 카드',onclick:()=>phNewCard()},'＋'));
+  el.textContent='';el.append(top,card,foot,phSymBar());
+  PHONE.w={top,card,foot};
+}
+function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키보드는 그대로)
+  const ta=PHONE.ta,c=zenCards()[ZEN.i];
+  if(!c){PHONE.rid=null;ta.value='';phMeta();return}
+  const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
+  if(PHONE.rid!==c.id){ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
+  else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
+  PHONE.rid=c.id;
+  const card=PHONE.w.card;card.style.setProperty('--kc0',cardColor(c));
+  card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
+  ZEN.dir=0;phMeta();
+}
+function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
+  if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
+  f.querySelector('.phpos').textContent=n?`${i+1} / ${n}`:'0';
+  f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
+}
+function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
+  phCommit();
+  if(PHONE.view!=='write'){PHONE.view='write';PHONE.w=null}
+  const cur=zUnit(ZEN.ids[ZEN.i]);
+  if(PHONE.w&&cur.length&&cur.every(c=>!(c.text||'').trim())){PHONE.ta.focus();return}      // 지금 카드가 비어 있으면 그대로 거기에
+  if(cur.length&&cur.every(c=>!(c.text||'').trim()))phoneDraw();      // 목록에서 왔는데 빈 카드가 있으면 그 카드로
+  else{zenNew();if(!PHONE.w)phoneDraw()}
+  const ta=PHONE.ta;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
 function phSwipe(card){      // 좌우로 밀면 이전 · 다음 카드
   let x0=0,y0=0,t0=0;
   card.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
   card.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
-    if(Date.now()-t0<600&&Math.abs(dx)>70&&Math.abs(dy)<50)zenGo(ZEN.i+(dx<0?1:-1))},{passive:true});
+    if(Date.now()-t0<600&&Math.abs(dx)>70&&Math.abs(dy)<50){phCommit();zenGo(ZEN.i+(dx<0?1:-1))}},{passive:true});
 }
-/* 기호 줄: 누르면 커서 자리에 (괄호는 한 쌍을 넣고 가운데로) · 쓰는 칸에서 손을 떼지 않게 누르는 순간 넣음 */
+/* 기호 줄: 누르면 커서 자리에 (괄호는 한 쌍을 넣고 가운데로) · 쓰는 칸에서 손을 떼지 않게 누르는 순간 넣음
+   오른쪽 끝(밀리지 않음): ＋ 새 카드 · ⌄ 키보드 내리기 */
 function phSymBar(){
-  return h('div',{class:'phsym',role:'toolbar','aria-label':'자주 쓰는 기호'},...PH_SYMS.map(([a,b,label])=>h('button',{'aria-label':label||a+(b||''),
-    onpointerdown:e=>{e.preventDefault();phInsert(a,b||'')},onclick:e=>e.preventDefault()},label||a+(b||''))));
+  const tap=fn=>({onpointerdown:e=>{e.preventDefault();fn()},onclick:e=>e.preventDefault()});
+  return h('div',{class:'phsym',role:'toolbar','aria-label':'자주 쓰는 기호'},
+    h('div',{class:'phsyms'},...PH_SYMS.map(([a,b,label])=>h('button',{'aria-label':label||a+(b||''),...tap(()=>phInsert(a,b||''))},label||a+(b||'')))),
+    h('button',{class:'phsnew','aria-label':'새 카드',...tap(()=>phNewCard())},'＋'),
+    h('button',{class:'phsdone','aria-label':'키보드 내리기',...tap(()=>PHONE.ta&&PHONE.ta.blur())},'⌄'));
 }
 function phInsert(a,b){
   const ta=PHONE&&PHONE.ta;if(!ta)return;
@@ -132,37 +167,55 @@ function phInsert(a,b){
   }
   ta.dispatchEvent(new Event('input'));ta.focus();
 }
-function phListView(list){      // 카드 목록: 첫 줄만 · 누르면 그 카드로
-  const rows=list.map((c,i)=>{const U=zUnit(c.id),first=((c.text||'').split('\n').find(l=>l.trim())||'(빈 카드)').trim();
-    return h('button',{class:'phli'+(i===ZEN.i?' sel':''),onclick:()=>{PHONE.view='write';ZEN.dir=0;zenGo(i);if(i===ZEN.i)phoneDraw()}},
-      h('i',{style:`background:${cardColor(c)}`}),h('span',{class:'phlt'},first),U.length>1?h('small',{},`${U.length}장`):null,c.star?h('b',{},'★'):null)});
-  return h('div',{class:'phlistv'},
-    h('div',{class:'phlh'},h('b',{},`카드 ${list.length}장`),h('span',{class:'sp'}),h('button',{onclick:()=>{PHONE.view='write';phoneDraw()}},'닫기')),
-    h('div',{class:'phls'},...(rows.length?rows:[h('p',{class:'muted'},'아직 카드가 없어요')])),
-    h('div',{class:'phfoot'},h('span',{class:'sp'}),h('button',{class:'phnew phpri',onclick:()=>{PHONE.view='write';zenNew()}},'＋ 새 카드')));
+/* 목록 화면: 카드를 큼직하게 · 누르면 그 카드로 · ⋯ 로 분류 · ★ */
+function phShowList(){phCommit();if(PHONE.ta)PHONE.ta.blur();PHONE.view='list';PHONE.w=null;phoneDraw()}
+function phDrawList(){
+  const el=PHONE.el,list=zenCards();phSheetClose();PHONE.ta=null;PHONE.rid=null;
+  const rows=list.map((c,i)=>{
+    const U=zUnit(c.id),k=kindOf(c.kind),text=U.map(x=>(x.text||'').trim()).filter(Boolean).join('\n')||'(빈 카드)';
+    const chars=eff(c).map(id=>charById(id)).filter(Boolean);
+    return h('div',{class:'phli'+(i===ZEN.i?' sel':''),style:`--kc0:${cardColor(c)}`},
+      h('button',{class:'phlb',onclick:()=>phOpen(i)},
+        h('span',{class:'phlt'},text),
+        h('span',{class:'phlm'},k.name,
+          U.length>1?h('span',{},` · ${U.length}장 이어짐`):null,
+          chars.length?h('span',{class:'phlc'},' · '+chars.map(x=>x.name).join(', ')):null,
+          c.star?h('b',{},' ★'):null)),
+      h('button',{class:'phicon phlmore','aria-label':'분류 · 꼭 쓸 것',onclick:()=>phCardSheet(c)},'⋯'));
+  });
+  el.textContent='';
+  el.append(h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
+    h('div',{class:'phls'},
+      h('div',{class:'phlh'},`카드 ${list.length}장`),
+      ...(rows.length?rows:[h('p',{class:'phnone'},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`)])),
+    h('button',{class:'phfab phfabl','aria-label':'새 카드',onclick:()=>phNewCard()},'＋'));
+  const s=el.querySelector('.phli.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});
+}
+function phOpen(i){      // 목록에서 카드를 누르면: 쓰기 화면 (읽을 수도 있으니 키보드는 쓰는 칸을 누를 때)
+  PHONE.view='write';PHONE.w=null;ZEN.i=i;ZEN.dir=0;phoneDraw();
 }
 
 /* ---------- 아래에서 올라오는 목록 ---------- */
 function phSheetClose(){if(PHONE&&PHONE.sheet){PHONE.sheet.remove();PHONE.sheet=null}}
 function phSheet(title,body){
-  phSheetClose();
-  const wrap=h('div',{class:'phsheetw'},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),...body));
+  phSheetClose();if(PHONE.ta)PHONE.ta.blur();
+  const wrap=h('div',{class:'phsheetw'},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),h('div',{class:'phrows'},...body)));
   PHONE.sheet=wrap;document.body.append(wrap);
 }
 const phRow=({label,sub,dot,on,fn,cls})=>h('button',{class:'phrow'+(on?' sel':'')+(cls?' '+cls:''),onclick:()=>{phSheetClose();fn()}},
   dot?h('i',{style:`background:${dot}`}):null,h('span',{class:'phl'},label),sub!=null?h('small',{},sub):null,on?h('b',{},'✓'):null);
-function phWorkSheet(){
-  if(!Repo.novels||!LIB)return;
-  const act=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0));
-  phSheet('작품',[h('div',{class:'phrows'},...act.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;switchNovel(n.id);ZEN=null;phoneZen(phoneDefaultKey())}})))]);
-}
-function phEntSheet(){
-  const row=e=>phRow({label:e.name,dot:e.color,sub:phCount(e.id)+'장',on:ZEN.key===e.id,fn:()=>{PHONE.view='write';phoneZen(e.id)}});
+const phSec=t=>h('div',{class:'phsec'},t);
+// 작품 · 인물 · 설정을 한 곳에서
+function phPlaceSheet(){
+  const go=key=>()=>phoneZen(key);
+  const row=e=>phRow({label:e.name,dot:e.color,sub:phCount(e.id)+'장',on:ZEN.key===e.id,fn:go(e.id)});
   const add=kind=>h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();await phNewEnt(kind)}},'＋ ',kind==='setting'?'새 설정':'새 인물');
-  phSheet('어디에 쓸까요',[h('div',{class:'phrows'},
-    h('div',{class:'phsec'},'인물'),...phEnts().map(row),add('char'),
-    h('div',{class:'phsec'},'설정'),...phSets().map(row),add('setting'),
-    h('div',{class:'phsec'},'그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:()=>{PHONE.view='write';phoneZen('none')}}))]);
+  const works=Repo.novels&&LIB?LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)):[];
+  phSheet('어디에 쓸까요',[
+    ...(works.length>1?[phSec('작품'),...works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);ZEN=null;PHONE.rid=null;phoneZen(phoneDefaultKey())}}))]:[]),
+    phSec('인물'),...phEnts().map(row),add('char'),
+    phSec('설정'),...phSets().map(row),add('setting'),
+    phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')})]);
 }
 async function phNewEnt(kind){
   const name=((await askText(kind==='setting'?'새 설정 이름':'새 인물 이름',''))||'').trim();if(!name)return;
@@ -170,15 +223,21 @@ async function phNewEnt(kind){
   act(()=>{const c=kind==='setting'?newSetting(name):newChar(name,PAL[S.characters.length%PAL.length]);S.characters.push(c);id=c.id;autoLinkAll()});
   PHONE.view='write';phoneZen(id);toast(`‘${name}’을(를) 만들었어요`);
 }
-function phKindSheet(c){
-  phSheet('분류',[h('div',{class:'phrows'},...S.kinds.map(k=>phRow({label:k.name,dot:k.colorMode==='random'?RANDOM_BG:k.color,on:k.id===c.kind,fn:()=>{edit(()=>{c.kind=k.id});phoneDraw()}})))]);
+function phCardSheet(c){      // 목록의 ⋯: 분류 · 꼭 쓸 것
+  phSheet('카드',[
+    phSec('분류'),...S.kinds.map(k=>phRow({label:k.name,dot:k.colorMode==='random'?RANDOM_BG:k.color,on:k.id===c.kind,fn:()=>{edit(()=>{c.kind=k.id});phoneDraw()}})),
+    phSec('표시'),phRow({label:c.star?'★ 꼭 쓸 것 해제':'☆ 꼭 쓸 것으로',sub:'붙이면 무덤에 안 가요',fn:()=>{edit(()=>{if(c.star)delete c.star;else c.star=true});phoneDraw()}})]);
+}
+function phThemeSheet(){
+  const cur=S.settings.theme||'auto';
+  phSheet('테마',THEMES.map(([k,n,bg])=>phRow({label:n,dot:bg,on:cur===k,fn:()=>{S.settings.theme=k;saveNow();applySettings();savePrefs()}})));
 }
 function phMenu(){
   const C=window.appShell&&appShell.sync&&appShell.sync.cloud,info=C?C.info():null;
-  phSheet('메뉴',[h('div',{class:'phrows'},
-    phRow({label:'카드 목록',fn:()=>{PHONE.view='list';phoneDraw()}}),
-    phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';zenRandom()}}),
-    info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
+  phSheet('메뉴',[
+    phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
+    phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
+    info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
     phRow({label:'PC 화면으로 보기',sub:'구상 · 타임라인 · 위키',fn:phoneStop}),
-    info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null)]);
+    info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
 }
