@@ -27,6 +27,7 @@ create table if not exists public.sl_heads(
 -- 로그인한 사용자(authenticated)만 표를 쓸 수 있게 (새 프로젝트는 표 권한을 저절로 주지 않음) · 어느 줄인지는 아래 RLS 가 막음
 grant select, insert, update on public.sl_files to authenticated;
 grant select, insert, update on public.sl_heads to authenticated;
+revoke truncate, references, trigger on public.sl_files, public.sl_heads from authenticated;      -- truncate 는 RLS 를 건너뜀
 revoke all on public.sl_files from anon;
 revoke all on public.sl_heads from anon;
 
