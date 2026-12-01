@@ -36,6 +36,7 @@ function topNames(files){      // 파일들 맨 위에 선언된 이름 → {이
 const mainFiles=scriptsOf(path.join(__dirname,'index.html'));
 const noteFiles=scriptsOf(path.join(__dirname,'note','note.html'));
 
+const sharedStorage=['storage/syncCore.js','storage/cloud.js','storage/sha1.js','storage/libraryCore.js','storage/storeCore.js','storage/merge.js','storage/dataVersion.js'];      // 앱 · 웹이 같이 씀
 const shared={
   'no-unused-vars':['warn',{vars:'local',args:'none',caughtErrors:'none'}],      // 맨 위 이름은 다른 파일이 쓰니까 안 따짐
   'no-empty':['error',{allowEmptyCatch:true}],
@@ -48,7 +49,7 @@ const shared={
 };
 
 module.exports=[
-  {ignores:['node_modules/**','dist/**','sync/**']},
+  {ignores:['node_modules/**','dist/**','sync/**','web-dist/**']},
   js.configs.recommended,
   {rules:shared},
   {      // 큰 창 화면 코드
@@ -61,11 +62,19 @@ module.exports=[
   },
   {      // Electron 메인 · 저장소 · 도구 · 테스트 (Node)
     files:['*.js','storage/**/*.js','tools/**/*.js','test/**/*.js','note/preload.js'],
-    ignores:mainFiles,
+    ignores:[...mainFiles,...sharedStorage],
     languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node}},
+  },
+  {      // 웹 버전 시작 코드: 브라우저에서 돌지만 tools/build-web.js 가 require 로 묶음
+    files:['web/**/*.js'],
+    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.browser,require:'readonly',module:'writable'}},
+  },
+  {      // 앱 · 웹이 같이 쓰는 저장소 코드: Node 전용 이름을 쓰면 웹에서 멈춤
+    files:sharedStorage,
+    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{require:'readonly',module:'writable',setTimeout:'readonly',console:'readonly'}},
   },
   {      // E2E: Node 에서 돌지만 win.evaluate(() => …) 안은 화면에서 돌아서 화면 이름도 씀
     files:['e2e/**/*.js'],
-    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node,...globals.browser,...topNames(mainFiles)}},
+    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node,...globals.browser,...topNames(mainFiles),appShell:'readonly',nativeStore:'readonly'}},
   },
 ];

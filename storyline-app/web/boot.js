@@ -1,0 +1,183 @@
+// 웹 버전 시작 (Vercel 에 올리는 쪽): 로그인 → 서버에서 작품 받기 → 앱 화면 코드 불러오기
+//   앱(Electron)의 main.js + preload.js 가 하던 일을 브라우저 안에서: window.nativeStore · window.appShell 을 만들어 줌
+//   tools/build-web.js 가 storage/ · web/ 의 필요한 파일을 묶어서 web/storage.bundle.js 로 만듦 (이 파일이 시작점)
+//   동기화: 고친 내용은 몇 초 뒤 · 다른 앱으로 넘어갈 때 올림 / 다른 기기에서 고친 건 1분마다 · 다시 볼 때 확인해서 바로 받음 (쓰는 중이면 잠시 뒤)
+const {openKV,createWebStore}=require('./webStore');
+const {createCloud}=require('../storage/cloud');
+const {createSyncEngine,SyncError}=require('../storage/syncCore');
+const {sha1}=require('../storage/sha1');
+const {tooNewData}=require('../storage/dataVersion');
+const APP_SCRIPTS=require('./app-scripts');      // index.html 이 불러오던 화면 코드 목록 (빌드할 때 채움)
+
+const SESSION_KEY='sl-cloud-session',DEVICE_KEY='sl-device';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const session={read:()=>{try{return JSON.parse(ls.get(SESSION_KEY))}catch(e){return null}},write:s=>ls.set(SESSION_KEY,s?JSON.stringify(s):null)};
+function guessDevice(){
+  const ua=navigator.userAgent||'';
+  return /iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac (웹)':/Windows/.test(ua)?'Windows (웹)':'웹';
+}
+const deviceName=()=>(ls.get(DEVICE_KEY)||'').trim()||guessDevice();
+const log=(where,e)=>console.error(where,e);
+const call=(name,...args)=>{try{return typeof window[name]==='function'?window[name](...args):undefined}catch(e){log(name,e)}};      // 화면 코드의 함수 (아직 안 불러왔으면 건너뜀)
+
+/* ---------- 화면: 불러오는 중 · 로그인 ---------- */
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!=null)e.setAttribute(k,v)}e.append(...kids.filter(x=>x!=null));return e};
+let gate=null;
+function showGate(...kids){
+  if(!gate){gate=el('div',{id:'wgate'});document.body.append(gate)}
+  gate.replaceChildren(el('div',{class:'wbox'},el('div',{class:'wbrand'},'캐릭터 스토리라인'),...kids));
+}
+const hideGate=()=>{if(gate){gate.remove();gate=null}};
+const splash=text=>showGate(el('p',{class:'wmuted',role:'status'},text));
+function fatal(text,retry){
+  showGate(el('p',{class:'werr'},text),retry?el('button',{class:'won',onclick:retry},'다시 해 보기'):null);
+}
+// 로그인 화면: 성공하면 끝남 (취소 없음). again: 앱을 쓰다가 로그인이 풀렸을 때
+function loginScreen(cloud,{again=false}={}){
+  return new Promise(done=>{
+    const email=el('input',{type:'email',autocomplete:'username',placeholder:'이메일',required:'',inputmode:'email',autocapitalize:'off',spellcheck:'false'});
+    const pw=el('input',{type:'password',autocomplete:'current-password',placeholder:'비밀번호',required:''});
+    const dev=el('input',{type:'text',placeholder:guessDevice(),value:ls.get(DEVICE_KEY)||'',autocomplete:'off',spellcheck:'false'});
+    const msg=el('p',{class:'werr',role:'alert'});
+    const btn=el('button',{type:'submit',class:'won'},'로그인');
+    const last=session.read();if(last&&last.user&&last.user.email)email.value=last.user.email;
+    const form=el('form',{onsubmit:async e=>{
+      e.preventDefault();btn.disabled=true;msg.textContent='';btn.textContent='확인 중…';
+      ls.set(DEVICE_KEY,dev.value.trim()||null);
+      const r=await cloud.signIn(email.value,pw.value);
+      btn.disabled=false;btn.textContent='로그인';
+      if(!r.ok){msg.textContent=r.error;pw.select();return}
+      done(r.user);
+    }},
+      again?el('p',{class:'wmuted'},'로그인이 풀렸어요. 다시 로그인하면 쓰던 글은 그대로 이어서 올라가요.'):el('p',{class:'wmuted'},'회사 · 집 · 폰 어디서든 같은 작품을 이어서 써요.'),
+      el('label',{},el('span',{},'이메일'),email),
+      el('label',{},el('span',{},'비밀번호'),pw),
+      el('details',{},el('summary',{},'이 기기 이름'),el('label',{},el('span',{class:'wmuted'},'다른 기기에 “○○에서 고친 내용”으로 나와요'),dev)),
+      msg,btn);
+    showGate(form);
+    setTimeout(()=>(email.value?pw:email).focus(),30);
+  });
+}
+
+/* ---------- 화면 코드 불러오기: 순서대로 ---------- */
+function loadScripts(list){
+  return new Promise((ok,fail)=>{
+    if(!list.length)return ok();
+    let left=list.length;
+    for(const src of list){
+      const s=el('script',{src});s.async=false;      // async=false: 붙인 순서대로 실행
+      s.onload=()=>{if(--left===0)ok()};
+      s.onerror=()=>fail(new Error('불러오지 못함: '+src));
+      document.body.append(s);
+    }
+  });
+}
+
+(async function main(){
+  document.documentElement.classList.add('web');
+  splash('불러오는 중…');
+  let kv;
+  try{kv=await openKV()}
+  catch(e){log('브라우저 저장소',e);return fatal('브라우저 저장소를 열 수 없어요. 사생활 보호(시크릿) 창이면 일반 창에서 열어 주세요.',()=>location.reload())}
+  const cloud=createCloud({fetch:(u,o)=>window.fetch(u,o),session,device:deviceName,sha:sha1,SyncError});
+  if(!cloud.user())await loginScreen(cloud);
+  // 이 브라우저에 다른 계정의 작품이 남아 있으면 지움 (같이 쓰는 컴퓨터)
+  const owner=kv.mem.get('owner'),me=cloud.user().id;
+  if(owner&&owner!==me)await kv.clear();
+  kv.put('owner',me);
+
+  let syncing=false,pushTimer=0,pushFirst=0;
+  const ws=createWebStore(kv,{onChange:()=>{if(!syncing)pushSoon()}});
+  const engine=createSyncEngine({store:ws.core,backend:cloud.backend,log,tooNewData,
+    state:{read:()=>kv.mem.get('sync-state')||{},write:st=>kv.put('sync-state',JSON.parse(JSON.stringify(st)))},
+    bases:{get:(rel,s)=>{const b=kv.mem.get('base/'+rel);return b&&b.sha===s?b.text:null},set:(rel,s,text)=>kv.put('base/'+rel,{sha:s,text})}});
+  const guard=async fn=>{syncing=true;try{return await fn()}finally{syncing=false}};
+
+  // 처음: 서버에서 받고 나서 화면을 띄움 (인터넷이 안 되면 이 브라우저에 남은 걸로)
+  splash('작품을 받는 중…');
+  for(;;){
+    const r=await guard(()=>engine.sync());
+    if(r.ok)break;
+    if(r.status===401){await loginScreen(cloud,{again:true});if(cloud.user().id!==me){await kv.clear();location.reload();return}continue}
+    if(engine.lastSync())break;      // 전에 받아 둔 게 있으면 그걸로 (다시 연결되면 맞춤)
+    log('처음 받기',r.error);
+    await new Promise(ok=>fatal('작품을 받지 못했어요: '+r.error,ok));splash('작품을 받는 중…');
+  }
+
+  /* ---------- 앱 화면 코드가 쓰는 창구 (preload.js 와 같은 모양) ---------- */
+  async function runSync({notify=true,manual=false}={}){
+    clearTimeout(pushTimer);pushTimer=0;pushFirst=0;
+    call('flushForSync');      // 쓰던 걸 먼저 저장
+    const r=await guard(()=>engine.sync());
+    if(r.status===401)relogin();
+    if(notify)call('onSyncResult',{...r,manual});
+    return r;
+  }
+  async function runPush(){
+    clearTimeout(pushTimer);pushTimer=0;pushFirst=0;
+    call('flushForSync');
+    const r=await guard(()=>engine.push());
+    if(r.status===401)relogin();
+    call('onSyncPush',r);
+    if(r.ok&&r.blocked&&r.blocked.length)runCheck();      // 다른 기기가 먼저 고친 작품: 받아서 합침
+    return r;
+  }
+  let lastCheck=Date.now();
+  async function runCheck(){
+    lastCheck=Date.now();
+    const r=await engine.check();
+    if(r.status===401)return relogin();
+    if(r.ok&&r.pending&&r.pending.length&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
+    call('onSyncCheck',r);
+    return r;
+  }
+  function pushSoon(){      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
+    clearTimeout(pushTimer);if(!pushFirst)pushFirst=Date.now();
+    pushTimer=setTimeout(()=>{pushFirst=0;runPush()},Date.now()-pushFirst>60*1000?0:5*1000);
+  }
+  let relogging=null;
+  function relogin(){      // 로그인이 풀림: 쓰던 건 그대로 두고 다시 로그인만
+    if(relogging)return relogging;
+    relogging=(async()=>{
+      await loginScreen(cloud,{again:true});
+      if(cloud.user().id!==me){await kv.clear();location.reload();return}
+      hideGate();runSync();
+    })().finally(()=>{relogging=null});
+    return relogging;
+  }
+  async function signOut(){      // 로그아웃: 못 올린 걸 올리고, 이 브라우저에 남은 작품은 지움 (같이 쓰는 컴퓨터에 남지 않게)
+    const r=await runPush();
+    if(!r.ok&&!window.confirm(`아직 서버에 못 올린 내용이 있을 수 있어요 (${r.error}).\n그래도 로그아웃할까요? 이 브라우저에 남은 작품은 지워져요.`))return {ok:false};
+    await cloud.signOut();await kv.clear();await kv.flush();location.reload();return {ok:true};
+  }
+  window.nativeStore=ws.nativeStore;
+  window.appShell={
+    web:true,
+    sync:{
+      getConfig:()=>null,      // GitHub 동기화는 웹에 없음
+      setConfig:()=>({ok:false,error:'웹에서는 쓸 수 없어요'}),
+      now:()=>runSync({notify:false}),
+      check:()=>runCheck(),
+      dismiss:sig=>engine.dismiss(sig),
+      cloud:{
+        info:()=>({user:cloud.user(),last:engine.lastSync(),device:ls.get(DEVICE_KEY)||'',host:guessDevice(),secure:true,github:false,web:true}),
+        signIn:async()=>({ok:false,error:'이미 로그인돼 있어요'}),
+        signOut,
+        setDevice:d=>{ls.set(DEVICE_KEY,String(d||'').trim()||null);return true},
+      },
+    },
+    log:(where,msg)=>log(where,msg),
+  };
+
+  try{await loadScripts(APP_SCRIPTS)}
+  catch(e){log('화면 코드',e);return fatal('앱을 불러오지 못했어요. 새로고침해 주세요.',()=>location.reload())}
+  hideGate();
+
+  setInterval(()=>{if(document.visibilityState==='visible')runCheck()},60*1000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden')runPush();      // 다른 앱 · 탭으로 넘어갈 때 (폰에서는 이게 마지막 기회일 수 있음)
+    else if(Date.now()-lastCheck>10*1000)runCheck();      // 다시 볼 때: 그사이 다른 기기에서 고친 게 있으면 받음
+  });
+  window.addEventListener('pagehide',()=>{if(pushTimer)runPush()});
+  window.addEventListener('online',()=>runSync());
+})();

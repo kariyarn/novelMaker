@@ -1,0 +1,18 @@
+/* 웹 버전: 로그인 · 불러오는 중 화면 (web/boot.js) */
+:root{--wbg:#f5f5f7;--wcard:#fff;--wink:#1d1d1f;--wsub:#6e6e73;--wline:rgba(0,0,0,.12);--wacc:#0071e3;--werr:#d70015}
+@media (prefers-color-scheme:dark){:root{--wbg:#1c1c1e;--wcard:#2c2c2e;--wink:#f5f5f7;--wsub:#aeaeb3;--wline:rgba(255,255,255,.14);--wacc:#0a84ff;--werr:#ff6961}}
+#wgate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--wbg);color:var(--wink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:auto}
+#wgate .wbox{width:100%;max-width:360px;background:var(--wcard);border-radius:16px;padding:28px 24px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)}
+#wgate .wbrand{font-weight:700;font-size:20px;margin-bottom:6px}
+#wgate .wmuted{color:var(--wsub);font-size:14px;margin:6px 0 16px}
+#wgate .werr{color:var(--werr);font-size:14px;min-height:1em;margin:8px 0}
+#wgate label{display:block;margin:12px 0}
+#wgate label>span{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+#wgate input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--wline);border-radius:10px;background:transparent;color:inherit}
+#wgate input:focus{outline:2px solid var(--wacc);outline-offset:-1px}
+#wgate details{margin:8px 0;color:var(--wsub);font-size:14px}
+#wgate summary{cursor:pointer}
+#wgate button{width:100%;font:inherit;font-weight:600;padding:11px;border-radius:10px;border:0;cursor:pointer;margin-top:8px}
+#wgate .won{background:var(--wacc);color:#fff}
+#wgate button:disabled{opacity:.6;cursor:default}

@@ -1,0 +1,10 @@
+# 웹 버전에 필요 없는 것 (빌드는 tools/build-web.js 가 index.html · src · styles · storage · web 만 씀)
+node_modules
+dist
+web-dist
+test
+e2e
+build/*.icns
+note
+sync
+*.md

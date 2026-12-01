@@ -1,0 +1,72 @@
+// 웹 버전 만들기 (Vercel 이 올릴 때 실행): web-dist/ 에 그대로 올리면 되는 파일을 만듦
+// 사용: node tools/build-web.js
+//   index.html 을 웹용으로 바꿈: 화면 코드 <script> 들을 빼고 web/storage.bundle.js 하나로 시작 (로그인 → 작품 받기 → 화면 코드를 순서대로 불러옴)
+//   web/boot.js 에서 시작해 require 로 이어진 storage/ · web/ 파일을 하나로 묶음 (fs 같은 Node 전용 모듈을 쓰면 빌드가 멈춤)
+const fs=require('fs'),path=require('path');
+const {CLOUD}=require('../storage/cloud');
+const APP=path.join(__dirname,'..'),OUT=path.join(APP,'web-dist');
+
+function copy(rel,to=rel){
+  const src=path.join(APP,rel),dst=path.join(OUT,to);
+  fs.mkdirSync(path.dirname(dst),{recursive:true});
+  fs.cpSync(src,dst,{recursive:true});
+}
+/* 아주 작은 묶음기: require('./…') 만 따라감 */
+function bundle(entry,virtual){
+  const mods=[],ids=new Map();
+  function add(file){
+    if(ids.has(file))return ids.get(file);
+    const id=mods.length;ids.set(file,id);
+    const m={file,code:virtual[file]!=null?virtual[file]:fs.readFileSync(file,'utf8'),deps:{}};mods.push(m);
+    for(const [,req] of m.code.matchAll(/require\(\s*'([^']+)'\s*\)/g)){
+      if(!req.startsWith('.'))throw new Error(`${path.relative(APP,file)}: 웹에서 쓸 수 없는 모듈 '${req}'`);
+      let f=path.resolve(path.dirname(file),req);if(!f.endsWith('.js'))f+='.js';
+      if(virtual[f]==null&&!fs.existsSync(f))throw new Error(`${path.relative(APP,file)}: '${req}' 를 찾을 수 없음`);
+      m.deps[req]=add(f);
+    }
+    return id;
+  }
+  add(entry);
+  const defs=mods.map(m=>`/* ${path.relative(APP,m.file).split(path.sep).join('/')} */\nfunction(module,exports,require){\n${m.code}\n}`).join(',\n');
+  return `// 만든 파일: tools/build-web.js 가 storage/ · web/ 에서 묶음 (직접 고치지 말 것)\n(function(){'use strict';\nconst defs=[\n${defs}\n];\nconst deps=${JSON.stringify(mods.map(m=>m.deps))},cache=[];\n`+
+    `function load(id){if(cache[id])return cache[id].exports;const module={exports:{}};cache[id]=module;defs[id].call(module.exports,module,module.exports,p=>load(deps[id][p]));return module.exports}\nload(0);\n})();\n`;
+}
+
+function build(){
+  fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(OUT,{recursive:true});
+  let html=fs.readFileSync(path.join(APP,'index.html'),'utf8');
+  const scripts=[...html.matchAll(/<script\s+src="([^"]+)"><\/script>\n?/g)].map(m=>m[1]);
+  if(!scripts.length)throw new Error('index.html 에서 화면 코드를 찾지 못함');
+  html=html.replace(/<script\s+src="[^"]+"><\/script>\n?/g,'');
+  // 서버와 주고받을 수 있게 (그 외 주소는 여전히 막음)
+  if(!/connect-src 'self'/.test(html))throw new Error('index.html 의 Content-Security-Policy 모양이 바뀜');
+  html=html.replace("connect-src 'self'",`connect-src 'self' ${CLOUD.url}`);
+  html=html.replace('</head>',[
+    '<meta name="apple-mobile-web-app-capable" content="yes">',
+    '<meta name="mobile-web-app-capable" content="yes">',
+    '<meta name="apple-mobile-web-app-title" content="스토리라인">',
+    '<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">',
+    '<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">',
+    '<link rel="manifest" href="web/manifest.webmanifest">',
+    '<link rel="icon" href="icon.svg" type="image/svg+xml">',
+    '<link rel="apple-touch-icon" href="icon.png">',
+    '<link rel="stylesheet" href="web/web.css">',
+    '</head>'].join('\n'));
+  html=html.replace('</body>','<script src="web/storage.bundle.js"></script>\n</body>');
+  fs.writeFileSync(path.join(OUT,'index.html'),html);
+  // 화면 코드 · 모양 · 아이콘
+  const dirs=new Set(scripts.map(s=>s.split('/')[0]));
+  for(const d of dirs)if(d!=='storage')copy(d);
+  for(const s of scripts)if(s.startsWith('storage/'))copy(s);
+  copy('styles');copy('icon.svg');copy('build/icon.png','icon.png');
+  copy('web/web.css');
+  fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
+    name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f5f5f7',theme_color:'#f5f5f7',lang:'ko',
+    icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]},null,1));
+  const entry=path.join(APP,'web/boot.js');
+  fs.writeFileSync(path.join(OUT,'web/storage.bundle.js'),bundle(entry,{[path.join(APP,'web/app-scripts.js')]:`module.exports=${JSON.stringify(scripts)};`}));
+  for(const s of scripts)if(!fs.existsSync(path.join(OUT,s)))throw new Error('빠진 파일: '+s);
+  return {out:OUT,scripts:scripts.length};
+}
+if(require.main===module){const r=build();console.log(`웹 버전을 만들었어요: ${path.relative(process.cwd(),r.out)} (화면 코드 ${r.scripts}개)`)}
+module.exports={build};

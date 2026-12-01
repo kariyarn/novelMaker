@@ -11,7 +11,11 @@
 - main 에 올리면 자동으로 만들어지고, Actions 탭의 **Run workflow** 로 직접 돌려도 돼요.
 - 서명이 없는 앱이라 처음 열 때 Windows 는 "Windows의 PC 보호" → **추가 정보 → 실행**, 맥은 우클릭 → **열기**.
 
-### 2. GitHub 동기화
+### 2. 클라우드 동기화 (권장)
+- 앱 → 설정 → 데이터 → **클라우드 동기화 → 로그인**. 폰은 웹 버전(Vercel)으로.
+- 처음 설정은 [../docs/클라우드-동기화-설정.md](../docs/클라우드-동기화-설정.md)
+
+### 2-1. GitHub 동기화 (예전 방식)
 1. GitHub 에서 **비공개(Private)** 저장소를 하나 만들어요 (README 포함).
 2. Settings → Developer settings → **Fine-grained tokens** → 새 토큰
    - Repository access: **그 저장소만** · Permissions: **Contents → Read and write** 하나만
@@ -48,10 +52,15 @@
 | `main.js` | Electron 메인 프로세스, 메뉴, 저장소 연결 |
 | `store.js` | 파일 저장소 창구: `storage/` 모듈을 묶어 main.js 에 내놓음 |
 | `storage/` | 저장소 모듈: `layout`(폴더 구조) · `files`(원자적 쓰기) · `library`(작품 목록) · `legacy`(예전 구조 옮기기) · `works`(작품 데이터) · `backups`(압축 백업) · `prefs`(앱 전체 취향) · `log`(오류 기록) |
-| `storage/sync.js` | GitHub 동기화 (GitHub API 로 올리기 `push` · 확인 `check` · 받기 `sync` · 양쪽에서 고치면 카드 단위로 합침) |
+| `storage/syncCore.js` | 동기화 엔진: 언제 무엇을 받고 올릴지 (올리기 `push` · 확인 `check` · 받기 `sync` · 양쪽에서 고치면 카드 단위로 합침). 앱 · 웹이 같이 씀 |
+| `storage/sync.js` | GitHub 동기화: GitHub API 로 주고받기 (예전 방식) |
+| `storage/cloud.js` | 클라우드 동기화: Supabase 로그인 · 주고받기. 서버 쪽 표 · 함수는 `supabase/schema.sql` |
+| `storage/libraryCore.js` · `storage/storeCore.js` | 작품 목록 · 저장 창구에서 파일과 상관없는 부분 (앱 · 웹이 같이 씀) |
+| `web/` | 웹 버전: `boot.js`(로그인 → 작품 받기 → 화면 코드 불러오기) · `webStore.js`(브라우저 IndexedDB 저장소) |
+| `tools/build-web.js` · `vercel.json` | 웹 버전 만들기 (`web-dist/`) · Vercel 설정 |
 | `note/` | 포스트잇 창 (작은 창 화면 · 다리) |
 | `build/icon.png` | Windows · 맥 앱 아이콘 (electron-builder) |
-| `test/` | 저장소 · 동기화 · 오류 기록 · 카드 무덤 · 위키 규칙 테스트 (`npm test`) |
+| `test/` | 저장소 · 동기화(GitHub · 클라우드) · 오류 기록 · 카드 무덤 · 위키 규칙 테스트 (`npm test`) |
 | `preload.js` | 화면 ↔ 저장소 연결 다리 |
 | `build.sh` | 앱 조립 스크립트 |
 

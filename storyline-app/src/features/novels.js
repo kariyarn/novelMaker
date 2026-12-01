@@ -62,7 +62,7 @@ function showArchive(){
         if(!await askConfirm(`‘${n.name}’을(를) 영구 삭제할까요?\n파일까지 완전히 지워져서 되돌릴 수 없어요.`))return;
         if(!await askConfirm('정말 영구 삭제할까요? 이 작품의 노트와 백업이 모두 사라져요.',{ok:'영구 삭제',danger:true}))return;
         Repo.novels.remove(n.id);refreshLib();showArchive();toast('영구 삭제했어요')}},'영구 삭제'))),
-    closeRow(h('button',{onclick:()=>Repo.openFolder('data')},'저장 폴더 열기')));
+    closeRow(Repo.openFolder?h('button',{onclick:()=>Repo.openFolder('data')},'저장 폴더 열기'):null));
 }
 async function promptFirstName(){      // 예전 단일 파일에서 옮겨 온 첫 작품에 이름 붙이기
   const n=curNovel();if(!Repo.novels||!LIB||!n||!n.needsName)return;

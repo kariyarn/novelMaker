@@ -1,11 +1,27 @@
-/* ---------- GitHub 동기화: 설정 화면 · 동기화 전후 처리 (실제 주고받기는 main.js → storage/sync.js) ---------- */
+/* ---------- 동기화: 설정 화면 · 동기화 전후 처리 ----------
+   실제 주고받기는 앱: main.js → storage/syncCore.js (+ GitHub: storage/sync.js · 클라우드: storage/cloud.js) · 웹: web/boot.js
+   클라우드에 로그인하면 GitHub 대신 클라우드: 받기까지 자동 (글을 쓰는 중이면 잠시 뒤) */
 const Shell=window.appShell||null;      // 앱(Electron)에만 있음: 동기화 · 포스트잇 창
 const agoText=t=>{if(!t)return '아직 안 함';const m=Math.round((Date.now()-t)/60000);return m<1?'방금':m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:fmtFull(t)};
 
+/* 글을 쓰는 중인지: 다른 기기 내용을 자동으로 받기 전에 물어봄 (쓰는 중에 화면을 다시 그리면 커서가 사라짐) */
+let lastInputAt=0;
+['keydown','input','compositionupdate','pointerdown'].forEach(t=>document.addEventListener(t,()=>{lastInputAt=Date.now()},true));
+function syncIdle(){
+  const a=document.activeElement,editing=a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  return Date.now()-lastInputAt>(editing?60:15)*1000;
+}
 /* main.js 가 동기화 직전에 부름: 쓰고 있던 걸 바로 파일에 씀 */
 function flushForSync(){flushWork();return true}
+/* 클라우드 로그인이 풀림 (앱): 동기화가 조용히 멈추지 않게 한 번 알림 · 웹은 web/boot.js 가 로그인 화면을 띄움 */
+function warnSignedOut(r){
+  if(!r||r.status!==401||Shell&&Shell.web||UI.signedOutWarned)return;
+  UI.signedOutWarned=true;if(Shell&&Shell.sync&&Shell.sync.cloud)UI.cloudInfo=Shell.sync.cloud.info();
+  notice('클라우드 동기화 로그인이 풀려서 동기화를 멈췄어요. 이 컴퓨터의 작품은 그대로 있어요.\n\n설정 → 데이터 → 클라우드 동기화에서 다시 로그인해 주세요.');
+}
 /* main.js 가 동기화 뒤에 부름 */
 function onSyncResult(r){
+  warnSignedOut(r);
   UI.syncLast=r;
   if(!r||!r.ok){if(r&&!r.skipped&&r.manual)notice('동기화하지 못했어요: '+r.error);refreshSyncRow();return}
   const cur=LIB&&LIB.current,mine=p=>cur&&p.startsWith(`works/${cur}/`);
@@ -29,9 +45,10 @@ function onSyncResult(r){
   refreshSyncRow();
 }
 /* main.js 가 자동으로 올린 뒤 부름: 조용히 상태만 */
-function onSyncPush(r){if(r&&!r.skipped){UI.syncLast=r;if(r.ok&&UI.syncCfg)UI.syncCfg.last=Date.now()}refreshSyncRow()}
+function onSyncPush(r){warnSignedOut(r);if(r&&!r.skipped){UI.syncLast=r;if(r.ok&&UI.syncCfg)UI.syncCfg.last=Date.now();if(r.ok&&UI.cloudInfo)UI.cloudInfo.last=Date.now()}refreshSyncRow()}
 /* main.js 가 확인한 뒤 부름: 다른 기기에서 고친 작품이 있으면 위에 알림 띠 (받기는 누를 때만) */
 function onSyncCheck(r){
+  warnSignedOut(r);
   if(!r||!r.ok)return;
   if(!r.pending||!r.pending.length||r.dismissed)return syncBar(null);
   syncBar(r);
@@ -48,26 +65,79 @@ function syncBar(r){
     h('button',{class:'quiet',title:'이 내용으로는 다시 묻지 않아요 · 설정 → 데이터 → 받기로 언제든 받을 수 있어요',onclick:()=>{bar.remove();if(Shell)Shell.sync.dismiss(r.sig)}},'나중에'));
   document.body.append(bar);
 }
-function refreshSyncRow(){const e=document.querySelector('.syncst');if(e)e.textContent=syncStatusText()}
+function refreshSyncRow(){
+  const e=document.querySelector('.syncst');if(e)e.textContent=cloudStatusText();
+  const g=document.querySelector('.syncgh');if(g)g.textContent=syncStatusText();
+}
+const cloudUser=()=>UI.cloudInfo&&UI.cloudInfo.user;
+function cloudStatusText(){
+  const i=UI.cloudInfo;if(!i||!i.user)return '로그인 안 함';
+  const r=UI.syncLast;if(r&&!r.ok&&!r.skipped)return '실패: '+r.error;
+  return `${i.user.email} · 마지막 동기화 ${agoText(i.last)}`;
+}
 function syncStatusText(){
   const c=UI.syncCfg;if(!c||!c.repo)return '꺼짐';
+  if(cloudUser())return `${c.repo} · 클라우드에 로그인해서 쉬는 중`;
   const r=UI.syncLast;if(r&&!r.ok&&!r.skipped)return '실패: '+r.error;
   return `${c.repo} · 마지막 동기화 ${agoText(c.last)}`+(c.plain?' · ⚠ 토큰이 암호화되지 않았어요':'');
 }
 async function syncNow(){
   if(!Shell)return;
-  const e=document.querySelector('.syncst');if(e)e.textContent='받는 중…';
-  const r=await Shell.sync.now();UI.syncCfg=Shell.sync.getConfig();onSyncResult({...r,manual:true});
+  for(const e of document.querySelectorAll('.syncst,.syncgh'))e.textContent='받는 중…';
+  const r=await Shell.sync.now();UI.syncCfg=Shell.sync.getConfig();if(Shell.sync.cloud)UI.cloudInfo=Shell.sync.cloud.info();onSyncResult({...r,manual:true});
 }
 /* 설정 → 데이터 탭에 들어가는 줄 */
 function syncRows(row){
   if(!Shell||!Shell.sync)return [];
+  const C=Shell.sync.cloud,out=[];
   UI.syncCfg=Shell.sync.getConfig();
+  if(C){
+    UI.cloudInfo=C.info();const u=UI.cloudInfo.user;
+    out.push(row('클라우드 동기화',u?'회사 · 집 · 폰이 저절로 맞춰져요 (고치면 몇 초 뒤 올리고, 다른 기기 내용은 1분마다 받아요)':'로그인하면 회사 · 집 · 폰에서 같은 작품을 이어서 써요',
+      h('span',{class:'muted syncst'},cloudStatusText()),
+      u?h('button',{title:'지금 바로 받고 올려요',onclick:syncNow},'지금 맞추기'):null,
+      u?h('button',{onclick:cloudSignOut},'로그아웃'):h('button',{class:'on',onclick:showCloudLogin},'로그인')));
+  }
   const on=!!(UI.syncCfg&&UI.syncCfg.repo&&UI.syncCfg.hasToken);
-  return [row('GitHub 동기화','고친 내용은 자동으로 올리고 · 다른 기기 내용은 알림이 오면 받아요',
-    h('span',{class:'muted syncst'},syncStatusText()),
-    on?h('button',{title:'다른 기기에서 고친 내용을 받아서 합쳐요',onclick:syncNow},'받기'):null,
-    h('button',{onclick:showSyncSetup},on?'설정 바꾸기':'연결하기'))];
+  if(!Shell.web&&(on||!C))out.push(row('GitHub 동기화',C?'예전 방식 · 클라우드로 옮긴 뒤에는 연결을 끊어도 돼요':'고친 내용은 자동으로 올리고 · 다른 기기 내용은 알림이 오면 받아요',
+    h('span',{class:'muted syncgh'},syncStatusText()),
+    on&&!cloudUser()?h('button',{title:'다른 기기에서 고친 내용을 받아서 합쳐요',onclick:syncNow},'받기'):null,
+    h('button',{onclick:showSyncSetup},on?'설정 바꾸기':'연결하기')));
+  return out;
+}
+/* 클라우드 로그인 (앱): 웹은 처음 화면에서 로그인 (web/boot.js) */
+function showCloudLogin(){
+  const C=Shell.sync.cloud,i=C.info();
+  const inp=(ph,v,type,ac)=>h('input',{type:type||'text',placeholder:ph,value:v||'',spellcheck:'false',autocomplete:ac||'off',style:'width:100%'});
+  const email=inp('이메일','','email','username'),pw=inp('비밀번호','','password','current-password'),dev=inp(i.host||'예: 회사 PC',i.device);
+  const msg=h('p',{class:'muted'});
+  const field=(label,el)=>h('label',{style:'display:block;margin:10px 0'},h('div',{style:'font-weight:600;margin-bottom:4px'},label),el);
+  const go=h('button',{class:'on',onclick:async()=>{
+    if(!email.value.trim()||!pw.value){msg.textContent='이메일과 비밀번호를 넣어 주세요';return}
+    go.disabled=true;msg.textContent='로그인하고 작품을 맞추는 중…';
+    flushWork();
+    const r=await C.signIn(email.value,pw.value,dev.value);
+    go.disabled=false;
+    if(!r.signedIn){msg.textContent=r.error||'로그인하지 못했어요';return}
+    closeModal();UI.cloudInfo=C.info();UI.syncCfg=Shell.sync.getConfig();UI.signedOutWarned=false;
+    if(!r.ok)notice('로그인은 했지만 작품을 맞추지 못했어요: '+r.error+'\n\n잠시 뒤 저절로 다시 해요.');
+    onSyncResult({...r,manual:true});showSettings();
+  }},'로그인');
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});
+  openModal(mtitle('클라우드 동기화 로그인'),
+    h('p',{class:'muted'},'회사 PC · 집 맥 · 폰(웹)이 같은 계정으로 작품을 주고받아요. 고친 내용은 몇 초 뒤 올리고, 다른 기기에서 고친 내용은 1분마다 · 창으로 돌아올 때 저절로 받아요.'),
+    h('p',{class:'muted'},'처음 로그인하면 이 컴퓨터의 작품을 서버에 올려요. 서버에 이미 작품이 있으면 받아서 카드 단위로 합쳐요.'),
+    i.github?h('p',{style:'color:var(--warn)'},'GitHub 동기화를 쓰고 있었다면: 먼저 GitHub 동기화의 ‘받기’로 다른 기기 내용을 받은 뒤 로그인하세요. 그래야 합칠 일이 줄어요.'):null,
+    i.secure===false?h('p',{style:'color:var(--warn)'},'⚠ 이 컴퓨터에서는 OS 열쇠고리를 쓸 수 없어서 로그인 정보를 암호화하지 않고 앱 폴더에 저장해요.'):null,
+    field('이메일',email),field('비밀번호',pw),field('이 기기 이름 (다른 기기 알림에 “○○에서 고친 내용”으로 나와요)',dev),msg,
+    h('div',{class:'row',style:'margin-top:14px'},h('span',{class:'sp'}),h('button',{onclick:closeModal},'취소'),go));
+  setTimeout(()=>email.focus(),30);
+}
+async function cloudSignOut(){
+  const C=Shell.sync.cloud;
+  if(!await askConfirm(Shell.web?'로그아웃할까요? 이 브라우저에 남은 작품은 지워져요. (서버와 다른 기기에는 그대로 있어요)':'로그아웃할까요? 이 컴퓨터의 작품은 그대로 있어요. (다시 로그인하면 이어서 맞춰요)'))return;
+  flushWork();
+  await C.signOut();UI.cloudInfo=C.info();UI.syncLast=null;showSettings();
 }
 function showSyncSetup(){
   const c=Shell.sync.getConfig()||{};
