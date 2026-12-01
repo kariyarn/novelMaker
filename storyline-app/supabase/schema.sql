@@ -24,6 +24,12 @@ create table if not exists public.sl_heads(
   updated_at timestamptz not null default now()
 );
 
+-- 로그인한 사용자(authenticated)만 표를 쓸 수 있게 (새 프로젝트는 표 권한을 저절로 주지 않음) · 어느 줄인지는 아래 RLS 가 막음
+grant select, insert, update on public.sl_files to authenticated;
+grant select, insert, update on public.sl_heads to authenticated;
+revoke all on public.sl_files from anon;
+revoke all on public.sl_heads from anon;
+
 alter table public.sl_files enable row level security;
 alter table public.sl_heads enable row level security;
 
