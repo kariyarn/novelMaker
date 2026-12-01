@@ -42,6 +42,14 @@ test('새 메모를 쓰면 끄고 다시 켜도 남아 있음', async()=>{
   ({app,win}=await launch(home));
   try{
     assert.ok(await win.evaluate(t=>S.cards.some(c=>c.text===t),text),'다시 켜도 메모가 남아 있어야 함');
+    // 다시 켠 뒤에도 저장이 됨 (읽은 작품에 '저장 멈춤'이 걸리면 안 됨)
+    assert.equal(await win.evaluate(()=>UI.noSave),false,'잘 읽은 작품은 저장을 멈추지 않아야 함');
+    await win.evaluate(()=>act(()=>{S.cards[0].text='다시 켠 뒤 고친 글'}));
+    await waitSaved(win);
+  }finally{await close(app)}
+  ({app,win}=await launch(home));
+  try{
+    assert.ok(await win.evaluate(()=>S.cards.some(c=>c.text==='다시 켠 뒤 고친 글')),'다시 켠 뒤 고친 글도 남아 있어야 함');
   }finally{await close(app)}
 });
 
