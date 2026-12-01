@@ -85,7 +85,20 @@ function createCloud({url=CLOUD.url,key=CLOUD.key,fetch,session,device=()=>'',sh
       return rows&&rows[0]?{at:Date.parse(rows[0].updated_at)||null,from:rows[0].device||null}:null;
     },
   };
-  return {backend,signIn,signOut,user};
+  /* ---------- 서버 백업: 작품 글의 지난 버전 (supabase/schema.sql 의 sl_versions) ---------- */
+  const backups={
+    async list(rel){      // → [{id, at, kept, device, size}] 최근 것부터
+      const d=await api('POST','/rest/v1/rpc/sl_versions_list',{p:rel});
+      return (Array.isArray(d)?d:[]).map(v=>({id:v.id,at:Date.parse(v.at)||null,kept:Date.parse(v.kept)||null,device:v.device||'',size:v.size||0}));
+    },
+    async read(id){
+      const rows=await api('GET',`/rest/v1/sl_versions?select=content&id=eq.${encodeURIComponent(id)}`);
+      if(!Array.isArray(rows)||!rows.length)throw fail('그 백업을 찾을 수 없어요',404);
+      return rows[0].content;
+    },
+    keep:rel=>api('POST','/rest/v1/rpc/sl_keep',{p:rel,force:true}),      // 지금 서버에 있는 글을 바로 백업으로 (복구 직전에)
+  };
+  return {backend,backups,signIn,signOut,user};
 }
 /* global module */
 if(typeof module!=='undefined')module.exports={createCloud,CLOUD};

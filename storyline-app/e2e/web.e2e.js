@@ -146,7 +146,7 @@ test('데스크톱 앱에서 로그인 → 작품이 서버로 → 웹(폰)에�
   }finally{await browser.close();await close(app);fake.srv.close();site.srv.close()}
 });
 
-test('폰 화면: 집중 모드 하나 · 어디에 쓰는지 · 새 인물 · 기호 줄 · 이어 쓰기 · 카드 목록', {timeout:120000}, async()=>{
+test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기호 줄 · 새 인물 · 테마', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
   const sb=fakeSupabase({key:CLOUD.key});
@@ -159,47 +159,111 @@ test('폰 화면: 집중 모드 하나 · 어디에 쓰는지 · 새 인물 · �
     // 큰 화면은 숨고 · 화면 폭이 폰 그대로 (넓은 화면 min-width 가 풀림)
     assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
     assert.equal(await p.evaluate(()=>window.innerWidth),390);
-    // 지금 어디에 쓰는지: 작품 › 인물
-    assert.equal(await p.locator('.phent span').first().innerText(),await p.evaluate(()=>charById(ZEN.key).name));
-    // 새 인물 만들기 → 그 인물에 쓰기
-    await p.locator('.phent').tap();
+    // 위 줄: 작품 · 인물
+    assert.match(await p.locator('.phwhere').innerText(),new RegExp(await p.evaluate(()=>charById(ZEN.key).name)));
+    // 누르는 곳은 모두 44px 이상
+    const small=await p.evaluate(()=>[...document.querySelectorAll('#phone button')].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect()).filter(r=>r.height<44).length);
+    assert.equal(small,0,'44px 보다 작은 버튼');
+    // 새 인물 만들기 → 그 인물의 빈 카드
+    await p.locator('.phwhere').tap();
     await p.getByRole('button',{name:'＋ 새 인물'}).tap();
     await p.locator('.dlg .dlgin').fill('윤서');await p.locator('.dlg .dlgin').press('Enter');
-    await p.locator('.phent',{hasText:'윤서'}).waitFor();
+    await p.locator('.phwhere',{hasText:'윤서'}).waitFor();
     assert.ok(await p.evaluate(()=>S.characters.some(c=>c.name==='윤서'&&c.id===ZEN.key)));
-    // 빈 인물: 첫 카드 · 기호 줄 (괄호는 한 쌍 · 커서는 가운데)
-    const ta=p.locator('.phta');await ta.waitFor();
-    await ta.tap();
-    await p.locator('.phsym button',{hasText:'「」'}).dispatchEvent('pointerdown');
+    // 기호 줄 (괄호는 한 쌍 · 커서는 가운데)
+    const ta=p.locator('.phta');
+    await ta.tap();await p.evaluate(()=>{document.getElementById('phone').classList.add('kb');window.__ta=document.querySelector('.phta')});      // 키보드가 올라온 것처럼
+    await p.locator('.phsyms button',{hasText:'「」'}).dispatchEvent('pointerdown');
     await p.keyboard.type('밤');
-    await p.locator('.phsym button',{hasText:'…'}).dispatchEvent('pointerdown');
+    await p.locator('.phsyms button',{hasText:'…'}).dispatchEvent('pointerdown');
     assert.equal(await ta.inputValue(),'「밤…」');
+    assert.ok(await p.evaluate(()=>document.getElementById('phone').classList.contains('typing')),'쓰는 동안 위 줄이 흐려짐');
     // 구분선을 넣고 이어 쓰면 카드가 하나 더 (집중 모드와 같은 규칙)
     await p.keyboard.press('End');
-    await p.locator('.phsym button',{hasText:'구분선'}).dispatchEvent('pointerdown');
+    await p.locator('.phsyms button',{hasText:'구분선'}).dispatchEvent('pointerdown');
     await p.keyboard.type('둘째 장면');
-    await p.locator('.phlinkn',{hasText:'2장 이어짐'}).waitFor();
     assert.deepEqual(await p.evaluate(()=>zUnit(ZEN.ids[ZEN.i]).map(c=>c.text)),['「밤…」','둘째 장면']);
-    // 이 카드에 이어진 인물은 보이기만
-    assert.equal(await p.locator('.phchips .uchip').first().innerText(),'윤서');
-    // 새 카드 → 카드 목록에 3장 (이어 쓴 2장은 한 덩어리) · 누르면 그 카드로
-    await p.locator('.phnew').tap();
-    await p.locator('.phta').fill('세 번째');
-    await p.locator('.phpos').tap();
+    // 기호 줄의 ＋: 새 카드 · 쓰는 칸은 그대로(같은 칸 · 커서도 그대로) → 키보드가 내려가지 않음
+    await p.locator('.phsnew').dispatchEvent('pointerdown');
+    assert.equal(await ta.inputValue(),'');
+    assert.ok(await p.evaluate(()=>document.querySelector('.phta')===window.__ta&&document.activeElement===window.__ta),'같은 쓰는 칸에 커서가 있어야 함');
+    await p.keyboard.type('세 번째');
+    // 빈 카드에서 ＋ 를 또 누르면 그 카드 그대로
+    await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await ta.inputValue(),'');
+    await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await p.evaluate(()=>ZEN.ids.length),3);
+    // 이전 카드로 넘기면 빈 카드는 정리되고 · 쓰는 칸은 그대로
+    await p.evaluate(()=>{phCommit();zenGo(ZEN.i-1)});
+    assert.equal(await ta.inputValue(),'세 번째');assert.equal(await p.evaluate(()=>ZEN.ids.length),2);
+    // 목록: 큼직한 카드 · 누르면 그 카드로 (키보드는 안 올림)
+    await p.evaluate(()=>document.querySelector('.phta').blur());await p.evaluate(()=>document.getElementById('phone').classList.remove('kb'));
+    await p.getByRole('button',{name:'카드 목록'}).tap();
     assert.equal(await p.locator('.phli').count(),2);
-    await p.locator('.phli').first().tap();
+    assert.ok((await p.locator('.phli').first().boundingBox()).height>=64);
+    await p.locator('.phli .phlb').first().tap();
     assert.match(await p.locator('.phta').inputValue(),/「밤…」/);
+    assert.notEqual(await p.evaluate(()=>document.activeElement&&document.activeElement.className),'phta');
+    // 목록의 ⋯ → 꼭 쓸 것
+    await p.getByRole('button',{name:'카드 목록'}).tap();
+    await p.locator('.phli .phlmore').first().tap();
+    await p.getByRole('button',{name:/꼭 쓸 것으로/}).tap();
+    assert.ok(await p.evaluate(()=>cardById(ZEN.ids[0]).star));
+    // 목록의 ＋ → 바로 쓰기 화면 · 커서
+    await p.locator('.phfabl').tap();
+    assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('.phta')),true);
+    await p.keyboard.type('목록에서 새로');
+    // 테마: 목록 → 메뉴 → 테마
+    await p.getByRole('button',{name:'카드 목록'}).tap();
+    await p.getByRole('button',{name:'메뉴'}).tap();
+    await p.getByRole('button',{name:/^테마/}).tap();
+    await p.getByRole('button',{name:'밤하늘'}).tap();
+    assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'midnight');
     // 서버로 올라감
     await p.evaluate(()=>appShell.sync.now());
-    const work=[...sb.db('u1').files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
-    assert.match(work,/윤서/);assert.match(work,/세 번째/);
+    const D=sb.db('u1'),work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
+    assert.match(work,/윤서/);assert.match(work,/세 번째/);assert.match(work,/목록에서 새로/);
+    assert.match(D.files.get('prefs.json').content,/midnight/);      // 테마는 다른 기기에도
     // PC 화면으로 → 큰 화면 · 다시 폰 화면으로
-    await p.locator('.phmore').tap();
+    await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/PC 화면으로 보기/}).tap();
     assert.equal(await p.locator('#phone').count(),0);
     assert.notEqual(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
     await p.evaluate(()=>phoneStart());
     await p.locator('#phone .phtop').waitFor();
     assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('서버 백업: 올릴 때 지난 글이 남고 · 고른 시점으로 복구 · 복구 전 상태도 남음', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1300,height:850}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    const put=async name=>{await p.evaluate(n=>{act(()=>{S.characters.push({id:'c_'+n,name:n,board:{}})})},name);await p.evaluate(()=>appShell.sync.now())};
+    await put('첫째');      // 처음 올림 (지난 글 없음)
+    await put('둘째');      // 덮어쓰기 전 글(첫째까지) → 백업
+    await put('셋째');      // 1시간 안: 백업 안 쌓임
+    const D=sb.db('u1');
+    assert.equal(D.versions.length,1);
+    assert.match(D.versions[0].content,/첫째/);assert.doesNotMatch(D.versions[0].content,/둘째/);
+    sb.later(2*3600e3);
+    await put('넷째');      // 1시간 지남 → 셋째까지 들어간 글이 백업
+    assert.equal(D.versions.length,2);
+    // 설정 → 데이터 → 서버 백업에서 복구 → 가장 오래된 것 (첫째까지)
+    await p.evaluate(()=>{UI.setTab='data';showSettings()});
+    await p.locator('#mbox').getByRole('button',{name:'서버 백업에서 복구'}).click();
+    await p.locator('#mbox').getByRole('button',{name:'이 시점으로 복구'}).nth(1).click();
+    await p.locator('.dlg').getByRole('button',{name:'확인'}).click();
+    await p.waitForFunction(()=>!S.characters.some(c=>c.name==='둘째'),null,{timeout:10000});
+    assert.ok(await p.evaluate(()=>S.characters.some(c=>c.name==='첫째')));
+    // 복구 직전 상태(넷째까지)도 서버 백업으로 남음 · 복구한 글이 서버로 올라감
+    assert.ok(D.versions.some(v=>/넷째/.test(v.content)));
+    await p.evaluate(()=>appShell.sync.now());
+    const work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
+    assert.doesNotMatch(work,/둘째/);assert.match(work,/첫째/);
+    assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
