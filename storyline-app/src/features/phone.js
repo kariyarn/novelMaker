@@ -171,7 +171,8 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
 }
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
-  f.querySelector('.phpos').textContent=n?`${i+1} / ${n}`:'0';
+  const len=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)).join('').replace(/\s/g,'').length:0;      // 지금 카드 글자 수 (공백 · 구분선 빼고, 원고 내보내기와 같은 셈)
+  f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'');
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
 function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
