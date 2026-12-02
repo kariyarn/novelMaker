@@ -394,6 +394,7 @@ function phMenu(){
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
     phRow({label:'글꼴',sub:({'':'기본',sans:'고딕',serif:'명조'})[S.settings.family||'']||(FONTS.find(f=>'u:'+f.id===S.settings.family)||{name:'기본'}).name,fn:phFontSheet}),
     info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
+    S.trash.length?phRow({label:`휴지통 (${S.trash.length})`,sub:'지운 카드 되살리기',fn:showTrash}):null,      // 되돌리기 알림을 놓쳐도 (PC 화면과 같은 창)
     phRow({label:'PC 화면으로 보기',sub:'구상 · 타임라인 · 위키',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
 }
