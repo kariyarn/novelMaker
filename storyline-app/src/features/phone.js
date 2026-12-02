@@ -16,7 +16,9 @@ const PH_CLOSE='”’」』)';      // 이 기호 바로 앞에서 Enter → �
 const PH_OPENER=/[\s(\[{「『“‘―·⋯…]/;      // 이 뒤에 오는 " ' 는 여는 따옴표
 const phPref={get:()=>{try{return localStorage.getItem(PH_KEY)}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(PH_KEY):localStorage.setItem(PH_KEY,v)}catch(e){}}};
 const phoneFits=()=>!!(window.appShell&&appShell.web)&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
-function phoneMaybeStart(){if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
+function phoneMaybeStart(){
+  if(window.appShell&&appShell.web&&phPref.get()==='on')return phoneStart();      // 태블릿 · PC 에서 직접 폰 화면을 골랐으면 다음에도
+  if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
 // PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 큼직한 버튼 (PC 화면은 줄여서 보여서 버튼 크기를 화면 배율만큼 키움)
 function phBackBtn(){
   if(PHONE||document.getElementById('tophone'))return;
@@ -28,7 +30,7 @@ function phBackBtn(){
 /* ---------- 켜고 끄기 ---------- */
 function phoneStart(){
   if(PHONE)return;
-  if(window.appShell&&appShell.web)phPref.set(null);
+  if(window.appShell&&appShell.web)phPref.set(phoneFits()?null:'on');      // 좁은 화면은 원래 폰 화면 · 넓은 화면에서 고른 건 기억
   closePop();closeModal();if(ZEN&&!ZEN.phone)zenClose();
   document.getElementById('tophone')?.remove();
   document.documentElement.classList.add('phone');
@@ -44,7 +46,7 @@ function phoneStop(){      // PC 화면으로
   phSheetClose();PHONE.el.remove();PHONE=null;
   if(window.visualViewport){visualViewport.removeEventListener('resize',phoneFitViewport);visualViewport.removeEventListener('scroll',phoneFitViewport)}
   document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');
-  if(window.appShell&&appShell.web)phPref.set('off');
+  if(window.appShell&&appShell.web)phPref.set(phoneFits()?'off':null);
   idxClear();renderAll();
   if(phoneFits())phBackBtn();
 }
