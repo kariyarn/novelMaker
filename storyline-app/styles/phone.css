@@ -99,3 +99,7 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
   html.phone .phcard{width:100%;max-width:680px;align-self:center;box-sizing:border-box}
   html.phone .phls>*{width:100%;max-width:680px;align-self:center;box-sizing:border-box;flex-shrink:0}
 }
+/* 위 줄의 '오프라인 · 안 올라감' 표시 (서버에 못 올릴 때만) */
+#phone .phsync{flex:none;height:30px;padding:0 10px;margin:0 2px;border-radius:99px;font-size:13px!important;font-weight:600;color:color-mix(in srgb,#e07800 62%,var(--ink))!important;background:rgba(255,149,0,.16)!important}
+#phone .phsync[hidden]{display:none}
+.phsnote{margin:4px 14px 12px;color:var(--sub);font-size:15px;line-height:1.6}

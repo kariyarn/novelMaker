@@ -68,6 +68,7 @@ function syncBar(r){
 function refreshSyncRow(){
   const e=document.querySelector('.syncst');if(e)e.textContent=cloudStatusText();
   const g=document.querySelector('.syncgh');if(g)g.textContent=syncStatusText();
+  if(typeof phSyncMark==='function')phSyncMark();      // 폰 화면 위 줄의 '안 올라감' 표시
 }
 const cloudUser=()=>UI.cloudInfo&&UI.cloudInfo.user;
 function cloudStatusText(){

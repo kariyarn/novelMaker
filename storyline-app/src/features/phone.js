@@ -100,11 +100,25 @@ function phWhere(){
     work?h('span',{class:'phsep'},'›'):null,
     h('button',{class:'phent','aria-label':'인물 · 설정 바꾸기',onclick:phEntSheet},h('i',{style:`background:${phDot(ZEN.key)}`}),h('b',{},phName(ZEN.key)),ent&&ent.kind==='setting'?h('small',{},'설정'):null,icon('chevD')));
 }
+/* 동기화 표시: 서버에 못 올리고 있을 때만 위 줄에 작은 표시 (글은 이 폰에 저장돼 있음). 누르면 이유 · 지금 맞추기 */
+function phSyncState(){
+  if(navigator.onLine===false)return {short:'오프라인',long:'인터넷이 끊겨 있어요. 쓴 글은 이 폰에 저장되고, 다시 연결되면 저절로 올라가요.'};
+  const r=UI.syncLast;
+  if(r&&!r.ok&&!r.skipped)return {short:'안 올라감',long:`아직 서버에 못 올렸어요 (${r.error||'알 수 없는 오류'}). 쓴 글은 이 폰에 저장돼 있고, 조금 뒤 다시 올려 봐요.`};
+  return null;
+}
+function phSyncBadge(){return h('button',{class:'phsync',hidden:'',onclick:()=>{const st=phSyncState();if(!st)return;
+  phSheet('동기화',[h('p',{class:'phsnote'},st.long),phRow({label:'지금 맞추기',fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}})])}})}
+function phSyncMark(){
+  const st=PHONE?phSyncState():null;
+  document.querySelectorAll('#phone .phsync').forEach(b=>{b.hidden=!st;b.textContent=st?st.short:'';b.setAttribute('aria-label',st?st.long:'')});
+}
+window.addEventListener('online',()=>phSyncMark());window.addEventListener('offline',()=>phSyncMark());
 function phoneDraw(){
   if(!PHONE||!ZEN)return;
-  if(PHONE.view==='list'){phDrawList();return}
-  if(!PHONE.w)phBuildWrite();
-  phLoadCard();
+  if(PHONE.view==='list')phDrawList();
+  else{if(!PHONE.w)phBuildWrite();phLoadCard()}
+  phSyncMark();
 }
 /* 쓰기 화면: 한 번만 만들고, 카드를 바꿀 때는 내용만 바꿈 */
 function phBuildWrite(){
@@ -130,7 +144,7 @@ function phBuildWrite(){
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
   const kind=h('button',{class:'phkind','aria-label':'분류',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'));      // 분류는 색 점 하나 (이름은 누르면) — 위 줄은 인물 이름에 자리를 · 카드 배경이 없으니 분류는 여기서
-  const top=h('header',{class:'phtop'},phWhere(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
+  const top=h('header',{class:'phtop'},phWhere(),phSyncBadge(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
     h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
     h('button',{class:'phpos',onclick:()=>phShowList()}),
@@ -265,7 +279,7 @@ function phDrawList(){
     phSwipeDel(wrap,row,c);return wrap;
   });
   el.textContent='';
-  el.append(h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
+  el.append(h('header',{class:'phtop'},phWhere(),phSyncBadge(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
     h('div',{class:'phls'},
       h('div',{class:'phlh'},`카드 ${list.length}장`),
       ...(rows.length?rows:[h('p',{class:'phnone'},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`)])),
