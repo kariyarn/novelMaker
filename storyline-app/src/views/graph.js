@@ -163,7 +163,7 @@ function renderGraph(m){
   m.append(wrap);
   let nodes=[],vis=[],allE=[],sim=null,byId={},centerId=null,search='',sel1=null,hov=null,raf=0,auto=!GC.view||!!GC.playT,dragN=null,t0=performance.now(),dpr=1,Wd=800,Hh=600;
   const view=GC.view?{...GC.view,tk:GC.view.k,anc:null,tc:null}:{cx:0,cy:0,k:.7,tk:.7,anc:null,tc:null};
-  const strLab=h('span',{class:'gstr'}),tlab=h('span',{class:'gstr gtl'}),minIn=h('input',{type:'range',min:1,max:2,step:1,style:'width:96px;padding:0;background:transparent'}),tIn=h('input',{type:'range',min:1,max:Math.max(2,nEp+1),step:1,style:'width:min(340px,40vw);padding:0;background:transparent'});
+  const strLab=h('span',{class:'gstr'}),tlab=h('span',{class:'gstr gtl'}),minIn=h('input',{type:'range','aria-label':'함께 나온 횟수 최소',min:1,max:2,step:1,style:'width:96px;padding:0;background:transparent'}),tIn=h('input',{type:'range','aria-label':'시점 (몇 화까지)',min:1,max:Math.max(2,nEp+1),step:1,style:'width:min(340px,40vw);padding:0;background:transparent'});
   const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
   const near=id=>{const s=new Set([id]);vis.forEach(e=>{if(e.a===id)s.add(e.b);if(e.b===id)s.add(e.a)});return s};
   /* ---- 데이터 → 노드 · 선 (시점 · 세기 · 핵심 · 로컬 반영) ---- */

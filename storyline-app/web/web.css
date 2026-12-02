@@ -22,3 +22,6 @@
 @media (min-width:761px) and (max-width:1099px){
   html.web:not(.phone){overflow-x:auto;overflow-y:hidden}
 }
+#wgate .wpw{position:relative}
+#wgate .wpw input{padding-right:64px}
+#wgate .wpeek{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:6px 10px;background:transparent;color:var(--wacc);font-size:14px;font-weight:600}

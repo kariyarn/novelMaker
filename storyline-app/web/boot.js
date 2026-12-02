@@ -51,7 +51,8 @@ function loginScreen(cloud,{again=false}={}){
     }},
       again?el('p',{class:'wmuted'},'로그인이 풀렸어요. 다시 로그인하면 쓰던 글은 그대로 이어서 올라가요.'):el('p',{class:'wmuted'},'회사 · 집 · 폰 어디서든 같은 작품을 이어서 써요.'),
       el('label',{},el('span',{},'이메일'),email),
-      el('label',{},el('span',{},'비밀번호'),pw),
+      el('label',{},el('span',{},'비밀번호'),el('div',{class:'wpw'},pw,el('button',{type:'button',class:'wpeek','aria-label':'비밀번호 보기',onclick:e=>{      // 폰에서 잘못 치기 쉬워서
+        const show=pw.type==='password';pw.type=show?'text':'password';e.currentTarget.textContent=show?'숨기기':'보기';e.currentTarget.setAttribute('aria-label',show?'비밀번호 숨기기':'비밀번호 보기');pw.focus()}},'보기'))),
       el('details',{},el('summary',{},'이 기기 이름'),el('label',{},el('span',{class:'wmuted'},'다른 기기에 “○○에서 고친 내용”으로 나와요'),dev)),
       msg,btn);
     showGate(form);
