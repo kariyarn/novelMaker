@@ -96,7 +96,8 @@ test('웹: 로그인 → 올리기 → 다른 기기에서 그대로 · 고친 �
     await B.page.getByPlaceholder('비밀번호').waitFor();
     assert.equal(await B.page.evaluate(()=>new Promise(ok=>{const r=indexedDB.open('storyline-web');r.onsuccess=()=>{const q=r.result.transaction('kv').objectStore('kv').count();q.onsuccess=()=>ok(q.result)}})),0);
 
-    assert.deepEqual(A.problems.filter(p=>!/status of 400/.test(p)),[]);      // 400: 일부러 틀린 비밀번호assert.deepEqual(B.problems.filter(p=>!/net::ERR_ABORTED/.test(p)),[]);
+    assert.deepEqual(A.problems.filter(p=>!/status of 400/.test(p)),[]);      // 400: 일부러 틀린 비밀번호
+    assert.deepEqual(B.problems.filter(p=>!/net::ERR_ABORTED/.test(p)),[]);
     if(process.env.SHOT){await A.page.screenshot({path:path.join(process.env.SHOT,'web-pc.png')});await B.page.screenshot({path:path.join(process.env.SHOT,'web-phone-login.png')})}
   }finally{await browser.close();srv.close()}
 });
@@ -342,5 +343,27 @@ test('PC: 오른쪽 목록의 포스트잇을 누르면 보드에 있는 카드�
     assert.equal(await p.evaluate(()=>SELCARD),id);
     assert.ok(await p.evaluate(i=>document.querySelector(`.kcard.board[data-id="${i}"]`).classList.contains('selc'),id));
     assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('인터넷이 끊겨도: 한 번 연 브라우저는 앱이 열리고 · 쓴 건 남았다가 다시 연결되면 올라감', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.evaluate(()=>navigator.serviceWorker.ready);      // 앱 파일을 모두 담아 둘 때까지
+    await A.ctx.setOffline(true);
+    await A.page.reload();await appReady(A.page);
+    await A.page.evaluate(()=>{act(()=>{S.characters.push({id:'off',name:'지하철에서',board:{}})});flushWork()});
+    await A.page.reload();await appReady(A.page);      // 다시 열어도 (여전히 인터넷 없음) 남아 있음
+    assert.ok(await A.page.evaluate(()=>S.characters.some(c=>c.name==='지하철에서')));
+    await A.ctx.setOffline(false);
+    await A.page.evaluate(()=>appShell.sync.now());
+    const work=[...sb.db('u1').files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
+    assert.match(work,/지하철에서/);
+    assert.deepEqual(A.problems.filter(p=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|처음 받기|서버에 연결하지 못했어요/.test(p)),[]);
   }finally{await browser.close();srv.close()}
 });

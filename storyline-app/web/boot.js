@@ -73,6 +73,9 @@ function loadScripts(list){
   });
 }
 
+// 인터넷이 없어도 열리게 (web/sw.js). 안 되는 브라우저 · 주소(file:)면 그냥 넘어감
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>log('서비스 워커',e)));
+
 (async function main(){
   document.documentElement.classList.add('web');
   splash('불러오는 중…');

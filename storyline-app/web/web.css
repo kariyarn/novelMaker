@@ -16,3 +16,9 @@
 #wgate button{width:100%;font:inherit;font-weight:600;padding:11px;border-radius:10px;border:0;cursor:pointer;margin-top:8px}
 #wgate .won{background:var(--wacc);color:#fff}
 #wgate button:disabled{opacity:.6;cursor:default}
+
+/* PC 브라우저 창이 앱의 최소 너비(1100px)보다 좁을 때: 오른쪽이 잘려 안 보이던 것 → 옆으로 밀어서 볼 수 있게
+   (폰 · 태블릿은 브라우저가 알아서 줄여 보여 줘서 여기 안 걸림. 폰 화면은 phone.css) */
+@media (min-width:761px) and (max-width:1099px){
+  html.web:not(.phone){overflow-x:auto;overflow-y:hidden}
+}
