@@ -124,6 +124,7 @@ function tabSleep(){
 if(tabs)tabs.onmessage=async e=>{
   const m=e.data||{};
   if(m.t!=='hello'||m.id===TAB_ID||tabAsleep)return;
+  tabs.postMessage({t:'wait',to:m.id});      // 저장할 때까지 기다려 달라고 (큰 작품 · 느린 기기)
   try{await onTabSleep()}catch(err){log('탭 넘기기',err)}      // 쓰던 걸 먼저 저장
   tabSleep();
   tabs.postMessage({t:'bye',to:m.id});
@@ -133,8 +134,12 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   return new Promise(ok=>{
     let t=setTimeout(ok,250);
     const prev=tabs.onmessage;
-    tabs.onmessage=e=>{if(e.data&&e.data.t==='bye'&&e.data.to===TAB_ID){clearTimeout(t);t=setTimeout(ok,150)}else if(prev)prev(e)};      // 대답이 오면 조금 더 (다른 탭도 있을 수 있어서)
-    setTimeout(()=>{tabs.onmessage=prev},2500);
+    let waiting=0;
+    tabs.onmessage=e=>{const d=e.data||{};
+      if(d.to!==TAB_ID){if(prev)prev(e);return}
+      if(d.t==='wait'){waiting++;clearTimeout(t);t=setTimeout(ok,3000)}      // 앞 탭이 저장 중: 끝날 때까지 (아무리 늦어도 3초)
+      else if(d.t==='bye'){clearTimeout(t);t=setTimeout(ok,--waiting>0?3000:150)}};      // 다 끝났으면 조금만 더 (다른 탭도 있을 수 있어서)
+    setTimeout(()=>{tabs.onmessage=prev},4000);
     tabs.postMessage({t:'hello',id:TAB_ID});
   });
 }
