@@ -97,6 +97,9 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 /* 가로로 든 폰 · 넓은 폰 화면: 한 줄이 너무 길면 읽기 힘들어서 글 · 목록은 가운데 알맞은 폭으로 */
 @media (min-width:600px){
   html.phone .phcard{width:100%;max-width:680px;align-self:center;box-sizing:border-box}
+  html.phone .phtop,html.phone .phfoot{width:100%;max-width:704px;align-self:center;box-sizing:border-box}      /* 위 · 아래 줄도 글 폭에 맞춰 (양 끝으로 벌어지지 않게) */
+  .phsheet{width:min(560px,100%);margin:0 auto}
+  .phfabl{right:max(18px,calc(50% - 352px + 18px))}      /* 목록의 ＋ 도 글 칸 옆에 */      /* 아래에서 올라오는 목록도 가운데 알맞은 폭 */
   html.phone .phls>*{width:100%;max-width:680px;align-self:center;box-sizing:border-box;flex-shrink:0}
 }
 /* 위 줄의 '오프라인 · 안 올라감' 표시 (서버에 못 올릴 때만) */
