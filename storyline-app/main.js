@@ -27,9 +27,28 @@ app.on('web-contents-created',(e,wc)=>{
 });
 const callMain=js=>win&&!win.isDestroyed()?win.webContents.executeJavaScript(js):Promise.resolve(null);      // 큰 창의 화면 코드에 일을 맡김
 
+/* 큰 창의 크기 · 자리 · 최대화를 기억 (이 컴퓨터에만). 모니터를 빼거나 바꿔서 화면 밖이면 기본 크기로 */
+const WIN_STATE=()=>userFile('window.json');
+function savedWindow(){
+  const s=readJson(WIN_STATE(),null),b=s&&s.bounds;
+  if(!b||!(b.width>=1100&&b.height>=600))return null;
+  const onScreen=screen.getAllDisplays().some(({workArea:a})=>b.x<a.x+a.width-80&&b.x+b.width>a.x+80&&b.y<a.y+a.height-40&&b.y>=a.y-10);      // 제목 줄이 어느 화면 안에 있어야 (잡고 옮길 수 있게)
+  return onScreen?s:null;
+}
+function keepWindowState(w){
+  let t=0;
+  const save=()=>{if(w.isDestroyed()||w.isMinimized()||w.isFullScreen())return;writeJson(WIN_STATE(),{bounds:w.getNormalBounds(),max:w.isMaximized()})};
+  const soon=()=>{clearTimeout(t);t=setTimeout(save,500)};
+  for(const ev of ['resize','move','maximize','unmaximize'])w.on(ev,soon);
+  w.on('close',()=>{clearTimeout(t);save()});
+}
+
 function createWindow({hidden=false}={}){
-  win=new BrowserWindow({width:1400,height:900,minWidth:1100,minHeight:600,title:'캐릭터 스토리라인',show:!hidden,
+  const st=savedWindow();
+  win=new BrowserWindow({...(st?st.bounds:{width:1400,height:900}),minWidth:1100,minHeight:600,title:'캐릭터 스토리라인',show:!hidden,
     autoHideMenuBar:!isMac,webPreferences:{contextIsolation:true,sandbox:true,spellcheck:false,backgroundThrottling:false,preload:path.join(__dirname,'preload.js')}});
+  if(st&&st.max){if(hidden)win.once('show',()=>win.maximize());else win.maximize()}
+  keepWindowState(win);
   win.loadFile(path.join(__dirname,'index.html'));
   win.webContents.once('did-finish-load',()=>{setTimeout(()=>runPush().then(()=>runCheck()),1500);global.appUpdate&&global.appUpdate.ok()});      // 화면이 떴으니 새 앱 코드는 정상 (launcher.js) · 지난번에 못 올린 것 올리고 새 내용 확인
   win.on('focus',()=>{if(Date.now()-lastCheck>(cloudOn()?10*1000:60*1000))runCheck()});      // 다른 컴퓨터에서 쓰다 왔을 때: 확인 (GitHub 는 받기는 사용자가 · 클라우드는 바로 받음)
