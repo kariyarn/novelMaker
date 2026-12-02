@@ -1,7 +1,9 @@
 /* ============ 폰 화면 (웹 버전 · 좁은 화면): 쓰기 · 목록 두 화면 ============
    구상 · 타임라인 · 위키 같은 넓은 화면은 없음. 카드를 한 장씩 크게 두고 마구 쓰기 (규칙은 집중 모드와 같음: --- 이어 쓰기 · 빈 카드 정리)
    쓰기: 위에 '작품 › 인물' 한 줄 + 글. 쓰는 줄은 늘 화면 가운데 (타이프라이터)
-         기호 줄(키보드 바로 위): … ― 「」 『』 “” ‘’ · ※ 구분선 | ＋ 새 카드 · ⌄ 키보드 내리기
+         카드 배경 없이 테마 그대로 · 위 줄 오른쪽 분류 칩(누르면 분류 고르기)
+         기호 줄(키보드 바로 위): ⋯ ― 「」 『』 “ ” ‘ ’ · ※ 구분선 | ＋ 새 카드 · ⌄ 키보드 내리기
+         " ' 는 스마트 따옴표로 · 닫는 기호(” ’ 」 』) 바로 앞에서 Enter 를 누르면 그 밖으로 나가며 줄바꿈
          쓰는 칸은 하나를 계속 씀 (카드를 넘기거나 새로 만들 때 내용만 바꿈) → iPhone 이 키보드를 닫지 않음
    목록: 카드를 큼직하게 (2~3줄 미리보기 · 분류 · ★ · 이어진 인물) · 왼쪽으로 밀면 휴지통 · 오른쪽 아래 ＋ · 메뉴(랜덤 카드 · 테마 · 동기화 · PC 화면)
    PC 화면으로 바꿔도 좁은 화면이면 오른쪽 아래에 '폰 화면으로' 버튼 (PC 화면 메뉴는 폰에서 누르기 어려워서)
@@ -9,7 +11,9 @@
    켜기: src/boot.js 가 phoneMaybeStart() — 웹 버전이고 화면이 좁을 때만 (앱(Electron)에서는 안 켜짐) */
 let PHONE=null;
 const PH_KEY='sl-phone';      // 'off': 이 브라우저에서는 PC 화면으로
-const PH_SYMS=[['…'],['―'],['「','」'],['『','』'],['“','”'],['‘','’'],['·'],['※'],['---','','구분선']];
+const PH_SYMS=[['⋯'],['―'],['「','」'],['『','』'],['“','”','“ ”'],['‘','’','‘ ’'],['·'],['※'],['---','','구분선']];      // [넣을 것, 닫는 것, 버튼 글자]
+const PH_CLOSE='”’」』)';      // 이 기호 바로 앞에서 Enter → 기호 밖으로 나가며 줄바꿈
+const PH_OPENER=/[\s(\[{「『“‘―·⋯…]/;      // 이 뒤에 오는 " ' 는 여는 따옴표
 const phPref={get:()=>{try{return localStorage.getItem(PH_KEY)}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(PH_KEY):localStorage.setItem(PH_KEY,v)}catch(e){}}};
 const phoneFits=()=>!!(window.appShell&&appShell.web)&&window.matchMedia('(max-width: 760px)').matches;
 function phoneMaybeStart(){if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
@@ -110,7 +114,14 @@ function phBuildWrite(){
     const rid=PHONE.rid;if(!rid||!cardById(rid))return;
     if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
       if(v.slice(ls,p)==='---'&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV,ls,p,'end')}
+    if(e.inputType==='insertText'&&(e.data==='"'||e.data==="'")&&ta.selectionStart===ta.selectionEnd){      // 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것)
+      const p=ta.selectionStart,prev=ta.value[p-2],open=p<2||PH_OPENER.test(prev);
+      ta.setRangeText(e.data==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
     edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
+  });
+  ta.addEventListener('beforeinput',e=>{      // 닫는 기호 바로 앞에서 Enter: 기호 밖으로 나가며 줄바꿈 (기호 안에서 줄이 갈리지 않게)
+    if((e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')&&ta.selectionStart===ta.selectionEnd&&PH_CLOSE.includes(ta.value[ta.selectionStart]||'\0')){
+      e.preventDefault();const p=ta.selectionStart+1;ta.setRangeText('\n',p,p,'end');ta.dispatchEvent(new Event('input'))}
   });
   ta.addEventListener('change',phCommit);
   ta.addEventListener('focus',()=>{phTwOn(true);phTypewriter()});
@@ -118,7 +129,8 @@ function phBuildWrite(){
   ['click','keyup'].forEach(t=>ta.addEventListener(t,()=>phTypewriter()));
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
-  const top=h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
+  const kind=h('button',{class:'phkind','aria-label':'분류 바꾸기',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'),h('span'));      // 카드 배경이 없으니 분류는 여기서
+  const top=h('header',{class:'phtop'},phWhere(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
     h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
     h('button',{class:'phpos',onclick:()=>phShowList()}),
@@ -126,16 +138,17 @@ function phBuildWrite(){
     h('span',{class:'sp'}),
     h('button',{class:'phfab','aria-label':'새 카드',onclick:()=>phNewCard()},'＋'));
   el.textContent='';el.append(top,card,foot,phSymBar());
-  PHONE.w={top,card,foot};
+  PHONE.w={top,card,foot,kind};
 }
 function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키보드는 그대로)
   const ta=PHONE.ta,c=zenCards()[ZEN.i];
-  if(!c){PHONE.rid=null;ta.value='';phMeta();return}
+  if(!c){PHONE.rid=null;ta.value='';PHONE.w.kind.hidden=true;phMeta();return}
   const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
   if(PHONE.rid!==c.id){ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
   PHONE.rid=c.id;
-  const card=PHONE.w.card;card.style.setProperty('--kc0',cardColor(c));
+  const card=PHONE.w.card,k=kindOf(c.kind),kb=PHONE.w.kind;
+  kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.querySelector('span').textContent=k.name;
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
   ZEN.dir=0;phMeta();phTypewriter();
 }
@@ -301,6 +314,13 @@ function phCardSheet(c){      // 목록의 ⋯: 분류 · 꼭 쓸 것
     phSec('표시'),phRow({label:c.star?'★ 꼭 쓸 것 해제':'☆ 꼭 쓸 것으로',sub:'붙이면 무덤에 안 가요',fn:()=>{edit(()=>{if(c.star)delete c.star;else c.star=true});phoneDraw()}}),
     phRow({label:'휴지통으로',sub:'목록에서 왼쪽으로 밀어도 돼요',cls:'warn',fn:()=>phDeleteCard(c)})]);
 }
+function phKindSheet(c){      // 쓰기 화면 위 줄의 분류 칩
+  phSheet('분류',S.kinds.map(k=>phRow({label:k.name,dot:k.colorMode==='random'?RANDOM_BG:k.color,on:k.id===c.kind,fn:()=>{edit(()=>{c.kind=k.id});phoneDraw()}})));
+}
+function phFontSheet(){      // 설정의 글꼴과 같음 (다른 기기에도 따라감 · 직접 넣은 글꼴은 그 기기에만)
+  const cur=S.settings.family||'';
+  phSheet('글꼴',[['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])].map(([k,n])=>phRow({label:n,on:cur===k,fn:()=>{S.settings.family=k;saveNow();applySettings();savePrefs()}})));
+}
 function phThemeSheet(){
   const cur=S.settings.theme||'auto';
   phSheet('테마',THEMES.map(([k,n,bg])=>phRow({label:n,dot:bg,on:cur===k,fn:()=>{S.settings.theme=k;saveNow();applySettings();savePrefs()}})));
@@ -310,6 +330,7 @@ function phMenu(){
   phSheet('메뉴',[
     phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
+    phRow({label:'글꼴',sub:({'':'기본',sans:'고딕',serif:'명조'})[S.settings.family||'']||(FONTS.find(f=>'u:'+f.id===S.settings.family)||{name:'기본'}).name,fn:phFontSheet}),
     info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
     phRow({label:'PC 화면으로 보기',sub:'구상 · 타임라인 · 위키',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);

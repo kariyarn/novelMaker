@@ -180,13 +180,24 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await ta.tap();await p.evaluate(()=>{document.getElementById('phone').classList.add('kb');window.__ta=document.querySelector('.phta')});      // 키보드가 올라온 것처럼
     await p.locator('.phsyms button',{hasText:'「」'}).dispatchEvent('pointerdown');
     await p.keyboard.type('밤');
-    await p.locator('.phsyms button',{hasText:'…'}).dispatchEvent('pointerdown');
-    assert.equal(await ta.inputValue(),'「밤…」');
+    await p.locator('.phsyms button',{hasText:'⋯'}).dispatchEvent('pointerdown');
+    assert.equal(await ta.inputValue(),'「밤⋯」');
+    // 닫는 기호 바로 앞에서 Enter: 기호 밖으로 나가며 줄바꿈 → 되돌려 둠
+    await p.keyboard.press('Enter');
+    assert.equal(await ta.inputValue(),'「밤⋯」\n');
+    await p.keyboard.press('Backspace');
+    // 곧은 따옴표는 스마트 따옴표로 (여는 · 닫는)
+    await p.keyboard.type(' "응" it\'s');
+    assert.equal(await ta.inputValue(),'「밤⋯」 “응” it’s');
+    for(let i=0;i<' "응" it\'s'.length;i++)await p.keyboard.press('Backspace');
+    // 편집창은 테마 그대로 (카드 배경 없음) · 분류는 위 줄 칩
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phcard')).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await p.locator('.phkind span').innerText(),await p.evaluate(()=>kindOf(cardById(PHONE.rid).kind).name));
     // 구분선을 넣고 이어 쓰면 카드가 하나 더 (집중 모드와 같은 규칙)
     await p.keyboard.press('End');
     await p.locator('.phsyms button',{hasText:'구분선'}).dispatchEvent('pointerdown');
     await p.keyboard.type('둘째 장면');
-    assert.deepEqual(await p.evaluate(()=>zUnit(ZEN.ids[ZEN.i]).map(c=>c.text)),['「밤…」','둘째 장면']);
+    assert.deepEqual(await p.evaluate(()=>zUnit(ZEN.ids[ZEN.i]).map(c=>c.text)),['「밤⋯」','둘째 장면']);
     // 기호 줄의 ＋: 새 카드 · 쓰는 칸은 그대로(같은 칸 · 커서도 그대로) → 키보드가 내려가지 않음
     await p.locator('.phsnew').dispatchEvent('pointerdown');
     assert.equal(await ta.inputValue(),'');
@@ -213,7 +224,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     assert.equal(await p.locator('.phli').count(),2);
     assert.ok((await p.locator('.phli').first().boundingBox()).height>=64);
     await p.locator('.phli .phlb').first().tap();
-    assert.match(await p.locator('.phta').inputValue(),/「밤…」/);
+    assert.match(await p.locator('.phta').inputValue(),/「밤⋯」/);
     assert.notEqual(await p.evaluate(()=>document.activeElement&&document.activeElement.className),'phta');
     // 목록의 ⋯ → 꼭 쓸 것
     await p.getByRole('button',{name:'카드 목록'}).tap();
@@ -241,6 +252,19 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.getByRole('button',{name:/^테마/}).tap();
     await p.getByRole('button',{name:'밤하늘'}).tap();
     assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'midnight');
+    // 글꼴: 목록 → 메뉴 → 글꼴
+    await p.getByRole('button',{name:'메뉴'}).tap();
+    await p.getByRole('button',{name:/^글꼴/}).tap();
+    await p.getByRole('button',{name:'명조'}).tap();
+    assert.match(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ff')),/Serif|Myungjo|Batang|serif/);
+    // 분류 칩: 쓰기 화면에서 눌러 바꾸기
+    await p.locator('.phfabl').tap();
+    await p.locator('.phkind').tap();
+    const other=await p.evaluate(()=>S.kinds.find(k=>k.id!==cardById(PHONE.rid).kind).name);
+    await p.locator('.phsheet').getByRole('button',{name:other}).tap();
+    assert.equal(await p.locator('.phkind span').innerText(),other);
+    await p.keyboard.type('분류 바꾼 카드');
+    await p.getByRole('button',{name:'카드 목록'}).tap();
     // 서버로 올라감
     await p.evaluate(()=>appShell.sync.now());
     const D=sb.db('u1'),work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
