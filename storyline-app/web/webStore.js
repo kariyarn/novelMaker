@@ -19,12 +19,14 @@ function openKV(){      // → {mem: Map(전부), put, del, clear, flush}
       t.onerror=()=>rej(t.error);
       t.oncomplete=()=>{
         let chain=Promise.resolve();
-        const tx=fn=>{chain=chain.then(()=>new Promise(ok=>{const w=db.transaction(OS,'readwrite');fn(w.objectStore(OS));w.oncomplete=()=>ok();w.onerror=w.onabort=()=>{console.error('저장 실패',w.error);ok()}}));return chain};
-        res({mem,
+        const kv={mem};
+        const fail=err=>{console.error('저장 실패',err);try{if(kv.onError)kv.onError(err)}catch(e){}};      // 저장 공간이 모자라는 등: 알려 줌 (web/boot.js)
+        const tx=fn=>{chain=chain.then(()=>new Promise(ok=>{let w;try{w=db.transaction(OS,'readwrite');fn(w.objectStore(OS))}catch(e){fail(e);return ok()}w.oncomplete=()=>ok();w.onerror=w.onabort=()=>{fail(w.error);ok()}}));return chain};
+        res(Object.assign(kv,{
           put:(k,v)=>{mem.set(k,v);return tx(s=>s.put(v,k))},
           del:k=>{mem.delete(k);return tx(s=>s.delete(k))},
           clear:()=>{mem.clear();return tx(s=>s.clear())},
-          flush:()=>chain});
+          flush:()=>chain}));
       };
     };
   });

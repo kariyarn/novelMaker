@@ -19,6 +19,8 @@ function warnSignedOut(r){
   UI.signedOutWarned=true;if(Shell&&Shell.sync&&Shell.sync.cloud)UI.cloudInfo=Shell.sync.cloud.info();
   notice('클라우드 동기화 로그인이 풀려서 동기화를 멈췄어요. 이 컴퓨터의 작품은 그대로 있어요.\n\n설정 → 데이터 → 클라우드 동기화에서 다시 로그인해 주세요.');
 }
+/* 웹: 이 브라우저에 저장하지 못함 (web/boot.js 가 알려 줌) */
+addEventListener('sl-store-error',e=>{notice(String(e.detail||'이 브라우저에 저장하지 못했어요'))});
 /* main.js 가 동기화 뒤에 부름 */
 function onSyncResult(r){
   warnSignedOut(r);

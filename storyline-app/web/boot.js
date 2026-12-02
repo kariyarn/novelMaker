@@ -146,6 +146,12 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   const cloud=createCloud({fetch:(u,o)=>window.fetch(u,o),session,device:deviceName,sha:sha1,SyncError});
   if(!cloud.user())await loginScreen(cloud);
   // 이 브라우저에 다른 계정의 작품이 남아 있으면 지움 (같이 쓰는 컴퓨터)
+  let storeWarned=false;
+  kv.onError=err=>{      // 이 브라우저에 저장하지 못함 (저장 공간 부족 등): '자동 저장됨'만 믿지 않게 한 번 알림
+    if(storeWarned)return;storeWarned=true;
+    const msg='이 브라우저에 저장하지 못했어요'+(err&&err.name==='QuotaExceededError'?' (저장 공간이 모자라요)':'')+'. 인터넷이 되면 서버에는 그대로 올라가요. 저장 공간을 비우거나 다른 브라우저로 열어 주세요.';
+    log('저장 실패',msg);window.dispatchEvent(new CustomEvent('sl-store-error',{detail:msg}));      // 화면 코드(features/syncUI.js)가 알림 창으로
+  };
   const owner=kv.mem.get('owner'),me=cloud.user().id;
   if(owner&&owner!==me)await kv.clear();
   kv.put('owner',me);
