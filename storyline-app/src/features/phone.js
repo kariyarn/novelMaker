@@ -230,6 +230,7 @@ function phSwipeDel(wrap,row,c){
     else{row.style.transform='';wrap.classList.remove('arm');if(on)row._swiped=true}
     setTimeout(()=>{row._swiped=false},50);
   });
+  row.addEventListener('touchcancel',()=>{row.style.transition='';row.style.transform='';wrap.classList.remove('arm');on=null;dx=0});      // 전화 · 알림 등으로 터치가 끊기면 제자리로 (반쯤 밀린 채 멈추지 않게)
 }
 function phDeleteCard(c){
   const U=zUnit(c.id);if(!U.length)return;
