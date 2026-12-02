@@ -1,5 +1,6 @@
 /* ============ 단축키 ============ */
 document.addEventListener('keydown',e=>{
+  if(altNewKey(e)){e.preventDefault();newNoteShortcut();return}      // 웹: ⌥N = ⌘N (브라우저가 ⌘N 을 가져가서)
   if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Digit[1234]$/.test(e.code||'')&&onBoard()&&!$('modal').classList.contains('on')){      // ⌥1 · ⌥2 · ⌥3: 보드에 보일 포스트잇 (전체 · 미사용 · 사용) · ⌥4: 무덤 보드 열기 · 닫기
     const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'&&!a.readOnly))){e.preventDefault();if(e.code==='Digit4'){if(UI.mode!=='story')UI.mode='story';setSel(UI.sel==='grave'?firstEntity():'grave');return}
       const k=['all','unused','used'][+e.code.slice(5)-1];setSetting('useFilter',k);toast('보기: '+{all:'전체',unused:'미사용',used:'사용'}[k]);return}

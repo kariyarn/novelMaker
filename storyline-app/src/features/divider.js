@@ -93,7 +93,7 @@ document.addEventListener('keydown',e=>{
   if(e.altKey&&k==='KeyR'){e.preventDefault();e.stopPropagation();zenRandom();return}
   if(e.altKey&&k==='ArrowLeft'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i-1);return}
   if(e.altKey&&k==='ArrowRight'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i+1);return}
-  if((e.metaKey||e.ctrlKey)&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
+  if(((e.metaKey||e.ctrlKey)||altNewKey(e))&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
   if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();const b=ZEN.el.querySelectorAll('.zctl button');if(b.length)(k==='Equal'||k==='NumpadAdd'?b[1]:b[0]).click();return}
   if((e.metaKey||e.ctrlKey)&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();e.stopPropagation();const rid=ZEN.ids[ZEN.i],U=zUnit(rid);if(!U.length)return;
     (async()=>{const any=U.some(c=>(c.text||'').trim());

@@ -7,7 +7,10 @@ addEventListener('unhandledrejection',e=>logErr('처리 못 한 오류 (비동�
 /* 맥이 아니면(Windows) 화면에 보이는 단축키 표기를 바꿈: ⌘N → Ctrl+N, ⌥ → Alt, ⇧ → Shift */
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
 const KEYNAME={'⌘':'Ctrl','⌥':'Alt','⇧':'Shift','⌫':'Backspace'};
-const keyText=s=>IS_MAC||typeof s!=='string'?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''));
+const IS_WEB=()=>!!(window.appShell&&appShell.web);
+// 웹: ⌘N(Ctrl+N)은 브라우저가 '새 창'으로 먼저 가져가서 막을 수 없음 → 새 카드 · 새 행은 ⌥N(Alt+N) 으로도 (표기도 ⌥N)
+const altNewKey=e=>IS_WEB()&&e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.code==='KeyN';
+const keyText=s=>{if(typeof s!=='string')return s;if(IS_WEB())s=s.replace(/⌘N/g,'⌥N');return IS_MAC?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''))};
 const modKey=e=>IS_MAC?e.metaKey:e.ctrlKey;      // 맥 ⌘ · Windows Ctrl
 /* 더 새 버전에서 고친 작품 · 파일을 만났을 때 안내: 앱은 업데이트 · 웹은 새로고침 (웹엔 '앱 업데이트' 메뉴가 없음) */
 const appUpdateHint=()=>window.appShell&&appShell.web?'새로고침해 주세요 (그래도 같으면 웹 버전에 새 버전이 올라간 뒤에 다시)':'앱을 업데이트해 주세요 (설정 → 데이터 → 앱 업데이트)';
