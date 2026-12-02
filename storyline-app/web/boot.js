@@ -132,6 +132,9 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   const owner=kv.mem.get('owner'),me=cloud.user().id;
   if(owner&&owner!==me)await kv.clear();
   kv.put('owner',me);
+  // 브라우저가 저장 공간을 비울 때 이 사이트 데이터는 지우지 말아 달라고 (아직 못 올린 글이 남아 있을 수 있어서)
+  //   Firefox 는 묻는 창을 띄워서 건너뜀 (거기선 잘 지우지 않음)
+  try{if(navigator.storage&&navigator.storage.persist&&!/Firefox\//.test(navigator.userAgent))navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
 
   reloadForUpdate=async()=>{call('flushForSync');await kv.flush()};      // 새로고침 전에 쓰던 걸 저장
   onTabSleep=async()=>{      // 다른 탭이 열림: 쓰던 걸 저장하고 이 탭은 더 저장하지 않음
