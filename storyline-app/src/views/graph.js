@@ -378,17 +378,32 @@ function renderGraph(m){
     tip.style.whiteSpace='';
     if(n){tip.hidden=false;tip.textContent=`${n.e.name} · ${n.set?'설정':'인물'} · 포스트잇 ${n.n}장${n.eps?` · ${n.eps}화`:''}`;tip.style.left=Math.min(Wd-210,px+14)+'px';tip.style.top=(py+16)+'px'}else tip.hidden=true});
   canvas.addEventListener('pointerleave',()=>{tip.hidden=true;if(hov||hovE){hov=null;hovE=null;kick()}});
+  // 터치: 두 손가락으로 벌리고 오므려 확대 · 축소 (손가락 가운데를 기준으로)
+  let GP=null,PINCHED=false;const TP=new Map();
+  const tgeo=()=>{const [a,b]=[...TP.values()],r=canvas.getBoundingClientRect();return {d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),fx:((a.x+b.x)/2-r.left)/r.width,fy:((a.y+b.y)/2-r.top)/r.height}};
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch')return;
+    if(!TP.size)PINCHED=false;
+    TP.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(TP.size===2&&!GP){e.stopImmediatePropagation();e.preventDefault();canvas.setPointerCapture(e.pointerId);GP={d0:tgeo().d,k0:view.k};PINCHED=true;auto=false;tip.hidden=true}
+  },true);
+  canvas.addEventListener('pointermove',e=>{
+    if(!TP.has(e.pointerId))return;TP.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!GP||TP.size<2)return;
+    const g=tgeo();view.anc={wx:view.cx+(g.fx-.5)*Wd/view.k,wy:view.cy+(g.fy-.5)*Hh/view.k,fx:g.fx,fy:g.fy};view.tk=Math.max(.12,Math.min(5,GP.k0*g.d/GP.d0));kick();
+  },true);
+  const tEnd=e=>{TP.delete(e.pointerId);if(TP.size<2)GP=null};
+  canvas.addEventListener('pointerup',tEnd,true);canvas.addEventListener('pointercancel',tEnd,true);
   canvas.addEventListener('pointerdown',e=>{
     const [px,py]=pt(e),n=hit(px,py),sx=e.clientX,sy=e.clientY;let moved=false;e.preventDefault();canvas.setPointerCapture(e.pointerId);tip.hidden=true;
     if(n){dragN=n;const [wx,wy]=toWorld(px,py),ox=n.x-wx,oy=n.y-wy;
-      const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>3)moved=true;if(!moved)return;auto=false;const [qx,qy]=pt(ev),[x,y]=toWorld(qx,qy);n.fx=1;n.x=x+ox;n.y=y+oy;sim.alpha=Math.max(sim.alpha,.3);kick()};
-      const up=()=>{canvas.removeEventListener('pointermove',mv);canvas.removeEventListener('pointerup',up);dragN=null;n.fx=0;      // 놓으면 다시 자연스럽게 자리 잡음
-        if(!moved){if(local&&n.id!==centerId){UIP.gcenter=n.id;saveUIP();renderMid();return}sel1=sel1===n.id?(local?centerId:null):n.id;UIP.gsel=sel1;showInfo()}kick()};
+      const mv=ev=>{if(GP||ev.pointerId!==e.pointerId)return;if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>3)moved=true;if(!moved)return;auto=false;const [qx,qy]=pt(ev),[x,y]=toWorld(qx,qy);n.fx=1;n.x=x+ox;n.y=y+oy;sim.alpha=Math.max(sim.alpha,.3);kick()};
+      const up=ev=>{if(ev.pointerId!==e.pointerId)return;canvas.removeEventListener('pointermove',mv);canvas.removeEventListener('pointerup',up);dragN=null;n.fx=0;      // 놓으면 다시 자연스럽게 자리 잡음
+        if(!moved&&!PINCHED){if(local&&n.id!==centerId){UIP.gcenter=n.id;saveUIP();renderMid();return}sel1=sel1===n.id?(local?centerId:null):n.id;UIP.gsel=sel1;showInfo()}kick()};
       canvas.addEventListener('pointermove',mv);canvas.addEventListener('pointerup',up);return}
     const e0=hitE(px,py);
     canvas.style.cursor='grabbing';view.anc=null;view.tc=null;view.tk=view.k;const c0=[view.cx,view.cy];
-    const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>3){moved=true;auto=false}view.cx=c0[0]-(ev.clientX-sx)/view.k;view.cy=c0[1]-(ev.clientY-sy)/view.k;view.tk=view.k;GC.view={cx:view.cx,cy:view.cy,k:view.k};kick()};
-    const up=()=>{canvas.removeEventListener('pointermove',mv);canvas.removeEventListener('pointerup',up);canvas.style.cursor='grab';if(!moved&&e0){relEditor(e0.a,e0.b,sx,sy);return}if(!moved&&sel1&&!local){sel1=null;UIP.gsel=null;showInfo();kick()}};
+    const mv=ev=>{if(GP||ev.pointerId!==e.pointerId)return;if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>3){moved=true;auto=false}view.cx=c0[0]-(ev.clientX-sx)/view.k;view.cy=c0[1]-(ev.clientY-sy)/view.k;view.tk=view.k;GC.view={cx:view.cx,cy:view.cy,k:view.k};kick()};
+    const up=ev=>{if(ev.pointerId!==e.pointerId)return;canvas.removeEventListener('pointermove',mv);canvas.removeEventListener('pointerup',up);canvas.style.cursor='grab';if(PINCHED)return;if(!moved&&e0){relEditor(e0.a,e0.b,sx,sy);return}if(!moved&&sel1&&!local){sel1=null;UIP.gsel=null;showInfo();kick()}};
     canvas.addEventListener('pointermove',mv);canvas.addEventListener('pointerup',up)});
   canvas.addEventListener('dblclick',e=>{const [px,py]=pt(e),n=hit(px,py);if(n){UI.mode='story';setSel(n.id)}});
   if(window.ResizeObserver){const ro=new ResizeObserver(()=>resize());ro.observe(box);offs.push(()=>ro.disconnect())}
