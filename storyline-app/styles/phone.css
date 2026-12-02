@@ -94,3 +94,8 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 /* PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 버튼 (화면 배율만큼 키움 · features/phone.js) */
 #tophone{position:fixed;right:16px;bottom:16px;z-index:90;transform-origin:100% 100%;height:48px;padding:0 20px;border:0;border-radius:99px;
   background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);cursor:pointer}
+/* 가로로 든 폰 · 넓은 폰 화면: 한 줄이 너무 길면 읽기 힘들어서 글 · 목록은 가운데 알맞은 폭으로 */
+@media (min-width:600px){
+  html.phone .phcard{width:100%;max-width:680px;align-self:center;box-sizing:border-box}
+  html.phone .phls>*{width:100%;max-width:680px;align-self:center;box-sizing:border-box;flex-shrink:0}
+}

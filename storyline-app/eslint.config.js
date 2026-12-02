@@ -70,8 +70,12 @@ module.exports=[
     languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.browser,require:'readonly',module:'writable'}},
   },
   {      // 앱 · 웹이 같이 쓰는 저장소 코드: Node 전용 이름을 쓰면 웹에서 멈춤
+    files:['web/sw.js'],      // 서비스 워커: 브라우저 일꾼 (require 없음). __FILES__ 는 빌드가 채움
+    languageOptions:{ecmaVersion:'latest',sourceType:'script',globals:{...globals.serviceworker,__FILES__:'readonly'}},
+  },
+  {
     files:sharedStorage,
-    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{require:'readonly',module:'writable',setTimeout:'readonly',console:'readonly'}},
+    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{require:'readonly',module:'writable',setTimeout:'readonly',clearTimeout:'readonly',AbortController:'readonly',console:'readonly'}},
   },
   {      // E2E: Node 에서 돌지만 win.evaluate(() => …) 안은 화면에서 돌아서 화면 이름도 씀
     files:['e2e/**/*.js'],
