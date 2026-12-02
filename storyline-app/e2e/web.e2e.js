@@ -159,6 +159,10 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     // 큰 화면은 숨고 · 화면 폭이 폰 그대로 (넓은 화면 min-width 가 풀림)
     assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
     assert.equal(await p.evaluate(()=>window.innerWidth),390);
+    // 이름이 길어도 인물 이름이 먼저 보임 (작품 이름이 먼저 줄어듦)
+    const names=await p.evaluate(()=>{Repo.novels.rename(LIB.current,'아주 긴 작품 이름이 들어가면 어떻게 될까 장편 1부');refreshLib();PHONE.w=null;phoneDraw();
+      const w=document.querySelector('.phwork').getBoundingClientRect().width,e=document.querySelector('.phent b');return {w,ent:e.scrollWidth<=e.clientWidth+1}});
+    assert.ok(names.ent,'인물 이름이 잘리지 않아야 함');assert.ok(names.w<=390*.35,'작품 이름 폭: '+names.w);
     // 위 줄: 작품 › 인물 — 작품을 누르면 작품만, 인물을 누르면 인물 · 설정만
     assert.match(await p.locator('.phent').innerText(),new RegExp(await p.evaluate(()=>charById(ZEN.key).name)));
     await p.locator('.phwork').tap();
@@ -192,7 +196,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     for(let i=0;i<' "응" it\'s'.length;i++)await p.keyboard.press('Backspace');
     // 편집창은 테마 그대로 (카드 배경 없음) · 분류는 위 줄 칩
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phcard')).backgroundColor),'rgba(0, 0, 0, 0)');
-    assert.equal(await p.locator('.phkind span').innerText(),await p.evaluate(()=>kindOf(cardById(PHONE.rid).kind).name));
+    assert.equal(await p.locator('.phkind').getAttribute('title'),await p.evaluate(()=>kindOf(cardById(PHONE.rid).kind).name));
     // 구분선을 넣고 이어 쓰면 카드가 하나 더 (집중 모드와 같은 규칙)
     await p.keyboard.press('End');
     await p.locator('.phsyms button',{hasText:'구분선'}).dispatchEvent('pointerdown');
@@ -223,6 +227,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.getByRole('button',{name:'카드 목록'}).tap();
     assert.equal(await p.locator('.phli').count(),2);
     assert.ok((await p.locator('.phli').first().boundingBox()).height>=64);
+    assert.ok(await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.phli')).backgroundColor,t=document.createElement('div');t.style.background='var(--panel)';document.body.append(t);const v=getComputedStyle(t).backgroundColor;t.remove();return c===v}),'목록 카드는 테마 판 색');
     await p.locator('.phli .phlb').first().tap();
     assert.match(await p.locator('.phta').inputValue(),/「밤⋯」/);
     assert.notEqual(await p.evaluate(()=>document.activeElement&&document.activeElement.className),'phta');
@@ -262,7 +267,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.locator('.phkind').tap();
     const other=await p.evaluate(()=>S.kinds.find(k=>k.id!==cardById(PHONE.rid).kind).name);
     await p.locator('.phsheet').getByRole('button',{name:other}).tap();
-    assert.equal(await p.locator('.phkind span').innerText(),other);
+    assert.equal(await p.locator('.phkind').getAttribute('title'),other);
     await p.keyboard.type('분류 바꾼 카드');
     await p.getByRole('button',{name:'카드 목록'}).tap();
     // 서버로 올라감

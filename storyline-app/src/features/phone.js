@@ -129,7 +129,7 @@ function phBuildWrite(){
   ['click','keyup'].forEach(t=>ta.addEventListener(t,()=>phTypewriter()));
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
-  const kind=h('button',{class:'phkind','aria-label':'분류 바꾸기',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'),h('span'));      // 카드 배경이 없으니 분류는 여기서
+  const kind=h('button',{class:'phkind','aria-label':'분류',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'));      // 분류는 색 점 하나 (이름은 누르면) — 위 줄은 인물 이름에 자리를 · 카드 배경이 없으니 분류는 여기서
   const top=h('header',{class:'phtop'},phWhere(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
     h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
@@ -148,7 +148,7 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
   PHONE.rid=c.id;
   const card=PHONE.w.card,k=kindOf(c.kind),kb=PHONE.w.kind;
-  kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.querySelector('span').textContent=k.name;
+  kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.setAttribute('aria-label','분류: '+k.name+' (바꾸기)');kb.title=k.name;
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
   ZEN.dir=0;phMeta();phTypewriter();
 }
@@ -256,7 +256,7 @@ function phDrawList(){
     const row=h('div',{class:'phli'+(i===ZEN.i?' sel':''),style:`--kc0:${cardColor(c)}`},
       h('button',{class:'phlb',onclick:()=>{if(!row._swiped)phOpen(i)}},
         h('span',{class:'phlt'},text),
-        h('span',{class:'phlm'},k.name,
+        h('span',{class:'phlm'},h('i',{style:`background:${k.colorMode==='random'?cardColor(c):k.color}`}),k.name,
           U.length>1?h('span',{},` · ${U.length}장 이어짐`):null,
           chars.length?h('span',{class:'phlc'},' · '+chars.map(x=>x.name).join(', ')):null,
           c.star?h('b',{},' ★'):null)),
