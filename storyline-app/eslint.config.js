@@ -69,13 +69,17 @@ module.exports=[
     files:['web/**/*.js'],
     languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.browser,require:'readonly',module:'writable'}},
   },
-  {      // 앱 · 웹이 같이 쓰는 저장소 코드: Node 전용 이름을 쓰면 웹에서 멈춤
-    files:['web/sw.js'],      // 서비스 워커: 브라우저 일꾼 (require 없음). __FILES__ 는 빌드가 채움
+  {      // 서비스 워커: 브라우저 일꾼 (require 없음). __FILES__ 는 빌드가 채움
+    files:['web/sw.js'],
     languageOptions:{ecmaVersion:'latest',sourceType:'script',globals:{...globals.serviceworker,__FILES__:'readonly'}},
   },
-  {
+  {      // 앱 · 웹이 같이 쓰는 저장소 코드: Node 전용 이름을 쓰면 웹에서 멈춤
     files:sharedStorage,
     languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{require:'readonly',module:'writable',setTimeout:'readonly',clearTimeout:'readonly',AbortController:'readonly',console:'readonly'}},
+  },
+  {      // 브라우저(웹 · 폰)에서 도는 코드: 예전 Safari(iOS 16.3 이하)가 모르는 정규식 lookbehind 를 글자로 쓰면 그 파일 전체가 멈춤
+    files:[...mainFiles,'web/**/*.js',...sharedStorage],
+    rules:{'no-restricted-syntax':['error',{selector:'Literal[regex.pattern=/\\(\\?<[=!]/]',message:'정규식 lookbehind (?<= (?<! 는 예전 Safari 에서 파일 전체를 멈춤 — new RegExp 로 만들고 안 되면 다른 방법으로 (src/views/card.js 의 HLRE 참고)'}]},
   },
   {      // E2E: Node 에서 돌지만 win.evaluate(() => …) 안은 화면에서 돌아서 화면 이름도 씀
     files:['e2e/**/*.js'],
