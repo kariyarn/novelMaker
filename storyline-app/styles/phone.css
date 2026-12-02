@@ -11,7 +11,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phwhere{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
 .phwork,.phent{display:inline-flex;align-items:center;gap:6px;min-width:0;height:44px;padding:0 10px;border-radius:12px;font-size:16px}
 .phwork:active,.phent:active{background:var(--fill)!important}
-.phwork{flex:0 4 auto;max-width:34%;color:var(--sub)!important}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 */
+.phwork{flex:0 4 auto;max-width:34%;min-width:58px;color:var(--sub)!important}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 (그래도 누를 자리는 남김) */
 .phwork span,.phent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phent{flex:0 1 auto;min-width:72px}
 .phsep{color:var(--sub);flex:none}
