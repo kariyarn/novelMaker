@@ -50,7 +50,7 @@ function build(){
     '<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">',
     '<link rel="manifest" href="web/manifest.webmanifest">',
     '<link rel="icon" href="icon.svg" type="image/svg+xml">',
-    '<link rel="apple-touch-icon" href="icon.png">',
+    '<link rel="apple-touch-icon" href="web/icon-180.png">',      // 모서리까지 꽉 찬 아이콘 (투명한 모서리는 iPhone 이 검게 채움)
     '<link rel="stylesheet" href="web/web.css">',
     '</head>'].join('\n'));
   html=html.replace('</body>','<script src="web/storage.bundle.js"></script>\n</body>');
@@ -60,10 +60,10 @@ function build(){
   for(const d of dirs)if(d!=='storage')copy(d);
   for(const s of scripts)if(s.startsWith('storage/'))copy(s);
   copy('styles');copy('icon.svg');copy('build/icon.png','icon.png');
-  copy('web/web.css');
+  copy('web/web.css');copy('web/icon-180.png');copy('web/icon-maskable.png');      // 웹 아이콘: tools/make-web-icons.js 로 만들어 둔 것
   fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
     name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f5f5f7',theme_color:'#f5f5f7',lang:'ko',
-    icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.svg',sizes:'any',type:'image/svg+xml'}]},null,1));
+    icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.svg',sizes:'any',type:'image/svg+xml'},{src:'/web/icon-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'},{src:'/web/icon-180.png',sizes:'180x180',type:'image/png'}]},null,1));
   const entry=path.join(APP,'web/boot.js');
   fs.writeFileSync(path.join(OUT,'web/storage.bundle.js'),bundle(entry,{[path.join(APP,'web/app-scripts.js')]:`module.exports=${JSON.stringify(scripts)};`}));
   for(const s of scripts)if(!fs.existsSync(path.join(OUT,s)))throw new Error('빠진 파일: '+s);
