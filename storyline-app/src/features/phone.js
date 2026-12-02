@@ -320,7 +320,10 @@ const phSec=t=>h('div',{class:'phsec'},t);
 function phWorkSheet(){
   if(!Repo.novels||!LIB)return;
   const works=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0));
-  phSheet('작품',works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);ZEN=null;PHONE.rid=null;phoneZen(phoneDefaultKey())}})));
+  const reopen=()=>{ZEN=null;PHONE.rid=null;PHONE.view='write';phoneZen(phoneDefaultKey())};
+  phSheet('작품',[...works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);reopen()}})),
+    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();phCommit();const before=LIB.current;await newNovel();refreshLib();if(LIB.current!==before)reopen()}},'＋ 새 작품'),      // 폰에서도 새 작품 · 이름 바꾸기 (PC 화면 왼쪽 위 작품 메뉴와 같음)
+    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();await renameNovel();PHONE.w=null;phoneDraw()}},'이 작품 이름 바꾸기')]);
 }
 // 인물 · 설정만 (새로 만들기도)
 function phEntSheet(){
