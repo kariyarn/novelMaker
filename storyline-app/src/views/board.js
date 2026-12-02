@@ -228,6 +228,7 @@ function boardInteract(el,card,ta,key){
       const sx=e.clientX,sy=e.clientY;addEventListener('pointerup',ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<4)setTimeout(()=>{if(frDefOn()&&Date.now()-(el._dbl||0)>400)frOpen(card.id)},230)},{once:true})});      // 두 번 누르기(확대)와 겹치지 않게 잠깐 기다림
   }
   ta.addEventListener('blur',()=>{el.classList.remove('editing');ta.readOnly=true;if(!el.dataset.hold)dropIfEmpty(card.id)});
+  ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&UI.mode!=='all'){e.preventDefault();enterEdit(el)}});      // 키보드로: Tab 으로 카드에 와서 Enter 로 쓰기 시작 (더블클릭과 같음)
   const applyFix=()=>{
     if(pos.fh){el.classList.add('fixh');el.style.height=pos.fh+'px';el.style.minHeight='0'}
     else{el.classList.remove('fixh');el.style.height='';el.style.minHeight=(pos.mh||0)+'px'}
