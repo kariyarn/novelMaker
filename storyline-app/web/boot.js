@@ -60,6 +60,23 @@ function loginScreen(cloud,{again=false}={}){
   });
 }
 
+/* 브라우저 위 막대 색(theme-color)을 앱 테마 배경색에 맞춤 (밤하늘 · 모카 같은 테마를 골라도 막대만 따로 놀지 않게) */
+function followThemeColor(){
+  const metas=[...document.querySelectorAll('meta[name="theme-color"]')];if(!metas.length)return;
+  let last='';
+  const apply=()=>{
+    const bg=getComputedStyle(document.getElementById('phone')||document.body).backgroundColor;
+    if(!bg||bg===last||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))return;last=bg;
+    metas.forEach(m=>{m.removeAttribute('media');m.setAttribute('content',bg)});
+  };
+  apply();
+  let q=0;const soon=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;apply()})};      // 한 프레임에 한 번만
+  const mo=new MutationObserver(soon);
+  mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+  mo.observe(document.body,{childList:true});      // 폰 화면이 켜지고 꺼질 때
+  if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',soon);
+}
+
 /* ---------- 화면 코드 불러오기: 순서대로 ---------- */
 function loadScripts(list){
   return new Promise((ok,fail)=>{
@@ -233,6 +250,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   try{await loadScripts(APP_SCRIPTS)}
   catch(e){log('화면 코드',e);return fatal('앱을 불러오지 못했어요. 새로고침해 주세요.',()=>location.reload())}
   hideGate();
+  followThemeColor();
 
   setInterval(()=>{if(document.visibilityState==='visible')runCheck()},60*1000);
   document.addEventListener('visibilitychange',()=>{
