@@ -78,7 +78,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     seg([['fixed','고정'],['random','랜덤']],k.colorMode||'fixed',v=>{act(()=>{k.colorMode=v});showSettings()}),
     h('span',{class:'kdest',title:'원고: 타임라인 · 원고 내보내기로 · 위키: 위쪽 위키 탭에서 행으로 정리 (오른쪽 목록 · 구상 보드에는 둘 다 나와요)'},h('span',{class:'muted'},'가는 곳'),
       segOld([['draft','원고'],['wiki','위키']],kindDest(k),v=>{act(()=>{k.dest=v});showSettings()})),
-    h('span',{class:'khk',title:'이 키를 누르면 이 분류의 포스트잇이 바로 만들어져요'},h('span',{class:'muted'},'⌘'),
+    h('span',{class:'khk',title:'이 키를 누르면 이 분류의 포스트잇이 바로 만들어져요'},h('span',{class:'muted'},IS_WEB()?'⌘⌥':'⌘'),
       sel(HOTKEYS.map(x=>[x,x||'없음']),k.key||'',v=>{
         const o=v&&S.kinds.find(x=>x!==k&&x.key===v);
         act(()=>{if(o)o.key='';k.key=v});if(o)toast(`'${o.name}'의 단축키를 비웠어요 (같은 키)`);showSettings()})),

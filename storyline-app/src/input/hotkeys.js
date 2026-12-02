@@ -10,6 +10,7 @@ document.addEventListener('keydown',e=>{
       if(k==='F')fitView(UI.sel,true);else if(k==='T')tidyBoard();else if(k==='R')scatterBoard('random');else scatterBoard('spread');return}
   }
   if(e.ctrlKey||e.metaKey){
+    if(webKindKey(e)){const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kind=m&&S.kinds.find(x=>x.key===m[1]);if(kind){e.preventDefault();newNoteShortcut(kind.id)}return}
     if(e.altKey)return;
     {      // ⌘+키: 분류별 새 포스트잇 (⌘1, ⌘2 …)
       const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kk=!e.shiftKey&&m&&m[1],kind=kk&&S.kinds.find(x=>x.key===kk);

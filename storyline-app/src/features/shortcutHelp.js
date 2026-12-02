@@ -1,6 +1,7 @@
 /* ---------- 9) 단축키 도움말 ---------- */
 function showShortcuts(){      // 도움말: 주제별 탭
-  const kys=keys=>{const a=[].concat(keys);return IS_WEB()&&a.length===2&&a[0]==='⌘'&&a[1]==='N'?['⌥','N']:a};      // 웹은 ⌥N (utils.js altNewKey)
+  const kys=keys=>{const a=[].concat(keys);if(!IS_WEB()||a[0]!=='⌘')return a;      // 웹: ⌘N → ⌥N · ⌘숫자 → ⌘⌥숫자 (utils.js altNewKey · webKindKey)
+    return a.length===2&&a[1]==='N'?['⌥','N']:/^\d/.test(String(a[1]||''))?['⌘','⌥',...a.slice(1)]:a};
   const row=(keys,desc)=>h('div',{class:'krow2'},h('span',{class:'kk'},...kys(keys).map(k=>h('kbd',{class:'kbd'},k))),h('span',{},desc));
   const sec=t=>h('div',{class:'ssec'},t);
   const tab=UI.helpTab||'start';
