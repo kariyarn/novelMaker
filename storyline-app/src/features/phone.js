@@ -70,6 +70,7 @@ function phoneDefaultKey(){
 }
 function phoneZen(key,{at}={}){      // 이 인물(설정 · 미분류)의 카드로 집중 모드 상태를 새로 만듦
   phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);
+  if(!ZEN||ZEN.key!==key)PHONE.q='';      // 다른 인물로 가면 찾기는 비움
   const list=cardsOf(key).filter(c=>!c.discarded&&!c.filed).sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
   ZEN={key,ids:list.map(c=>c.id),i:Math.max(0,list.length-1),seen:[],made:new Set(),timer:null,el:PHONE.el,phone:true,dir:0};
   if(at&&ZEN.ids.includes(at))ZEN.i=ZEN.ids.indexOf(at);
@@ -276,15 +277,27 @@ function phDrawList(){
           c.star?h('b',{},' ★'):null)),
       h('button',{class:'phicon phlmore','aria-label':'분류 · 꼭 쓸 것 · 지우기',onclick:()=>phCardSheet(c)},'⋯'));
     const wrap=h('div',{class:'phlw'},h('span',{class:'phldel','aria-hidden':'true'},'휴지통'),row);
+    wrap.dataset.t=(text+' '+chars.map(x=>x.name).join(' ')+' '+k.name).toLowerCase();      // 찾기용
     phSwipeDel(wrap,row,c);return wrap;
   });
+  // 찾기: 카드가 많을 때만 (글 · 이어진 인물 · 분류 이름으로 거름)
+  const head=h('div',{class:'phlh'},`카드 ${list.length}장`),none=h('p',{class:'phnone',hidden:''},'찾는 글이 있는 카드가 없어요');
+  const applyQ=()=>{
+    const k=(PHONE.q||'').trim().toLowerCase();let n=0;
+    rows.forEach(w=>{const on=!k||w.dataset.t.includes(k);w.hidden=!on;if(on)n++});
+    head.textContent=k?`카드 ${n}장 찾음 · 모두 ${list.length}장`:`카드 ${list.length}장`;none.hidden=!(k&&!n);
+  };
+  const find=list.length>=6||PHONE.q?h('div',{class:'phqw'},
+    h('input',{type:'search',class:'phq',placeholder:'카드 찾기',value:PHONE.q||'','aria-label':'카드 찾기',enterkeyhint:'search',autocapitalize:'off',spellcheck:'false',
+      oninput:e=>{PHONE.q=e.target.value;applyQ()},onkeydown:e=>{if(e.key==='Enter')e.target.blur()}})):null;
   el.textContent='';
   el.append(h('header',{class:'phtop'},phWhere(),phSyncBadge(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
     h('div',{class:'phls'},
-      h('div',{class:'phlh'},`카드 ${list.length}장`),
-      ...(rows.length?rows:[h('p',{class:'phnone'},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`)])),
+      find,head,
+      ...(rows.length?rows:[h('p',{class:'phnone'},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`)]),none),
     h('button',{class:'phfab phfabl','aria-label':'새 카드',onclick:()=>phNewCard()},'＋'));
-  const s=el.querySelector('.phli.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});
+  applyQ();
+  const s=el.querySelector('.phlw:not([hidden]) .phli.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});
 }
 function phOpen(i){      // 목록에서 카드를 누르면: 쓰기 화면 (읽을 수도 있으니 키보드는 쓰는 칸을 누를 때)
   PHONE.view='write';PHONE.w=null;ZEN.i=i;ZEN.dir=0;phoneDraw();

@@ -103,3 +103,8 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 #phone .phsync{flex:none;height:30px;padding:0 10px;margin:0 2px;border-radius:99px;font-size:13px!important;font-weight:600;color:color-mix(in srgb,#e07800 62%,var(--ink))!important;background:rgba(255,149,0,.16)!important}
 #phone .phsync[hidden]{display:none}
 .phsnote{margin:4px 14px 12px;color:var(--sub);font-size:15px;line-height:1.6}
+/* 카드 목록 찾기 */
+.phqw{flex:none;padding:2px 0 4px}
+.phq{width:100%;box-sizing:border-box;height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--fill2);color:var(--ink);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
+.phq:focus{box-shadow:0 0 0 2px var(--acc)}
+.phq::placeholder{color:var(--sub)}
