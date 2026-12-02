@@ -466,3 +466,18 @@ test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊�
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('창 1100px(앱 최소 크기)에서 구상 보드를 열면 맞춤이 너무 작게(15%) 잡히지 않음', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1100,height:700}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.locator('#top').getByText('전체',{exact:true}).click();
+    await A.page.locator('#top').getByText('구상',{exact:true}).click();      // 옆 패널 폭이 바뀌는 중에 맞춤을 계산하던 것
+    await A.page.waitForFunction(()=>getView(UI.sel).k>.5,null,{timeout:3000});
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

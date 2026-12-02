@@ -114,7 +114,7 @@ function renderBoard(m){
     if(!cards.length){const v=getView(key),{W,H}=viewSize();v.x=W/2;v.y=H/2;v.k=1;v.fit=false;applyView();return}      // 포스트잇이 하나도 없으면 화면 중앙(원점)에 맞춤
     if(UI.mode==='all'){const sig=cards.map(c=>c.id).sort().join(',');if(!UIP.allArr&&UIP.allSig!==sig){reflowAll();getView(key).fit=true}}      // 직접 배치해 둔 게 아니면, 카드가 바뀐 때만 자동 정렬
     if(getView(key).fit)fitView(key);else{FITAUTO=null;applyView()}applyPinFocus()});
-  if(window.ResizeObserver&&!asList){let t=0;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(()=>refitOnResize(key,view),60)}).observe(view)}
+  if(window.ResizeObserver&&!asList){let t=0;new ResizeObserver(es=>{const r=es[es.length-1].contentRect;if(!view._rs){view._rs={w:r.width,h:r.height};return}clearTimeout(t);t=setTimeout(()=>refitOnResize(key,view,r.width,r.height),60)}).observe(view)}      // 처음 크기는 바로 기억 (그 뒤 바뀌면 다시 맞춤)
 }
 /* 전체 보기: 화면 비율에 맞춰 가운데를 중심으로 꽉 차게 가지런히 (서로 가리지 않음).
    처음 열 때 · 카드가 늘거나 줄었을 때만 자동으로 하고, 배치 버튼으로 직접 흩어 놓은 뒤에는 그대로 둠 */
