@@ -413,3 +413,28 @@ test('새 버전을 올리면: 열어 둔 탭에 \'새 버전이 나왔어요\' 
     assert.match(await A.page.evaluate(()=>fetch('/web/web.css').then(r=>r.text())),/새 버전/);
   }finally{await browser.close();srv.close()}
 });
+
+test('터치 화면 보드: 두 손가락으로 벌리면 확대 · 오므리면 축소 · 한 손가락은 이동', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1180,height:820},hasTouch:true});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    const box=await p.locator('.bview').boundingBox(),cx=box.x+box.width/2,y=box.y+box.height-120;
+    const cdp=await p.context().newCDPSession(p);
+    const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,yy,id])=>({x,y:yy,id}))});
+    const k=()=>p.evaluate(()=>getView(UI.sel).k);
+    const k0=await k();
+    const pinch=async(from,to)=>{await T('touchStart',[[cx-from,y,0]]);await T('touchMove',[[cx-from-2,y,0]]);await T('touchStart',[[cx-from-2,y,0],[cx+from,y,1]]);
+      for(let s=1;s<=8;s++){const d=from+(to-from)*s/8;await T('touchMove',[[cx-d,y,0],[cx+d,y,1]])}await T('touchEnd',[])};
+    await pinch(30,90);const k1=await k();assert.ok(k1>k0*2,`확대: ${k0} → ${k1}`);
+    await pinch(90,30);const k2=await k();assert.ok(k2<k1*.5,`축소: ${k1} → ${k2}`);
+    const x0=await p.evaluate(()=>getView(UI.sel).x);
+    await T('touchStart',[[cx,y,5]]);for(let s=1;s<=5;s++)await T('touchMove',[[cx+s*10,y,5]]);await T('touchEnd',[]);
+    assert.equal(Math.round(await p.evaluate(()=>getView(UI.sel).x)-x0),50);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
