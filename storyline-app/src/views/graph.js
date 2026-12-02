@@ -233,7 +233,8 @@ function renderGraph(m){
     // 이름: 큰 노드부터, 겹치지 않는 것만 (강조된 노드는 항상)
     ctx.font='650 11px -apple-system,"Apple SD Gothic Neo",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
     const rects=[],circleIn=style==='circle',few=nodes.length<=14;
-    nodes.slice().sort((a,b)=>b.n-a.n).forEach(n=>{const rr=Math.max(2.5,n.r*k),px=X(n.x),py=Y(n.y),w=ctx.measureText(n.e.name).width;
+    nodes.slice().sort((a,b)=>b.n-a.n).forEach(n=>{const lab=n.id===hov||n.id===centerId||[...n.e.name].length<=12?n.e.name:[...n.e.name].slice(0,11).join('')+'…';      // 긴 이름은 줄여서 (마우스를 올리면 전체)
+      const rr=Math.max(2.5,n.r*k),px=X(n.x),py=Y(n.y),w=ctx.measureText(lab).width;
       const must=(nb&&nb.has(n.id))||matches(n)||n.id===centerId||n.id===hov;
       let inside=false;if(circleIn&&w+6<=rr*2){inside=true}
       const ly=inside?py:py+rr+9,rc=[px-w/2-3,ly-8,px+w/2+3,ly+8];
@@ -241,8 +242,8 @@ function renderGraph(m){
       if(px<-80||px>Wd+80||py<-40||py>Hh+40)ok=false;if(!ok)return;
       if(!inside)rects.push(rc);
       ctx.globalAlpha=(nb&&!nb.has(n.id)?.25:(qs&&!matches(n)?.3:1))*appear;
-      if(inside){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2.5;ctx.strokeText(n.e.name,px,ly);ctx.fillText(n.e.name,px,ly)}
-      else{ctx.strokeStyle=col.bg;ctx.lineWidth=3;ctx.strokeText(n.e.name,px,ly);ctx.fillStyle=col.ink;ctx.fillText(n.e.name,px,ly)}});
+      if(inside){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2.5;ctx.strokeText(lab,px,ly);ctx.fillText(lab,px,ly)}
+      else{ctx.strokeStyle=col.bg;ctx.lineWidth=3;ctx.strokeText(lab,px,ly);ctx.fillStyle=col.ink;ctx.fillText(lab,px,ly)}});
     if(style!=='circle'){      // 관계 라벨: 항상 보기 · 가리킨 선 · 고르거나 가리킨 사람의 선 · 크게 확대했을 때
       ctx.font='650 10.5px -apple-system,"Apple SD Gothic Neo",sans-serif';
       const pills=(x,y,ks)=>{const ts=ks.map(relT).filter(Boolean),ws=ts.map(t=>ctx.measureText(t.l).width+12);let x0=x-(ws.reduce((a,b)=>a+b,0)+3*(ts.length-1))/2;      // 관계가 여럿이면 나란히
