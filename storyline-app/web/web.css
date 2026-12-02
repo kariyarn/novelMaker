@@ -25,3 +25,10 @@
 #wgate .wpw{position:relative}
 #wgate .wpw input{padding-right:64px}
 #wgate .wpeek{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:6px 10px;background:transparent;color:var(--wacc);font-size:14px;font-weight:600}
+/* 새 버전 알림 (web/boot.js newVersionBar) */
+#wupd{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;
+  background:var(--wcard);color:var(--wink);box-shadow:0 2px 6px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.18);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
+#wupd button{font:inherit;font-weight:600;border:0;border-radius:10px;cursor:pointer;min-height:36px}
+#wupd .won{background:var(--wacc);color:#fff;padding:0 14px}
+#wupd .won:disabled{opacity:.6}
+#wupd .wx{background:transparent;color:var(--wsub);padding:0 8px}

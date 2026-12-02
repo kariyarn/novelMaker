@@ -391,3 +391,25 @@ test('같은 브라우저에서 탭을 두 개 열면: 앞 탭은 저장하고 �
     await B.getByRole('button',{name:'이 탭에서 쓰기'}).waitFor();
   }finally{await browser.close();srv.close()}
 });
+
+test('새 버전을 올리면: 열어 둔 탭에 \'새 버전이 나왔어요\' → 새로고침하면 쓰던 건 그대로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.evaluate(()=>navigator.serviceWorker.ready);
+    await A.page.reload();await appReady(A.page);      // 이제 서비스 워커가 맡은 페이지
+    assert.equal(await A.page.locator('#wupd').count(),0);
+    fs.appendFileSync(path.join(out,'web/web.css'),'\n/* 새 버전 */\n');      // 배포: 파일이 바뀌어 sw.js 도 바뀜
+    const sw=path.join(out,'sw.js');fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace(/const VERSION="[^"]+"/,'const VERSION="next"'));
+    await A.page.evaluate(()=>{act(()=>{S.characters.push({id:'up',name:'올리기전',board:{}})})});      // 아직 저장 전
+    await A.page.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));
+    await A.page.locator('#wupd').getByRole('button',{name:'새로고침'}).click();
+    await A.page.waitForEvent('load');await appReady(A.page);
+    assert.ok(await A.page.evaluate(()=>S.characters.some(c=>c.name==='올리기전')));
+    assert.match(await A.page.evaluate(()=>fetch('/web/web.css').then(r=>r.text())),/새 버전/);
+  }finally{await browser.close();srv.close()}
+});

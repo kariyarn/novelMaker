@@ -75,7 +75,20 @@ function loadScripts(list){
 }
 
 // 인터넷이 없어도 열리게 (web/sw.js). 안 되는 브라우저 · 주소(file:)면 그냥 넘어감
-if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>log('서비스 워커',e)));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').then(reg=>{
+    setInterval(()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})},30*60*1000);      // 오래 열어 둔 탭 · 홈 화면 앱도 새 버전을 알아챔
+  }).catch(e=>log('서비스 워커',e)));
+  // 새 버전이 올라옴 (전에 이미 서비스 워커가 있었을 때만 = 처음 설치가 아님): 아래에 '새로고침' 알림
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!tabAsleep)newVersionBar()});
+}
+let reloadForUpdate=()=>location.reload();
+function newVersionBar(){
+  if(document.getElementById('wupd'))return;
+  const go=el('button',{class:'won',onclick:async()=>{go.disabled=true;try{await reloadForUpdate()}finally{location.reload()}}},'새로고침');
+  document.body.append(el('div',{id:'wupd',role:'status'},el('span',{},'새 버전이 나왔어요'),go,el('button',{class:'wx','aria-label':'닫기',onclick:e=>e.currentTarget.parentElement.remove()},'✕')));
+}
 
 /* ---------- 탭 여러 개: 마지막에 연 탭만 씀 ----------
    탭마다 작품을 열 때 읽어 둔 걸 들고 있어서, 두 탭에서 쓰면 나중에 저장한 탭이 다른 탭의 글을 덮어씀
@@ -120,6 +133,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   if(owner&&owner!==me)await kv.clear();
   kv.put('owner',me);
 
+  reloadForUpdate=async()=>{call('flushForSync');await kv.flush()};      // 새로고침 전에 쓰던 걸 저장
   onTabSleep=async()=>{      // 다른 탭이 열림: 쓰던 걸 저장하고 이 탭은 더 저장하지 않음
     call('flushForSync');await kv.flush();
     kv.put=kv.del=kv.clear=()=>Promise.resolve();
