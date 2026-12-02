@@ -334,7 +334,8 @@ function phEntSheet(){
   phSheet('어디에 쓸까요',[
     phSec('인물'),...phEnts().map(row),add('char'),
     phSec('설정'),...phSets().map(row),add('setting'),
-    phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')})]);
+    phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')}),
+    charById(ZEN.key)?h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();const c=charById(ZEN.key);if(!c)return;phCommit();await renameEntity(c);PHONE.w=null;phoneDraw()}},`‘${phName(ZEN.key)}’ 이름 바꾸기`):null]);      // 지금 쓰는 인물 · 설정 (PC 화면과 같음: 이름이 바뀌어도 글의 자동 연결은 다시 맞춤)
 }
 async function phNewEnt(kind){
   const name=((await askText(kind==='setting'?'새 설정 이름':'새 인물 이름',''))||'').trim();if(!name)return;
