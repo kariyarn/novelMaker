@@ -358,12 +358,38 @@ function phThemeSheet(){
   const cur=S.settings.theme||'auto';
   phSheet('테마',THEMES.map(([k,n,bg])=>phRow({label:n,dot:bg,on:cur===k,fn:()=>{S.settings.theme=k;saveNow();applySettings();savePrefs()}})));
 }
+/* 모든 카드에서 찾기: 어느 인물 카드였는지 몰라도 (누르면 그 인물의 그 카드로) */
+function phFindAll(){
+  const q=h('input',{type:'search',class:'phq',placeholder:'찾을 글',enterkeyhint:'search','aria-label':'찾을 글',autocapitalize:'off',spellcheck:'false'});
+  const out=h('div',{class:'phfr'});
+  const draw=()=>{
+    const k=q.value.trim().toLowerCase();out.textContent='';if(!k)return;
+    const seen=new Set(),hits=[];
+    for(const c of S.cards){
+      if(c.discarded||c.filed)continue;
+      const head=zUnit(c.id)[0]||c;if(seen.has(head.id))continue;
+      const text=zUnit(head.id).map(x=>x.text||'').join('\n');if(!text.toLowerCase().includes(k))continue;
+      seen.add(head.id);hits.push({head,text});if(hits.length>=60)break;
+    }
+    if(!hits.length){out.append(h('p',{class:'phsnote'},'찾는 글이 있는 카드가 없어요'));return}
+    for(const {head,text} of hits){
+      const key=eff(head)[0]||'none',at=text.toLowerCase().indexOf(k),from=Math.max(0,at-14);
+      out.append(h('button',{class:'phrow phfh',onclick:()=>{phSheetClose();PHONE.view='write';ZEN=null;PHONE.rid=null;phoneZen(key,{at:head.id})}},
+        h('i',{style:`background:${phDot(key)}`}),
+        h('span',{class:'phl'},h('small',{},phName(key)),(from?'… ':'')+text.slice(from,from+60).replace(/\s+/g,' ').replace(from?/^[\s.,·!?~…]+/:/^$/,''))));
+    }
+  };
+  q.addEventListener('input',draw);
+  phSheet('모든 카드에서 찾기',[q,out]);
+  setTimeout(()=>q.focus(),50);
+}
 function phMenu(){
   const C=window.appShell&&appShell.sync&&appShell.sync.cloud,info=C?C.info():null;
   phSheet('메뉴',[
     S.demo?phRow({label:'예시 지우고 시작',sub:'지금 보이는 건 예시 작품이에요',cls:'warn',fn:async()=>{      // 폰으로만 쓰는 사람도 예시를 지울 수 있게 (PC 화면은 위 줄의 '예시')
       if(!await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))return;
       phCommit();ZEN=null;PHONE.rid=null;clearDemo();PHONE.view='write';phoneZen(phoneDefaultKey());toast('빈 작품으로 시작해요')}}):null,
+    phRow({label:'모든 카드에서 찾기',sub:'인물 · 설정 상관없이',fn:phFindAll}),
     phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
     phRow({label:'글꼴',sub:({'':'기본',sans:'고딕',serif:'명조'})[S.settings.family||'']||(FONTS.find(f=>'u:'+f.id===S.settings.family)||{name:'기본'}).name,fn:phFontSheet}),

@@ -111,3 +111,10 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 .phq{width:100%;box-sizing:border-box;height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--fill2);color:var(--ink);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
 .phq:focus{box-shadow:0 0 0 2px var(--acc)}
 .phq::placeholder{color:var(--sub)}
+/* 모든 카드에서 찾기 */
+.phsheet .phq{margin:2px 0 8px;flex:none}
+.phfr{display:flex;flex-direction:column}
+.phrow.phfh{align-items:flex-start;padding-top:10px;padding-bottom:10px}
+.phrow.phfh i{margin-top:5px}
+.phrow.phfh .phl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:16px;line-height:1.45}
+.phrow.phfh .phl small{display:block;color:var(--sub);font-size:12px;margin-bottom:2px}

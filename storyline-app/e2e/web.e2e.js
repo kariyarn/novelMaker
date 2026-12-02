@@ -453,6 +453,11 @@ test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊�
     assert.equal(await p.locator('.phlw:not([hidden])').count(),1);
     assert.match(await p.locator('.phlh').innerText(),/1장 찾음/);
     await p.locator('.phq').fill('');assert.equal(await p.locator('.phlw:not([hidden])').count(),all);
+    // 모든 카드에서 찾기 → 누르면 그 인물의 그 카드
+    await p.getByRole('button',{name:'메뉴'}).tap();await p.getByRole('button',{name:/모든 카드에서 찾기/}).tap();
+    await p.locator('.phsheet .phq').fill('양동이');await p.locator('.phfh').first().tap();
+    assert.match(await p.evaluate(()=>PHONE.ta.value),/양동이/);
+    await p.getByRole('button',{name:'카드 목록'}).tap();
     assert.equal(await p.locator('.phsync').isVisible(),false);
     await P.ctx.setOffline(true);
     await p.locator('.phsync',{hasText:'오프라인'}).waitFor();
