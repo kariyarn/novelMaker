@@ -313,6 +313,19 @@ function phSheet(title,body){
   phSheetClose();if(PHONE.ta)PHONE.ta.blur();
   const wrap=h('div',{class:'phsheetw'},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),h('div',{class:'phrows'},...body)));
   PHONE.sheet=wrap;document.body.append(wrap);
+  phSheetDrag(wrap.querySelector('.phsheet'));
+}
+/* 시트를 아래로 끌어 닫기 (손잡이 · 제목, 또는 목록이 맨 위일 때 어디든) */
+function phSheetDrag(sh){
+  let y0=0,dy=0,on=null;const rows=sh.querySelector('.phrows');
+  sh.addEventListener('touchstart',e=>{const t=e.touches[0];y0=t.clientY;dy=0;on=null;
+    const top=!e.target.closest('.phrows')||rows.scrollTop<=0;on=top&&!e.target.closest('input,textarea')?null:false},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(on===false)return;const t=e.touches[0];dy=t.clientY-y0;
+    if(on===null){if(Math.abs(dy)<6)return;on=dy>0}      // 위로 밀면 목록 스크롤 그대로
+    if(!on)return;e.preventDefault();sh.style.transition='none';sh.style.transform=`translateY(${Math.max(0,dy)}px)`},{passive:false});
+  const end=()=>{if(!on){on=null;return}sh.style.transition='transform .18s ease-out';
+    if(dy>Math.min(120,sh.offsetHeight*.3)){sh.style.transform='translateY(100%)';setTimeout(phSheetClose,170)}else sh.style.transform='';on=null};
+  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',()=>{dy=0;end()});
 }
 const phRow=({label,sub,dot,on,fn,cls})=>h('button',{class:'phrow'+(on?' sel':'')+(cls?' '+cls:''),onclick:()=>{phSheetClose();fn()}},
   dot?h('i',{style:`background:${dot}`}):null,h('span',{class:'phl'},label),sub!=null?h('small',{},sub):null,on?h('b',{},'✓'):null);
