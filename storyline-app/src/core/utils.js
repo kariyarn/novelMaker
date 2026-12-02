@@ -53,6 +53,19 @@ function sel(opts,val,onch,cls){
   for(const [v,l] of opts)s.append(h('option',{value:v,selected:v===val},l));
   return s;
 }
+/* 카드마다 들어가는 고르기 상자: 처음엔 고른 항목 하나만 넣어 두고, 누르거나 포커스가 갈 때 나머지를 채움
+   (카드가 수백 장 · 인물이 수십 명이면 항목만 수천 개라 보드를 다시 그릴 때마다 느려짐). 모양 · 동작은 sel 과 같음 */
+function lazySel(getOpts,val,onch,cls){
+  const s=h('select',{class:cls||'',onchange:e=>onch(e.target.value)});
+  let full=false;
+  const first=getOpts.first;      // 처음 보일 항목 [값, 이름] (없으면 목록에서 찾음)
+  const cur=first||(o=>o.find(([v])=>v===val)||o[0])(getOpts());      // 없는 값이면 sel 처럼 첫 항목
+  if(cur)s.append(h('option',{value:cur[0],selected:true},cur[1]));
+  const fill=()=>{if(full)return;full=true;const keep=s.value;s.textContent='';
+    for(const [v,l] of getOpts())s.append(h('option',{value:v,selected:v===keep},l));s.value=keep};
+  for(const ev of ['pointerdown','mousedown','touchstart','focus','keydown'])s.addEventListener(ev,fill,{passive:true});
+  return s;
+}
 const segOld=(items,val,fn)=>h('span',{class:'seg'},...items.map(([k,l])=>h('button',{class:val===k?'on':'',onclick:()=>fn(k)},l)));
 /* 화면을 바꾸는 탭은 밑줄 탭, 고르는 버튼이 3개 이상 나란히면 드롭다운 하나로 */
 const seg=(items,val,fn)=>{

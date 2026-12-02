@@ -2,7 +2,7 @@
 let DRAG=null;
 const kdark=col=>`color-mix(in srgb,${col} 62%,#555)`;      // 흰 배경에서도 보이는 분류 점 색
 function kindSelect(card){
-  const s=sel([...S.kinds.map(k=>[k.id,k.name]),['__new','＋ 분류 추가…']],card.kind,async v=>{
+  const s=lazySel(()=>[...S.kinds.map(k=>[k.id,k.name]),['__new','＋ 분류 추가…']],card.kind,async v=>{
     if(v==='__new'){
       const name=((await askText('새 카드 분류 이름'))||'').trim();if(!name)return renderAll();
       if(S.kinds.some(k=>nameKey(k.name)===nameKey(name))){toast('이미 있는 분류예요');return renderAll()}
@@ -22,7 +22,8 @@ function footEl(card){
     return h('span',{class:'kchip'+(auto?' auto':''),style:`--cc:${c.color}`,'data-ent':id,title:auto?'이름이 글에 있어서 자동 연결됨':'직접 연결'},c.name,
       h('button',{title:'연결 해제',onclick:()=>act(()=>{stamp(card);card.chars=card.chars.filter(x=>x!==id);card.autoChars=card.autoChars.filter(x=>x!==id);if(!card.offChars.includes(id))card.offChars.push(id)})},'✕'))});
   const rest=S.characters.filter(c=>!ids.includes(c.id));
-  const add=rest.length?sel([['','＋ 인물'],...rest.map(c=>[c.id,c.name])],'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
+  const restOpts=Object.assign(()=>[['','＋ 인물'],...S.characters.filter(c=>!eff(card).includes(c.id)).map(c=>[c.id,c.name])],{first:['','＋ 인물']});
+  const add=rest.length?lazySel(restOpts,'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
   return h('div',{class:'kfoot'},...chips,add);
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
