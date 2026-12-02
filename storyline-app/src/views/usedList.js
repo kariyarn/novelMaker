@@ -1,4 +1,5 @@
 /* 사용 카드 정리 목록: 화별로 묶고, 화면에 보이는 줄만 그림 (카드가 수만 장이어도 일정한 속도) */
+let USED_RO=null;
 function renderUsedList(view,cards,key,RO){
   const groups=new Map();
   cards.forEach(c=>{const e=episodeOf(c.id),i=e?e.i:-1;if(!groups.has(i))groups.set(i,[]);groups.get(i).push(c)});
@@ -76,7 +77,7 @@ function renderUsedList(view,cards,key,RO){
     layer.append(frag);drawLinks(from,to);
   };
   let raf=0;box.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()})});
-  new ResizeObserver(()=>{lastKey='';draw()}).observe(box);
+  if(USED_RO)USED_RO.disconnect();USED_RO=new ResizeObserver(()=>{lastKey='';draw()});USED_RO.observe(box);      // 앞 목록의 감시는 끊음 (다시 그릴 때마다 쌓이지 않게)
   draw();
 }
 function fitDock(){      // 도구줄이 보드보다 넓으면 글자를 빼고 아이콘만

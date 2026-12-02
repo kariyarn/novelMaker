@@ -51,12 +51,33 @@ function loginScreen(cloud,{again=false}={}){
     }},
       again?el('p',{class:'wmuted'},'로그인이 풀렸어요. 다시 로그인하면 쓰던 글은 그대로 이어서 올라가요.'):el('p',{class:'wmuted'},'회사 · 집 · 폰 어디서든 같은 작품을 이어서 써요.'),
       el('label',{},el('span',{},'이메일'),email),
-      el('label',{},el('span',{},'비밀번호'),pw),
+      el('label',{},el('span',{},'비밀번호'),el('div',{class:'wpw'},pw,el('button',{type:'button',class:'wpeek','aria-label':'비밀번호 보기',onclick:e=>{      // 폰에서 잘못 치기 쉬워서
+        const show=pw.type==='password';pw.type=show?'text':'password';e.currentTarget.textContent=show?'숨기기':'보기';e.currentTarget.setAttribute('aria-label',show?'비밀번호 숨기기':'비밀번호 보기');pw.focus()}},'보기'))),
       el('details',{},el('summary',{},'이 기기 이름'),el('label',{},el('span',{class:'wmuted'},'다른 기기에 “○○에서 고친 내용”으로 나와요'),dev)),
       msg,btn);
     showGate(form);
     setTimeout(()=>(email.value?pw:email).focus(),30);
   });
+}
+
+/* 브라우저 위 막대 색(theme-color)을 앱 테마 배경색에 맞춤 (밤하늘 · 모카 같은 테마를 골라도 막대만 따로 놀지 않게) */
+function followThemeColor(){
+  const metas=[...document.querySelectorAll('meta[name="theme-color"]')];if(!metas.length)return;
+  let last='',lastKey='';
+  const dark=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+  const apply=()=>{
+    const de=document.documentElement,key=[de.getAttribute('data-theme'),de.classList.contains('phone'),!!document.getElementById('phone'),dark&&dark.matches].join('|');
+    if(key===lastKey)return;lastKey=key;      // 테마가 그대로면 색을 다시 읽지 않음 (읽을 때마다 스타일을 다시 계산해서 화면을 고칠 때 느려짐)
+    const bg=getComputedStyle(document.getElementById('phone')||document.body).backgroundColor;
+    if(!bg||bg===last||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))return;last=bg;
+    metas.forEach(m=>{m.removeAttribute('media');m.setAttribute('content',bg)});
+  };
+  apply();
+  let q=0;const soon=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;apply()})};      // 한 프레임에 한 번만
+  const mo=new MutationObserver(soon);
+  mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+  mo.observe(document.body,{childList:true});      // 폰 화면이 켜지고 꺼질 때
+  if(dark)dark.addEventListener('change',soon);
 }
 
 /* ---------- 화면 코드 불러오기: 순서대로 ---------- */
@@ -73,19 +94,85 @@ function loadScripts(list){
   });
 }
 
+// 인터넷이 없어도 열리게 (web/sw.js). 안 되는 브라우저 · 주소(file:)면 그냥 넘어감
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').then(reg=>{
+    setInterval(()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})},30*60*1000);      // 오래 열어 둔 탭 · 홈 화면 앱도 새 버전을 알아챔
+  }).catch(e=>log('서비스 워커',e)));
+  // 새 버전이 올라옴 (전에 이미 서비스 워커가 있었을 때만 = 처음 설치가 아님): 아래에 '새로고침' 알림
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!tabAsleep)newVersionBar()});
+}
+let reloadForUpdate=()=>location.reload();
+function newVersionBar(){
+  if(document.getElementById('wupd'))return;
+  const go=el('button',{class:'won',onclick:async()=>{go.disabled=true;try{await reloadForUpdate()}finally{location.reload()}}},'새로고침');
+  document.body.append(el('div',{id:'wupd',role:'status'},el('span',{},'새 버전이 나왔어요'),go,el('button',{class:'wx','aria-label':'닫기',onclick:e=>e.currentTarget.parentElement.remove()},'✕')));
+}
+
+/* ---------- 탭 여러 개: 마지막에 연 탭만 씀 ----------
+   탭마다 작품을 열 때 읽어 둔 걸 들고 있어서, 두 탭에서 쓰면 나중에 저장한 탭이 다른 탭의 글을 덮어씀
+   → 새 탭이 열리면 앞 탭은 쓰던 걸 저장하고 쉼 ('이 탭에서 쓰기'를 누르면 다시 읽어서 이어 씀) */
+const TAB_ID=Math.random().toString(36).slice(2);
+const tabs=typeof BroadcastChannel==='function'?new BroadcastChannel('storyline-tabs'):null;
+let tabAsleep=false,onTabSleep=async()=>{};
+function tabSleep(){
+  tabAsleep=true;
+  showGate(el('p',{class:'wmuted',role:'status'},'다른 탭(창)에서 열었어요. 같은 글을 두 곳에서 고치면 덮어써질 수 있어서 이 탭은 쉬어요.'),
+    el('button',{class:'won',onclick:()=>location.reload()},'이 탭에서 쓰기'));
+}
+if(tabs)tabs.onmessage=async e=>{
+  const m=e.data||{};
+  if(m.t!=='hello'||m.id===TAB_ID||tabAsleep)return;
+  tabs.postMessage({t:'wait',to:m.id});      // 저장할 때까지 기다려 달라고 (큰 작품 · 느린 기기)
+  try{await onTabSleep()}catch(err){log('탭 넘기기',err)}      // 쓰던 걸 먼저 저장
+  tabSleep();
+  tabs.postMessage({t:'bye',to:m.id});
+};
+function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기다림 (없으면 바로)
+  if(!tabs)return Promise.resolve();
+  return new Promise(ok=>{
+    let t=setTimeout(ok,250);
+    const prev=tabs.onmessage;
+    let waiting=0;
+    tabs.onmessage=e=>{const d=e.data||{};
+      if(d.to!==TAB_ID){if(prev)prev(e);return}
+      if(d.t==='wait'){waiting++;clearTimeout(t);t=setTimeout(ok,3000)}      // 앞 탭이 저장 중: 끝날 때까지 (아무리 늦어도 3초)
+      else if(d.t==='bye'){clearTimeout(t);t=setTimeout(ok,--waiting>0?3000:150)}};      // 다 끝났으면 조금만 더 (다른 탭도 있을 수 있어서)
+    setTimeout(()=>{tabs.onmessage=prev},4000);
+    tabs.postMessage({t:'hello',id:TAB_ID});
+  });
+}
+
 (async function main(){
   document.documentElement.classList.add('web');
   splash('불러오는 중…');
+  await tabHello();
   let kv;
   try{kv=await openKV()}
   catch(e){log('브라우저 저장소',e);return fatal('브라우저 저장소를 열 수 없어요. 사생활 보호(시크릿) 창이면 일반 창에서 열어 주세요.',()=>location.reload())}
   const cloud=createCloud({fetch:(u,o)=>window.fetch(u,o),session,device:deviceName,sha:sha1,SyncError});
   if(!cloud.user())await loginScreen(cloud);
+  let storeWarned=false;
+  kv.onError=err=>{      // 이 브라우저에 저장하지 못함 (저장 공간 부족 등): '자동 저장됨'만 믿지 않게 한 번 알림
+    if(storeWarned)return;storeWarned=true;
+    const msg='이 브라우저에 저장하지 못했어요'+(err&&err.name==='QuotaExceededError'?' (저장 공간이 모자라요)':'')+'. 인터넷이 되면 서버에는 그대로 올라가요. 저장 공간을 비우거나 다른 브라우저로 열어 주세요.';
+    log('저장 실패',msg);window.dispatchEvent(new CustomEvent('sl-store-error',{detail:msg}));      // 화면 코드(features/syncUI.js)가 알림 창으로
+  };
   // 이 브라우저에 다른 계정의 작품이 남아 있으면 지움 (같이 쓰는 컴퓨터)
   const owner=kv.mem.get('owner'),me=cloud.user().id;
   if(owner&&owner!==me)await kv.clear();
   kv.put('owner',me);
+  // 브라우저가 저장 공간을 비울 때 이 사이트 데이터는 지우지 말아 달라고 (아직 못 올린 글이 남아 있을 수 있어서)
+  //   Firefox 는 묻는 창을 띄워서 건너뜀 (거기선 잘 지우지 않음)
+  try{if(navigator.storage&&navigator.storage.persist&&!/Firefox\//.test(navigator.userAgent))navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
 
+  reloadForUpdate=async()=>{call('flushForSync');await kv.flush()};      // 새로고침 전에 쓰던 걸 저장
+  onTabSleep=async()=>{      // 다른 탭이 열림: 쓰던 걸 저장하고 이 탭은 더 저장하지 않음
+    call('flushForSync');await kv.flush();
+    kv.put=kv.del=kv.clear=()=>Promise.resolve();
+    clearTimeout(pushTimer);pushTimer=0;
+  };
   let syncing=false,pushTimer=0,pushFirst=0;
   const ws=createWebStore(kv,{onChange:()=>{if(!syncing)pushSoon()}});
   const engine=createSyncEngine({store:ws.core,backend:cloud.backend,log,tooNewData,
@@ -106,6 +193,7 @@ function loadScripts(list){
 
   /* ---------- 앱 화면 코드가 쓰는 창구 (preload.js 와 같은 모양) ---------- */
   async function runSync({notify=true,manual=false}={}){
+    if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     clearTimeout(pushTimer);pushTimer=0;pushFirst=0;
     call('flushForSync');      // 쓰던 걸 먼저 저장
     const r=await guard(()=>engine.sync());
@@ -114,6 +202,7 @@ function loadScripts(list){
     return r;
   }
   async function runPush(){
+    if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     clearTimeout(pushTimer);pushTimer=0;pushFirst=0;
     call('flushForSync');
     const r=await guard(()=>engine.push());
@@ -124,6 +213,7 @@ function loadScripts(list){
   }
   let lastCheck=Date.now();
   async function runCheck(){
+    if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     lastCheck=Date.now();
     const r=await engine.check();
     if(r.status===401)return relogin();
@@ -131,7 +221,8 @@ function loadScripts(list){
     call('onSyncCheck',r);
     return r;
   }
-  function pushSoon(){      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
+  function pushSoon(){
+    if(tabAsleep)return;      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
     clearTimeout(pushTimer);if(!pushFirst)pushFirst=Date.now();
     pushTimer=setTimeout(()=>{pushFirst=0;runPush()},Date.now()-pushFirst>60*1000?0:5*1000);
   }
@@ -173,6 +264,7 @@ function loadScripts(list){
   try{await loadScripts(APP_SCRIPTS)}
   catch(e){log('화면 코드',e);return fatal('앱을 불러오지 못했어요. 새로고침해 주세요.',()=>location.reload())}
   hideGate();
+  followThemeColor();
 
   setInterval(()=>{if(document.visibilityState==='visible')runCheck()},60*1000);
   document.addEventListener('visibilitychange',()=>{

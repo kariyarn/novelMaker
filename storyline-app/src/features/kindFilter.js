@@ -17,4 +17,4 @@ function kindFilterBtn(){
     on.length?`분류 ${on.length}/${S.kinds.length}`:'분류',h('span',{class:'caret'},'▾'));
   return b;
 }
-const hk=k=>k?'⌘'+k:'';
+const hk=k=>k?(IS_WEB()?'⌘⌥':'⌘')+k:'';

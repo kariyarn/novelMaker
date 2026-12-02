@@ -32,12 +32,14 @@ function zenDraw(){
   const zch=()=>h('span',{class:'zch'},...eff(c).map(id=>charById(id)).filter(Boolean).map(x=>h('span',{class:'uchip'},h('i',{style:`background:${x.color}`}),x.name)));
   const zmir=h('div',{class:'kmir','aria-hidden':'true'});hlFill(zmir,ta.value);      // 말(따옴표)을 코르크보드와 같은 모양으로
   const zwrap=h('div',{class:'kwrap zwrap'},h('div',{class:'kblk'},h('div',{class:'kbi'})),zmir,ta);
-  ta.addEventListener('input',()=>{hlFill(zmir,ta.value);zenFit(ta);hlBlocks(zwrap)});
+  const zlen=()=>{const n=ta.value.split('\n').filter(l=>!DIVRE.test(l)).join('').replace(/\s/g,'').length;return n?` · ${n.toLocaleString()}자`:''};      // 지금 카드 글자 수 (공백 · 구분선 빼고, 원고 내보내기와 같은 셈)
+  const zpos=h('span',{},`${i+1} / ${list.length}`,h('span',{class:'zlen'},zlen()));
+  ta.addEventListener('input',()=>{hlFill(zmir,ta.value);zenFit(ta);hlBlocks(zwrap);zpos.lastChild.textContent=zlen()});
   ta.addEventListener('scroll',()=>{zmir.scrollTop=ta.scrollTop;zwrap.querySelector('.kbi').style.transform=`translateY(${-zmir.scrollTop}px)`});
   requestAnimationFrame(()=>hlBlocks(zwrap));
   const main=h('div',{class:'zmain'+(ZEN.dir>0?' fromr':ZEN.dir<0?' froml':''),style:`--kc0:${cardColor(c)}`},
     h('div',{class:'zhead'},kb,zch(),h('span',{class:'zlink',title:'구분선으로 이어 쓴 카드 — 핀이 꽂히고 줄로 이어져요',hidden:U0.length<2},`${U0.length}장 이어짐`),h('span',{class:'sp'}),h('span',{class:'zuse'+(episodeOf(c.id)?' used':''),title:episodeOf(c.id)?'타임라인에 배치된 카드':'아직 화에 쓰지 않은 카드'},episodeOf(c.id)?`${episodeOf(c.id).i+1}화 사용`:'미사용'),stars),zwrap,
-    h('div',{class:'zfoot'},h('span',{},`${i+1} / ${list.length}`),h('span',{class:'sp'}),h('span',{class:'zhint'},'⌘N 새 카드 · --- 이어 쓰기 · ⌘1 ⌘2 분류 · ⌥R 랜덤 · ⌥←→ · Esc')));
+    h('div',{class:'zfoot'},zpos,h('span',{class:'sp'}),h('span',{class:'zhint'},'⌘N 새 카드 · --- 이어 쓰기 · ⌘1 ⌘2 분류 · ⌥R 랜덤 · ⌥←→ · Esc')));
   el.textContent='';
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
   ZEN.dir=0;zenFit(ta);setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},20);
@@ -88,12 +90,12 @@ document.addEventListener('keydown',e=>{
   if(!ZEN||document.querySelector('.dlg'))return;
   const k=e.code;
   if(k==='Escape'){e.preventDefault();e.stopPropagation();if(POP){closePop();return}zenClose();return}
-  if(modKey(e)&&!e.shiftKey&&!e.altKey){const m=/^(?:Digit|Key)(.)$/.exec(k),kind=m&&S.kinds.find(x=>x.key===m[1]);      // ⌘1 · ⌘2: 지금 카드의 분류 바꾸기
+  if((modKey(e)&&!e.shiftKey&&!e.altKey||webKindKey(e))){const m=/^(?:Digit|Key)(.)$/.exec(k),kind=m&&S.kinds.find(x=>x.key===m[1]);      // ⌘1 · ⌘2: 지금 카드의 분류 바꾸기
     if(kind){e.preventDefault();e.stopPropagation();const c=cardById(ZEN.ids[ZEN.i]);if(c){edit(()=>{c.kind=kind.id;delete c.color;if(kind.colorMode==='random')c.color=randomCardColor()});const keep=ZEN.el.querySelector('.zta');const pos=keep?keep.selectionStart:0;zenDraw();setTimeout(()=>{const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.setSelectionRange(pos,pos)},40);toast(`분류: ${kind.name}`)}return}}
   if(e.altKey&&k==='KeyR'){e.preventDefault();e.stopPropagation();zenRandom();return}
   if(e.altKey&&k==='ArrowLeft'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i-1);return}
   if(e.altKey&&k==='ArrowRight'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i+1);return}
-  if((e.metaKey||e.ctrlKey)&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
+  if(((e.metaKey||e.ctrlKey)||altNewKey(e))&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
   if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();const b=ZEN.el.querySelectorAll('.zctl button');if(b.length)(k==='Equal'||k==='NumpadAdd'?b[1]:b[0]).click();return}
   if((e.metaKey||e.ctrlKey)&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();e.stopPropagation();const rid=ZEN.ids[ZEN.i],U=zUnit(rid);if(!U.length)return;
     (async()=>{const any=U.some(c=>(c.text||'').trim());

@@ -120,3 +120,17 @@ test('더 새 앱이 고친 작품은 읽기만: 알림 띠가 뜨고 고쳐도 
   }finally{await close(app)}
   assert.equal(fs.readFileSync(file,'utf8'),newer,'더 새 데이터 파일은 그대로여야 함');
 });
+
+test('큰 창 크기는 끄고 다시 켜도 그대로', {timeout:120000}, async()=>{
+  const home=newHome();
+  let {app}=await launch(home);
+  try{
+    await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(x=>x.isVisible());w.setBounds({x:40,y:30,width:1234,height:777})});
+    await new Promise(r=>setTimeout(r,900));
+  }finally{await close(app)}
+  ({app}=await launch(home));
+  try{
+    const b=await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(x=>x.isVisible());return w.getBounds()});
+    assert.equal(b.width,1234);assert.equal(b.height,777);
+  }finally{await close(app)}
+});

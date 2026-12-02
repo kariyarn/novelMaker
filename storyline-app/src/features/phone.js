@@ -15,8 +15,10 @@ const PH_SYMS=[['⋯'],['―'],['「','」'],['『','』'],['“','”','“ ”
 const PH_CLOSE='”’」』)';      // 이 기호 바로 앞에서 Enter → 기호 밖으로 나가며 줄바꿈
 const PH_OPENER=/[\s(\[{「『“‘―·⋯…]/;      // 이 뒤에 오는 " ' 는 여는 따옴표
 const phPref={get:()=>{try{return localStorage.getItem(PH_KEY)}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(PH_KEY):localStorage.setItem(PH_KEY,v)}catch(e){}}};
-const phoneFits=()=>!!(window.appShell&&appShell.web)&&window.matchMedia('(max-width: 760px)').matches;
-function phoneMaybeStart(){if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
+const phoneFits=()=>!!(window.appShell&&appShell.web)&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
+function phoneMaybeStart(){
+  if(window.appShell&&appShell.web&&phPref.get()==='on')return phoneStart();      // 태블릿 · PC 에서 직접 폰 화면을 골랐으면 다음에도
+  if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
 // PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 큼직한 버튼 (PC 화면은 줄여서 보여서 버튼 크기를 화면 배율만큼 키움)
 function phBackBtn(){
   if(PHONE||document.getElementById('tophone'))return;
@@ -28,7 +30,7 @@ function phBackBtn(){
 /* ---------- 켜고 끄기 ---------- */
 function phoneStart(){
   if(PHONE)return;
-  if(window.appShell&&appShell.web)phPref.set(null);
+  if(window.appShell&&appShell.web)phPref.set(phoneFits()?null:'on');      // 좁은 화면은 원래 폰 화면 · 넓은 화면에서 고른 건 기억
   closePop();closeModal();if(ZEN&&!ZEN.phone)zenClose();
   document.getElementById('tophone')?.remove();
   document.documentElement.classList.add('phone');
@@ -44,7 +46,7 @@ function phoneStop(){      // PC 화면으로
   phSheetClose();PHONE.el.remove();PHONE=null;
   if(window.visualViewport){visualViewport.removeEventListener('resize',phoneFitViewport);visualViewport.removeEventListener('scroll',phoneFitViewport)}
   document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');
-  if(window.appShell&&appShell.web)phPref.set('off');
+  if(window.appShell&&appShell.web)phPref.set(phoneFits()?'off':null);
   idxClear();renderAll();
   if(phoneFits())phBackBtn();
 }
@@ -70,6 +72,7 @@ function phoneDefaultKey(){
 }
 function phoneZen(key,{at}={}){      // 이 인물(설정 · 미분류)의 카드로 집중 모드 상태를 새로 만듦
   phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);
+  if(!ZEN||ZEN.key!==key)PHONE.q='';      // 다른 인물로 가면 찾기는 비움
   const list=cardsOf(key).filter(c=>!c.discarded&&!c.filed).sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
   ZEN={key,ids:list.map(c=>c.id),i:Math.max(0,list.length-1),seen:[],made:new Set(),timer:null,el:PHONE.el,phone:true,dir:0};
   if(at&&ZEN.ids.includes(at))ZEN.i=ZEN.ids.indexOf(at);
@@ -100,11 +103,25 @@ function phWhere(){
     work?h('span',{class:'phsep'},'›'):null,
     h('button',{class:'phent','aria-label':'인물 · 설정 바꾸기',onclick:phEntSheet},h('i',{style:`background:${phDot(ZEN.key)}`}),h('b',{},phName(ZEN.key)),ent&&ent.kind==='setting'?h('small',{},'설정'):null,icon('chevD')));
 }
+/* 동기화 표시: 서버에 못 올리고 있을 때만 위 줄에 작은 표시 (글은 이 폰에 저장돼 있음). 누르면 이유 · 지금 맞추기 */
+function phSyncState(){
+  if(navigator.onLine===false)return {short:'오프라인',long:'인터넷이 끊겨 있어요. 쓴 글은 이 폰에 저장되고, 다시 연결되면 저절로 올라가요.'};
+  const r=UI.syncLast;
+  if(r&&!r.ok&&!r.skipped)return {short:'안 올라감',long:`아직 서버에 못 올렸어요 (${r.error||'알 수 없는 오류'}). 쓴 글은 이 폰에 저장돼 있고, 조금 뒤 다시 올려 봐요.`};
+  return null;
+}
+function phSyncBadge(){return h('button',{class:'phsync',hidden:'',onclick:()=>{const st=phSyncState();if(!st)return;
+  phSheet('동기화',[h('p',{class:'phsnote'},st.long),phRow({label:'지금 맞추기',fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}})])}})}
+function phSyncMark(){
+  const st=PHONE?phSyncState():null;
+  document.querySelectorAll('#phone .phsync').forEach(b=>{b.hidden=!st;b.textContent=st?st.short:'';b.setAttribute('aria-label',st?st.long:'')});
+}
+window.addEventListener('online',()=>phSyncMark());window.addEventListener('offline',()=>phSyncMark());
 function phoneDraw(){
   if(!PHONE||!ZEN)return;
-  if(PHONE.view==='list'){phDrawList();return}
-  if(!PHONE.w)phBuildWrite();
-  phLoadCard();
+  if(PHONE.view==='list')phDrawList();
+  else{if(!PHONE.w)phBuildWrite();phLoadCard()}
+  phSyncMark();
 }
 /* 쓰기 화면: 한 번만 만들고, 카드를 바꿀 때는 내용만 바꿈 */
 function phBuildWrite(){
@@ -130,7 +147,7 @@ function phBuildWrite(){
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
   const kind=h('button',{class:'phkind','aria-label':'분류',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'));      // 분류는 색 점 하나 (이름은 누르면) — 위 줄은 인물 이름에 자리를 · 카드 배경이 없으니 분류는 여기서
-  const top=h('header',{class:'phtop'},phWhere(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
+  const top=h('header',{class:'phtop'},phWhere(),phSyncBadge(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
     h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
     h('button',{class:'phpos',onclick:()=>phShowList()}),
@@ -154,7 +171,8 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
 }
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
-  f.querySelector('.phpos').textContent=n?`${i+1} / ${n}`:'0';
+  const len=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)).join('').replace(/\s/g,'').length:0;      // 지금 카드 글자 수 (공백 · 구분선 빼고, 원고 내보내기와 같은 셈)
+  f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'');
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
 function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
@@ -215,6 +233,7 @@ function phSwipeDel(wrap,row,c){
     else{row.style.transform='';wrap.classList.remove('arm');if(on)row._swiped=true}
     setTimeout(()=>{row._swiped=false},50);
   });
+  row.addEventListener('touchcancel',()=>{row.style.transition='';row.style.transform='';wrap.classList.remove('arm');on=null;dx=0});      // 전화 · 알림 등으로 터치가 끊기면 제자리로 (반쯤 밀린 채 멈추지 않게)
 }
 function phDeleteCard(c){
   const U=zUnit(c.id);if(!U.length)return;
@@ -262,15 +281,27 @@ function phDrawList(){
           c.star?h('b',{},' ★'):null)),
       h('button',{class:'phicon phlmore','aria-label':'분류 · 꼭 쓸 것 · 지우기',onclick:()=>phCardSheet(c)},'⋯'));
     const wrap=h('div',{class:'phlw'},h('span',{class:'phldel','aria-hidden':'true'},'휴지통'),row);
+    wrap.dataset.t=(text+' '+chars.map(x=>x.name).join(' ')+' '+k.name).toLowerCase();      // 찾기용
     phSwipeDel(wrap,row,c);return wrap;
   });
+  // 찾기: 카드가 많을 때만 (글 · 이어진 인물 · 분류 이름으로 거름)
+  const head=h('div',{class:'phlh'},`카드 ${list.length}장`),none=h('p',{class:'phnone',hidden:''},'찾는 글이 있는 카드가 없어요');
+  const applyQ=()=>{
+    const k=(PHONE.q||'').trim().toLowerCase();let n=0;
+    rows.forEach(w=>{const on=!k||w.dataset.t.includes(k);w.hidden=!on;if(on)n++});
+    head.textContent=k?`카드 ${n}장 찾음 · 모두 ${list.length}장`:`카드 ${list.length}장`;none.hidden=!(k&&!n);
+  };
+  const find=list.length>=6||PHONE.q?h('div',{class:'phqw'},
+    h('input',{type:'search',class:'phq',placeholder:'카드 찾기',value:PHONE.q||'','aria-label':'카드 찾기',enterkeyhint:'search',autocapitalize:'off',spellcheck:'false',
+      oninput:e=>{PHONE.q=e.target.value;applyQ()},onkeydown:e=>{if(e.key==='Enter')e.target.blur()}})):null;
   el.textContent='';
-  el.append(h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
+  el.append(h('header',{class:'phtop'},phWhere(),phSyncBadge(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
     h('div',{class:'phls'},
-      h('div',{class:'phlh'},`카드 ${list.length}장`),
-      ...(rows.length?rows:[h('p',{class:'phnone'},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`)])),
+      find,head,
+      ...(rows.length?rows:[h('p',{class:'phnone'},`‘${phName(ZEN.key)}’에 아직 카드가 없어요`)]),none),
     h('button',{class:'phfab phfabl','aria-label':'새 카드',onclick:()=>phNewCard()},'＋'));
-  const s=el.querySelector('.phli.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});
+  applyQ();
+  const s=el.querySelector('.phlw:not([hidden]) .phli.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'center'});
 }
 function phOpen(i){      // 목록에서 카드를 누르면: 쓰기 화면 (읽을 수도 있으니 키보드는 쓰는 칸을 누를 때)
   PHONE.view='write';PHONE.w=null;ZEN.i=i;ZEN.dir=0;phoneDraw();
@@ -282,6 +313,19 @@ function phSheet(title,body){
   phSheetClose();if(PHONE.ta)PHONE.ta.blur();
   const wrap=h('div',{class:'phsheetw'},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),h('div',{class:'phrows'},...body)));
   PHONE.sheet=wrap;document.body.append(wrap);
+  phSheetDrag(wrap.querySelector('.phsheet'));
+}
+/* 시트를 아래로 끌어 닫기 (손잡이 · 제목, 또는 목록이 맨 위일 때 어디든) */
+function phSheetDrag(sh){
+  let y0=0,dy=0,on=null;const rows=sh.querySelector('.phrows');
+  sh.addEventListener('touchstart',e=>{const t=e.touches[0];y0=t.clientY;dy=0;on=null;
+    const top=!e.target.closest('.phrows')||rows.scrollTop<=0;on=top&&!e.target.closest('input,textarea')?null:false},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(on===false)return;const t=e.touches[0];dy=t.clientY-y0;
+    if(on===null){if(Math.abs(dy)<6)return;on=dy>0}      // 위로 밀면 목록 스크롤 그대로
+    if(!on)return;e.preventDefault();sh.style.transition='none';sh.style.transform=`translateY(${Math.max(0,dy)}px)`},{passive:false});
+  const end=()=>{if(!on){on=null;return}sh.style.transition='transform .18s ease-out';
+    if(dy>Math.min(120,sh.offsetHeight*.3)){sh.style.transform='translateY(100%)';setTimeout(phSheetClose,170)}else sh.style.transform='';on=null};
+  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',()=>{dy=0;end()});
 }
 const phRow=({label,sub,dot,on,fn,cls})=>h('button',{class:'phrow'+(on?' sel':'')+(cls?' '+cls:''),onclick:()=>{phSheetClose();fn()}},
   dot?h('i',{style:`background:${dot}`}):null,h('span',{class:'phl'},label),sub!=null?h('small',{},sub):null,on?h('b',{},'✓'):null);
@@ -290,7 +334,10 @@ const phSec=t=>h('div',{class:'phsec'},t);
 function phWorkSheet(){
   if(!Repo.novels||!LIB)return;
   const works=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0));
-  phSheet('작품',works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);ZEN=null;PHONE.rid=null;phoneZen(phoneDefaultKey())}})));
+  const reopen=()=>{ZEN=null;PHONE.rid=null;PHONE.view='write';phoneZen(phoneDefaultKey())};
+  phSheet('작품',[...works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);reopen()}})),
+    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();phCommit();const before=LIB.current;await newNovel();refreshLib();if(LIB.current!==before)reopen()}},'＋ 새 작품'),      // 폰에서도 새 작품 · 이름 바꾸기 (PC 화면 왼쪽 위 작품 메뉴와 같음)
+    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();await renameNovel();PHONE.w=null;phoneDraw()}},'이 작품 이름 바꾸기')]);
 }
 // 인물 · 설정만 (새로 만들기도)
 function phEntSheet(){
@@ -300,7 +347,8 @@ function phEntSheet(){
   phSheet('어디에 쓸까요',[
     phSec('인물'),...phEnts().map(row),add('char'),
     phSec('설정'),...phSets().map(row),add('setting'),
-    phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')})]);
+    phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')}),
+    charById(ZEN.key)?h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();const c=charById(ZEN.key);if(!c)return;phCommit();await renameEntity(c);PHONE.w=null;phoneDraw()}},`‘${phName(ZEN.key)}’ 이름 바꾸기`):null]);      // 지금 쓰는 인물 · 설정 (PC 화면과 같음: 이름이 바뀌어도 글의 자동 연결은 다시 맞춤)
 }
 async function phNewEnt(kind){
   const name=((await askText(kind==='setting'?'새 설정 이름':'새 인물 이름',''))||'').trim();if(!name)return;
@@ -325,13 +373,43 @@ function phThemeSheet(){
   const cur=S.settings.theme||'auto';
   phSheet('테마',THEMES.map(([k,n,bg])=>phRow({label:n,dot:bg,on:cur===k,fn:()=>{S.settings.theme=k;saveNow();applySettings();savePrefs()}})));
 }
+/* 모든 카드에서 찾기: 어느 인물 카드였는지 몰라도 (누르면 그 인물의 그 카드로) */
+function phFindAll(){
+  const q=h('input',{type:'search',class:'phq',placeholder:'찾을 글',enterkeyhint:'search','aria-label':'찾을 글',autocapitalize:'off',spellcheck:'false'});
+  const out=h('div',{class:'phfr'});
+  const draw=()=>{
+    const k=q.value.trim().toLowerCase();out.textContent='';if(!k)return;
+    const seen=new Set(),hits=[];
+    for(const c of S.cards){
+      if(c.discarded||c.filed)continue;
+      const head=zUnit(c.id)[0]||c;if(seen.has(head.id))continue;
+      const text=zUnit(head.id).map(x=>x.text||'').join('\n');if(!text.toLowerCase().includes(k))continue;
+      seen.add(head.id);hits.push({head,text});if(hits.length>=60)break;
+    }
+    if(!hits.length){out.append(h('p',{class:'phsnote'},'찾는 글이 있는 카드가 없어요'));return}
+    for(const {head,text} of hits){
+      const key=eff(head)[0]||'none',at=text.toLowerCase().indexOf(k),from=Math.max(0,at-14);
+      out.append(h('button',{class:'phrow phfh',onclick:()=>{phSheetClose();PHONE.view='write';ZEN=null;PHONE.rid=null;phoneZen(key,{at:head.id})}},
+        h('i',{style:`background:${phDot(key)}`}),
+        h('span',{class:'phl'},h('small',{},phName(key)),(from?'… ':'')+text.slice(from,from+60).replace(/\s+/g,' ').replace(from?/^[\s.,·!?~…]+/:/^$/,''))));
+    }
+  };
+  q.addEventListener('input',draw);
+  phSheet('모든 카드에서 찾기',[q,out]);
+  setTimeout(()=>q.focus(),50);
+}
 function phMenu(){
   const C=window.appShell&&appShell.sync&&appShell.sync.cloud,info=C?C.info():null;
   phSheet('메뉴',[
+    S.demo?phRow({label:'예시 지우고 시작',sub:'지금 보이는 건 예시 작품이에요',cls:'warn',fn:async()=>{      // 폰으로만 쓰는 사람도 예시를 지울 수 있게 (PC 화면은 위 줄의 '예시')
+      if(!await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))return;
+      phCommit();ZEN=null;PHONE.rid=null;clearDemo();PHONE.view='write';phoneZen(phoneDefaultKey());toast('빈 작품으로 시작해요')}}):null,
+    phRow({label:'모든 카드에서 찾기',sub:'인물 · 설정 상관없이',fn:phFindAll}),
     phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
     phRow({label:'글꼴',sub:({'':'기본',sans:'고딕',serif:'명조'})[S.settings.family||'']||(FONTS.find(f=>'u:'+f.id===S.settings.family)||{name:'기본'}).name,fn:phFontSheet}),
     info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
+    S.trash.length?phRow({label:`휴지통 (${S.trash.length})`,sub:'지운 카드 되살리기',fn:showTrash}):null,      // 되돌리기 알림을 놓쳐도 (PC 화면과 같은 창)
     phRow({label:'PC 화면으로 보기',sub:'구상 · 타임라인 · 위키',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
 }

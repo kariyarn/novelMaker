@@ -1,6 +1,8 @@
 /* ---------- 9) 단축키 도움말 ---------- */
 function showShortcuts(){      // 도움말: 주제별 탭
-  const row=(keys,desc)=>h('div',{class:'krow2'},h('span',{class:'kk'},...[].concat(keys).map(k=>h('kbd',{class:'kbd'},k))),h('span',{},desc));
+  const kys=keys=>{const a=[].concat(keys);if(!IS_WEB()||a[0]!=='⌘')return a;      // 웹: ⌘N → ⌥N · ⌘숫자 → ⌘⌥숫자 (utils.js altNewKey · webKindKey)
+    return a.length===2&&a[1]==='N'?['⌥','N']:/^\d/.test(String(a[1]||''))?['⌘','⌥',...a.slice(1)]:a};
+  const row=(keys,desc)=>h('div',{class:'krow2'},h('span',{class:'kk'},...kys(keys).map(k=>h('kbd',{class:'kbd'},k))),h('span',{},desc));
   const sec=t=>h('div',{class:'ssec'},t);
   const tab=UI.helpTab||'start';
   const T={
@@ -15,6 +17,7 @@ function showShortcuts(){      // 도움말: 주제별 탭
       h('div',{class:'row',style:'margin-top:16px'},h('button',{onclick:()=>showTour(0)},'둘러보기 다시 보기'),h('button',{onclick:()=>showTour(4)},'장르 예시 열기'))],
     board:[sec('포스트잇'),
       row(['⌘','N'],'새 포스트잇 — 인물 보드에서는 장면 · 대사, 그 밖에서는 메모'),
+      row(['Tab','Enter'],'키보드로 카드에 가서 쓰기 시작 (더블클릭과 같아요)'),
       ...S.kinds.filter(k=>k.key).map(k=>row(['⌘',k.key],`‘${k.name}’ 새 포스트잇  (설정에서 키 변경)`)),
       row('빈 곳 더블클릭','그 자리에 새 포스트잇'),row('포스트잇 더블클릭','글 쓰기 · 고치기'),row(['⌘','Enter'],'편집 끝내기'),row(['⌘','⌫'],'선택 · 편집 중인 포스트잇 삭제 (내용이 있으면 확인)'),row('전체 보기','모아 보기 전용 — 포스트잇을 두 번 누르면 그 인물 보드로'),
       row('모서리 끌기','포스트잇 크기 바꾸기'),row('별 ★','꼭 쓸 것 — 붙이면 무덤에 안 가요'),row('D-3','화나 보관 칸에 안 넣은 카드는 만들고 7일(설정 → 글쓰기)이 지나면 무덤으로 · 3일 전부터 흐려지며 카운트다운'),
@@ -82,7 +85,7 @@ function showShortcuts(){      // 도움말: 주제별 탭
       row(['.','.','.'],'… (말줄임표) 한 글자로'),
       row('강조','따옴표 · 괄호 속 말은 양각 / 음각으로 표시 (보드 아래 🖌 꾸미기 · 설정 → 글쓰기)')],
     keys:[sec('일반'),
-      row(['⌘','F'],'전체 검색'),window.appShell?row(['⌘','⌥','N'],'포스트잇 모드 — 작은 포스트잇 창만 띄우기 · 다시 누르면 숨기기 (앱이 뒤에 있어도)'):null,row(['⌘','Z'],'되돌리기'),row(['⌘','Shift','Z'],'다시 하기'),
+      row(['⌘','F'],'전체 검색 (⌘K 도)'),window.appShell?row(['⌘','⌥','N'],'포스트잇 모드 — 작은 포스트잇 창만 띄우기 · 다시 누르면 숨기기 (앱이 뒤에 있어도)'):null,row(['⌘','Z'],'되돌리기'),row(['⌘','Shift','Z'],'다시 하기'),
       row(['⌘','S'],'바로 저장'),row(['⌘','.'],'전체 화면 — 위 줄 · 양옆 패널을 치우고 화면 가득 (⤢ 버튼 · ⌘⇧F 도 같아요)'),row(['⌥','Z'],'집중 모드 — 포스트잇 한 장을 크게 (⌘N 새 카드 · ⌥R 랜덤 · ⌥← ⌥→ 이동 · Esc 끝)'),row('--- (집중 모드)','한 줄에 --- 를 치면 구분선으로 바뀌고, 이어서 쓰면 그 아래가 새 포스트잇이 돼요 — 같은 편집창에서 계속 쓰는데, 만들어진 카드들은 자동으로 핀이 꽂히고 줄로 이어져요 · 구분선을 지우면 다시 합쳐져요'),row(['⌘','1 · 2 (집중 모드)'],'지금 카드의 분류 바꾸기'),row('⏱ (집중 모드)','타이머 — 5 · 10 · 15 · 25분 또는 직접 입력, 끝나면 알려줘요 · 오른쪽 위 막대'),row(['⌘',','],'설정'),row(['Esc'],'편집 끝내기 · 창 닫기 · 강조 해제'),row(['?'],'이 도움말')]};
   const tabs=[['start','시작하기'],['board','보드'],['tl','타임라인'],['people','인물 · 관계망'],['wiki','위키'],['input','입력'],['keys','단축키']];
   openModal(h('h3',{class:'mtitle'},'도움말'),
@@ -95,7 +98,7 @@ function importJson(e){
   const f=e.target.files[0];if(!f)return;
   f.text().then(async t=>{
     try{const d=JSON.parse(t);if(!d.characters||!d.cards)throw 0;
-      if(tooNewData(d))return notice('더 새 버전의 앱에서 만든 파일이라 불러올 수 없어요. 앱을 업데이트해 주세요.');
+      if(tooNewData(d))return notice('더 새 버전의 앱에서 만든 파일이라 불러올 수 없어요. '+appUpdateHint());
       if(await askConfirm('현재 데이터를 불러온 파일로 바꿀까요? (↶로 되돌릴 수 있어요)')){snap();replaceWork(d,{demo:false});UI.noSave=false;UI.tooNew=false;autoLinkAll();fixSel();commit()}}
     catch(x){notice('올바른 백업 파일이 아니에요')}
     e.target.value='';

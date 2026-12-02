@@ -11,7 +11,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phwhere{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
 .phwork,.phent{display:inline-flex;align-items:center;gap:6px;min-width:0;height:44px;padding:0 10px;border-radius:12px;font-size:16px}
 .phwork:active,.phent:active{background:var(--fill)!important}
-.phwork{flex:0 4 auto;max-width:34%;color:var(--sub)!important}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 */
+.phwork{flex:0 4 auto;max-width:34%;min-width:58px;color:var(--sub)!important}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 (그래도 누를 자리는 남김) */
 .phwork span,.phent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phent{flex:0 1 auto;min-width:72px}
 .phsep{color:var(--sub);flex:none}
@@ -94,3 +94,27 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 /* PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 버튼 (화면 배율만큼 키움 · features/phone.js) */
 #tophone{position:fixed;right:16px;bottom:16px;z-index:90;transform-origin:100% 100%;height:48px;padding:0 20px;border:0;border-radius:99px;
   background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);cursor:pointer}
+/* 가로로 든 폰 · 넓은 폰 화면: 한 줄이 너무 길면 읽기 힘들어서 글 · 목록은 가운데 알맞은 폭으로 */
+@media (min-width:600px){
+  html.phone .phcard{width:100%;max-width:680px;align-self:center;box-sizing:border-box}
+  html.phone .phtop,html.phone .phfoot{width:100%;max-width:704px;align-self:center;box-sizing:border-box}      /* 위 · 아래 줄도 글 폭에 맞춰 (양 끝으로 벌어지지 않게) */
+  .phsheet{width:min(560px,100%);margin:0 auto}
+  .phfabl{right:max(18px,calc(50% - 352px + 18px))}      /* 목록의 ＋ 도 글 칸 옆에 */      /* 아래에서 올라오는 목록도 가운데 알맞은 폭 */
+  html.phone .phls>*{width:100%;max-width:680px;align-self:center;box-sizing:border-box;flex-shrink:0}
+}
+/* 위 줄의 '오프라인 · 안 올라감' 표시 (서버에 못 올릴 때만) */
+#phone .phsync{flex:none;height:30px;padding:0 10px;margin:0 2px;border-radius:99px;font-size:13px!important;font-weight:600;color:color-mix(in srgb,#e07800 62%,var(--ink))!important;background:rgba(255,149,0,.16)!important}
+#phone .phsync[hidden]{display:none}
+.phsnote{margin:4px 14px 12px;color:var(--sub);font-size:15px;line-height:1.6}
+/* 카드 목록 찾기 */
+.phqw{flex:none;padding:2px 0 4px}
+.phq{width:100%;box-sizing:border-box;height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--fill2);color:var(--ink);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
+.phq:focus{box-shadow:0 0 0 2px var(--acc)}
+.phq::placeholder{color:var(--sub)}
+/* 모든 카드에서 찾기 */
+.phsheet .phq{margin:2px 0 8px;flex:none}
+.phfr{display:flex;flex-direction:column}
+.phrow.phfh{align-items:flex-start;padding-top:10px;padding-bottom:10px}
+.phrow.phfh i{margin-top:5px}
+.phrow.phfh .phl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:16px;line-height:1.45}
+.phrow.phfh .phl small{display:block;color:var(--sub);font-size:12px;margin-bottom:2px}

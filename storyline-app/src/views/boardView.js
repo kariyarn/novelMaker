@@ -1,4 +1,5 @@
 /* ---------- 가운데: 코르크보드 그리기 · 전체 보기 배치 · 정리 ---------- */
+let BOARD_RO=null;
 function renderBoard(m){
   if(UI.sel==='work'&&UI.mode==='story')return renderWorkBoard(m);
   const key=UI.sel,c=charById(key),cards=boardCards(key),hidden=usedHidden(key);
@@ -58,7 +59,7 @@ function renderBoard(m){
     anchor.remove();
   });
   world.append(strings);
-  if(!cards.length)view.append(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':'빈 곳을 더블클릭하거나 ⌘N, 또는 오른쪽 목록의 카드를 끌어다 놓으세요.',h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'＋ 새 포스트잇')));
+  if(!cards.length)view.append(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':UI.mode==='all'?'구상에서 인물 · 설정 보드에 붙인 포스트잇이 모두 여기 한눈에 모여요. (보기 전용)':'빈 곳을 더블클릭하거나 ⌘N, 또는 오른쪽 목록의 카드를 끌어다 놓으세요.',h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'＋ 새 포스트잇')));
   const mm=h('div',{class:'minimap'});view.append(mm);bindMinimap(mm);
   if(UI.mode==='all')view.classList.add('ro');
   view.append(h('button',{class:'bfull','data-pop':'1',title:full?'전체 화면 끝내기 (Esc)':'전체 화면 — 패널을 치우고 크게 (⌘.)',onclick:()=>setFull(!full)},icon(full?'shrink':'expand')));
@@ -67,10 +68,24 @@ function renderBoard(m){
     if(e.target!==view&&e.target!==world)return;if(e.button!==0&&e.button!==1)return;
     document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());clearPinFocus();selectCard(null);
     const v=getView(key),sx=e.clientX,sy=e.clientY,ox=v.x,oy=v.y;view.classList.add('panning');view.setPointerCapture(e.pointerId);
-    const mv=ev=>{v.x=ox+ev.clientX-sx;v.y=oy+ev.clientY-sy;applyView()};
-    const up=()=>{view.classList.remove('panning');view.removeEventListener('pointermove',mv);saveUIP()};
-    view.addEventListener('pointermove',mv);view.addEventListener('pointerup',up,{once:true});
+    view._pan={id:e.pointerId,x:e.clientX,y:e.clientY};
+    const mv=ev=>{if(ev.pointerId!==e.pointerId)return;view._pan&&(view._pan.x=ev.clientX,view._pan.y=ev.clientY);if(view._pinch)return;v.x=ox+ev.clientX-sx;v.y=oy+ev.clientY-sy;applyView()};
+    const up=()=>{view.classList.remove('panning');view.removeEventListener('pointermove',mv);view._pan=null;saveUIP()};
+    view.addEventListener('pointermove',mv);view.addEventListener('pointerup',up,{once:true});view.addEventListener('pointercancel',up,{once:true});
   });
+  // 터치: 빈 곳을 한 손가락으로 끌다가 두 번째 손가락을 대면 벌리고 오므려 확대 · 축소 (아이패드 · 터치 화면)
+  view.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||!view._pan||view._pinch||e.pointerId===view._pan.id)return;
+    e.stopPropagation();e.preventDefault();view.setPointerCapture(e.pointerId);
+    const r=view.getBoundingClientRect(),v=getView(key),P=new Map([[view._pan.id,{x:view._pan.x,y:view._pan.y}],[e.pointerId,{x:e.clientX,y:e.clientY}]]);
+    const geo=()=>{const [a,b]=[...P.values()];return {d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),cx:(a.x+b.x)/2-r.left,cy:(a.y+b.y)/2-r.top}};
+    const g0=geo(),k0=v.k,wx=(g0.cx-v.x)/k0,wy=(g0.cy-v.y)/k0;      // 처음 두 손가락 가운데에 있던 보드 위 점이 계속 손가락 가운데에 오게
+    view._pinch=true;cancelAnimationFrame(AV.raf);
+    const mv=ev=>{if(!P.has(ev.pointerId))return;P.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const g=geo();
+      v.k=clampK(k0*g.d/g0.d);v.x=g.cx-wx*v.k;v.y=g.cy-wy*v.k;applyView()};
+    const end=ev=>{if(!P.has(ev.pointerId))return;view._pinch=false;view.removeEventListener('pointermove',mv);view.removeEventListener('pointerup',end);view.removeEventListener('pointercancel',end);saveUIP()};
+    view.addEventListener('pointermove',mv);view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);
+  },true);
   view.addEventListener('dblclick',e=>{
     if(e.target!==view&&e.target!==world)return;
     if(UI.mode==='all'||key==='grave')return;      // 전체 보기는 보기 전용 · 무덤에는 새로 만들지 않음
@@ -99,7 +114,9 @@ function renderBoard(m){
   requestAnimationFrame(()=>{
     if(!cards.length){const v=getView(key),{W,H}=viewSize();v.x=W/2;v.y=H/2;v.k=1;v.fit=false;applyView();return}      // 포스트잇이 하나도 없으면 화면 중앙(원점)에 맞춤
     if(UI.mode==='all'){const sig=cards.map(c=>c.id).sort().join(',');if(!UIP.allArr&&UIP.allSig!==sig){reflowAll();getView(key).fit=true}}      // 직접 배치해 둔 게 아니면, 카드가 바뀐 때만 자동 정렬
-    if(getView(key).fit)fitView(key);else applyView();applyPinFocus()});
+    if(getView(key).fit)fitView(key);else{FITAUTO=null;applyView()}applyPinFocus()});
+  if(BOARD_RO){BOARD_RO.disconnect();BOARD_RO=null}      // 앞 보드의 감시는 끊음 (보드를 다시 그릴 때마다 쌓이지 않게)
+  if(window.ResizeObserver&&!asList){let t=0;BOARD_RO=new ResizeObserver(es=>{const r=es[es.length-1].contentRect;if(!view._rs){view._rs={w:r.width,h:r.height};return}clearTimeout(t);t=setTimeout(()=>refitOnResize(key,view,r.width,r.height),60)}).observe(view)}      // 처음 크기는 바로 기억 (그 뒤 바뀌면 다시 맞춤)
 }
 /* 전체 보기: 화면 비율에 맞춰 가운데를 중심으로 꽉 차게 가지런히 (서로 가리지 않음).
    처음 열 때 · 카드가 늘거나 줄었을 때만 자동으로 하고, 배치 버튼으로 직접 흩어 놓은 뒤에는 그대로 둠 */

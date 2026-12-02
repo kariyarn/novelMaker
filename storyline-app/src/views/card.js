@@ -2,7 +2,7 @@
 let DRAG=null;
 const kdark=col=>`color-mix(in srgb,${col} 62%,#555)`;      // 흰 배경에서도 보이는 분류 점 색
 function kindSelect(card){
-  const s=sel([...S.kinds.map(k=>[k.id,k.name]),['__new','＋ 분류 추가…']],card.kind,async v=>{
+  const s=lazySel(()=>[...S.kinds.map(k=>[k.id,k.name]),['__new','＋ 분류 추가…']],card.kind,async v=>{
     if(v==='__new'){
       const name=((await askText('새 카드 분류 이름'))||'').trim();if(!name)return renderAll();
       if(S.kinds.some(k=>nameKey(k.name)===nameKey(name))){toast('이미 있는 분류예요');return renderAll()}
@@ -22,7 +22,8 @@ function footEl(card){
     return h('span',{class:'kchip'+(auto?' auto':''),style:`--cc:${c.color}`,'data-ent':id,title:auto?'이름이 글에 있어서 자동 연결됨':'직접 연결'},c.name,
       h('button',{title:'연결 해제',onclick:()=>act(()=>{stamp(card);card.chars=card.chars.filter(x=>x!==id);card.autoChars=card.autoChars.filter(x=>x!==id);if(!card.offChars.includes(id))card.offChars.push(id)})},'✕'))});
   const rest=S.characters.filter(c=>!ids.includes(c.id));
-  const add=rest.length?sel([['','＋ 인물'],...rest.map(c=>[c.id,c.name])],'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
+  const restOpts=Object.assign(()=>[['','＋ 인물'],...S.characters.filter(c=>!eff(card).includes(c.id)).map(c=>[c.id,c.name])],{first:['','＋ 인물']});
+  const add=rest.length?lazySel(restOpts,'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
   return h('div',{class:'kfoot'},...chips,add);
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
@@ -45,7 +46,8 @@ function dropIfEmpty(id){      // 글을 다 쓰고 나왔는데 비어 있으�
   },0);
 }
 /* 따옴표·대괄호 강조: 글자 모양은 그대로 두고 배경 표시만 겹쳐서 보여줌 */
-const HLRE=/"(?:[^"\n]|\n(?!\n)){1,300}"|“(?:[^”\n]|\n(?!\n)){1,300}”|(?<![\p{L}\p{N}])'[^'\n]+'|‘[^’\n]+’|「(?:[^」\n]|\n(?!\n)){1,300}」|『(?:[^』\n]|\n(?!\n)){1,300}』|《(?:[^》\n]|\n(?!\n)){1,300}》|\[[^\]\n]+\]|`[^`\n]+`/gu;
+// 예전 Safari(iOS 16.3 이하)는 (?<! 를 몰라서 정규식을 글자로 쓰면 이 파일 전체가 멈춤 → 만들 수 있으면 그대로, 아니면 그 부분만 빼고
+const HLRE=(()=>{const src="\"(?:[^\"\\n]|\\n(?!\\n)){1,300}\"|“(?:[^”\\n]|\\n(?!\\n)){1,300}”|LB'[^'\\n]+'|‘[^’\\n]+’|「(?:[^」\\n]|\\n(?!\\n)){1,300}」|『(?:[^』\\n]|\\n(?!\\n)){1,300}』|《(?:[^》\\n]|\\n(?!\\n)){1,300}》|\\[[^\\]\\n]+\\]|`[^`\\n]+`";try{return new RegExp(src.replace('LB','(?<![\\p{L}\\p{N}])'),'gu')}catch(e){return new RegExp(src.replace('LB',''),'gu')}})();
 function hlFill(box,text){
   box.textContent='';
   const typ=t=>t==='['?'hb':t==='`'?'hc':(t==="'"||t==='‘')?'hs':'hq',groups=[];

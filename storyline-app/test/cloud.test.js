@@ -115,3 +115,17 @@ test('다른 기기에서 고친 게 있는지 확인: 어느 기기에서', asy
   const c=await B.sync.check();
   assert.equal(c.ok,true);assert.equal(c.pending.length,1);assert.equal(c.from,'회사 PC');assert.ok(c.at);
 });
+
+test('서버가 답하지 않으면: 오래 기다리지 않고 연결 오류로 (요청도 끊음)', async()=>{
+  let aborted=false,sess=null;
+  const hang=(u,o)=>new Promise((_,no)=>{if(o.signal)o.signal.addEventListener('abort',()=>{aborted=true;no(new Error('aborted'))})});
+  const cloud=createCloud({url:'https://sb.test',key:'key',fetch:hang,session:{read:()=>sess,write:s=>{sess=s}},sha:sha1,SyncError,timeout:50});
+  const t=Date.now(),r=await cloud.signIn('me@x.com','pw');
+  assert.equal(r.ok,false);assert.match(r.error,/오래 답하지 않아요/);
+  assert.ok(Date.now()-t<2000);assert.equal(aborted,true);
+  // 머리는 왔는데 본문이 끊긴 채 멈춤
+  const slowBody=async()=>({ok:true,status:200,text:()=>new Promise(()=>{})});
+  const c2=createCloud({url:'https://sb.test',key:'key',fetch:slowBody,session:{read:()=>sess,write:s=>{sess=s}},sha:sha1,SyncError,timeout:50});
+  const r2=await c2.signIn('me@x.com','pw');
+  assert.equal(r2.ok,false);assert.match(r2.error,/오래 답하지 않아요/);
+});

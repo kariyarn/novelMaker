@@ -78,7 +78,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     seg([['fixed','고정'],['random','랜덤']],k.colorMode||'fixed',v=>{act(()=>{k.colorMode=v});showSettings()}),
     h('span',{class:'kdest',title:'원고: 타임라인 · 원고 내보내기로 · 위키: 위쪽 위키 탭에서 행으로 정리 (오른쪽 목록 · 구상 보드에는 둘 다 나와요)'},h('span',{class:'muted'},'가는 곳'),
       segOld([['draft','원고'],['wiki','위키']],kindDest(k),v=>{act(()=>{k.dest=v});showSettings()})),
-    h('span',{class:'khk',title:'이 키를 누르면 이 분류의 포스트잇이 바로 만들어져요'},h('span',{class:'muted'},'⌘'),
+    h('span',{class:'khk',title:'이 키를 누르면 이 분류의 포스트잇이 바로 만들어져요'},h('span',{class:'muted'},IS_WEB()?'⌘⌥':'⌘'),
       sel(HOTKEYS.map(x=>[x,x||'없음']),k.key||'',v=>{
         const o=v&&S.kinds.find(x=>x!==k&&x.key===v);
         act(()=>{if(o)o.key='';k.key=v});if(o)toast(`'${o.name}'의 단축키를 비웠어요 (같은 키)`);showSettings()})),
@@ -129,11 +129,11 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
 }
 function showTrash(){
   openModal(mtitle(`휴지통 (${S.trash.length})`),
-    h('p',{class:'muted'},'삭제한 카드와 인물가 여기에 모여요. 복구하면 원래 목록으로 돌아가요.'),
+    h('p',{class:'muted'},'삭제한 카드와 인물이 여기에 모여요. 복구하면 원래 목록으로 돌아가요.'),
     !S.trash.length?h('p',{class:'muted'},'비어 있어요.'):null,
     ...[...S.trash].reverse().map(t=>h('div',{class:'mrow'},
       h('span',{class:'l'},t.type==='char'?`인물 · ${t.data.name}`:t.type==='wiki'?`위키 · ${((t.data.rows||[])[0]||{}).title||'제목 없음'}${(t.data.rows||[]).length>1?` 외 ${t.data.rows.length-1}개`:''}`:`카드 · ${(t.data.text||'(빈 카드)').slice(0,30)}`),h('span',{class:'muted'},fmtTime(t.at)),
-      h('button',{onclick:()=>{act(()=>{if(t.type==='wiki')wkRestore(t);else if(t.type==='char'){if(dupName(t.data.name))return toast('같은 이름의 인물가 이미 있어요');S.characters.push(t.data)}else{const c=t.data;delete c.discarded;delete c.graveAt;c.clock=Date.now();S.cards.unshift(c)}S.trash=S.trash.filter(x=>x!==t);autoLinkAll()});showTrash()}},'복구'),
+      h('button',{onclick:()=>{act(()=>{if(t.type==='wiki')wkRestore(t);else if(t.type==='char'){if(dupName(t.data.name))return toast('같은 이름의 인물이 이미 있어요');S.characters.push(t.data)}else{const c=t.data;delete c.discarded;delete c.graveAt;c.clock=Date.now();S.cards.unshift(c)}S.trash=S.trash.filter(x=>x!==t);autoLinkAll()});showTrash()}},'복구'),
       h('button',{onclick:async()=>{if(await askConfirm('완전히 삭제할까요? 되돌릴 수 없어요.')){S.trash=S.trash.filter(x=>x!==t);save();renderTop();showTrash()}}},'✕'))),
     closeRow(S.trash.length?h('button',{style:'color:var(--warn)',onclick:async()=>{if(await askConfirm('휴지통을 모두 비울까요?')){S.trash=[];save();renderTop();showTrash()}}},'휴지통 비우기'):null));
 }

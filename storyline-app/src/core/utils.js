@@ -7,8 +7,15 @@ addEventListener('unhandledrejection',e=>logErr('처리 못 한 오류 (비동�
 /* 맥이 아니면(Windows) 화면에 보이는 단축키 표기를 바꿈: ⌘N → Ctrl+N, ⌥ → Alt, ⇧ → Shift */
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
 const KEYNAME={'⌘':'Ctrl','⌥':'Alt','⇧':'Shift','⌫':'Backspace'};
-const keyText=s=>IS_MAC||typeof s!=='string'?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''));
+const IS_WEB=()=>!!(window.appShell&&appShell.web);
+// 웹: ⌘N(Ctrl+N)은 브라우저가 '새 창'으로 먼저 가져가서 막을 수 없음 → 새 카드 · 새 행은 ⌥N(Alt+N) 으로도 (표기도 ⌥N)
+const altNewKey=e=>IS_WEB()&&e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.code==='KeyN';
+// 웹: ⌘1 · ⌘2 …(Ctrl+숫자)도 브라우저가 탭 바꾸기로 가져감 → 분류 단축키는 ⌘⌥+숫자 로도 (표기도)
+const webKindKey=e=>IS_WEB()&&(e.metaKey||e.ctrlKey)&&e.altKey&&!e.shiftKey;
+const keyText=s=>{if(typeof s!=='string')return s;if(IS_WEB())s=s.replace(/⌘N/g,'⌥N').replace(/⌘(\d)/g,'⌘⌥$1');return IS_MAC?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''))};
 const modKey=e=>IS_MAC?e.metaKey:e.ctrlKey;      // 맥 ⌘ · Windows Ctrl
+/* 더 새 버전에서 고친 작품 · 파일을 만났을 때 안내: 앱은 업데이트 · 웹은 새로고침 (웹엔 '앱 업데이트' 메뉴가 없음) */
+const appUpdateHint=()=>window.appShell&&appShell.web?'새로고침해 주세요 (그래도 같으면 웹 버전에 새 버전이 올라간 뒤에 다시)':'앱을 업데이트해 주세요 (설정 → 데이터 → 앱 업데이트)';
 const uid=()=>Math.random().toString(36).slice(2,10);
 /* 선 아이콘 (이모지 대신 통일된 모양) */
 const ICONS={sticky:'<path d="M5 4.5h14v9.5l-5.5 5.5H5z"/><path d="M13.5 19.5V14H19"/><path d="M8.5 9h7M8.5 12.5h4"/>',download:'<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>',zen:'<rect x="5" y="4.5" width="14" height="15" rx="2.5"/><path d="M8.5 9.5h7M8.5 13h5"/><path d="M2.5 8v8M21.5 8v8" opacity=".55"/>',noteplus:'<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M12 11.5v5M9.5 14h5"/>',folderplus:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.8v5M9.5 13.3h5"/>',shelfbox:'<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',xcol:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>',people:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.2.2 3.8 1.6 4.5 4"/>',sheet:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/>',cards:'<rect x="3.5" y="6" width="11" height="13" rx="2"/><path d="M8 4h10.5a2 2 0 0 1 2 2v11"/>',sort:'<path d="M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',plusc:'<path d="M12 6v12M6 12h12"/>',eye:'<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',brush:'<path d="M14.5 4.5l5 5-8 8H6.5v-5z"/><path d="M12.5 6.5l5 5"/>',chevL:'<path d="M15 6l-6 6 6 6"/>',chevR:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
@@ -46,6 +53,19 @@ function h(t,a={},...c){
 function sel(opts,val,onch,cls){
   const s=h('select',{class:cls||'',onchange:e=>onch(e.target.value)});
   for(const [v,l] of opts)s.append(h('option',{value:v,selected:v===val},l));
+  return s;
+}
+/* 카드마다 들어가는 고르기 상자: 처음엔 고른 항목 하나만 넣어 두고, 누르거나 포커스가 갈 때 나머지를 채움
+   (카드가 수백 장 · 인물이 수십 명이면 항목만 수천 개라 보드를 다시 그릴 때마다 느려짐). 모양 · 동작은 sel 과 같음 */
+function lazySel(getOpts,val,onch,cls){
+  const s=h('select',{class:cls||'',onchange:e=>onch(e.target.value)});
+  let full=false;
+  const first=getOpts.first;      // 처음 보일 항목 [값, 이름] (없으면 목록에서 찾음)
+  const cur=first||(o=>o.find(([v])=>v===val)||o[0])(getOpts());      // 없는 값이면 sel 처럼 첫 항목
+  if(cur)s.append(h('option',{value:cur[0],selected:true},cur[1]));
+  const fill=()=>{if(full)return;full=true;const keep=s.value;s.textContent='';
+    for(const [v,l] of getOpts())s.append(h('option',{value:v,selected:v===keep},l));s.value=keep};
+  for(const ev of ['pointerdown','mousedown','touchstart','focus','keydown'])s.addEventListener(ev,fill,{passive:true});
   return s;
 }
 const segOld=(items,val,fn)=>h('span',{class:'seg'},...items.map(([k,l])=>h('button',{class:val===k?'on':'',onclick:()=>fn(k)},l)));

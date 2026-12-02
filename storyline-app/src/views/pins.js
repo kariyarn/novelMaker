@@ -8,22 +8,23 @@ function toggleLink(a,b){
 }
 const STRING_COLORS=[['#c8412b','빨강'],['#1f1f1f','검정'],['#f4efe4','흰색'],['#2f6fd0','파랑'],['#2e8b57','초록'],['#e0a526','노랑'],['#8b5a2b','삼실 갈색']];
 const STRING_W={s:1.6,m:2.6,l:4.2};
+const safeCol=x=>/^#[0-9a-f]{3,8}$/i.test(String(x||''))?x:null;      // 줄 색은 HTML 글로 그려서, 색 모양(#rrggbb)만 받음 (동기화로 들어온 이상한 값에 그림이 깨지지 않게)
 function drawStrings(){
   const svg=document.querySelector('.bview .strings');if(!svg)return;
   if(UI.mode==='all'){svg.innerHTML='';return}      // 전체 보기는 가지런히 펼친 모음이라 핀 줄은 그리지 않음
   const key=UI.sel,B=boardMap(key),vis=new Set(boardCards(key).map(c=>c.id)),g=UI.pinFocus;      // 보기(전체/미사용/사용)에 안 보이는 카드의 줄은 같이 사라짐
-  const st=S.settings,style=st.stringStyle||'thread',w=STRING_W[st.stringW||'m']||2.6,gcol=st.stringColor||'#c8412b';
+  const st=S.settings,style=st.stringStyle||'thread',w=STRING_W[st.stringW||'m']||2.6,gcol=safeCol(st.stringColor)||'#c8412b';
   const sagF=style==='taut'?0:(style==='loose'?.36:.16),sagMax=style==='loose'?280:150;
   const d=(a,b)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,sag=Math.min(sagMax,Math.hypot(b[0]-a[0],b[1]-a[1])*sagF);return `M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${mx.toFixed(1)} ${(my+sag).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`};
   let o='';
   if(st.showStrings!==false)S.links.forEach(l=>{
     const ca=cardById(l.a),cb=cardById(l.b);
     if(!ca||!cb||!ca.pin||!cb.pin||!vis.has(l.a)||!vis.has(l.b)||!B[l.a]||!B[l.b])return;
-    const a=pinPoint(B[l.a],ca.pinAngle),b=pinPoint(B[l.b],cb.pinAngle),dim=g&&!(g.has(l.a)&&g.has(l.b)),dd=d(a,b),col=l.color||gcol;
+    const a=pinPoint(B[l.a],ca.pinAngle),b=pinPoint(B[l.b],cb.pinAngle),dim=g&&!(g.has(l.a)&&g.has(l.b)),dd=d(a,b),col=safeCol(l.color)||gcol;
     const base=`<path class="str" style="stroke:${col};stroke-width:${w}${style==='dash'?`;stroke-dasharray:${(w*3+4).toFixed(1)} ${(w*2+4).toFixed(1)}`:''}" d="${dd}"/>`;
     const tw=style==='dash'?'':`<path class="twist" style="stroke-width:${(w*.42).toFixed(2)}" d="${dd}"/>`;
     const kr=(w*.8+1.5).toFixed(1),knots=`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="${kr}" style="fill:${col}"/><circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="${kr}" style="fill:${col}"/>`;
-    o+=`<g class="${dim?'sdim':''}"><path class="hit" data-lid="${l.id}" d="${dd}"/>${base}${tw}${knots}</g>`;
+    o+=`<g class="${dim?'sdim':''}"><path class="hit" data-lid="${String(l.id).replace(/[^\w-]/g,'')}" d="${dd}"/>${base}${tw}${knots}</g>`;
   });
   if(UI.tmpLine)o+=`<g class="tmpg"><path class="tmp" d="${d(UI.tmpLine.a,UI.tmpLine.b)}"/></g>`;
   svg.innerHTML=o;

@@ -218,7 +218,7 @@ function renderLeft0(){
       (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'인물 메뉴',onclick:stop(()=>popMenu(mb,[
         {label:'새 인물',fn:()=>addEntity('char')},{label:'새 폴더',fn:()=>addFolder()},'sep',
         {label:'인물 폴더 모두 펴기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),true)},{label:'인물 폴더 모두 접기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),false)}]))},'⋯');return mb})()],
-    ()=>[rootChars.length?h('div',{class:'lchips'},...rootChars.map(chip)):(!rootFolders.length?h('div',{class:'fhint'},'아직 인물가 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('char'))},'＋ 새 인물')):null),...rootFolders.map(f=>sub(f,1))].filter(Boolean),
+    ()=>[rootChars.length?h('div',{class:'lchips'},...rootChars.map(chip)):(!rootFolders.length?h('div',{class:'fhint'},'아직 인물이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('char'))},'＋ 새 인물')):null),...rootFolders.map(f=>sub(f,1))].filter(Boolean),
     ()=>{if(DRAGE){const c=charById(DRAGE);DRAGE=null;dragOn(false);if(c)act(()=>{delete c.folder})}else if(DRAGF){const id=DRAGF;DRAGF=null;dragOn(false);moveFolder(id,null)}}));
   // 설정: 기본 설정 폴더(그 안의 폴더는 더 작은 판)
   const sf=folderById('f_setting');

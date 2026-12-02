@@ -96,7 +96,8 @@ test('웹: 로그인 → 올리기 → 다른 기기에서 그대로 · 고친 �
     await B.page.getByPlaceholder('비밀번호').waitFor();
     assert.equal(await B.page.evaluate(()=>new Promise(ok=>{const r=indexedDB.open('storyline-web');r.onsuccess=()=>{const q=r.result.transaction('kv').objectStore('kv').count();q.onsuccess=()=>ok(q.result)}})),0);
 
-    assert.deepEqual(A.problems.filter(p=>!/status of 400/.test(p)),[]);      // 400: 일부러 틀린 비밀번호assert.deepEqual(B.problems.filter(p=>!/net::ERR_ABORTED/.test(p)),[]);
+    assert.deepEqual(A.problems.filter(p=>!/status of 400/.test(p)),[]);      // 400: 일부러 틀린 비밀번호
+    assert.deepEqual(B.problems.filter(p=>!/net::ERR_ABORTED/.test(p)),[]);
     if(process.env.SHOT){await A.page.screenshot({path:path.join(process.env.SHOT,'web-pc.png')});await B.page.screenshot({path:path.join(process.env.SHOT,'web-phone-login.png')})}
   }finally{await browser.close();srv.close()}
 });
@@ -341,6 +342,142 @@ test('PC: 오른쪽 목록의 포스트잇을 누르면 보드에 있는 카드�
     assert.equal(await p.locator('.frpk.open').count(),0,'따로 뜬 창이 없어야 함');
     assert.equal(await p.evaluate(()=>SELCARD),id);
     assert.ok(await p.evaluate(i=>document.querySelector(`.kcard.board[data-id="${i}"]`).classList.contains('selc'),id));
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('인터넷이 끊겨도: 한 번 연 브라우저는 앱이 열리고 · 쓴 건 남았다가 다시 연결되면 올라감', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.evaluate(()=>navigator.serviceWorker.ready);      // 앱 파일을 모두 담아 둘 때까지
+    await A.ctx.setOffline(true);
+    await A.page.reload();await appReady(A.page);
+    await A.page.evaluate(()=>{act(()=>{S.characters.push({id:'off',name:'지하철에서',board:{}})});flushWork()});
+    await A.page.reload();await appReady(A.page);      // 다시 열어도 (여전히 인터넷 없음) 남아 있음
+    assert.ok(await A.page.evaluate(()=>S.characters.some(c=>c.name==='지하철에서')));
+    await A.ctx.setOffline(false);
+    await A.page.evaluate(()=>appShell.sync.now());
+    const work=[...sb.db('u1').files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
+    assert.match(work,/지하철에서/);
+    assert.deepEqual(A.problems.filter(p=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|처음 받기|서버에 연결하지 못했어요/.test(p)),[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('같은 브라우저에서 탭을 두 개 열면: 앞 탭은 저장하고 쉼 (두 탭이 서로 덮어쓰지 않게)', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.evaluate(()=>{act(()=>{S.characters.push({id:'t1',name:'첫탭',board:{}})})});      // 저장 전 (0.4초 뒤 저장)
+    const B=await A.ctx.newPage();await B.goto(url);await appReady(B);
+    assert.ok(await B.evaluate(()=>S.characters.some(c=>c.name==='첫탭')),'앞 탭이 쓰던 게 새 탭에 보임');
+    await A.page.getByRole('button',{name:'이 탭에서 쓰기'}).waitFor();
+    await B.evaluate(()=>{act(()=>{S.characters.push({id:'t2',name:'둘째탭',board:{}})});flushWork()});
+    await A.page.evaluate(()=>{try{act(()=>{S.characters.push({id:'t3',name:'쉬는탭',board:{}})});flushWork()}catch(e){}});      // 쉬는 탭에서 저장해도 덮어쓰지 않음
+    await B.reload();await appReady(B);
+    const names=await B.evaluate(()=>S.characters.map(c=>c.name));
+    assert.ok(names.includes('둘째탭'));assert.ok(!names.includes('쉬는탭'));
+    // 앞 탭에서 다시 쓰기 → 뒤 탭이 쉼
+    await A.page.getByRole('button',{name:'이 탭에서 쓰기'}).click();await appReady(A.page);
+    assert.ok(await A.page.evaluate(()=>S.characters.some(c=>c.name==='둘째탭')));
+    await B.getByRole('button',{name:'이 탭에서 쓰기'}).waitFor();
+  }finally{await browser.close();srv.close()}
+});
+
+test('새 버전을 올리면: 열어 둔 탭에 \'새 버전이 나왔어요\' → 새로고침하면 쓰던 건 그대로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.evaluate(()=>navigator.serviceWorker.ready);
+    await A.page.reload();await appReady(A.page);      // 이제 서비스 워커가 맡은 페이지
+    assert.equal(await A.page.locator('#wupd').count(),0);
+    fs.appendFileSync(path.join(out,'web/web.css'),'\n/* 새 버전 */\n');      // 배포: 파일이 바뀌어 sw.js 도 바뀜
+    const sw=path.join(out,'sw.js');fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace(/const VERSION="[^"]+"/,'const VERSION="next"'));
+    await A.page.evaluate(()=>{act(()=>{S.characters.push({id:'up',name:'올리기전',board:{}})})});      // 아직 저장 전
+    await A.page.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));
+    await A.page.locator('#wupd').getByRole('button',{name:'새로고침'}).click();
+    await A.page.waitForEvent('load');await appReady(A.page);
+    assert.ok(await A.page.evaluate(()=>S.characters.some(c=>c.name==='올리기전')));
+    assert.match(await A.page.evaluate(()=>fetch('/web/web.css').then(r=>r.text())),/새 버전/);
+  }finally{await browser.close();srv.close()}
+});
+
+test('터치 화면 보드: 두 손가락으로 벌리면 확대 · 오므리면 축소 · 한 손가락은 이동', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1180,height:820},hasTouch:true});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    const box=await p.locator('.bview').boundingBox(),cx=box.x+box.width/2,y=box.y+box.height-120;
+    const cdp=await p.context().newCDPSession(p);
+    const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,yy,id])=>({x,y:yy,id}))});
+    const k=()=>p.evaluate(()=>getView(UI.sel).k);
+    const k0=await k();
+    const pinch=async(from,to)=>{await T('touchStart',[[cx-from,y,0]]);await T('touchMove',[[cx-from-2,y,0]]);await T('touchStart',[[cx-from-2,y,0],[cx+from,y,1]]);
+      for(let s=1;s<=8;s++){const d=from+(to-from)*s/8;await T('touchMove',[[cx-d,y,0],[cx+d,y,1]])}await T('touchEnd',[])};
+    await pinch(30,90);const k1=await k();assert.ok(k1>k0*2,`확대: ${k0} → ${k1}`);
+    await pinch(90,30);const k2=await k();assert.ok(k2<k1*.5,`축소: ${k1} → ${k2}`);
+    const x0=await p.evaluate(()=>getView(UI.sel).x);
+    await T('touchStart',[[cx,y,5]]);for(let s=1;s<=5;s++)await T('touchMove',[[cx+s*10,y,5]]);await T('touchEnd',[]);
+    assert.equal(Math.round(await p.evaluate(()=>getView(UI.sel).x)-x0),50);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊기면 위 줄에 표시', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+    const p=P.page;await login(p);await p.locator('#phone .phtop').waitFor({timeout:20000});      // 가로(844px)여도 폰 화면
+    await p.getByRole('button',{name:'카드 목록'}).tap();
+    const all=await p.locator('.phlw').count();assert.ok(all>=6);
+    await p.locator('.phq').fill('봉투');
+    assert.equal(await p.locator('.phlw:not([hidden])').count(),1);
+    assert.match(await p.locator('.phlh').innerText(),/1장 찾음/);
+    await p.locator('.phq').fill('');assert.equal(await p.locator('.phlw:not([hidden])').count(),all);
+    // 모든 카드에서 찾기 → 누르면 그 인물의 그 카드
+    await p.getByRole('button',{name:'메뉴'}).tap();await p.getByRole('button',{name:/모든 카드에서 찾기/}).tap();
+    await p.locator('.phsheet .phq').fill('양동이');await p.locator('.phfh').first().tap();
+    assert.match(await p.evaluate(()=>PHONE.ta.value),/양동이/);
+    await p.getByRole('button',{name:'카드 목록'}).tap();
+    assert.equal(await p.locator('.phsync').isVisible(),false);
+    await P.ctx.setOffline(true);
+    await p.locator('.phsync',{hasText:'오프라인'}).waitFor();
+    await P.ctx.setOffline(false);
+    await p.locator('.phsync').waitFor({state:'hidden'});
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('창 1100px(앱 최소 크기)에서 구상 보드를 열면 맞춤이 너무 작게(15%) 잡히지 않음', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1100,height:700}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.locator('#top').getByText('전체',{exact:true}).click();
+    await A.page.locator('#top').getByText('구상',{exact:true}).click();      // 옆 패널 폭이 바뀌는 중에 맞춤을 계산하던 것
+    await A.page.waitForFunction(()=>getView(UI.sel).k>.5,null,{timeout:3000});
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });

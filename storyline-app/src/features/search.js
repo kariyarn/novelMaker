@@ -53,7 +53,7 @@ function openSearch(){
     if(!inp.value.trim()){list.append(h('div',{class:'sempty'},'찾고 싶은 말을 입력하세요. 카드 글, 인물 시트, 설정 메모, 화 제목까지 한 번에 찾아요.'));return}
     if(!res.length){list.append(h('div',{class:'sempty'},'결과가 없어요.'));return}
     res.forEach((r,i)=>{
-      const row=h('div',{class:'sr'+(i===cur?' on':''),onmouseenter:()=>{cur=i;[...list.children].forEach((x,j)=>x.classList.toggle('on',j===i))},onclick:()=>{closeSearch();r.go()}},
+      const row=h('div',{class:'sr'+(i===cur?' on':''),onmousemove:()=>{if(cur===i)return;cur=i;      /* 마우스를 실제로 움직일 때만 (가만히 있는 커서 밑에 결과가 새로 그려져도 고른 줄이 바뀌지 않게 → Enter 가 엉뚱한 데로 가지 않게) */[...list.children].forEach((x,j)=>x.classList.toggle('on',j===i))},onclick:()=>{closeSearch();r.go()}},
         h('i',{class:'sdot',style:`background:${r.color}`}),h('span',{class:'stag'},r.kind),
         h('span',{class:'sbody'},h('span',{class:'stitle'},markNodes(r.title,toks)),r.sub?h('span',{class:'ssub'},markNodes(r.sub,toks)):null),r.where?h('span',{class:'swhere'+(r.where==='미사용'?' no':'')},r.where):null);
       list.append(row);

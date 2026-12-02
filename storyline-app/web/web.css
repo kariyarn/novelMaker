@@ -16,3 +16,19 @@
 #wgate button{width:100%;font:inherit;font-weight:600;padding:11px;border-radius:10px;border:0;cursor:pointer;margin-top:8px}
 #wgate .won{background:var(--wacc);color:#fff}
 #wgate button:disabled{opacity:.6;cursor:default}
+
+/* PC 브라우저 창이 앱의 최소 너비(1100px)보다 좁을 때: 오른쪽이 잘려 안 보이던 것 → 옆으로 밀어서 볼 수 있게
+   (폰 · 태블릿은 브라우저가 알아서 줄여 보여 줘서 여기 안 걸림. 폰 화면은 phone.css) */
+@media (min-width:761px) and (max-width:1099px){
+  html.web:not(.phone){overflow-x:auto;overflow-y:hidden}
+}
+#wgate .wpw{position:relative}
+#wgate .wpw input{padding-right:64px}
+#wgate .wpeek{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:6px 10px;background:transparent;color:var(--wacc);font-size:14px;font-weight:600}
+/* 새 버전 알림 (web/boot.js newVersionBar) */
+#wupd{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;
+  background:var(--wcard);color:var(--wink);box-shadow:0 2px 6px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.18);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
+#wupd button{font:inherit;font-weight:600;border:0;border-radius:10px;cursor:pointer;min-height:36px}
+#wupd .won{background:var(--wacc);color:#fff;padding:0 14px}
+#wupd .won:disabled{opacity:.6}
+#wupd .wx{background:transparent;color:var(--wsub);padding:0 8px}

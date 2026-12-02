@@ -1,5 +1,6 @@
 /* ============ 단축키 ============ */
 document.addEventListener('keydown',e=>{
+  if(altNewKey(e)){e.preventDefault();newNoteShortcut();return}      // 웹: ⌥N = ⌘N (브라우저가 ⌘N 을 가져가서)
   if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Digit[1234]$/.test(e.code||'')&&onBoard()&&!$('modal').classList.contains('on')){      // ⌥1 · ⌥2 · ⌥3: 보드에 보일 포스트잇 (전체 · 미사용 · 사용) · ⌥4: 무덤 보드 열기 · 닫기
     const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'&&!a.readOnly))){e.preventDefault();if(e.code==='Digit4'){if(UI.mode!=='story')UI.mode='story';setSel(UI.sel==='grave'?firstEntity():'grave');return}
       const k=['all','unused','used'][+e.code.slice(5)-1];setSetting('useFilter',k);toast('보기: '+{all:'전체',unused:'미사용',used:'사용'}[k]);return}
@@ -9,6 +10,7 @@ document.addEventListener('keydown',e=>{
       if(k==='F')fitView(UI.sel,true);else if(k==='T')tidyBoard();else if(k==='R')scatterBoard('random');else scatterBoard('spread');return}
   }
   if(e.ctrlKey||e.metaKey){
+    if(webKindKey(e)){const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kind=m&&S.kinds.find(x=>x.key===m[1]);if(kind){e.preventDefault();newNoteShortcut(kind.id)}return}
     if(e.altKey)return;
     {      // ⌘+키: 분류별 새 포스트잇 (⌘1, ⌘2 …)
       const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kk=!e.shiftKey&&m&&m[1],kind=kk&&S.kinds.find(x=>x.key===kk);
@@ -28,7 +30,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='.'){e.preventDefault();setFull(!document.body.classList.contains('full'))}
     else if(e.key==='s'||e.key==='S'){e.preventDefault();saveNow();toast('저장했어요')}
     else if(e.code==='KeyN'&&!e.shiftKey){e.preventDefault();newNoteShortcut()}
-    else if(e.code==='KeyF'&&!e.shiftKey){e.preventDefault();openSearch()}
+    else if((e.code==='KeyF'||e.code==='KeyK')&&!e.shiftKey){e.preventDefault();openSearch()}      // ⌘K: 다른 앱에서 익숙한 검색 단축키도
     else if(e.code==='Slash'){e.preventDefault();showShortcuts()}
     else if(e.code==='KeyF'&&e.shiftKey){e.preventDefault();setFull(!document.body.classList.contains('full'))}
     return;

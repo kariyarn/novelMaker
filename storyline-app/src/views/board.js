@@ -76,7 +76,20 @@ function fitView(key,anim){
     const k=Math.max(.15,Math.min(1,(W-90)/(x1-x0),(H-90)/(y1-y0)));
     v.k=k;v.x=W/2-(x0+x1)/2*k;v.y=H/2-(y0+y1)/2*k;
   }
+  FITAUTO={key,sig:viewSig(v)};      // 저절로 맞춘 모습: 사용자가 움직이기 전에 보드 크기가 바뀌면 다시 맞춤 (refitOnResize)
   saveUIP();applyView();
+}
+/* 탭을 바꾸면 옆 패널 폭이 스르르 바뀌는 중에 맞춤을 계산해서, 좁은 순간의 폭으로 아주 작게(15%) 맞춰지던 것:
+   보드 크기가 바뀌었는데 맞춘 뒤로 아무도 안 움직였으면 다시 맞춤 */
+let FITAUTO=null;
+const viewSig=v=>`${v.x.toFixed(1)},${v.y.toFixed(1)},${v.k.toFixed(4)}`;
+function refitOnResize(key,view,w,h){      // w · h: ResizeObserver 가 알려 준 크기 (직접 재면 화면을 다시 계산하느라 느려져서)
+  const last=view._rs;view._rs={w,h};
+  if(!last)return;
+  const f=FITAUTO;if(!f||f.key!==key||!view.isConnected||w<50||h<50)return;      // 다시 그려서 떼어 낸 보드는 무시
+  if(Math.abs(w-last.w)<2&&Math.abs(h-last.h)<2)return;
+  if(viewSig(getView(f.key))!==f.sig){FITAUTO=null;return}      // 그사이 끌거나 확대했음: 그대로 둠
+  fitView(f.key);
 }
 const clampK=k=>Math.max(.12,Math.min(2.5,k));
 let ZM={raf:0,tk:null,px:0,py:0,t:0},AV={raf:0};
@@ -216,6 +229,7 @@ function boardInteract(el,card,ta,key){
       const sx=e.clientX,sy=e.clientY;addEventListener('pointerup',ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<4)setTimeout(()=>{if(frDefOn()&&Date.now()-(el._dbl||0)>400)frOpen(card.id)},230)},{once:true})});      // 두 번 누르기(확대)와 겹치지 않게 잠깐 기다림
   }
   ta.addEventListener('blur',()=>{el.classList.remove('editing');ta.readOnly=true;if(!el.dataset.hold)dropIfEmpty(card.id)});
+  ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&UI.mode!=='all'){e.preventDefault();enterEdit(el)}});      // 키보드로: Tab 으로 카드에 와서 Enter 로 쓰기 시작 (더블클릭과 같음)
   const applyFix=()=>{
     if(pos.fh){el.classList.add('fixh');el.style.height=pos.fh+'px';el.style.minHeight='0'}
     else{el.classList.remove('fixh');el.style.height='';el.style.minHeight=(pos.mh||0)+'px'}

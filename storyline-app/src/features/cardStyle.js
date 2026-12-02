@@ -85,6 +85,7 @@ function kcard(card,mode,opt={}){
       clearTimeout(el._ck);el._ck=setTimeout(()=>{if(document.contains(el))frOpen(card.id)},230)});
     el.addEventListener('dblclick',e=>{if(e.target.closest('select,button,label,.stars'))return;if(mode==='tl'){clearTimeout(el._ck);frClose(true);return frFocus(card.id)}enterEditList(el)});
     ta.addEventListener('blur',()=>{el.classList.remove('editing');el.draggable=true;ta.readOnly=true;dropIfEmpty(card.id);if(mode==='tl')tlRecount(opt)});
+    ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();if(mode==='tl')frOpen(card.id);else enterEditList(el)}});      // 키보드: Tab 으로 와서 Enter (목록은 쓰기 · 타임라인은 포스트잇 보기 창)
     el.addEventListener('contextmenu',ev=>{if(ev.target.closest('input,select'))return;ev.preventDefault();ev.stopPropagation();      // 우클릭: 이 카드(또는 선택한 카드들)를 다른 화로
       if(mode==='tl'&&(opt.epId||opt.shelfId)&&!(MSEL.has(card.id)&&MSEL.size>1))return frCtx(ev,card,opt);      // 위 · 아래에 새 카드 · 장면 구분 · 다른 화로
       const a=h('div',{style:`position:fixed;left:${ev.clientX}px;top:${ev.clientY}px;width:1px;height:1px`});document.body.append(a);

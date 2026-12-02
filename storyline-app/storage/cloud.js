@@ -5,13 +5,23 @@
 //     앱: OS 열쇠고리로 암호화해서 파일에 (main.js) · 웹: 브라우저 저장소에 (web/boot.js)
 const CLOUD={url:'https://wqchssazvohazcrxsnxq.supabase.co',key:'sb_publishable_gi_TENCKZmX5om2mb3-7xw_lV4OCnjS'};      // 공개용 주소 · 키 (비밀 아님: 계정마다 자기 것만 읽고 쓰게 서버가 막음)
 
-function createCloud({url=CLOUD.url,key=CLOUD.key,fetch,session,device=()=>'',sha,SyncError,now=Date.now}){
+const CLOUD_TIMEOUT=30*1000;      // 한 번 주고받는 데 이보다 오래 걸리면 포기 (지하철처럼 끊길 듯 말 듯한 망에서 '받는 중…'에 계속 멈추지 않게)
+
+function createCloud({url=CLOUD.url,key=CLOUD.key,fetch,session,device=()=>'',sha,SyncError,now=Date.now,timeout=CLOUD_TIMEOUT}){
   const fail=(msg,status)=>new SyncError(msg,status);
   async function call(method,p,{body,token}={}){
-    let r;
-    try{r=await fetch(url+p,{method,cache:'no-store',headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined})}
-    catch(e){throw fail('서버에 연결하지 못했어요 (인터넷 연결 확인)',0)}
-    const text=await r.text();let data=null;try{data=text?JSON.parse(text):null}catch(e){}
+    const ac=typeof AbortController==='function'?new AbortController():null;
+    let timer=0;
+    const late=new Promise((_,no)=>{timer=setTimeout(()=>{no(fail('서버가 너무 오래 답하지 않아요 (인터넷 연결 확인)',0));if(ac)ac.abort()},timeout)});
+    late.catch(()=>{});
+    let r,text;
+    try{
+      try{r=await Promise.race([fetch(url+p,{method,cache:'no-store',...(ac?{signal:ac.signal}:{}),headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined}),late])}
+      catch(e){throw e instanceof SyncError?e:fail('서버에 연결하지 못했어요 (인터넷 연결 확인)',0)}
+      try{text=await Promise.race([r.text(),late])}
+      catch(e){throw e instanceof SyncError?e:fail('서버에서 받다가 끊겼어요 (인터넷 연결 확인)',0)}
+    }finally{clearTimeout(timer)}
+    let data=null;try{data=text?JSON.parse(text):null}catch(e){}
     if(!r.ok){
       const m=data&&(data.msg||data.message||data.error_description||data.error);
       throw fail(r.status===401||r.status===403?'로그인이 풀렸어요. 다시 로그인해 주세요':`서버 오류 ${r.status}${m?': '+m:''}`,r.status);
