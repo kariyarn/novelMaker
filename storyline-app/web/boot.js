@@ -76,9 +76,39 @@ function loadScripts(list){
 // 인터넷이 없어도 열리게 (web/sw.js). 안 되는 브라우저 · 주소(file:)면 그냥 넘어감
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>log('서비스 워커',e)));
 
+/* ---------- 탭 여러 개: 마지막에 연 탭만 씀 ----------
+   탭마다 작품을 열 때 읽어 둔 걸 들고 있어서, 두 탭에서 쓰면 나중에 저장한 탭이 다른 탭의 글을 덮어씀
+   → 새 탭이 열리면 앞 탭은 쓰던 걸 저장하고 쉼 ('이 탭에서 쓰기'를 누르면 다시 읽어서 이어 씀) */
+const TAB_ID=Math.random().toString(36).slice(2);
+const tabs=typeof BroadcastChannel==='function'?new BroadcastChannel('storyline-tabs'):null;
+let tabAsleep=false,onTabSleep=async()=>{};
+function tabSleep(){
+  tabAsleep=true;
+  showGate(el('p',{class:'wmuted',role:'status'},'다른 탭(창)에서 열었어요. 같은 글을 두 곳에서 고치면 덮어써질 수 있어서 이 탭은 쉬어요.'),
+    el('button',{class:'won',onclick:()=>location.reload()},'이 탭에서 쓰기'));
+}
+if(tabs)tabs.onmessage=async e=>{
+  const m=e.data||{};
+  if(m.t!=='hello'||m.id===TAB_ID||tabAsleep)return;
+  try{await onTabSleep()}catch(err){log('탭 넘기기',err)}      // 쓰던 걸 먼저 저장
+  tabSleep();
+  tabs.postMessage({t:'bye',to:m.id});
+};
+function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기다림 (없으면 바로)
+  if(!tabs)return Promise.resolve();
+  return new Promise(ok=>{
+    let t=setTimeout(ok,250);
+    const prev=tabs.onmessage;
+    tabs.onmessage=e=>{if(e.data&&e.data.t==='bye'&&e.data.to===TAB_ID){clearTimeout(t);t=setTimeout(ok,150)}else if(prev)prev(e)};      // 대답이 오면 조금 더 (다른 탭도 있을 수 있어서)
+    setTimeout(()=>{tabs.onmessage=prev},2500);
+    tabs.postMessage({t:'hello',id:TAB_ID});
+  });
+}
+
 (async function main(){
   document.documentElement.classList.add('web');
   splash('불러오는 중…');
+  await tabHello();
   let kv;
   try{kv=await openKV()}
   catch(e){log('브라우저 저장소',e);return fatal('브라우저 저장소를 열 수 없어요. 사생활 보호(시크릿) 창이면 일반 창에서 열어 주세요.',()=>location.reload())}
@@ -89,6 +119,11 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventList
   if(owner&&owner!==me)await kv.clear();
   kv.put('owner',me);
 
+  onTabSleep=async()=>{      // 다른 탭이 열림: 쓰던 걸 저장하고 이 탭은 더 저장하지 않음
+    call('flushForSync');await kv.flush();
+    kv.put=kv.del=kv.clear=()=>Promise.resolve();
+    clearTimeout(pushTimer);pushTimer=0;
+  };
   let syncing=false,pushTimer=0,pushFirst=0;
   const ws=createWebStore(kv,{onChange:()=>{if(!syncing)pushSoon()}});
   const engine=createSyncEngine({store:ws.core,backend:cloud.backend,log,tooNewData,
@@ -109,6 +144,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventList
 
   /* ---------- 앱 화면 코드가 쓰는 창구 (preload.js 와 같은 모양) ---------- */
   async function runSync({notify=true,manual=false}={}){
+    if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     clearTimeout(pushTimer);pushTimer=0;pushFirst=0;
     call('flushForSync');      // 쓰던 걸 먼저 저장
     const r=await guard(()=>engine.sync());
@@ -117,6 +153,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventList
     return r;
   }
   async function runPush(){
+    if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     clearTimeout(pushTimer);pushTimer=0;pushFirst=0;
     call('flushForSync');
     const r=await guard(()=>engine.push());
@@ -127,6 +164,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventList
   }
   let lastCheck=Date.now();
   async function runCheck(){
+    if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     lastCheck=Date.now();
     const r=await engine.check();
     if(r.status===401)return relogin();
@@ -134,7 +172,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventList
     call('onSyncCheck',r);
     return r;
   }
-  function pushSoon(){      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
+  function pushSoon(){
+    if(tabAsleep)return;      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
     clearTimeout(pushTimer);if(!pushFirst)pushFirst=Date.now();
     pushTimer=setTimeout(()=>{pushFirst=0;runPush()},Date.now()-pushFirst>60*1000?0:5*1000);
   }

@@ -367,3 +367,27 @@ test('인터넷이 끊겨도: 한 번 연 브라우저는 앱이 열리고 · �
     assert.deepEqual(A.problems.filter(p=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|처음 받기|서버에 연결하지 못했어요/.test(p)),[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('같은 브라우저에서 탭을 두 개 열면: 앞 탭은 저장하고 쉼 (두 탭이 서로 덮어쓰지 않게)', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    await A.page.evaluate(()=>{act(()=>{S.characters.push({id:'t1',name:'첫탭',board:{}})})});      // 저장 전 (0.4초 뒤 저장)
+    const B=await A.ctx.newPage();await B.goto(url);await appReady(B);
+    assert.ok(await B.evaluate(()=>S.characters.some(c=>c.name==='첫탭')),'앞 탭이 쓰던 게 새 탭에 보임');
+    await A.page.getByRole('button',{name:'이 탭에서 쓰기'}).waitFor();
+    await B.evaluate(()=>{act(()=>{S.characters.push({id:'t2',name:'둘째탭',board:{}})});flushWork()});
+    await A.page.evaluate(()=>{try{act(()=>{S.characters.push({id:'t3',name:'쉬는탭',board:{}})});flushWork()}catch(e){}});      // 쉬는 탭에서 저장해도 덮어쓰지 않음
+    await B.reload();await appReady(B);
+    const names=await B.evaluate(()=>S.characters.map(c=>c.name));
+    assert.ok(names.includes('둘째탭'));assert.ok(!names.includes('쉬는탭'));
+    // 앞 탭에서 다시 쓰기 → 뒤 탭이 쉼
+    await A.page.getByRole('button',{name:'이 탭에서 쓰기'}).click();await appReady(A.page);
+    assert.ok(await A.page.evaluate(()=>S.characters.some(c=>c.name==='둘째탭')));
+    await B.getByRole('button',{name:'이 탭에서 쓰기'}).waitFor();
+  }finally{await browser.close();srv.close()}
+});
