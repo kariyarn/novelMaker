@@ -58,7 +58,7 @@ function renderBoard(m){
     anchor.remove();
   });
   world.append(strings);
-  if(!cards.length)view.append(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':'빈 곳을 더블클릭하거나 ⌘N, 또는 오른쪽 목록의 카드를 끌어다 놓으세요.',h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'＋ 새 포스트잇')));
+  if(!cards.length)view.append(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':UI.mode==='all'?'구상에서 인물 · 설정 보드에 붙인 포스트잇이 모두 여기 한눈에 모여요. (보기 전용)':'빈 곳을 더블클릭하거나 ⌘N, 또는 오른쪽 목록의 카드를 끌어다 놓으세요.',h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'＋ 새 포스트잇')));
   const mm=h('div',{class:'minimap'});view.append(mm);bindMinimap(mm);
   if(UI.mode==='all')view.classList.add('ro');
   view.append(h('button',{class:'bfull','data-pop':'1',title:full?'전체 화면 끝내기 (Esc)':'전체 화면 — 패널을 치우고 크게 (⌘.)',onclick:()=>setFull(!full)},icon(full?'shrink':'expand')));
