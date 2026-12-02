@@ -54,8 +54,9 @@ function zenCreate(text,kid,srcChars){      // 집중 모드에서 새 카드 �
   const key=ZEN.key;
   {const on=kindsOn();if(on.length&&!on.includes(kid)){S.settings.kindFilter=[...on,kid];saveNow()}}
   const card=newCard(kid,text||'');card.chars=srcChars?[...srcChars]:(key!=='none'?[key]:[]);S.cards.unshift(card);
-  const v=getView(key),{W,H}=viewSize(),w=noteW(),hh=Math.max(CH,noteMinH()),R=rectsOf(key,card.id),ccx=(W/2-v.x)/v.k,ccy=(H/2-v.y)/v.k;let best=[ccx-w/2,ccy-hh/2],bs=Infinity;
-  for(let i=0;i<16;i++){const px=ccx+(Math.random()-.5)*(W/v.k)*.5-w/2,py=ccy+(Math.random()-.5)*(H/v.k)*.5-hh/2;let ov=0;R.forEach(r=>{ov+=Math.max(0,Math.min(px+w,r.x+r.w)-Math.max(px,r.x))*Math.max(0,Math.min(py+hh,r.y+r.h)-Math.max(py,r.y))});if(ov<bs){bs=ov;best=[px,py]}}
+  let {W,H}=viewSize();if(!W||!H){W=1100;H=700}      // 폰 화면: 보드가 숨어 있어서 크기가 0 → 보통 PC 화면 크기로 (안 그러면 새 카드가 다 한 자리에 겹침)
+  const v=getView(key),w=noteW(),hh=Math.max(CH,noteMinH()),R=rectsOf(key,card.id),ccx=(W/2-v.x)/v.k,ccy=(H/2-v.y)/v.k,spread=ZEN.phone?.9:.5;let best=[ccx-w/2,ccy-hh/2],bs=Infinity;
+  for(let i=0;i<(ZEN.phone?40:16);i++){const px=ccx+(Math.random()-.5)*(W/v.k)*spread-w/2,py=ccy+(Math.random()-.5)*(H/v.k)*spread-hh/2;let ov=0;R.forEach(r=>{ov+=Math.max(0,Math.min(px+w,r.x+r.w)-Math.max(px,r.x))*Math.max(0,Math.min(py+hh,r.y+r.h)-Math.max(py,r.y))});if(ov<bs){bs=ov;best=[px,py]}}
   boardMap(key)[card.id]={x:Math.round(best[0]),y:Math.round(best[1]),w,h:hh,mh:noteMinH(),r:+(Math.random()*10-5).toFixed(1),z:++S.z};
   ZEN.made.add(card.id);if(text)autoLinkCard(card);idxClear();return card;
 }

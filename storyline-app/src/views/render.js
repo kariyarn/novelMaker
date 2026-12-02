@@ -26,7 +26,7 @@ function flipPlay(rec){
   });
 }
 function renderAll(){
-  if(document.documentElement.classList.contains('phone'))return;      // 폰 화면: 큰 화면은 그리지 않음 (features/phone.js 가 따로 그림)
+  if(document.documentElement.classList.contains('phone')){phoneAfterChange();return}      // 폰 화면: 큰 화면은 그리지 않음 (features/phone.js 가 따로 그림)
   const _fl=flipRecord();FLIPON=true;try{renderAll0()}finally{FLIPON=false}flipPlay(_fl);
 }
 /* 상태가 바뀌면 다시 그림 · 저장 상태를 위쪽 표시에 반영 (history.js 가 알려 줌) */

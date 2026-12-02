@@ -348,7 +348,7 @@ function frIcon(card){
     h('span',{class:'dd'},...eff(card).map(charById).filter(Boolean).slice(0,4).map(c=>h('b',{style:`--c:${c.color}`}))));
   el.addEventListener('mouseenter',()=>{if(!DRAG)frPeek(card,el.getBoundingClientRect(),'left')});
   el.addEventListener('mouseleave',frPeekHide);
-  el.addEventListener('click',()=>{selectCard(card.id);frOpen(card.id,'left')});
+  el.addEventListener('click',()=>{selectCard(card.id);frPeekHide();if(!panToBoardCard(card.id))frOpen(card.id,'left')});      // 보드에 있는 카드면 보드에서 보여 줌 (따로 띄우지 않음)
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();frOpen(card.id,'left')}});
   el.addEventListener('contextmenu',e=>{e.preventDefault();const a=h('div',{style:`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`});document.body.append(a);msMenu(a,MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id]);a.remove()});
   el.addEventListener('dragstart',e=>{frPeekHide();DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';

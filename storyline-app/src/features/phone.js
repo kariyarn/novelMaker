@@ -1,9 +1,10 @@
 /* ============ 폰 화면 (웹 버전 · 좁은 화면): 쓰기 · 목록 두 화면 ============
    구상 · 타임라인 · 위키 같은 넓은 화면은 없음. 카드를 한 장씩 크게 두고 마구 쓰기 (규칙은 집중 모드와 같음: --- 이어 쓰기 · 빈 카드 정리)
-   쓰기: 위에 '작품 · 인물' 한 줄 + 글. 쓰기 시작하면 위 줄이 흐려지고 글과 기호 줄만 남음
+   쓰기: 위에 '작품 › 인물' 한 줄 + 글. 쓰는 줄은 늘 화면 가운데 (타이프라이터)
          기호 줄(키보드 바로 위): … ― 「」 『』 “” ‘’ · ※ 구분선 | ＋ 새 카드 · ⌄ 키보드 내리기
          쓰는 칸은 하나를 계속 씀 (카드를 넘기거나 새로 만들 때 내용만 바꿈) → iPhone 이 키보드를 닫지 않음
-   목록: 카드를 큼직하게 (2~3줄 미리보기 · 분류 · ★ · 이어진 인물) · 오른쪽 아래 ＋ · 메뉴(랜덤 카드 · 테마 · 동기화 · PC 화면)
+   목록: 카드를 큼직하게 (2~3줄 미리보기 · 분류 · ★ · 이어진 인물) · 왼쪽으로 밀면 휴지통 · 오른쪽 아래 ＋ · 메뉴(랜덤 카드 · 테마 · 동기화 · PC 화면)
+   PC 화면으로 바꿔도 좁은 화면이면 오른쪽 아래에 '폰 화면으로' 버튼 (PC 화면 메뉴는 폰에서 누르기 어려워서)
    카드 다루기는 features/zen.js · divider.js 의 집중 모드 함수를 그대로 씀 (ZEN.phone 이면 zenDraw 가 phoneDraw 로 그림)
    켜기: src/boot.js 가 phoneMaybeStart() — 웹 버전이고 화면이 좁을 때만 (앱(Electron)에서는 안 켜짐) */
 let PHONE=null;
@@ -11,16 +12,24 @@ const PH_KEY='sl-phone';      // 'off': 이 브라우저에서는 PC 화면으�
 const PH_SYMS=[['…'],['―'],['「','」'],['『','』'],['“','”'],['‘','’'],['·'],['※'],['---','','구분선']];
 const phPref={get:()=>{try{return localStorage.getItem(PH_KEY)}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(PH_KEY):localStorage.setItem(PH_KEY,v)}catch(e){}}};
 const phoneFits=()=>!!(window.appShell&&appShell.web)&&window.matchMedia('(max-width: 760px)').matches;
-function phoneMaybeStart(){if(phoneFits()&&phPref.get()!=='off')phoneStart()}
+function phoneMaybeStart(){if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
+// PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 큼직한 버튼 (PC 화면은 줄여서 보여서 버튼 크기를 화면 배율만큼 키움)
+function phBackBtn(){
+  if(PHONE||document.getElementById('tophone'))return;
+  const b=h('button',{id:'tophone',onclick:phoneStart},'폰 화면으로');document.body.append(b);
+  const fit=()=>{const k=Math.max(1,window.visualViewport?1/visualViewport.scale:1,screen.width?innerWidth/screen.width:1);b.style.transform=`scale(${k})`};      // 줄여 보이는 만큼 키움 (브라우저마다 알려 주는 값이 달라서 둘 중 큰 쪽)
+  fit();requestAnimationFrame(fit);setTimeout(fit,400);window.addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);      // 넓은 화면이 다 그려진 뒤에도 다시
+}
 
 /* ---------- 켜고 끄기 ---------- */
 function phoneStart(){
   if(PHONE)return;
   if(window.appShell&&appShell.web)phPref.set(null);
   closePop();closeModal();if(ZEN&&!ZEN.phone)zenClose();
+  document.getElementById('tophone')?.remove();
   document.documentElement.classList.add('phone');
   const el=h('div',{id:'phone'});document.body.append(el);
-  PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null,typT:0};
+  PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null};
   phoneFitViewport();
   if(window.visualViewport){visualViewport.addEventListener('resize',phoneFitViewport);visualViewport.addEventListener('scroll',phoneFitViewport)}
   phoneZen(phoneDefaultKey());
@@ -33,6 +42,7 @@ function phoneStop(){      // PC 화면으로
   document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');
   if(window.appShell&&appShell.web)phPref.set('off');
   idxClear();renderAll();
+  if(phoneFits())phBackBtn();
 }
 // 키보드가 올라오면 보이는 영역(visualViewport)에 맞춰 줄임: 기호 줄이 키보드 바로 위에 붙고 쓰는 칸이 가려지지 않게
 function phoneFitViewport(){
@@ -40,6 +50,7 @@ function phoneFitViewport(){
   const hgt=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
   r.style.setProperty('--vvh',hgt+'px');PHONE.el.style.transform=top?`translateY(${top}px)`:'';
   PHONE.el.classList.toggle('kb',!!vv&&window.innerHeight-hgt>120);      // 키보드가 올라와 있음
+  phTypewriter();
 }
 
 /* ---------- 지금 쓰는 곳: 인물 · 설정 · 미분류 ---------- */
@@ -77,12 +88,13 @@ function phCommit(){
 }
 
 /* ---------- 그리기 ---------- */
-// 위 줄: 작품 · 인물 (누르면 아래에서 고르기) — 쓰기 · 목록 공통
+// 위 줄: 작품 › 인물 — 작품을 누르면 작품만, 인물을 누르면 인물 · 설정만 고름 (쓰기 · 목록 공통)
 function phWhere(){
   const work=(Repo.novels&&LIB&&curNovel())?curNovel().name:'',ent=charById(ZEN.key);
-  return h('button',{class:'phwhere','aria-label':'작품 · 인물 바꾸기',onclick:phPlaceSheet},
-    work?h('span',{class:'phwk'},work):null,work?h('span',{class:'phdot'},'·'):null,
-    h('i',{style:`background:${phDot(ZEN.key)}`}),h('b',{},phName(ZEN.key)),ent&&ent.kind==='setting'?h('small',{},'설정'):null,icon('chevD'));
+  return h('div',{class:'phwhere'},
+    work?h('button',{class:'phwork','aria-label':'작품 바꾸기',onclick:phWorkSheet},h('span',{},work)):null,
+    work?h('span',{class:'phsep'},'›'):null,
+    h('button',{class:'phent','aria-label':'인물 · 설정 바꾸기',onclick:phEntSheet},h('i',{style:`background:${phDot(ZEN.key)}`}),h('b',{},phName(ZEN.key)),ent&&ent.kind==='setting'?h('small',{},'설정'):null,icon('chevD')));
 }
 function phoneDraw(){
   if(!PHONE||!ZEN)return;
@@ -98,11 +110,12 @@ function phBuildWrite(){
     const rid=PHONE.rid;if(!rid||!cardById(rid))return;
     if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
       if(v.slice(ls,p)==='---'&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV,ls,p,'end')}
-    edit(()=>zenSync(rid,ta.value));phMeta();
-    el.classList.add('typing');clearTimeout(PHONE.typT);PHONE.typT=setTimeout(()=>el.classList.remove('typing'),2500);      // 쓰는 동안 위 줄을 흐리게
+    edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
   });
   ta.addEventListener('change',phCommit);
-  ta.addEventListener('blur',()=>{el.classList.remove('typing')});
+  ta.addEventListener('focus',()=>{phTwOn(true);phTypewriter()});
+  ta.addEventListener('blur',()=>phTwOn(false));
+  ['click','keyup'].forEach(t=>ta.addEventListener(t,()=>phTypewriter()));
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
   const top=h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
@@ -124,7 +137,7 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   PHONE.rid=c.id;
   const card=PHONE.w.card;card.style.setProperty('--kc0',cardColor(c));
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
-  ZEN.dir=0;phMeta();
+  ZEN.dir=0;phMeta();phTypewriter();
 }
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
@@ -146,6 +159,59 @@ function phSwipe(card){      // 좌우로 밀면 이전 · 다음 카드
   card.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(Date.now()-t0<600&&Math.abs(dx)>70&&Math.abs(dy)<50){phCommit();zenGo(ZEN.i+(dx<0?1:-1))}},{passive:true});
 }
+/* 타이프라이터: 쓰는 줄이 늘 쓰는 칸의 가운데 (iA Writer 처럼)
+   쓰는 동안에는 위 · 아래에 칸 높이 절반만큼 여백을 둬서 첫 줄 · 마지막 줄도 가운데로 올 수 있게 */
+let PH_MIR=null;
+function phTwOn(on){      // on: 여백을 지금 칸 높이에 맞춤 · off: 거둠
+  const ta=PHONE&&PHONE.ta;if(!ta)return;
+  if(on){const pad=Math.max(8,Math.round(ta.clientHeight/2-phLineH(ta)/2))+'px';if(ta.style.paddingTop!==pad)ta.style.paddingTop=ta.style.paddingBottom=pad;return}
+  const before=ta.scrollTop,old=parseFloat(ta.style.paddingTop)||8;
+  ta.style.paddingTop=ta.style.paddingBottom='';
+  ta.scrollTop=Math.max(0,before-(old-8));      // 여백을 거둘 때 글이 튀지 않게
+}
+const phLineH=ta=>parseFloat(getComputedStyle(ta).lineHeight)||28;
+function phCaretTop(ta){      // 커서가 있는 줄의 위쪽 (쓰는 칸 안 · 여백 포함 · 스크롤 전)
+  const cs=getComputedStyle(ta);
+  if(!PH_MIR){PH_MIR=document.createElement('div');PH_MIR.setAttribute('aria-hidden','true');PH_MIR.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word';document.body.append(PH_MIR)}
+  for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','boxSizing','tabSize'])PH_MIR.style[k]=cs[k];
+  PH_MIR.style.width=ta.clientWidth+'px';
+  PH_MIR.textContent=ta.value.slice(0,ta.selectionStart);
+  const m=document.createElement('span');m.textContent='\u200b';PH_MIR.append(m);
+  return m.offsetTop;
+}
+let PH_TWQ=0;
+function phTypewriter(){      // 다음 그림 때 한 번만
+  if(PH_TWQ)return;
+  PH_TWQ=requestAnimationFrame(()=>{PH_TWQ=0;
+    const ta=PHONE&&PHONE.ta;if(!ta||document.activeElement!==ta)return;
+    phTwOn(true);      // 키보드가 올라오면 칸이 줄어서 여백도 다시
+    ta.scrollTop=Math.max(0,phCaretTop(ta)-ta.clientHeight/2+phLineH(ta)/2);
+  });
+}
+document.addEventListener('selectionchange',()=>{if(PHONE&&PHONE.ta&&document.activeElement===PHONE.ta)phTypewriter()});
+/* 목록에서 왼쪽으로 밀면 휴지통으로 (되돌리기 · 휴지통에서 되살리기) */
+function phSwipeDel(wrap,row,c){
+  let x0=0,y0=0,dx=0,on=null;
+  row.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;on=null;row.style.transition='none'},{passive:true});
+  row.addEventListener('touchmove',e=>{const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;
+    if(on===null&&(Math.abs(mx)>8||Math.abs(my)>8))on=Math.abs(mx)>Math.abs(my)*1.4&&mx<0;      // 옆으로 미는 것만 (위아래 스크롤은 그대로)
+    if(!on)return;e.preventDefault();dx=Math.min(0,mx);row.style.transform=`translateX(${dx}px)`;wrap.classList.toggle('arm',dx<-wrap.clientWidth*.35)},{passive:false});
+  row.addEventListener('touchend',()=>{
+    row.style.transition='';
+    if(on&&dx<-wrap.clientWidth*.35){row.style.transform='translateX(-110%)';row._swiped=true;setTimeout(()=>phDeleteCard(c),180)}
+    else{row.style.transform='';wrap.classList.remove('arm');if(on)row._swiped=true}
+    setTimeout(()=>{row._swiped=false},50);
+  });
+}
+function phDeleteCard(c){
+  const U=zUnit(c.id);if(!U.length)return;
+  const any=U.some(x=>(x.text||'').trim());
+  snap();U.forEach(x=>{if((x.text||'').trim())S.trash.push({id:uid(),type:'card',data:x,at:Date.now()});zRemove(x)});idxClear();save();
+  const at=ZEN.ids.indexOf(c.id);if(at>=0){ZEN.ids.splice(at,1);if(ZEN.i>at||ZEN.i>=ZEN.ids.length)ZEN.i=Math.max(0,ZEN.i-1)}
+  phoneDraw();toast(any?(U.length>1?`이어 쓴 카드 ${U.length}장을 휴지통으로 보냈어요`:'휴지통으로 보냈어요'):'빈 카드를 지웠어요',{undo:true});
+}
+// 되돌리기(⌘Z · 알림의 되돌리기) 뒤: 목록을 다시 그림 (views/render.js 의 renderAll 이 폰 화면에서는 여기로)
+function phoneAfterChange(){if(PHONE&&PHONE.view==='list'&&!PHONE.sheet)phoneReload()}
 /* 기호 줄: 누르면 커서 자리에 (괄호는 한 쌍을 넣고 가운데로) · 쓰는 칸에서 손을 떼지 않게 누르는 순간 넣음
    오른쪽 끝(밀리지 않음): ＋ 새 카드 · ⌄ 키보드 내리기 */
 function phSymBar(){
@@ -174,14 +240,16 @@ function phDrawList(){
   const rows=list.map((c,i)=>{
     const U=zUnit(c.id),k=kindOf(c.kind),text=U.map(x=>(x.text||'').trim()).filter(Boolean).join('\n')||'(빈 카드)';
     const chars=eff(c).map(id=>charById(id)).filter(Boolean);
-    return h('div',{class:'phli'+(i===ZEN.i?' sel':''),style:`--kc0:${cardColor(c)}`},
-      h('button',{class:'phlb',onclick:()=>phOpen(i)},
+    const row=h('div',{class:'phli'+(i===ZEN.i?' sel':''),style:`--kc0:${cardColor(c)}`},
+      h('button',{class:'phlb',onclick:()=>{if(!row._swiped)phOpen(i)}},
         h('span',{class:'phlt'},text),
         h('span',{class:'phlm'},k.name,
           U.length>1?h('span',{},` · ${U.length}장 이어짐`):null,
           chars.length?h('span',{class:'phlc'},' · '+chars.map(x=>x.name).join(', ')):null,
           c.star?h('b',{},' ★'):null)),
-      h('button',{class:'phicon phlmore','aria-label':'분류 · 꼭 쓸 것',onclick:()=>phCardSheet(c)},'⋯'));
+      h('button',{class:'phicon phlmore','aria-label':'분류 · 꼭 쓸 것 · 지우기',onclick:()=>phCardSheet(c)},'⋯'));
+    const wrap=h('div',{class:'phlw'},h('span',{class:'phldel','aria-hidden':'true'},'휴지통'),row);
+    phSwipeDel(wrap,row,c);return wrap;
   });
   el.textContent='';
   el.append(h('header',{class:'phtop'},phWhere(),h('button',{class:'phicon','aria-label':'메뉴',onclick:phMenu},'⋯')),
@@ -205,14 +273,18 @@ function phSheet(title,body){
 const phRow=({label,sub,dot,on,fn,cls})=>h('button',{class:'phrow'+(on?' sel':'')+(cls?' '+cls:''),onclick:()=>{phSheetClose();fn()}},
   dot?h('i',{style:`background:${dot}`}):null,h('span',{class:'phl'},label),sub!=null?h('small',{},sub):null,on?h('b',{},'✓'):null);
 const phSec=t=>h('div',{class:'phsec'},t);
-// 작품 · 인물 · 설정을 한 곳에서
-function phPlaceSheet(){
+// 작품만
+function phWorkSheet(){
+  if(!Repo.novels||!LIB)return;
+  const works=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  phSheet('작품',works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);ZEN=null;PHONE.rid=null;phoneZen(phoneDefaultKey())}})));
+}
+// 인물 · 설정만 (새로 만들기도)
+function phEntSheet(){
   const go=key=>()=>phoneZen(key);
   const row=e=>phRow({label:e.name,dot:e.color,sub:phCount(e.id)+'장',on:ZEN.key===e.id,fn:go(e.id)});
   const add=kind=>h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();await phNewEnt(kind)}},'＋ ',kind==='setting'?'새 설정':'새 인물');
-  const works=Repo.novels&&LIB?LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)):[];
   phSheet('어디에 쓸까요',[
-    ...(works.length>1?[phSec('작품'),...works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);ZEN=null;PHONE.rid=null;phoneZen(phoneDefaultKey())}}))]:[]),
     phSec('인물'),...phEnts().map(row),add('char'),
     phSec('설정'),...phSets().map(row),add('setting'),
     phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')})]);
@@ -226,7 +298,8 @@ async function phNewEnt(kind){
 function phCardSheet(c){      // 목록의 ⋯: 분류 · 꼭 쓸 것
   phSheet('카드',[
     phSec('분류'),...S.kinds.map(k=>phRow({label:k.name,dot:k.colorMode==='random'?RANDOM_BG:k.color,on:k.id===c.kind,fn:()=>{edit(()=>{c.kind=k.id});phoneDraw()}})),
-    phSec('표시'),phRow({label:c.star?'★ 꼭 쓸 것 해제':'☆ 꼭 쓸 것으로',sub:'붙이면 무덤에 안 가요',fn:()=>{edit(()=>{if(c.star)delete c.star;else c.star=true});phoneDraw()}})]);
+    phSec('표시'),phRow({label:c.star?'★ 꼭 쓸 것 해제':'☆ 꼭 쓸 것으로',sub:'붙이면 무덤에 안 가요',fn:()=>{edit(()=>{if(c.star)delete c.star;else c.star=true});phoneDraw()}}),
+    phRow({label:'휴지통으로',sub:'목록에서 왼쪽으로 밀어도 돼요',cls:'warn',fn:()=>phDeleteCard(c)})]);
 }
 function phThemeSheet(){
   const cur=S.settings.theme||'auto';
