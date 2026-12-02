@@ -438,3 +438,26 @@ test('터치 화면 보드: 두 손가락으로 벌리면 확대 · 오므리면
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊기면 위 줄에 표시', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+    const p=P.page;await login(p);await p.locator('#phone .phtop').waitFor({timeout:20000});      // 가로(844px)여도 폰 화면
+    await p.getByRole('button',{name:'카드 목록'}).tap();
+    const all=await p.locator('.phlw').count();assert.ok(all>=6);
+    await p.locator('.phq').fill('봉투');
+    assert.equal(await p.locator('.phlw:not([hidden])').count(),1);
+    assert.match(await p.locator('.phlh').innerText(),/1장 찾음/);
+    await p.locator('.phq').fill('');assert.equal(await p.locator('.phlw:not([hidden])').count(),all);
+    assert.equal(await p.locator('.phsync').isVisible(),false);
+    await P.ctx.setOffline(true);
+    await p.locator('.phsync',{hasText:'오프라인'}).waitFor();
+    await P.ctx.setOffline(false);
+    await p.locator('.phsync').waitFor({state:'hidden'});
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
