@@ -63,8 +63,11 @@ function loginScreen(cloud,{again=false}={}){
 /* 브라우저 위 막대 색(theme-color)을 앱 테마 배경색에 맞춤 (밤하늘 · 모카 같은 테마를 골라도 막대만 따로 놀지 않게) */
 function followThemeColor(){
   const metas=[...document.querySelectorAll('meta[name="theme-color"]')];if(!metas.length)return;
-  let last='';
+  let last='',lastKey='';
+  const dark=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
   const apply=()=>{
+    const de=document.documentElement,key=[de.getAttribute('data-theme'),de.classList.contains('phone'),!!document.getElementById('phone'),dark&&dark.matches].join('|');
+    if(key===lastKey)return;lastKey=key;      // 테마가 그대로면 색을 다시 읽지 않음 (읽을 때마다 스타일을 다시 계산해서 화면을 고칠 때 느려짐)
     const bg=getComputedStyle(document.getElementById('phone')||document.body).backgroundColor;
     if(!bg||bg===last||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))return;last=bg;
     metas.forEach(m=>{m.removeAttribute('media');m.setAttribute('content',bg)});
@@ -72,9 +75,9 @@ function followThemeColor(){
   apply();
   let q=0;const soon=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;apply()})};      // 한 프레임에 한 번만
   const mo=new MutationObserver(soon);
-  mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+  mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
   mo.observe(document.body,{childList:true});      // 폰 화면이 켜지고 꺼질 때
-  if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',soon);
+  if(dark)dark.addEventListener('change',soon);
 }
 
 /* ---------- 화면 코드 불러오기: 순서대로 ---------- */
