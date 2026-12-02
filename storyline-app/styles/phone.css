@@ -7,16 +7,18 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 #phone button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #phone .sp{flex:1}
 /* 위 줄: 작품 · 인물 (쓰는 동안은 흐리게) */
-.phtop{display:flex;align-items:center;gap:4px;height:52px;flex:none;transition:opacity .35s}
-#phone.typing .phtop{opacity:.18}
-.phwhere{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:12px;font-size:16px;text-align:left}
-.phwhere:active{background:var(--fill)!important}
-.phwk{color:var(--sub);flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.phdot{color:var(--sub);flex:none}
-.phwhere i,.phrow i{width:10px;height:10px;border-radius:50%;flex:none}
-.phwhere b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.phwhere small{color:var(--sub);font-size:12px;flex:none}
-.phwhere svg{width:14px;height:14px;flex:none;opacity:.55}
+.phtop{display:flex;align-items:center;gap:4px;height:52px;flex:none}
+.phwhere{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
+.phwork,.phent{display:inline-flex;align-items:center;gap:6px;min-width:0;height:44px;padding:0 10px;border-radius:12px;font-size:16px}
+.phwork:active,.phent:active{background:var(--fill)!important}
+.phwork{flex:0 1 auto;max-width:42%;color:var(--sub)!important}
+.phwork span,.phent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phent{flex:0 1 auto}
+.phsep{color:var(--sub);flex:none}
+.phent i,.phrow i{width:10px;height:10px;border-radius:50%;flex:none}
+.phent b{font-weight:700;min-width:0}
+.phent small{color:var(--sub);font-size:12px;flex:none}
+.phent svg{width:14px;height:14px;flex:none;opacity:.55}
 .phicon{min-width:44px;height:44px;border-radius:12px;font-size:22px!important;line-height:1;flex:none;display:inline-flex;align-items:center;justify-content:center}
 .phicon:active{background:var(--fill)!important}
 .phicon:disabled{opacity:.25;cursor:default}
@@ -25,7 +27,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
   box-shadow:0 1px 2px rgba(0,0,0,.08),0 14px 34px -16px rgba(0,0,0,.35)}
 .phcard.fromr{animation:phin-r .2s ease-out}.phcard.froml{animation:phin-l .2s ease-out}
 @keyframes phin-r{from{transform:translateX(22px);opacity:.5}}@keyframes phin-l{from{transform:translateX(-22px);opacity:.5}}
-.phta{flex:1;min-height:0;width:100%;box-sizing:border-box;border:0;outline:0;resize:none;background:transparent;color:#1d1d1f;caret-color:#1d1d1f;
+.phta{flex:1;min-height:0;width:100%;box-sizing:border-box;border:0;outline:0;resize:none;background:transparent;color:#1d1d1f;caret-color:#1d1d1f;scrollbar-width:none;
   font:inherit;font-size:19px;line-height:1.75;padding:8px 0;-webkit-user-select:text;user-select:text}
 .phta:focus{background:transparent!important;box-shadow:none!important;border:0!important;outline:0!important}
 .phta::placeholder{color:rgba(0,0,0,.36)}
@@ -50,7 +52,10 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 /* 목록: 카드를 큼직하게 */
 .phls{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 0 96px}
 .phlh{font-size:13px;font-weight:600;color:var(--sub);padding:4px 4px 2px}
-.phli{display:flex;align-items:stretch;border-radius:14px;background:var(--kc);color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.phlw{position:relative;border-radius:14px;background:var(--warn);flex:none}
+.phldel{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#fff;font-weight:700;font-size:15px;opacity:.55;transition:opacity .15s}
+.phlw.arm .phldel{opacity:1}
+.phli{position:relative;display:flex;align-items:stretch;border-radius:14px;background:var(--kc);color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform .18s ease-out;touch-action:pan-y}
 .phli.sel{box-shadow:0 0 0 2px var(--acc)}
 .phlb{flex:1;min-width:0;min-height:64px;display:flex;flex-direction:column;gap:6px;padding:12px 4px 10px 14px;text-align:left;color:#1d1d1f!important}
 .phlt{font-size:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;word-break:break-word}
@@ -83,3 +88,6 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 html.phone #modal .box{width:calc(100vw - 24px)!important;padding:20px 18px 16px!important}
 html.phone .dlgin,html.phone #modal input,html.phone #modal textarea{font-size:16px}
 html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+/* PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 버튼 (화면 배율만큼 키움 · features/phone.js) */
+#tophone{position:fixed;right:16px;bottom:16px;z-index:90;transform-origin:100% 100%;height:48px;padding:0 20px;border:0;border-radius:99px;
+  background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);cursor:pointer}

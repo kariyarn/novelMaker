@@ -159,16 +159,21 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     // 큰 화면은 숨고 · 화면 폭이 폰 그대로 (넓은 화면 min-width 가 풀림)
     assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
     assert.equal(await p.evaluate(()=>window.innerWidth),390);
-    // 위 줄: 작품 · 인물
-    assert.match(await p.locator('.phwhere').innerText(),new RegExp(await p.evaluate(()=>charById(ZEN.key).name)));
+    // 위 줄: 작품 › 인물 — 작품을 누르면 작품만, 인물을 누르면 인물 · 설정만
+    assert.match(await p.locator('.phent').innerText(),new RegExp(await p.evaluate(()=>charById(ZEN.key).name)));
+    await p.locator('.phwork').tap();
+    assert.equal(await p.locator('.phsheet .phst').innerText(),'작품');
+    assert.equal(await p.locator('.phsheet').getByRole('button',{name:'＋ 새 인물'}).count(),0);
+    await p.locator('.phsbg').click({position:{x:5,y:5}});
     // 누르는 곳은 모두 44px 이상
     const small=await p.evaluate(()=>[...document.querySelectorAll('#phone button')].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect()).filter(r=>r.height<44).length);
     assert.equal(small,0,'44px 보다 작은 버튼');
     // 새 인물 만들기 → 그 인물의 빈 카드
-    await p.locator('.phwhere').tap();
+    await p.locator('.phent').tap();
+    assert.equal(await p.locator('.phsheet .phsec',{hasText:'작품'}).count(),0);
     await p.getByRole('button',{name:'＋ 새 인물'}).tap();
     await p.locator('.dlg .dlgin').fill('윤서');await p.locator('.dlg .dlgin').press('Enter');
-    await p.locator('.phwhere',{hasText:'윤서'}).waitFor();
+    await p.locator('.phent',{hasText:'윤서'}).waitFor();
     assert.ok(await p.evaluate(()=>S.characters.some(c=>c.name==='윤서'&&c.id===ZEN.key)));
     // 기호 줄 (괄호는 한 쌍 · 커서는 가운데)
     const ta=p.locator('.phta');
@@ -177,7 +182,6 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.keyboard.type('밤');
     await p.locator('.phsyms button',{hasText:'…'}).dispatchEvent('pointerdown');
     assert.equal(await ta.inputValue(),'「밤…」');
-    assert.ok(await p.evaluate(()=>document.getElementById('phone').classList.contains('typing')),'쓰는 동안 위 줄이 흐려짐');
     // 구분선을 넣고 이어 쓰면 카드가 하나 더 (집중 모드와 같은 규칙)
     await p.keyboard.press('End');
     await p.locator('.phsyms button',{hasText:'구분선'}).dispatchEvent('pointerdown');
@@ -191,6 +195,15 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     // 빈 카드에서 ＋ 를 또 누르면 그 카드 그대로
     await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await ta.inputValue(),'');
     await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await p.evaluate(()=>ZEN.ids.length),3);
+    // 타이프라이터: 줄이 많아져도 쓰는 줄은 칸 가운데
+    await p.keyboard.type(Array.from({length:30},(_,i)=>'줄 '+i).join('\n'));
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));      // 가운데 맞추기는 다음 그림 때
+    const tw=await p.evaluate(()=>{const t=document.querySelector('.phta');return {off:phCaretTop(t)-t.scrollTop+phLineH(t)/2-t.clientHeight/2,line:phLineH(t),scroll:t.scrollTop,max:t.scrollHeight-t.clientHeight,pad:t.style.paddingTop,ch:t.clientHeight,caret:phCaretTop(t)}});
+    assert.ok(tw.scroll>0&&Math.abs(tw.off)<=tw.line,'쓰는 줄이 가운데: '+JSON.stringify(tw));
+    await p.keyboard.press('Control+A');await p.keyboard.press('Backspace');      // 다시 빈 카드로
+    // 폰에서 만든 카드들이 보드 한 자리에 겹치지 않음 (PC 에서 볼 때)
+    const spots=await p.evaluate(()=>{const B=boardMap(ZEN.key);return cardsOf(ZEN.key).map(c=>B[c.id]&&B[c.id].x+','+B[c.id].y)});
+    assert.equal(new Set(spots).size,spots.length,'겹친 자리: '+spots.join(' '));
     // 이전 카드로 넘기면 빈 카드는 정리되고 · 쓰는 칸은 그대로
     await p.evaluate(()=>{phCommit();zenGo(ZEN.i-1)});
     assert.equal(await ta.inputValue(),'세 번째');assert.equal(await p.evaluate(()=>ZEN.ids.length),2);
@@ -207,6 +220,17 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.locator('.phli .phlmore').first().tap();
     await p.getByRole('button',{name:/꼭 쓸 것으로/}).tap();
     assert.ok(await p.evaluate(()=>cardById(ZEN.ids[0]).star));
+    // 목록에서 왼쪽으로 밀면 휴지통 · 되돌리기로 살아남 (★ 를 바꿔도 목록 그대로)
+    const before=await p.locator('.phli').count();
+    await p.evaluate(()=>{const r=document.querySelectorAll('.phli')[1],b=r.getBoundingClientRect(),y=b.top+b.height/2;
+      const t=x=>new Touch({identifier:1,target:r,clientX:x,clientY:y});
+      r.dispatchEvent(new TouchEvent('touchstart',{touches:[t(330)],bubbles:true}));
+      for(const x of [310,250,150,60])r.dispatchEvent(new TouchEvent('touchmove',{touches:[t(x)],bubbles:true,cancelable:true}));
+      r.dispatchEvent(new TouchEvent('touchend',{changedTouches:[t(60)],bubbles:true}))});
+    await p.waitForFunction(n=>document.querySelectorAll('.phli').length===n-1,before);
+    assert.ok(await p.evaluate(()=>S.trash.some(t=>t.data&&t.data.text==='세 번째')));
+    await p.locator('#toast .tundo').click();
+    await p.waitForFunction(n=>document.querySelectorAll('.phli').length===n,before);
     // 목록의 ＋ → 바로 쓰기 화면 · 커서
     await p.locator('.phfabl').tap();
     assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('.phta')),true);
@@ -227,7 +251,11 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.getByRole('button',{name:/PC 화면으로 보기/}).tap();
     assert.equal(await p.locator('#phone').count(),0);
     assert.notEqual(await p.evaluate(()=>getComputedStyle(document.getElementById('app')).display),'none');
-    await p.evaluate(()=>phoneStart());
+    // 좁은 화면의 PC 화면: '폰 화면으로' 버튼으로 돌아옴 (다시 열어도)
+    await p.reload();await p.locator('#tophone').waitFor({timeout:20000});
+    assert.equal(await p.evaluate(()=>{const b=document.getElementById('tophone'),r=b.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b}),true,'버튼이 가려지지 않음');
+    await p.waitForFunction(()=>document.getElementById('tophone').getBoundingClientRect().height>=48*2,null,{timeout:3000});      // 줄여 보이는 만큼 커짐
+    await p.locator('#tophone').dispatchEvent('click');      // (폰 흉내에서는 넓은 PC 화면 때문에 누를 자리가 어긋나서)
     await p.locator('#phone .phtop').waitFor();
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
@@ -264,6 +292,26 @@ test('서버 백업: 올릴 때 지난 글이 남고 · 고른 시점으로 복�
     await p.evaluate(()=>appShell.sync.now());
     const work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
     assert.doesNotMatch(work,/둘째/);assert.match(work,/첫째/);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('PC: 오른쪽 목록의 포스트잇을 누르면 보드에 있는 카드는 보드에서 보여 줌 (따로 안 띄움)', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    const id=await p.evaluate(()=>{const ic=[...document.querySelectorAll('#pool .frico[data-id]')].find(e=>boardMap(UI.sel)[e.dataset.id]);return ic&&ic.dataset.id});
+    assert.ok(id,'보드에도 있는 미사용 카드');
+    await p.locator(`#pool .frico[data-id="${id}"]`).click();
+    await p.waitForTimeout(500);
+    assert.equal(await p.locator('.frpk.open').count(),0,'따로 뜬 창이 없어야 함');
+    assert.equal(await p.evaluate(()=>SELCARD),id);
+    assert.ok(await p.evaluate(i=>document.querySelector(`.kcard.board[data-id="${i}"]`).classList.contains('selc'),id));
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });

@@ -97,13 +97,16 @@ function revealCard(id){
   let el=document.querySelector(`#pool .kcard[data-id="${id}"]`);
   if(!el){if(c.discarded)UIP.pgrave=true;UI.pchar='';UI.pq='';UI.pused='all';UI.poolLimit=1e9;(UI.pnew=UI.pnew||new Set()).add(id);ensureKindVisible(c.kind);renderPool();el=document.querySelector(`#pool .kcard[data-id="${id}"]`)}
   if(el){el.scrollIntoView({block:'center',behavior:'smooth'});flashEl(el)}
-  if(onBoard()&&validSel()){      // 지금 보고 있는 보드에 있으면 그쪽도 가운데로
-    const p=boardMap(UI.sel)[id];
-    if(p&&boardCards(UI.sel).some(x=>x.id===id)){
-      const v=getView(UI.sel),{W,H}=viewSize();animateView(v,W/2-(p.x+p.w/2)*v.k,H/2-(p.y+(p.h||CH)/2)*v.k,v.k);
-      setTimeout(()=>flashEl(document.querySelector(`.kcard.board[data-id="${id}"]`)),360);
-    }
-  }
+  panToBoardCard(id);      // 지금 보고 있는 보드에 있으면 그쪽도 가운데로
+}
+// 지금 보고 있는 보드에 그 카드가 있으면: 가운데로 옮기고 반짝 → true
+function panToBoardCard(id){
+  if(!onBoard()||!validSel())return false;
+  const p=boardMap(UI.sel)[id];
+  if(!p||!boardCards(UI.sel).some(x=>x.id===id))return false;
+  const v=getView(UI.sel),{W,H}=viewSize();animateView(v,W/2-(p.x+p.w/2)*v.k,H/2-(p.y+(p.h||CH)/2)*v.k,v.k);
+  setTimeout(()=>flashEl(document.querySelector(`.kcard.board[data-id="${id}"]`)),360);
+  return true;
 }
 /* 말 블록: 줄바꿈과 상관없이 한 덩어리의 코드 블록처럼 배경을 그림 (글자 뒤 별도 레이어) */
 function hlBlocks(wrap){if(wrap)hlBatch([wrap])}
