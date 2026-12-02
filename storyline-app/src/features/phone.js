@@ -358,6 +358,9 @@ function phThemeSheet(){
 function phMenu(){
   const C=window.appShell&&appShell.sync&&appShell.sync.cloud,info=C?C.info():null;
   phSheet('메뉴',[
+    S.demo?phRow({label:'예시 지우고 시작',sub:'지금 보이는 건 예시 작품이에요',cls:'warn',fn:async()=>{      // 폰으로만 쓰는 사람도 예시를 지울 수 있게 (PC 화면은 위 줄의 '예시')
+      if(!await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))return;
+      phCommit();ZEN=null;PHONE.rid=null;clearDemo();PHONE.view='write';phoneZen(phoneDefaultKey());toast('빈 작품으로 시작해요')}}):null,
     phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
     phRow({label:'글꼴',sub:({'':'기본',sans:'고딕',serif:'명조'})[S.settings.family||'']||(FONTS.find(f=>'u:'+f.id===S.settings.family)||{name:'기본'}).name,fn:phFontSheet}),
