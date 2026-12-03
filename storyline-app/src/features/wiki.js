@@ -184,7 +184,7 @@ function wkDropEmpty(keep){      // 이번에 새로 만든 행 중 제목 · �
 function renderWiki(m){
   wkDropEmpty(Array.isArray(UIP.wpath)?UIP.wpath:[]);
   const old=m.querySelector('.wkcols'),sl0=old?old.scrollLeft:0;
-  const p=wkPath(),wrap=h('div',{class:'wk'}),cols=h('div',{class:'wkcols',role:'tree'});
+  const p=wkPath(),wrap=h('div',{class:'wk'}),cols=h('div',{class:'wkcols'});
   cols.append(wkCol(p,0));
   for(let i=1;i<=p.length;i++){if(!rowKids(p[i-1]).length)break;cols.append(wkCol(p,i))}      // 하위 행이 없는 행은 열을 더 열지 않음 (편집기만)
   const ed=h('div',{class:'wked'});
@@ -213,7 +213,7 @@ function wkCol(p,i){
   const col=h('div',{class:'wkcol'+(i?'':' wkroot'),'data-col':i});
   const plus=h('button',{class:'cbtn wkplus','data-pop':'1',title:'새 행 (⌘N) · 인물 · 설정 문서',onclick:()=>popMenu(plus,[{label:'새 행',hint:'⌘N',fn:()=>wkNewRow(parent)},{label:'인물 · 설정 문서…',fn:()=>setTimeout(()=>wkNewEntDoc(plus,parent),0)}])},'＋');
   col.append(h('div',{class:'wkch'},h('button',{class:'tt',title:i?head:'작품 첫 화면',onclick:()=>wkSetPath(p.slice(0,i),{focusCol:Math.max(0,i-1)})},head),h('span',{class:'sp'}),plus));
-  const list=h('div',{class:'wklist'});
+  const list=h('div',kids.length?{class:'wklist',role:'tree','aria-label':head}:{class:'wklist'});      // 열마다 행 목록이 하나의 나무 (머리말 버튼 · 빈 칸 안내는 나무 밖)
   kids.forEach(r=>list.append(wkRowEl(r,p,i)));
   if(!kids.length)list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
   wkDropOn(list,{parent,end:true});
