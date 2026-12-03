@@ -34,7 +34,7 @@ const eff=c=>{const X=idx(),k=c.chars.join()+'|'+c.autoChars.join(),o=X.ef.get(c
 const dupName=(name,exceptId)=>S.characters.find(c=>c.id!==exceptId&&nameKey(c.name)===nameKey(name));
 function episodeOf(cardId){return idx().ep.get(cardId)||null}
 const shelfOf=id=>idx().sh.get(id)||null;
-const detach=ids=>{const set=new Set(ids);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>!set.has(x)));(S.shelves||[]).forEach(x=>x.cardIds=x.cardIds.filter(y=>!set.has(y)))};      // 화와 보관 칸 어디에서든 빼기
+const detach=ids=>{const set=new Set(ids);[...S.episodes,...(S.shelves||[])].forEach(b=>{b.cardIds=b.cardIds.filter(x=>!set.has(x));if(b.seps){b.seps=b.seps.filter(x=>!set.has(x));if(!b.seps.length)delete b.seps}})};      // 화와 보관 칸 어디에서든 빼기 (그 카드의 장면 구분도: 남겨 두면 다시 넣을 때 옛 구분이 되살아남)
 const cardsOf=key=>{if(key==='all')return S.cards.slice();if(key==='grave')return S.cards.filter(c=>c.discarded);const X=idx();
   if(!X.by){X.by=new Map();X.by.set('none',[]);S.cards.forEach(c=>{const e=eff(c);if(!e.length)X.by.get('none').push(c);e.forEach(id=>{let a=X.by.get(id);if(!a)X.by.set(id,a=[]);a.push(c)})})}
   return (X.by.get(key)||[]).slice()};
