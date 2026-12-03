@@ -198,8 +198,9 @@ function resolveConflict(c,how){
   act(()=>{
     if(t&&how==='theirs')t.obj[t.key]=c.theirs;
     else if(t&&how==='both'){
-      if(c.path[0]==='wiki'&&c.path[c.path.length-1]==='body')t.obj[t.key]=wkClean(`${c.mine}${c.theirs}`);      // 위키 본문(HTML)은 문단째 이어 붙임
-      else if(!(c.path[0]==='cards'&&c.path[2]==='text'&&keepBothCard(c.path[1],c.theirs)))t.obj[t.key]=`${c.mine}\n\n${c.theirs}`;
+      const mine=typeof t.obj[t.key]==='string'?t.obj[t.key]:c.mine;      // 지금 글 (창에 '이 기기'로 보인 것): 충돌 뒤에 더 고쳤으면 그것까지
+      if(c.path[0]==='wiki'&&c.path[c.path.length-1]==='body')t.obj[t.key]=wkClean(`${mine}${c.theirs}`);      // 위키 본문(HTML)은 문단째 이어 붙임
+      else if(!(c.path[0]==='cards'&&c.path[2]==='text'&&keepBothCard(c.path[1],c.theirs)))t.obj[t.key]=`${mine}\n\n${c.theirs}`;
     }
     S.syncConflicts=pendingConflicts().filter(x=>x.id!==c.id);
     if(!S.syncConflicts.length)delete S.syncConflicts;
