@@ -270,7 +270,7 @@ function frAutoLeft(){      // 직접 접거나 편 적이 없으면: 좁은 창
    분류 색 종이 · 글 줄 · 인물 색 점 · 별(점 개수) · 핀 · 실은 그대로, 글만 지움.
    올리면 원래 크기 미리보기, 누르면 또렷한 원본(바로 고침), 두 번 누르면 그 자리로 확대.
    오른쪽 목록의 작은 아이콘도 같은 모양 (frIcon) */
-const frDefPx=()=>{if(simpleOn())return 0;const v=S.settings.defPx;return v===undefined||v===null?8:+v};      // 0 이면 끔
+const frDefPx=()=>{const v=S.settings.defPx;return v===undefined||v===null?8:+v};      // 0 이면 끔 · 간단하게에서도 그대로 (줄였을 때 보드를 읽게 해 주는 기능이라 끄지 않음, 설정 줄만 숨김)
 const frBars=t=>Math.max(2,Math.min(4,Math.ceil(String(t||'').replace(/\s+/g,'').length/22)));
 const frRot=id=>{let x=0;for(const ch of String(id))x=(x*31+ch.charCodeAt(0))>>>0;return [-6,4,-2,7,-4,3][x%6]};
 function frDefLayer(card){      // 보드 포스트잇 안에 넣어 두는 모양 층 (작게 보기에서만 보임)
