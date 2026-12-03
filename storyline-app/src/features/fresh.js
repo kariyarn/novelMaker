@@ -5,7 +5,6 @@
    - 갈래: 원고엔 겹친 종이 + ⑂ 표시만, 누르면 갈래 지도 (양쪽 · 오른쪽 · 아래로 · 둘레)
    - 창이 좁으면(13인치) 타임라인 화 목록 · 인물 시트를 저절로 접음 (직접 열고 닫으면 그 선택이 우선) */
 const FR_NARROW=1500;
-const frLive=c=>brs(c).filter(b=>!b.discarded);
 /* 인물 첫 글자: 세 글자 이름은 성을 빼고 (이도윤 → 도) */
 const frInitial=n=>{n=String(n||'').trim();return /^[가-힣]{3}$/.test(n)?n[1]:(n[0]||'?')};
 function frCast(ids){
