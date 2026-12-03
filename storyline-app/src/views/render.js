@@ -58,6 +58,7 @@ function renderMid(){
 }
 function renderAll0(){
   idxClear();msPrune();
+  if(simpleOn()&&(UI.mode==='graph'||UI.mode==='all')){UI.mode='story';fixSel()}      // 간단하게: 전체 · 관계망 탭 없음
   applySettings();renderTop();renderBanner();
   $('app').className=midView().appClass();
   applyLayout();
@@ -88,7 +89,7 @@ function topMenuItems(){
 }
 function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자동 저장됨 · 검색 · 메뉴
   t.append(...[brandEl(),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null,h('span',{class:'sp'}),
-    tabs([['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']],UI.mode,goMode),
+    tabs(simpleOn()?[['story','구상'],['tl','타임라인'],['wiki','위키']]:[['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']],UI.mode,goMode),
     h('span',{class:'sp'}),
     h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
     Shell&&Shell.note?h('button',{class:'cbtn topic',title:'포스트잇 모드 (⌘⌥N) — 작은 포스트잇 창만 띄우기',onclick:()=>Shell.note.show()},icon('sticky')):null,

@@ -58,9 +58,10 @@ async function msMenu(btn,only){
   items.push({label:'맨 뒤에 새 화로',fn:()=>msMove(ids,{newEnd:true})},{label:'화 번호 입력…',fn:async()=>{
       const v=parseInt(await askText(`몇 화로 보낼까요? (1~${E.length||1})`,String(here[0]!=null?here[0]+1:E.length)),10);
       if(!(v>=1))return;if(v>E.length)return msMove(ids,{newEnd:true});msMove(ids,{ep:v-1})}});
+  if(!simpleOn()||shelfInUse()){      // 간단하게: 보관 칸을 쓰고 있을 때만
   items.push('sep',{title:'보관 (화 번호 없이 모아두기)'});
   (S.shelves.length?S.shelves:[{id:'__new',name:'보관'}]).forEach(x=>items.push({label:`보관 · ${x.name}`,fn:()=>msShelve(ids,x.id)}));
-  items.push({label:'새 보관 칸…',fn:()=>msShelve(ids,'__ask')});
+  if(!simpleOn())items.push({label:'새 보관 칸…',fn:()=>msShelve(ids,'__ask')});}
   const show=[...new Set([...here,...E.map((_,i)=>i).slice(-8)])].filter(i=>E[i]).sort((a,b)=>b-a).slice(0,12);
   if(show.length){items.push('sep',{title:'바로 보내기'});show.forEach(i=>items.push({label:`${i+1}화${E[i].title?' · '+E[i].title:''}`,fn:()=>msMove(ids,{ep:i})}))}
   popMenu(btn,items);

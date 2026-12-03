@@ -67,3 +67,12 @@ test('기간은 설정을 따르고 0 이면 끔', ()=>{
   load({cards:[b],days:0}).graveTick();assert.equal(b.discarded,undefined);
   assert.equal(load({cards:[],days:0}).graveLeft({id:'c',clock:ago(6.5)}),0);
 });
+
+test('간단하게를 켜면 무덤이 꺼짐 (기간 설정과 상관없이) · 이미 무덤인 카드는 그대로', ()=>{
+  const old={id:'a',clock:ago(40)},gone={id:'g',discarded:true,graveAt:ago(1)};
+  const g=load({cards:[old,gone],days:3});g.S.settings.simple=true;
+  g.graveTick();
+  assert.equal(old.discarded,undefined);      // 기한이 지나도 안 감
+  assert.equal(gone.discarded,true);      // 이미 간 카드는 숨기지도 꺼내지도 않음
+  assert.equal(g.graveLeft({id:'c',clock:ago(6.5)}),0);      // D-3 표시도 없음
+});
