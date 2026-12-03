@@ -39,6 +39,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Home'){const a=document.activeElement;if(!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))&&onBoard()&&document.querySelector('.bview')){e.preventDefault();goOrigin(UI.sel)}}
   if(e.key==='Escape'){
     const a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable);
+    if(!typing&&!POP&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg'))drawerCloseAll();      // 태블릿 · 좁은 창: 열린 서랍 닫기
     closePop();closeModal();clearPinFocus();if(!typing)selectCard(null);if(a&&a.blur)a.blur();
     if(!typing&&document.body.classList.contains('full'))setFull(false);
     else if(!typing&&UI.mode==='graph'&&!$('modal').classList.contains('on'))goMode(UI.prevMode&&UI.prevMode!=='graph'?UI.prevMode:'story');      // 관계망에서 Esc: 하던 화면으로

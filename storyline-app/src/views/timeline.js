@@ -263,7 +263,7 @@ function tlGoEp(n,cols){      // n화(0부터)로 칸반을 옮기고 반짝 (�
   const [lo,hi]=tlRange();
   if(n<lo||n>=hi||!cols||!cols.isConnected){UI.tlScope=null;renderAll();cols=document.querySelector('#mid .tlcols')}
   const col=cols&&cols.querySelector(`.tlcol[data-ep="${n}"]`);if(!col)return;tlFillCol(col,true);
-  const x=Math.max(0,col.offsetLeft-cols.offsetLeft-28);cols.scrollTo({left:x,behavior:Math.abs(x-cols.scrollLeft)>cols.clientWidth*3?'auto':'smooth'});      // 멀면 바로 (몇십 화를 부드럽게 미끄러지면 1초 넘게 걸려서)flashEl(col);
+  const x=Math.max(0,col.offsetLeft-cols.offsetLeft-28);cols.scrollTo({left:x,behavior:Math.abs(x-cols.scrollLeft)>cols.clientWidth*3?'auto':'smooth'});flashEl(col);      // 멀면 바로 (몇십 화를 부드럽게 미끄러지면 1초 넘게 걸려서)
 }
 function tlStrip(cols,lo,hi){
   const E=S.episodes,g=epGoal(),gs=UIP.gs===undefined?10:UIP.gs;
