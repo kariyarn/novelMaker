@@ -8,7 +8,7 @@ const agoText=t=>{if(!t)return '아직 안 함';const m=Math.round((Date.now()-t
 let lastInputAt=0;
 ['keydown','input','compositionupdate','pointerdown'].forEach(t=>document.addEventListener(t,()=>{lastInputAt=Date.now()},true));
 function syncIdle(){
-  if(document.querySelector('.dlg,#modal.on'))return false;      // 대화상자가 열려 있으면 기다림: 그사이 작품을 다시 읽으면 대화상자가 고칠 대상(인물 · 카드)이 바뀌어 고친 게 사라짐
+  if(document.querySelector('.dlg,#modal.on,.pop'))return false;      // 대화상자 · 팝오버가 열려 있으면 기다림: 그사이 작품을 다시 읽으면 대화상자가 고칠 대상(인물 · 카드)이 바뀌어 고친 게 사라짐
   const a=document.activeElement,editing=a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   return Date.now()-lastInputAt>(editing?60:15)*1000;
 }
