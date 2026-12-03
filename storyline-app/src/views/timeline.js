@@ -137,6 +137,7 @@ function mergeEpisode(a,b){      // b화를 a화 뒤에 이어 붙이고 b화는
   const E=S.episodes,A=E[a],B=E[b];if(!A||!B)return;
   act(()=>{
     if(b===a+1)A.cardIds.push(...B.cardIds);else A.cardIds.unshift(...B.cardIds);
+    const seps=[...new Set([...(A.seps||[]),...(B.seps||[])])];if(seps.length)A.seps=seps;      // 장면 구분도 같이 (안 옮기면 합친 화에서 사라짐)
     if(!(A.title||'').trim())A.title=B.title||'';
     const memo=[...(b===a+1?[A.memo,B.memo]:[B.memo,A.memo])].map(x=>(x||'').trim()).filter(Boolean);A.memo=memo.join('\n');
     E.splice(b,1);UI.tlScope=null;UI.scrollEp=E.indexOf(A)});
