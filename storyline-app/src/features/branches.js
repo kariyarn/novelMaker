@@ -23,8 +23,8 @@ function brChars(b){
 /* 갈래가 있는 타임라인 카드 (화 순서) */
 
 /* 그 카드의 갈래를 펼쳐서 보여 줌: 타임라인 · 한 줄 · 갈래 켬 · 접힌 화 · 접은 갈래 펴기 */
-function brShow(id,then){return frMap(id,{editLast:!!then})}      // 갈래는 원고에 펼치지 않고 갈래 지도에서
-function brEditLast(id){brShow(id,f=>{const l=[...f.querySelectorAll('.brcard')].pop();if(l)setTimeout(()=>enterEditList(l),380)})}
+function brShow(id,editLast){return frMap(id,{editLast:!!editLast})}      // 갈래는 원고에 펼치지 않고 갈래 지도에서
+const brEditLast=id=>brShow(id,true);      // 갈래 지도를 열고 마지막 갈래를 바로 고침
 /* 갈래 배지: 갈래를 펼친 한 줄 보기에서는 접기 · 펴기, 그 밖에서는 펼쳐서 보여 주기 */
 function brBadge(card,opt){
   const n=brs(card).length;if(!n)return null;
@@ -96,34 +96,6 @@ function brMerge(id,bid){
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
 
-/* ---- 그리기 ---- */
-function brCard(card,b,i){
-  const el=h('div',{class:'kcard tl brcard','data-bid':b.id,'data-stars':b.star?1:0,style:`--kc0:${cardColor(card)}`});
-  const ta=h('textarea',{class:'ktext autofit',rows:1,readonly:true,placeholder:'더블클릭해서 쓰기',
-    oninput:e=>{edit(()=>{b.text=e.target.value;b.updated=Date.now()});fitOne(e.target)}},b.text||'');
-  const mir=h('div',{class:'kmir','aria-hidden':'true'});hlFill(mir,b.text||'');
-  const wrap=h('div',{class:'kwrap'},h('div',{class:'kblk'},h('div',{class:'kbi'})),mir,ta);
-  ta.addEventListener('input',()=>{hlFill(mir,ta.value);hlBlocks(wrap)});
-  ta.addEventListener('blur',()=>{el.classList.remove('editing');el.draggable=true;ta.readOnly=true});
-  const foot=()=>h('div',{class:'kfoot'},...brChars(b).map(id=>{const ch=charById(id);return h('span',{class:'kchip'+((b.chars||[]).includes(id)?'':' auto'),style:`--cc:${ch.color}`},ch.name)}));
-  ta.addEventListener('change',()=>{const f=el.querySelector('.kfoot');if(f)f.replaceWith(foot())});      // 글을 다 고치면 이름 자동 연결을 다시
-  const st=starsEl(b,()=>act(()=>{const y=brFind(card.id,b.id);if(!y)return;if(y.b.star)delete y.b.star;else y.b.star=true}));
-  el.append(
-    h('div',{class:'khead'},h('span',{class:'grip',title:'끌어서 오른쪽 목록에 놓으면 떼어내기 · 다른 카드 가운데에 놓으면 그 카드의 갈래로'},'⠿'),
-      h('span',{class:'brlbl'},`갈래 ${i+2}`+(b.note?' · '+b.note:'')),st,h('span',{class:'sp'}),
-      h('button',{class:'x',title:'이 갈래만 휴지통으로',onclick:()=>brDel(card.id,b.id)},'✕')),
-    wrap,foot(),
-    h('div',{class:'brtools'},
-      h('button',{class:'brkeep',title:'이 갈래를 본선으로 · 원래 본선은 갈래로 남아요',onclick:()=>brKeep(card.id,b.id)},'이걸로'),
-      h('button',{title:'본선과 나란히 놓고 합치기',onclick:()=>brMerge(card.id,b.id)},'합치기'),
-      h('button',{title:'잘못 넣은 갈래를 따로 된 카드로 오른쪽 목록에 돌려놓기 (끌어서 목록이나 다른 카드에 놓아도 돼요)',onclick:()=>brDetach(card.id,b.id)},'↩ 떼어내기')));
-  el.draggable=true;
-  el.addEventListener('dragstart',e=>{if(e.target!==el)return;BRDRAG={card:card.id,bid:b.id};e.dataTransfer.setData('text/plain',b.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);
-    setTimeout(()=>{el.classList.add('dragging');document.body.classList.add('brdragging');brBackHint(true)})});
-  el.addEventListener('dragend',()=>{BRDRAG=null;el.classList.remove('dragging');document.body.classList.remove('brdragging');brBackHint(false);document.querySelectorAll('.brdrop').forEach(x=>x.classList.remove('brdrop'))});
-  el.addEventListener('dblclick',e=>{if(e.target.closest('button,.stars'))return;enterEditList(el)});
-  return el;
-}
 /* 갈래를 끄는 동안 오른쪽 목록 위에 “여기 놓으면 떼어내기” 칸 */
 function brBackHint(on){
   document.querySelectorAll('.brback').forEach(x=>x.remove());
