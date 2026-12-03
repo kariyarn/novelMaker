@@ -32,3 +32,6 @@
 #wupd .won{background:var(--wacc);color:#fff;padding:0 14px}
 #wupd .won:disabled{opacity:.6}
 #wupd .wx{background:transparent;color:var(--wsub);padding:0 8px}
+/* 앱 화면의 최소 너비(1100px)는 데스크톱 앱 창 최소 크기에 맞춘 것. 웹은 창(태블릿 세로 등)이 더 좁을 수 있고
+   옆으로 스크롤도 안 돼서 검색 · 메뉴 · 오른쪽 목록이 창 밖으로 나가 누를 수 없었음 → 웹에서는 없앰 (760px 아래는 폰 화면) */
+body{min-width:0}
