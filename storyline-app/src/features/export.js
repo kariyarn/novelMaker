@@ -12,7 +12,8 @@ function exportTimelineMd(){
     if(ep.memo)L.push('> '+ep.memo.replace(/\n/g,'\n> '),'');
     cs.forEach(card);L.push('');
   });
-  const un=S.cards.filter(c=>!episodeOf(c.id)&&!c.discarded&&!c.filed);      // 무덤에 버린 카드 · 위키에 정리한 메모는 빼고
+  (S.shelves||[]).forEach(sh=>{const cs=sh.cardIds.map(cardById).filter(c=>c&&!c.discarded);if(cs.length){L.push(`## 보관 · ${sh.name}`,'');cs.forEach(card);L.push('')}});      // 보관 칸은 칸마다 (앱에서처럼)
+  const un=S.cards.filter(c=>!episodeOf(c.id)&&!shelfOf(c.id)&&!c.discarded&&!c.filed);      // 무덤에 버린 카드 · 위키에 정리한 메모는 빼고
   if(un.length){L.push('## 아직 배치하지 않은 카드','');un.forEach(card);L.push('')}
   dlBlob(`${fileBase()}-timeline-${todayStr()}.md`,new Blob([L.join('\n')],{type:'text/markdown'}));toast('타임라인을 Markdown으로 내보냈어요');
 }
