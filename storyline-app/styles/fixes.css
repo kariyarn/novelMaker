@@ -198,3 +198,17 @@ body.drawer #app>.panel:not(.cl){box-shadow:0 0 0 .5px var(--line),0 12px 40px r
 body.drawer #sheet:not(.cl){z-index:29}
 /* 화가 많을 때 아직 안 채운 화 칸 (가까워지면 채움) */
 .tlcol.tlv{min-height:240px}
+/* 터치 화면(아이패드 등): 손가락으로 누르기 쉽게 버튼을 조금 크게 · 마우스를 올려야 보이던 버튼은 늘 흐리게 보이게 */
+@media (hover:none) and (pointer:coarse){
+  :root{--td-hs:32px;--td-hm:36px;--td-hl:40px}
+  .lbh .cbtn,.lsh .cbtn,.lboard>.lbh .cbtn.mk,.panel>.phead .cbtn,.panel>.phead .quiet,.ui2 .kcard:not(.board) .kpill,.ui2 .kcard:not(.board) .grip,
+  .sgh .gdel,.fold .fmenu,.crow .emenu,.epg .epeye,.gl .gdrop,.gl .gback,.fold .ftb,.ftab tr.trow .emenu,.ftab tr.grp .gadd,.uhead .ugo,.wkrdh .quiet,
+  .ginfo .gil .grtag0,.ui3 .bview .bfull,.frsheet>.freg{opacity:.6}
+  .tlhead:focus-within :is(.epmenu,.tlcopy){opacity:.85}      /* 화 머리: 제목을 누르면 복사 · 메뉴 버튼 (글자 수와 겹치지 않게 그때만) */
+  .kcard.board:is(.selc,.editing) .kbar,.kcard.board:is(.selc,.editing) :is(.rz,.rzc){opacity:1}      /* 보드 카드: 고른 카드에만 위 막대 · 크기 손잡이 */
+  .rz{width:18px}
+  .ctab,.ptog{width:40px!important;height:40px!important}
+  .tsgo{height:32px!important}
+}
+body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸 폭 막대는 숨겨 도구 줄이 한 줄에 들어가게 */
+body.drawer #mid>.mbar{padding-right:58px}      /* 오른쪽 접힌 목록 아이콘과 겹치지 않게 */

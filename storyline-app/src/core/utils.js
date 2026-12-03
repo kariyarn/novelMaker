@@ -17,6 +17,15 @@ const modKey=e=>IS_MAC?e.metaKey:e.ctrlKey;      // 맥 ⌘ · Windows Ctrl
 /* 더 새 버전에서 고친 작품 · 파일을 만났을 때 안내: 앱은 업데이트 · 웹은 새로고침 (웹엔 '앱 업데이트' 메뉴가 없음) */
 const appUpdateHint=()=>window.appShell&&appShell.web?'새로고침해 주세요 (그래도 같으면 웹 버전에 새 버전이 올라간 뒤에 다시)':'앱을 업데이트해 주세요 (설정 → 데이터 → 앱 업데이트)';
 /* 터치: 꾹 누르면 오른쪽 클릭 메뉴 (아이패드 · 터치 화면엔 오른쪽 클릭이 없어서) — 움직이면 취소 (끌기는 그대로) */
+/* 터치 두 번 톡톡 = 더블클릭 (아이패드 사파리는 더블클릭을 늘 보내 주지는 않아서) — 브라우저가 진짜 더블클릭도 보내면 한 번만 */
+{let last=null,synth=0;
+ document.addEventListener('pointerup',e=>{
+   if(e.pointerType!=='touch'){last=null;return}
+   const t=Date.now(),tg=e.target;
+   if(last&&t-last.t<350&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<24&&(last.tg===tg||last.tg.contains(tg)||tg.contains(last.tg))&&!tg.closest('input,textarea:not([readonly]),select,[contenteditable="true"]')){
+     last=null;synth=t;const cx=e.clientX,cy=e.clientY;setTimeout(()=>{if(tg.isConnected)tg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true,clientX:cx,clientY:cy}))},0);return}      // 두 번째 톡의 click 다음에 (마우스 더블클릭과 같은 순서)
+   last={t,x:e.clientX,y:e.clientY,tg}},true);
+ document.addEventListener('dblclick',e=>{if(e.isTrusted&&Date.now()-synth<600){e.stopImmediatePropagation();e.preventDefault()}},true);}
 function longPress(el,ms=550){
   el.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='touch')return;
