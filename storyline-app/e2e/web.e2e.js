@@ -335,6 +335,7 @@ test('PC: 오른쪽 목록의 포스트잇을 누르면 보드에 있는 카드�
     const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
     const p=A.page;
     await login(p);await appReady(p);await skipTour(p);
+    await p.evaluate(()=>{UIP.pico=true;renderAll()});      // 오른쪽 목록을 작은 포스트잇 아이콘 모양으로 (기본은 글이 보이는 목록)
     const id=await p.evaluate(()=>{const ic=[...document.querySelectorAll('#pool .frico[data-id]')].find(e=>boardMap(UI.sel)[e.dataset.id]);return ic&&ic.dataset.id});
     assert.ok(id,'보드에도 있는 미사용 카드');
     await p.locator(`#pool .frico[data-id="${id}"]`).click();

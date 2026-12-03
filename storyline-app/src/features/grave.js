@@ -30,7 +30,11 @@ function graveTick(){
     if(n&&!c.star&&now>=c.clock+n*DAY){c.discarded=true;c.graveAt=now;moved++;changed=true}
   });
   if(changed)idxClear();
-  if(moved)setTimeout(()=>toast(`${moved}장이 무덤으로 갔어요 · 왼쪽 목록 맨 아래 ‘무덤’에서 되살릴 수 있어요`),0);
+  if(moved)setTimeout(()=>{
+    if(typeof UIP!=='object'||!UIP||UIP.graveAutoTold||typeof notice!=='function')return toast(`${moved}장이 무덤으로 갔어요 · 왼쪽 목록 맨 아래 ‘무덤’에서 되살릴 수 있어요`);
+    UIP.graveAutoTold=true;saveUIP();      // 처음 한 번은 규칙까지 (카드가 '사라졌다'고 놀라지 않게)
+    notice(`카드 ${moved}장이 무덤으로 갔어요.\n\n화나 보관 칸에 넣지 않은 카드는 ${n}일이 지나면 저절로 무덤으로 가요. 지워진 게 아니라서 왼쪽 목록 맨 아래 ‘무덤’에서 언제든 되살릴 수 있어요.\n\n· 별(★)을 붙인 카드는 가지 않아요\n· 기간을 바꾸거나 끄려면: 설정 → 글쓰기 → 카드 무덤`);
+  },0);
   return changed;
 }
 /* 무덤으로 보낸 뒤 알림: 무덤이 어디 있는지는 처음 한 번만 알려 주고, 그다음부터는 짧게 */
