@@ -15,7 +15,8 @@ const PH_SYMS=[['⋯'],['―'],['「','」'],['『','』'],['“','”','“ ”
 const PH_CLOSE='”’」』)';      // 이 기호 바로 앞에서 Enter → 기호 밖으로 나가며 줄바꿈
 const PH_OPENER=/[\s(\[{「『“‘―·⋯…]/;      // 이 뒤에 오는 " ' 는 여는 따옴표
 const phPref={get:()=>{try{return localStorage.getItem(PH_KEY)}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(PH_KEY):localStorage.setItem(PH_KEY,v)}catch(e){}}};
-const phoneFits=()=>!!(window.appShell&&appShell.web)&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
+const isTablet=()=>matchMedia('(pointer: coarse)').matches&&Math.min(screen.width||0,screen.height||0)>=600;      // 아이패드 미니(744px)처럼 짧은 변이 600px 넘는 터치 기기: 폰 화면 대신 전체 화면 (양옆 목록은 서랍)
+const phoneFits=()=>!!(window.appShell&&appShell.web)&&!isTablet()&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
 function phoneMaybeStart(){
   if(window.appShell&&appShell.web&&phPref.get()==='on')return phoneStart();      // 태블릿 · PC 에서 직접 폰 화면을 골랐으면 다음에도
   if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}

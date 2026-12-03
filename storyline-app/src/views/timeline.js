@@ -31,7 +31,7 @@ let TLIO=null;
 /* 빈 곳을 잡고 끌어서 이동 (휠 · 트랙패드 이동은 그대로) */
 function bindPanScroll(el){
   el.addEventListener('pointerdown',e=>{
-    if(e.button!==0||e.target.closest('.kcard,input,textarea,select,button,.tlhead,.tlmemo,.rbadge,[contenteditable]'))return;
+    if(e.pointerType==='touch'||e.button!==0||e.target.closest('.kcard,input,textarea,select,button,.tlhead,.tlmemo,.rbadge,[contenteditable]'))return;      // 터치는 브라우저가 밀어 줌
     const sx=e.clientX,sy=e.clientY,sl=el.scrollLeft,st=el.scrollTop;let on=false;
     const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!on&&Math.hypot(dx,dy)<5)return;
       if(!on){on=true;el.classList.add('panning');document.body.style.userSelect='none'}

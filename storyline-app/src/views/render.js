@@ -125,7 +125,7 @@ function setPoolW(v){UIP.rwm=UIP.rwm||{};UIP.rwm[poolKey()]=v}
 const DRAWER_W=1080;
 const drawerOn=()=>document.body.classList.contains('drawer');
 function drawerSync(){
-  const on=innerWidth<DRAWER_W&&innerWidth>760&&Math.min(screen.width||999,screen.height||999)>=600;      // 760 아래 · 폰 기기는 제외 (폰의 ‘PC 화면으로 보기’는 예전처럼 넓게 그려 줄여 보여 줌 — 내용 폭에 따라 창 폭이 바뀌어 켜졌다 꺼졌다 하지 않게)
+  const on=innerWidth<DRAWER_W&&(innerWidth>760||isTablet())&&Math.min(screen.width||999,screen.height||999)>=600;      // 760 아래 · 폰 기기는 제외 (폰의 ‘PC 화면으로 보기’는 예전처럼 넓게 그려 줄여 보여 줌 — 내용 폭에 따라 창 폭이 바뀌어 켜졌다 꺼졌다 하지 않게)
   document.body.classList.toggle('drawer',on);
   if(on===!!UIP.drw)return false;
   UIP.pc=UIP.pc||{};
