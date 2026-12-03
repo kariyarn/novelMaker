@@ -24,7 +24,7 @@ function flush(){
     if(c.id){const r=await noteApi.update(c.id,text,k);if(r){c.text=text;c.kind=k;c.color=r.color}}
     else if(text.trim()){const r=await noteApi.add(text,k);if(r){c.id=r.id;c.text=text;c.kind=k;c.color=r.color;list=[c,...list.filter(x=>x.id!==r.id)];if(cur===c)i=0;else if(i>=0)i++;paint()}}
     status('저장됨');
-  }).catch(()=>status('저장 못 함'));
+  }).catch(()=>{dirty=true;status('저장 못 함 · 큰 창을 확인해 주세요')});      // 다시 저장할 수 있게 쓴 글은 그대로 둠
   return saving;
 }
 ta.addEventListener('input',()=>{dirty=true;status('');clearTimeout(t);t=setTimeout(flush,600)});
