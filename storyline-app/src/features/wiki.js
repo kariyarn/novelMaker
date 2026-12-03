@@ -4,7 +4,7 @@
    - 넣은 메모는 '정리됨'(card.filed = 행 id): 오른쪽 목록에서 빠지고 무덤에도 안 감. 행에서 되돌리면 다시 오른쪽 목록으로
    - 본문은 허용 목록으로 거른 HTML 만 저장 (동기화로 다른 기기에서 들어온 글도 그릴 때 한 번 더 거름)
    - [[ 로 인물 · 설정 · 다른 행 · 화를 연결. id 로 저장하고 이름은 그릴 때 찾아 붙여서, 이름을 바꿔도 링크가 안 깨짐 */
-const WK_COLW=212,WK_ENTW=208,WK_EDMIN=560;
+const WK_ENTW=208,WK_EDMIN=560;
 
 /* ---------- 본문 거르기 ---------- */
 const WK_BLOCK={p:'p',div:'p',h1:'h3',h2:'h3',h3:'h3',h4:'h4',h5:'h4',h6:'h4',ul:'ul',ol:'ol',li:'li',blockquote:'blockquote'};

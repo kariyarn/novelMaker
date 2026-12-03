@@ -5,7 +5,6 @@ async function discardCard(id){
   buryCards([id]);
   buryToast();
 }
-const restoreCard=id=>reviveCards([id]);
 function trashCard(id){
   const c=cardById(id);if(!c)return;
   const empty=!(c.text||'').trim();
