@@ -49,8 +49,8 @@ function exportManuscriptTxt(lo,hi,titles=true){
 function showManuscriptExport(range){
   const E=S.episodes,N=E.length;if(!N)return toast('아직 화가 없어요');
   const [lo0,hi0]=range||(typeof tlRange==='function'?tlRange():[0,N]);
-  const num=v=>h('input',{type:'number',class:'msnum',min:1,max:N,value:v,oninput:upd});
-  const a=num(lo0+1),b=num(hi0),tt=h('input',{type:'checkbox',checked:UIP.msNoTitle?false:true,onchange:upd});
+  const num=(v,name)=>h('input',{type:'number',class:'msnum',min:1,max:N,value:v,oninput:upd,'aria-label':name});
+  const a=num(lo0+1,'처음 화'),b=num(hi0,'마지막 화'),tt=h('input',{type:'checkbox',checked:UIP.msNoTitle?false:true,onchange:upd});
   const info=h('div',{class:'muted msinfo'});
   const rng=()=>{let x=Math.max(1,Math.min(N,parseInt(a.value,10)||1)),y=Math.max(1,Math.min(N,parseInt(b.value,10)||N));if(x>y)[x,y]=[y,x];return [x-1,y]};
   function upd(){const [x,y]=rng(),r=manuscriptText(x,y,tt.checked);info.textContent=r.eps?`${x+1}~${y}화 중 글이 있는 ${r.eps}화 · 카드 ${r.cards}장 · 공백 빼고 ${r.len.toLocaleString()}자`:'이 범위에는 내보낼 글이 없어요'}
