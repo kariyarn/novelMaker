@@ -101,8 +101,11 @@ function migrateWiki(st){
   });
 }
 let S,UIP={};
+/* 간단하게 (설정 → 겉모습 맨 위): 쓰고 → 잇는 데 안 쓰는 기능을 끄고 숨김. 데이터는 숨기지 않음 — 무덤 · 보관 칸에 카드가 있으면 그 칸은 그대로 보임 */
+const simpleOn=()=>!!(S&&S.settings&&S.settings.simple);
+const shelfInUse=()=>!!(S&&(S.shelves||[]).some(x=>x.cardIds.length));      // 보관 칸에 카드가 있는지
 // 앱 전체 취향(작품을 바꿔도 그대로): 화면 · 글꼴 · 핀 · 줄 · 말 강조 · 패널 너비. 나머지는 작품마다 따로 저장
-const GLOBAL_SET=['graveDays','look','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways'];
+const GLOBAL_SET=['simple','graveDays','look','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways'];
 
 const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs'];
 const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined)r[k]=o[k]});return r};

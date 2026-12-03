@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ver3 검증: 300화 무협</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 300화 · 인물 117명 무협 가상 작품을 만들어 세 방향에 그대로 넣어 보는 검증 페이지.
+   데이터는 시드가 고정된 난수로 만들어서, 열 때마다 같은 작품이 나옴 */
+:root{--ui:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.55 var(--ui);background:#fbfbf9;color:#1c1c1e;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.mock{flex:none;display:flex;align-items:stretch;background:#1b1a18;color:#cfcac0}
+.mock .ttl{padding:12px 20px;font-weight:700;font-size:13px;color:#a8a299;display:flex;align-items:center}
+.mock .tab{padding:10px 20px;text-align:left;border-left:1px solid #000;color:#8f8a81}
+.mock .tab b{display:block;font-size:14px;color:#cfcac0}
+.mock .tab span{font-size:12px}
+.mock .tab.on{background:#2c2a26;box-shadow:inset 0 -3px 0 #e4a48f}
+.mock .tab.on b{color:#fff}
+.verdict{flex:none;display:flex;gap:24px;align-items:flex-start;padding:12px 20px;background:#2c2a26;color:#d6d1c7;font-size:13px}
+.verdict .v{flex:none;font-weight:800;font-size:13px;padding:4px 10px;border-radius:6px;white-space:nowrap}
+.v.bad{background:#c8553d;color:#fff}.v.ok{background:#2f9e57;color:#fff}.v.mid{background:#d9a21b;color:#1c1c1e}
+.verdict p{margin:0;flex:1}
+.stats{flex:none;display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid #e5e5e7;flex-wrap:wrap;background:#fff}
+.stat{padding:6px 12px;border-radius:8px;background:#f2f2f0;font-size:12px;color:#6e6e73}
+.stat b{display:block;font-size:17px;color:#1c1c1e;font-variant-numeric:tabular-nums}
+.stat.bad b{color:#c8553d}.stat.ok b{color:#2f9e57}
+.pane{flex:1;min-height:0;overflow:auto;position:relative;display:none}
+.pane.on{display:block}
+svg text{font-family:var(--ui)}
+.note{position:sticky;left:0;padding:16px 20px;color:#6e6e73;font-size:13px;max-width:980px}
+.note b{color:#1c1c1e}
+/* 고친 노선도 */
+.ov .vol{cursor:pointer}
+.ov .vol:hover rect.bg{fill:#f2f2f0}
+.ov .vol.on rect.bg{fill:#fff4ec}
+.d-st{cursor:default}
+.tip{position:fixed;z-index:9;background:#1c1c1e;color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;pointer-events:none;display:none;max-width:280px}
+table.cmp{border-collapse:collapse;margin:8px 20px 24px;font-size:13px}
+table.cmp th,table.cmp td{border-bottom:1px solid #e5e5e7;padding:8px 12px;text-align:left;vertical-align:top}
+table.cmp th{color:#6e6e73;font-weight:600;font-size:12px}
+.keys{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px}
+.key{padding:8px 12px;border-radius:10px;background:#1c1d21;color:#fff;font-size:12px;min-width:56px;text-align:center}
+.key b{display:block;font-size:16px}
+.key.dim{background:#e5e5e7;color:#86868b}
+.key.best{box-shadow:0 0 0 2px #f2c94c}
+</style>
+</head>
+<body>
+<div class="mock">
+  <div class="ttl">300화 검증</div>
+  <button class="tab on" data-t="raw"><b>① 그대로 넣으면</b><span>노선도 300화 · 117명</span></button>
+  <button class="tab" data-t="fix"><b>① 고친 노선도</b><span>작품 → 권 → 화 · 복선</span></button>
+  <button class="tab" data-t="ms"><b>② 원고 여백</b><span>띠 · 미니맵 300화</span></button>
+  <button class="tab" data-t="one"><b>③ 한 장씩</b><span>화 고르기 정확도</span></button>
+  <button class="tab" data-t="sum"><b>정리</b><span>무엇을 바꿔야 하나</span></button>
+</div>
+<div class="verdict" id="verdict"></div>
+<div class="stats" id="stats"></div>
+
+<div class="pane on" id="p-raw"></div>
+<div class="pane" id="p-fix"></div>
+<div class="pane" id="p-ms"></div>
+<div class="pane" id="p-one"></div>
+<div class="pane" id="p-sum"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ============ 가상 작품: 300화 무협 ============ */
+function rnd(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rnd(20261203),pick=a=>a[Math.floor(R()*a.length)];
+const NEP=300,VOL=25,NVOL=NEP/VOL;
+const VOLS=['몰락한 무관','입문','사천행','당가의 독','무림대회','마교의 그림자','북해빙궁','흑도','정사대전 전야','혈교','천마신교','귀환'];
+const COL=['#1f78c8','#9b47c9','#2f9e57','#c46b1d','#d6336c','#0f9aa8','#7a5af8','#8a6d3b','#e8590c','#5c7cfa','#40916c','#b5179e'];
+const SUR=['남궁','모용','제갈','당','팽','하후','황보','백','진','유','소','위','장','석','공손','단'];
+const GIV=['천','무','현','설','린','호','휘','운','검','령','해','진','명','청','혁','월','상','연','표','군'];
+const CH=[];const add=(n,tier,role)=>{const c={id:CH.length,n,tier,role,eps:[]};CH.push(c);return c};
+const hero=add('백무진',0,'주인공');
+const mainsN=[['소예린','동료'],['당천호','라이벌'],['남궁휘','맹우'],['청허진인','사부'],['혁련무','마교 소교주'],['모용설','정보상']];
+const mains=mainsN.map(([n,r])=>add(n,1,r));
+const used=new Set(CH.map(c=>c.n));const nm=()=>{let n;do{n=pick(SUR)+pick(GIV)+pick(GIV)}while(used.has(n));used.add(n);return n};
+const sups=Array.from({length:30},()=>add(nm(),2,pick(['장로','문주','호위','상인','자객','의원','소가주','표두'])));
+const mins=Array.from({length:80},()=>add(nm(),3,pick(['점소이','낭인','포졸','산적','하인','제자','관병','기녀'])));
+// 각자 나오는 권
+const actMain=mains.map((c,i)=>{const s=[0,1,2,3,0,5][i];const set=new Set();for(let v=s;v<NVOL;v++)if(R()<.72||v===s)set.add(v);if(i===3){set.clear();[0,1,2,3,4,10,11].forEach(v=>set.add(v))}return set});
+const actSup=sups.map(()=>{const v=Math.floor(R()*NVOL);return new Set(R()<.35&&v<NVOL-1?[v,v+1]:[v])});
+const actMin=mins.map(()=>{const v=Math.floor(R()*NVOL),s=v*VOL+Math.floor(R()*22);return [s,s+1+Math.floor(R()*4)]});
+const EPS=[];
+for(let e=0;e<NEP;e++){
+  const v=Math.floor(e/VOL),pres=[];
+  if(R()<.93)pres.push(hero.id);
+  mains.forEach((c,i)=>{if(actMain[i].has(v)&&R()<.42)pres.push(c.id)});
+  sups.forEach((c,i)=>{if(actSup[i].has(v)&&R()<.3)pres.push(c.id)});
+  mins.forEach((c,i)=>{const [a,b]=actMin[i];if(e>=a&&e<b&&R()<.8)pres.push(c.id)});
+  // 장면으로 나누기: 주인공 장면 + 나머지 묶음
+  const rest=pres.filter(x=>x!==hero.id).sort(()=>R()-.5),sc=[];
+  if(pres.includes(hero.id)){const k=Math.min(rest.length,1+Math.floor(R()*3));sc.push([hero.id,...rest.splice(0,k)])}
+  while(rest.length){const k=Math.min(rest.length,1+Math.floor(R()*3));sc.push(rest.splice(0,k))}
+  EPS.push({v,sc,pres});pres.forEach(id=>CH[id].eps.push(e));
+}
+// 복선: 심은 화 → 거둔 화 (몇 개는 아직 안 거둠)
+const FS=['청허진인의 끊긴 왼손','당가 비전서의 빈 장','백가 무관 현판의 칼자국','혁련무가 주운 옥패','북해의 얼음 꽃','모용설이 판 첫 정보','검집 속 혈서','사부가 말 못 한 이름','소예린의 독 내성','남궁세가 가주의 병','혈교의 다섯 번째 장로','천마신교의 옛 지도','무림대회 심판의 눈짓','빙궁주의 약속','흑도 객잔의 빚문서','주인공 아버지의 마지막 초식'];
+const FSH=FS.map((t,i)=>{const p=Math.floor(R()*200);const open=i%5===4;return {t,p,q:open?null:Math.min(NEP-1,p+30+Math.floor(R()*(NEP-p-30)))}});
+const stats={nCh:CH.length,nSc:EPS.reduce((s,e)=>s+e.sc.length,0),avgPres:(EPS.reduce((s,e)=>s+e.pres.length,0)/NEP),maxPres:Math.max(...EPS.map(e=>e.pres.length)),
+  once:CH.filter(c=>c.eps.length<=4).length};
+
+/* ============ 노선도 배치 (②안 시안과 같은 규칙) ============ */
+function layout(epIdx,chIds,X0,DX,BUN,GAP,Y0){
+  const ord=chIds.slice().sort((a,b)=>CH[a].eps[0]-CH[b].eps[0]);
+  return epIdx.map((e,i)=>{const pos={};let y=Y0;
+    const sc=EPS[e].sc.map(s=>s.filter(id=>chIds.includes(id))).filter(s=>s.length).sort((a,b)=>Math.min(...a.map(x=>ord.indexOf(x)))-Math.min(...b.map(x=>ord.indexOf(x))));
+    const st=[];sc.forEach(s=>{const y1=y;s.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)).forEach(id=>{pos[id]={y,on:true};y+=BUN});st.push([y1,y-BUN]);y+=GAP-BUN});
+    ord.filter(id=>!pos[id]).forEach(id=>{pos[id]={y:y+6,on:false};y+=BUN*1.6});
+    return {x:X0+i*DX,pos,st,e};
+  });
+}
+function crossings(L,ids){let n=0;for(let i=0;i<L.length-1;i++){const a=L[i].pos,b=L[i+1].pos;for(let p=0;p<ids.length;p++)for(let q=p+1;q<ids.length;q++){const s=(a[ids[p]].y-a[ids[q]].y)*(b[ids[p]].y-b[ids[q]].y);if(s<0)n++}}return n}
+function drawLines(L,ids,colorOf,w){
+  return ids.map(id=>{let on='',off='';for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],pa=a.pos[id],pb=b.pos[id],mx=(a.x+b.x)/2;const seg=`M${a.x} ${pa.y}C${mx} ${pa.y} ${mx} ${pb.y} ${b.x} ${pb.y}`;if(pa.on&&pb.on)on+=seg;else off+=seg}
+    return `<path d="${off}" stroke="${colorOf(id)}" stroke-width="${w*.35}" fill="none" opacity=".25"/><path d="${on}" stroke="${colorOf(id)}" stroke-width="${w}" fill="none" stroke-linecap="round" data-ch="${id}"/>`}).join('');
+}
+const colorOf=id=>{const c=CH[id];if(c.tier===0)return '#1c1c1e';if(c.tier===1)return COL[id-1];return `hsl(${(id*47)%360} 45% ${c.tier===2?52:68}%)`};
+
+/* ============ ① 그대로 ============ */
+const allIds=CH.map(c=>c.id),rawEp=EPS.map((_,i)=>i);
+const RAW=layout(rawEp,allIds,40,164,11,46,40);
+const rawW=40+NEP*164,rawH=Math.max(...RAW.map(l=>Math.max(...Object.values(l.pos).map(p=>p.y))))+40;
+const rawX=crossings(RAW,allIds);
+function paneRaw(){
+  const strip=`<svg viewBox="0 0 ${rawW} ${rawH}" width="1400" height="220" preserveAspectRatio="none" style="display:block;margin:0 20px;background:#fff;border:1px solid #e5e5e7">${drawLines(RAW,allIds,colorOf,5)}</svg>`;
+  const win=RAW.slice(100,109),x0=win[0].x-60;
+  const real=`<div style="height:520px;overflow:hidden;margin:0 20px;border:1px solid #e5e5e7;background:#fff;position:relative"><svg viewBox="${x0} 0 1400 520" width="1400" height="520" style="display:block">${drawLines(RAW.slice(99,110),allIds,colorOf,6)}${win.map(l=>`<text x="${l.x}" y="22" text-anchor="middle" font-size="13" font-weight="800">${l.e+1}화</text>`+l.st.map(([a2,b2])=>`<rect x="${l.x-8}" y="${a2-8}" width="16" height="${b2-a2+16}" rx="8" fill="#fff" stroke="#1c1c1e" stroke-width="2"/>`).join('')).join('')}</svg><div style="position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:linear-gradient(transparent,#fff 40%);font-size:12px;color:#c8553d;font-weight:600">↓ 이 아래로 ${Math.round(rawH-520).toLocaleString()}px 더 · 117명 줄이 전부 이어짐</div></div>`;
+  return `<div class="note"><b>위</b>: 300화 전체(실제 너비 ${(rawW/10000).toFixed(1)}만 px, 화면 ${Math.round(rawW/1440)}장)를 한 줄로 눌러 담은 것. 선 하나가 인물 한 명.</div>${strip}
+   <div class="note"><b>아래</b>: 실제 크기로 101–109화만. 한 화면에 9화가 들어가고, 장면(흰 역)마다 선이 모였다 흩어지며 계속 엇갈려요. 300화 전체에서 엇갈림 <b>${rawX.toLocaleString()}곳</b>.</div>${real}`;
+}
+
+/* ============ ① 고친 노선도: 작품 → 권 → 화 ============ */
+let volSel=4;
+const TOPK=8;
+const imp=CH.slice().sort((a,b)=>b.eps.length-a.eps.length);
+const topIds=imp.slice(0,TOPK).map(c=>c.id);
+function paneFix(){
+  // 작품 한 장: 권 12칸 × 중요 인물 8줄 (줄 자리 고정 → 꼬임 0)
+  const X0=170,DX=Math.floor((1440-X0-80)/NVOL),Y0=150,RY=34;
+  let s='';
+  // 복선 (위쪽 호)
+  FSH.forEach((f,i)=>{const x1=X0+(f.p/VOL)*DX,x2=f.q==null?X0+NVOL*DX-10:X0+(f.q/VOL)*DX;const h=20+(i%4)*10;const col=f.q==null?'#c8553d':'#a1a1a6';
+    s+=`<path d="M${x1} 112 C${x1} ${112-h} ${x2} ${112-h} ${x2} 112" fill="none" stroke="${col}" stroke-width="1.5" ${f.q==null?'stroke-dasharray="4 4"':''} data-tip="${esc(f.t)} · ${f.p+1}화에 심음 → ${f.q==null?'아직 안 거둠':(f.q+1)+'화에서 거둠'}" style="cursor:help"/><circle cx="${x1}" cy="112" r="3" fill="#fff" stroke="${col}" stroke-width="1.5"/>${f.q!=null?`<circle cx="${x2}" cy="112" r="3" fill="${col}"/>`:`<text x="${x2+4}" y="108" font-size="11" fill="#c8553d">?</text>`}`});
+  for(let v=0;v<NVOL;v++){const x=X0+v*DX;
+    s+=`<g class="vol ${v===volSel?'on':''}" data-v="${v}"><rect class="bg" x="${x-DX/2+4}" y="122" width="${DX-8}" height="${TOPK*RY+70}" rx="8" fill="transparent"/><text x="${x}" y="140" text-anchor="middle" font-size="12" font-weight="700">${v+1}권</text><text x="${x}" y="${150+TOPK*RY+28}" text-anchor="middle" font-size="11" fill="#86868b">${esc(VOLS[v])}</text><text x="${x}" y="${150+TOPK*RY+44}" text-anchor="middle" font-size="11" fill="#a1a1a6">${v*VOL+1}–${v*VOL+VOL}화</text></g>`}
+  topIds.forEach((id,r)=>{const y=Y0+20+r*RY;const c=CH[id];
+    s+=`<text x="${X0-40}" y="${y+4}" text-anchor="end" font-size="13" font-weight="700" fill="${colorOf(id)}">${c.n}</text><text x="${X0-40}" y="${y+18}" text-anchor="end" font-size="10" fill="#a1a1a6">${c.role}</text>`;
+    for(let v=0;v<NVOL;v++){const n=c.eps.filter(e=>Math.floor(e/VOL)===v).length,n2=v<NVOL-1?c.eps.filter(e=>Math.floor(e/VOL)===v+1).length:0;const x=X0+v*DX;
+      if(v<NVOL-1){const w=n&&n2?2+Math.min(n,n2)/VOL*12:1.5;s+=`<line x1="${x}" y1="${y}" x2="${x+DX}" y2="${y}" stroke="${colorOf(id)}" stroke-width="${w}" ${n&&n2?'':'stroke-dasharray="1 6" opacity=".5"'} stroke-linecap="round"/>`}
+      if(n)s+=`<circle cx="${x}" cy="${y}" r="${3+n/VOL*9}" fill="#fff" stroke="${colorOf(id)}" stroke-width="2" data-tip="${c.n} · ${v+1}권에 ${n}화"/>`}});
+  const others=CH.length-TOPK;
+  s+=`<text x="${X0-40}" y="${Y0+20+TOPK*RY-6}" text-anchor="end" font-size="11" fill="#86868b">그 밖 ${others}명은 권을 열면</text>`;
+  const ovH=150+TOPK*RY+60;
+  // 권 하나: 25화, 그 권에 2화 이상 나온 인물만 · 나머지는 단역 수로
+  const eps=Array.from({length:VOL},(_,i)=>volSel*VOL+i);
+  const cnt={};eps.forEach(e=>EPS[e].pres.forEach(id=>cnt[id]=(cnt[id]||0)+1));
+  const ids=Object.keys(cnt).map(Number).filter(id=>cnt[id]>=2||CH[id].tier<=1);
+  const extras=Object.keys(cnt).length-ids.length;
+  const DDX=Math.floor((1440-200)/VOL);
+  const flow=layout(eps,ids,190,DDX,9,30,40),cr=crossings(flow,ids);      // 흐르는 선으로 그렸다면
+  const rows=ids.slice().sort((a,b)=>(CH[a].tier-CH[b].tier)||(cnt[b]-cnt[a])),RH=26,TOP=44;
+  const yOf=id=>TOP+rows.indexOf(id)*RH,xOf=i=>190+i*DDX;
+  let d='';
+  rows.forEach(id=>{let on='',off='';eps.forEach((e,i)=>{if(i===eps.length-1)return;const a1=EPS[e].pres.includes(id),b1=EPS[e+1].pres.includes(id);const seg=`M${xOf(i)} ${yOf(id)}H${xOf(i+1)}`;if(a1&&b1)on+=seg;else off+=seg});
+    d+=`<path d="${off}" stroke="${colorOf(id)}" stroke-width="1.5" stroke-dasharray="1 5" opacity=".5"/><path d="${on}" stroke="${colorOf(id)}" stroke-width="${CH[id].tier<=1?6:4}" stroke-linecap="round"/>`});
+  eps.forEach((e,i)=>{const x=xOf(i);d+=`<text x="${x}" y="22" text-anchor="middle" font-size="11" font-weight="700">${e+1}</text>`+(FSH.some(f=>f.p===e)?`<circle cx="${x}" cy="32" r="3" fill="#fff" stroke="#a1a1a6"/>`:'')+(FSH.some(f=>f.q===e)?`<circle cx="${x}" cy="32" r="3" fill="#a1a1a6"/>`:'');
+    EPS[e].sc.forEach(sc0=>{const m=sc0.filter(id=>rows.includes(id));if(!m.length)return;const ys=m.map(yOf);const y1=Math.min(...ys),y2=Math.max(...ys);
+      if(m.length>1)d+=`<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="#1c1c1e" stroke-width="2"/>`;
+      d+=m.map(id=>`<circle cx="${x}" cy="${yOf(id)}" r="5.5" fill="#fff" stroke="#1c1c1e" stroke-width="2"/>`).join('')});
+    const ex=EPS[e].pres.filter(id=>!rows.includes(id)).length;if(ex)d+=`<text x="${x}" y="${TOP+rows.length*RH+8}" text-anchor="middle" font-size="10" fill="#a1a1a6">+${ex}</text>`});
+  const H=TOP+rows.length*RH+24;
+  const nameL=rows.map(id=>`<text x="170" y="${yOf(id)+4}" text-anchor="end" font-size="12" font-weight="${CH[id].tier<=1?700:500}" fill="${colorOf(id)}">${CH[id].n}</text><text x="174" y="${yOf(id)+4}" font-size="9" fill="#a1a1a6"></text>`).join('')+`<text x="170" y="${TOP+rows.length*RH+8}" text-anchor="end" font-size="10" fill="#a1a1a6">단역</text>`;
+  fixStats={ids:ids.length,extras,cr,H};
+  return `<div class="note"><b>작품 한 장</b>: 권 12칸 × 많이 나온 인물 8줄. 줄 자리를 고정해서 선이 꼬이지 않고, 동그라미 크기가 그 권에 나온 화 수예요. 위쪽 호는 <b>복선</b>(○ 심음 → ● 거둠, 빨간 점선은 아직 안 거둔 것). 권을 누르면 아래가 그 권 25화로 바뀌어요.</div>
+   <svg width="1440" height="${ovH}" class="ov" style="display:block">${s}</svg>
+   <div class="note" style="border-top:1px solid #e5e5e7"><b>${volSel+1}권 · ${esc(VOLS[volSel])}</b> (${volSel*VOL+1}–${volSel*VOL+VOL}화): 이 권에 2화 이상 나온 ${ids.length}명만 줄로, 한 번만 나온 <b>단역 ${extras}명</b>은 맨 아래 +숫자로. 인물마다 <b>줄 자리를 고정</b>하고 같은 장면은 세로 막대로 이어요. 흐르는 선으로 그리면 이 25화에서만 ${cr}곳이 엇갈리는데, 줄을 고정하면 <b>0곳</b>.</div>
+   <svg width="1440" height="${H}" style="display:block">${d}${nameL}</svg>`;
+}
+let fixStats={};
+
+/* ============ ② 원고 여백 ============ */
+const CHARS_PER_EP=5200,LINE_CH=36,LINE_PX=37;
+function paneMs(){
+  const total=NEP*CHARS_PER_EP,lines=Math.ceil(total/LINE_CH),px=lines*LINE_PX;
+  // 미니맵: 300화 × 많이 나온 인물 8명 (한 화 = 2px 줄)
+  const MH=600,rh=MH/NEP;let m='';
+  EPS.forEach((e,i)=>{topIds.forEach((id,k)=>{if(e.pres.includes(id))m+=`<rect x="${k*7}" y="${(i*rh).toFixed(1)}" width="6" height="${Math.max(1,rh).toFixed(1)}" fill="${colorOf(id)}"/>`})});
+  for(let v=0;v<=NVOL;v++)m+=`<line x1="-4" x2="58" y1="${v*VOL*rh}" y2="${v*VOL*rh}" stroke="#1c1c1e" stroke-width=".6"/>`+(v<NVOL?`<text x="64" y="${v*VOL*rh+12}" font-size="10" fill="#86868b">${v+1}권 ${esc(VOLS[v])}</text>`:'');
+  FSH.forEach(f=>{m+=`<circle cx="-10" cy="${f.p*rh}" r="2.5" fill="#fff" stroke="#a1a1a6"/>`;if(f.q!=null)m+=`<circle cx="-10" cy="${f.q*rh}" r="2.5" fill="#a1a1a6"/>`});
+  // 한 화의 띠: 그 화에 나온 사람만
+  const sample=[3,120,201].map(e=>{const p=EPS[e].pres;return `<div style="display:flex;gap:16px;align-items:center;margin:6px 0"><span style="width:56px;color:#86868b">${e+1}화</span><span style="display:flex;gap:3px">${p.map(id=>`<i style="display:inline-block;width:4px;height:28px;background:${colorOf(id)}"></i>`).join('')}</span><span style="font-size:12px;color:#6e6e73">${p.length}명 · ${p.map(id=>CH[id].n).join(', ')}</span></div>`}).join('');
+  return `<div style="display:grid;grid-template-columns:440px 1fr;gap:40px;padding:20px">
+   <div><div class="note" style="padding:0 0 12px">미니맵: 300화를 높이 600px에 넣으면 한 화가 <b>${rh.toFixed(1)}px</b> 줄. 많이 나온 8명만 세로 줄로. 권 경계와 복선(왼쪽 점)이 같이 보여요.</div><svg width="420" height="${MH+10}" style="overflow:visible;margin-left:16px"><g transform="translate(14,4)">${m}</g></svg></div>
+   <div><div class="note" style="padding:0 0 8px"><b>원고를 한 줄로 이으면</b>: ${(total/10000).toFixed(0)}만 자 → 약 ${(lines/1000).toFixed(1)}천 줄 → 스크롤 <b>${(px/10000).toFixed(0)}만 px</b> (화면 약 ${Math.round(px/800).toLocaleString()}장). 한 번에 다 그리면 브라우저가 버거워요. → <b>한 권(25화, 약 13만 자)씩</b> 이어 보이고, 미니맵으로 권을 건너뛰는 게 현실적이에요.</div>
+   <div class="note" style="padding:16px 0 8px"><b>왼쪽 띠</b>: 작품 전체로는 인물 ${CH.length}명이라 띠 칸을 고정할 수 없어요. 하지만 <b>한 화에 나오는 사람은 평균 ${stats.avgPres.toFixed(1)}명, 가장 많아도 ${stats.maxPres}명</b>이라, 그 화에 나온 사람만 띠로 세우면 충분해요.</div>${sample}
+   <div class="note" style="padding:16px 0 0"><b>오른쪽 여백 메모</b>: 메모는 문단 옆에 붙으니 화가 많아져도 늘지 않아요. 문제는 <b>300화 뒤로 미룬 메모</b>(복선 · 나중에 쓸 장면)가 원고 안에서는 안 보인다는 것 → 미니맵의 점 · "아직 안 거둔 복선" 목록이 따로 있어야 해요.</div></div></div>`;
+}
+
+/* ============ ③ 한 장씩: 화 고르기 ============ */
+// 장면 하나를 뽑아 원래 화를 숨기고, 인물이 겹치는 정도로 300화에 점수를 매겨 원래 화가 몇 등인지 봄
+function rankTest(){
+  // 새 카드를 화에 넣는 상황: 그 장면은 아직 어느 화에도 없음 → 원래 화에서 그 장면을 빼고, 나머지 299화 + 원래 화(빠진 채)에 점수
+  const R2=rnd(7);let vol1=0,near3=0,exact=0,N=0;
+  const wt=id=>CH[id].tier===0?.1:CH[id].tier===1?1:3;
+  for(let t=0;t<400;t++){const e=Math.floor(R2()*NEP),sc=EPS[e].sc[Math.floor(R2()*EPS[e].sc.length)];if(!sc)continue;
+    const presOf=i=>i===e?[...new Set(EPS[i].sc.filter(x=>x!==sc).flat())]:EPS[i].pres;
+    const epScore=EPS.map((_,i)=>sc.reduce((a,id)=>a+(presOf(i).includes(id)?wt(id):0),0));
+    // 권 맞히기: 권마다 점수 합
+    const vs=Array.from({length:NVOL},(_,v)=>epScore.slice(v*VOL,v*VOL+VOL).reduce((a,b)=>a+b,0));
+    const bestV=vs.indexOf(Math.max(...vs));if(bestV===Math.floor(e/VOL))vol1++;
+    // 화 맞히기: 이웃 화(±2)까지 더한 점수로 1등
+    const sm=epScore.map((_,i)=>[-2,-1,0,1,2].reduce((a,d)=>a+(epScore[i+d]||0)*(d?0.5:1),0));
+    const bi=sm.indexOf(Math.max(...sm));if(bi===e)exact++;if(Math.abs(bi-e)<=3)near3++;N++}
+  return {vol1:vol1/N,near3:near3/N,exact:exact/N,N};
+}
+let oneStats={};
+function paneOne(){
+  const a=rankTest();oneStats={a};
+  const keys=Array.from({length:12},(_,i)=>i+1);
+  return `<div class="note">③은 숫자 키 1–7로 화에 보냈어요. 300화면 키가 모자라고, 사람이 300칸 중에서 고르기도 어려워요. 그래서 "어울리는 곳"을 계산으로 얼마나 맞힐 수 있는지 시험했어요: 장면 ${a.N}장을 뽑아 원래 화에서 빼고(새 카드라고 치고), 인물이 겹치는 정도로 300화 · 12권에 점수를 매겨 원래 자리를 맞히는지 셈.</div>
+   <table class="cmp"><tr><th>무엇을 맞히나</th><th>맞힌 비율</th></tr>
+    <tr><td><b>어느 권인지</b> (12권 중 하나)</td><td><b>${(a.vol1*100).toFixed(0)}%</b></td></tr>
+    <tr><td>앞뒤 3화 안까지</td><td>${(a.near3*100).toFixed(0)}%</td></tr>
+    <tr><td>정확히 그 화</td><td>${(a.exact*100).toFixed(0)}%</td></tr></table>
+   <div class="note">인물 겹침만으로는 <b>권은 절반쯤 맞히고, 정확한 화는 거의 못 맞혀요</b>. 주인공이 거의 매 화(93%) 나와서 실마리가 안 되고, 같은 인물이 몇 화씩 이어 나오니까요. 그래서 "계산이 화를 골라 준다"는 ③의 약속은 300화에서 지킬 수 없어요. 대신:</div>
+   <div class="keys">${keys.map(k=>`<div class="key ${k===1?'best':''}"><b>${k}</b>${118+k}화</div>`).join('')}<div class="key dim"><b>#</b>번호 치기</div><div class="key dim"><b>B</b>권 고르기</div><div class="key dim"><b>S</b>꼭 쓸 것</div><div class="key dim"><b>W</b>사전</div></div>
+   <div class="note">숫자 키는 <b>"지금 쓰는 화 다음 12칸"</b>(119–130화). 멀리 보낼 땐 <b>#</b> 뒤에 번호(257)를 치거나 <b>B</b>로 권부터. 계산은 "이 인물들은 <b>7권</b>에 많이 나와요" 정도의 힌트로만 보여 줘요. 비축분을 쌓으며 연재하는 웹소설은 손대는 범위가 대부분 "지금 쓰는 화 ~ 비축분 끝"이라 이 배치가 맞아요.</div>`;
+}
+
+/* ============ 정리 ============ */
+function paneSum(){
+  return `<table class="cmp" style="max-width:1300px">
+   <tr><th style="width:120px">방향</th><th>300화에 그대로 넣으면</th><th>고치면</th><th style="width:110px">판정</th></tr>
+   <tr><td><b>① 노선도</b></td><td>너비 ${(rawW/10000).toFixed(1)}만 px · 선 ${CH.length}개 · 엇갈림 ${rawX.toLocaleString()}곳. 읽을 수 없음</td><td><b>세 층으로 확대</b>: 작품(권 12칸 × 많이 나온 8명, 꼬임 0) → 권(25화, 그 권에 2번 이상 나온 ${fixStats.ids}명, 단역 접기, 줄 고정 · 장면은 세로 막대 → 엇갈림 ${fixStats.cr}곳 → 0) → 화. 위쪽에 복선 호.</td><td><span class="v ok">고치면 맞음</span></td></tr>
+   <tr><td><b>② 원고 여백</b></td><td>원고 ${(NEP*CHARS_PER_EP/10000).toFixed(0)}만 자를 한 줄로 이으면 스크롤이 끝없음 · 띠 칸 ${CH.length}개 필요</td><td>한 권씩 이어 보기 + 300화 미니맵. 띠는 <b>그 화에 나온 사람만</b>(평균 ${stats.avgPres.toFixed(1)}명, 최대 ${stats.maxPres}명)</td><td><span class="v ok">고치면 맞음</span></td></tr>
+   <tr><td><b>③ 한 장씩</b></td><td>숫자 키 7개로는 300화를 못 가리킴 · 계산이 정확한 화를 맞히는 건 ${(oneStats.a.exact*100).toFixed(0)}%</td><td>키 = 지금 쓰는 화 다음 12칸 · # 번호 치기 · B 권 고르기. 계산은 힌트로만 (권 맞힘 ${(oneStats.a.vol1*100).toFixed(0)}%)</td><td><span class="v mid">고치면 맞음 · 보조 도구로</span></td></tr>
+   <tr><td><b>지금 앱</b> (참고)</td><td colspan="2">인물 보드는 인물 ${CH.length}명이면 왼쪽 목록이 117줄 · 오른쪽 미사용 목록에 카드 수천 장. 타임라인은 10화 묶음이라 30묶음. 관계망은 117개 점. 사용성 요건(E6)도 화 100개 · 카드 500장까지만 목표로 잡혀 있음</td><td><span class="v bad">300화 기준 아님</span></td></tr></table>
+   <div class="note"><b>세 방향 모두에 공통으로 필요한 것</b> (무협 · 판타지 300화라서 생기는 것):
+   <ol style="margin:8px 0 0;padding-left:20px;line-height:1.9">
+    <li><b>화 위에 "권(부)"</b> 한 층. 모든 화면이 작품 → 권 → 화로 확대 · 축소. 지금의 "10화 묶음"을 이야기 단위 권으로.</li>
+    <li><b>인물 등급</b>: 주연 · 조연 · 단역. 단역은 기본으로 접고, 이름은 사전(세력 · 문파)에 소속으로 붙임. 117명을 한 목록에 늘어놓지 않음.</li>
+    <li><b>복선</b>을 카드 종류로: 심은 화 · 거둘 화 · 거뒀는지. "아직 안 거둔 복선 N개"가 늘 보임.</li>
+    <li><b>세력 · 무공 · 경지</b>를 사전의 기본 묶음으로. 인물 시트의 "경지"가 화마다 바뀌는 것(○○화부터 절정)을 기록.</li>
+    <li><b>연재 머리</b>: 올린 화 · 비축분 · 화당 글자 수(5,000자 안팎) 목표. "지금 쓰는 화"가 모든 화면의 기준점.</li>
+    <li><b>찾기가 길</b>: 300화 · 117명에서는 목록을 훑지 않고 ⌘K로 "당천호", "157화", "혈교"를 바로 침.</li>
+    <li><b>성능</b>: 보이는 부분만 그리기(가상 스크롤). 카드 수천 장 · 원고 150만 자 기준으로 시험.</li></ol></div>`;
+}
+
+/* ============ 탭 ============ */
+const META={
+ raw:{v:'bad',vt:'그대로는 안 됨',p:'5화짜리 예시에서는 예뻤던 노선도가, 300화 · 117명을 그대로 넣으면 선이 엉킨 실뭉치가 돼요. 한 화면에 9화밖에 안 들어가고 위아래로도 끝없이 길어요.',
+   s:()=>[['화',NEP],['인물',CH.length],['장면',stats.nSc.toLocaleString()],['그림 너비',(rawW/1000).toFixed(0)+'천 px','bad'],['그림 높이',Math.round(rawH).toLocaleString()+'px','bad'],['선 엇갈림',rawX.toLocaleString()+'곳','bad'],['4화 이하로만 나온 사람',stats.once]]},
+ fix:{v:'ok',vt:'고치면 맞음',p:'한 장에 다 그리지 않고 <b>작품 → 권 → 화</b> 세 층으로 확대해요. 두 층 모두 <b>인물마다 줄 자리를 고정</b>하고(엇갈림 0), 작품 층은 많이 나온 8명만, 권 층은 그 권 인물만 · 단역은 접기. 300화에서 오히려 더 쓸모 있어져요: 누가 몇 권째 사라졌는지 · 복선을 어디서 안 거뒀는지가 한 장에 보여요.',
+   s:()=>[['작품 층','권 12 × 8명','ok'],['작품 층 엇갈림','0곳','ok'],['이 권 인물',fixStats.ids+'명'],['접은 단역',fixStats.extras+'명'],['이 권 엇갈림','흐르는 선 '+fixStats.cr+' → 줄 고정 0','ok'],['복선',FSH.length+'개 · 안 거둠 '+FSH.filter(f=>f.q==null).length]]},
+ ms:{v:'ok',vt:'고치면 맞음',p:'원고를 한 줄로 다 잇는 건 안 되지만, <b>한 권씩</b> 잇고 300화 <b>미니맵</b>으로 건너뛰면 돼요. 왼쪽 띠도 117칸이 아니라 <b>그 화에 나온 사람만</b> 세우면 충분해요.',
+   s:()=>[['원고',(NEP*CHARS_PER_EP/10000).toFixed(0)+'만 자'],['한 줄로 이으면','화면 약 '+Math.round(NEP*CHARS_PER_EP/LINE_CH*LINE_PX/800).toLocaleString()+'장','bad'],['한 권씩','약 '+Math.round(VOL*CHARS_PER_EP/10000)+'만 자','ok'],['한 화 평균 인물',stats.avgPres.toFixed(1)+'명','ok'],['한 화 최대',stats.maxPres+'명']]},
+ one:{v:'mid',vt:'고치면 맞음 · 보조로',p:'한 장씩 넘기는 방식 자체는 카드가 수천 장이어도 그대로 돼요. 문제는 "어느 화로" — 계산은 <b>권</b>도 절반쯤만, 정확한 화는 거의 못 맞혀요. 숫자 키를 <b>지금 쓰는 자리 다음 12칸</b>에 두고, 계산은 권만 추천해요.',
+   s:()=>[['시험한 장면',oneStats.a.N],['권 맞힘',(oneStats.a.vol1*100).toFixed(0)+'%',oneStats.a.vol1>.6?'ok':''],['앞뒤 3화 안',(oneStats.a.near3*100).toFixed(0)+'%'],['정확한 화',(oneStats.a.exact*100).toFixed(0)+'%','bad']]},
+ sum:{v:'ok',vt:'결론',p:'세 방향 모두 300화에 <b>그대로는 안 맞고, 같은 세 가지를 더하면 맞아요</b>: 화 위의 <b>권</b> 층 · 인물 <b>등급</b>(단역 접기) · <b>복선</b> 추적. 이걸 더하면 ①노선도가 오히려 300화에서 가장 큰 값을 해요.',s:()=>[]},
+};
+const P={raw:paneRaw,fix:paneFix,ms:paneMs,one:paneOne,sum:paneSum};
+function show(t){document.querySelectorAll('.mock .tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
+  if(t==='sum'){if(!fixStats.ids)paneFix();if(!oneStats.a)paneOne()}
+  $('#p-'+t).innerHTML=P[t]();const m=META[t];
+  $('#verdict').innerHTML=`<span class="v ${m.v}">${m.vt}</span><p>${m.p}</p>`;
+  $('#stats').innerHTML=m.s().map(([k,v,c])=>`<div class="stat ${c||''}">${k}<b>${v}</b></div>`).join('');$('#stats').style.display=m.s().length?'':'none';
+  if(t==='fix')document.querySelectorAll('.ov .vol').forEach(g=>g.onclick=()=>{volSel=+g.dataset.v;show('fix')});
+}
+document.querySelectorAll('.mock .tab').forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');const tp=$('#tip');if(t){tp.textContent=t.dataset.tip;tp.style.display='block';tp.style.left=(e.clientX+12)+'px';tp.style.top=(e.clientY+12)+'px'}else tp.style.display='none'});
+show(location.hash.slice(1)||'raw');
+</script>
+</body>
+</html>

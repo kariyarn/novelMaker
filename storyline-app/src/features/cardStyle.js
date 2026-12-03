@@ -32,7 +32,7 @@ function kcard(card,mode,opt={}){
   const bar=h('div',{class:isB?'kbar':'khead'},isB?null:h('span',{class:'grip',title:'카드 어디든 잡고 끌어서 옮길 수 있어요'},'⠿'),kindSelect(card),starsEl(card),isB?null:brBadge(card,opt),h('span',{class:'sp'}),
     pl&&mode==='pool'?h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화 사용`):null,
     !pl&&mode==='pool'?ddayEl(card):null,
-    mode==='tl'&&opt.epId?h('button',{class:'cbtn brmk',title:'갈래 만들기 — 지금 글을 복사해서 다르게 써 보기',onclick:()=>brMake(card.id)},'⑂'):null,
+    mode==='tl'&&opt.epId&&!simpleOn()?h('button',{class:'cbtn brmk',title:'갈래 만들기 — 지금 글을 복사해서 다르게 써 보기',onclick:()=>brMake(card.id)},'⑂'):null,
     h('button',{class:'x',title:'삭제 (휴지통)',onclick:()=>delCard(card.id)},'✕'));
   const ta=h('textarea',{class:'ktext autofit',rows:1,readonly:true,placeholder:'더블클릭해서 쓰기',
     oninput:e=>{edit(()=>{card.text=e.target.value;stamp(card)});fitOne(e.target);if(isB)syncOne(el)},
@@ -68,7 +68,7 @@ function kcard(card,mode,opt={}){
       popMenu(a,[...(wk.length?[{label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu({x:cx,y:cy},wk),0)},'sep']:[]),
         ...(ids.length===1&&!card.discarded?[card.star?{label:'별 떼기',fn:()=>act(()=>{stamp(card);delete card.star})}:{label:'별 붙이기 (무덤에 안 가요)',fn:()=>act(()=>{stamp(card);card.star=true})}]:[]),
         {label:ids.some(episodeOf)?(ids.length>1?`${ids.length}장을 다른 화로…`:'다른 화로 옮기기…'):(ids.length>1?`${ids.length}장을 화에 넣기…`:'화에 넣기…'),fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,ids);b.remove()},0)},
-        'sep',card.discarded?{label:ids.length>1?`${ids.length}장 되살리기`:'되살리기',fn:()=>reviveCards(ids)}:{label:'무덤으로 보내기',fn:()=>ids.length>1?(buryCards(ids),toast(`${ids.length}장을 무덤으로 보냈어요`,{undo:true})):discardCard(card.id)}]);a.remove();
+        ...(simpleOn()&&!card.discarded?[]:['sep']),card.discarded?{label:ids.length>1?`${ids.length}장 되살리기`:'되살리기',fn:()=>reviveCards(ids)}:simpleOn()?null:{label:'무덤으로 보내기',fn:()=>ids.length>1?(buryCards(ids),toast(`${ids.length}장을 무덤으로 보냈어요`,{undo:true})):discardCard(card.id)}]);a.remove();
     });
   }else{
     el.append(bar,wrap,footEl(card));

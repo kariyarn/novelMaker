@@ -9,7 +9,7 @@ function popMenu(btn,items){
   const m=h('div',{class:'pop'});m._btn=btn;
   const build=()=>{
     m.textContent='';
-    (typeof items==='function'?items():items).forEach(it=>{
+    (typeof items==='function'?items():items).filter(Boolean).forEach(it=>{      // null 은 건너뜀 (조건부 항목)
       if(it==='sep')m.append(h('div',{class:'psep'}));
       else if(it.title)m.append(h('div',{class:'ptitle'},it.title));
       else if(it.node)m.append(it.node);

@@ -161,7 +161,8 @@ function delEpisode(idx){      // 묻지 않고 바로 지우고, 알림의 되�
   toast(n?`${idx+1}화를 지웠어요 · 카드 ${n}장은 오른쪽 목록으로 돌아갔어요`:`${idx+1}화를 지웠어요`,{undo:true});
 }
 function renderTimeline(m){
-  const E=S.episodes,mode=UIP.tlMode||'kanban',[lo,hi]=tlRange(),sc=UI.tlScope;
+  const E=S.episodes,[lo,hi]=tlRange(),sc=UI.tlScope;
+  const noShelf=simpleOn()&&!shelfInUse(),mode=(simpleOn()&&UIP.tlMode==='matrix')||(noShelf&&UIP.tlMode==='shelf')?'kanban':(UIP.tlMode||'kanban');      // 간단하게: 등장표 없음 · 보관은 쓰고 있을 때만
   const chip=(label,on,fn,col)=>h('span',{class:'chip'+(on?' on':''),onclick:fn},col&&!on?h('i',{style:`display:inline-block;width:7px;height:7px;border-radius:50%;background:${col};margin-right:5px`}):null,label);
   const tlRangeSel=()=>{      // 전체 / 묶음 / 한 화 범위를 드롭다운 하나로 (왼쪽 화 목록과 같은 동작)
     const gps=tlGroups(),useG=gps.length>1&&(UIP.gs===undefined?10:UIP.gs)>0;
@@ -171,7 +172,7 @@ function renderTimeline(m){
     return sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
   };
   m.append(h('div',{class:'mbar'},
-    tabs([['kanban','칸반'],['line','한 줄'],['matrix','등장표'],['shelf','보관']],mode,k=>{UIP.tlMode=k;saveUIP();renderAll()}),
+    tabs([['kanban','칸반'],['line','한 줄'],simpleOn()?null:['matrix','등장표'],noShelf?null:['shelf','보관']].filter(Boolean),mode,k=>{UIP.tlMode=k;saveUIP();renderAll()}),
     h('span',{class:'sp'}),
     kindFilterBtn(),
     ...(mode==='line'?frLineBar():[]),

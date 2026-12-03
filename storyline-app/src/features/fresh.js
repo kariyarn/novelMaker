@@ -25,8 +25,8 @@ function frCard(el,card,bar){
   // 도구: 휴지통 대신 ↩ 빼기 · 폐기(무덤으로)
   const x=bar.querySelector(':scope>.x');
   const tools=[h('button',{class:'frbk',title:'오른쪽 목록으로 돌려놓기',onclick:e=>{e.stopPropagation();unplaceCard(card.id);toast('오른쪽 목록으로 돌려놨어요',{undo:true})}},'↩',h('span',{class:'frlb'},' 빼기')),
-    h('button',{class:'frdc',title:'폐기 — 지우지 않고 무덤으로 보내요 · 왼쪽 목록 맨 아래 ‘무덤’(⌥4)에서 되살릴 수 있어요',onclick:e=>{e.stopPropagation();frDiscard(card.id)}},'폐기')];
-  if(x)x.replaceWith(...tools);else bar.append(...tools);
+    simpleOn()?null:h('button',{class:'frdc',title:'폐기 — 지우지 않고 무덤으로 보내요 · 왼쪽 목록 맨 아래 ‘무덤’(⌥4)에서 되살릴 수 있어요',onclick:e=>{e.stopPropagation();frDiscard(card.id)}},'폐기')];
+  if(x)x.replaceWith(...tools.filter(Boolean));else bar.append(...tools.filter(Boolean));
 }
 function frDiscard(id){
   const c=cardById(id);if(!c)return;
@@ -49,7 +49,7 @@ function frLineBar(){      // 한 줄 보기 막대: 모양 · 글 폭 · 글자
       {title:'글자 크기'},{node:h('div',{class:'frvrow'},h('button',{class:'quiet','aria-label':'글자 작게',onclick:()=>fs(-1)},'가−'),h('span',{class:'frvfs'},frFs()+'px'),h('button',{class:'quiet','aria-label':'글자 크게',onclick:()=>fs(1)},'가+'))}]);
     if(POP)POP._frv=true}},icon('sliders'),'보기 설정');
   return [vb,
-    h('button',{class:'cbtn frshtg'+(UIP.frshs?' on':''),title:UIP.frshs?'보관함 닫기':'보관함 열기 — 원고 옆에 나란히 두고 끌어 옮겨요',onclick:()=>{UIP.frshs=!UIP.frshs;saveUIP();renderMid()}},icon('shelfbox'))];
+    simpleOn()&&!shelfInUse()?null:h('button',{class:'cbtn frshtg'+(UIP.frshs?' on':''),title:UIP.frshs?'보관함 닫기':'보관함 열기 — 원고 옆에 나란히 두고 끌어 옮겨요',onclick:()=>{UIP.frshs=!UIP.frshs;saveUIP();renderMid()}},icon('shelfbox'))];
 }
 function frRenderLine(m,E,lo,hi,build){
   const sheet=h('div',{class:'frsheet'+frScCls(),style:`--frw:${frW()}px;--frfs:${frFs()}px`});
@@ -74,7 +74,7 @@ function frRenderLine(m,E,lo,hi,build){
   flush();
   frPager(sheet);
   sheet.append(h('button',{class:'fradd',onclick:()=>addEpisode()},'＋ 화 추가'));
-  if(UIP.frshs){      // 보관함을 원고 옆에 나란히 (따로 스크롤)
+  if(UIP.frshs&&!(simpleOn()&&!shelfInUse())){      // 보관함을 원고 옆에 나란히 (따로 스크롤)
     const side=h('div',{class:'frsheet frshp'+frScCls(),style:`--frw:${frW()}px;--frfs:${frFs()}px`});frShelves(side,true);
     m.append(h('div',{class:'frline frside'},h('div',{class:'frlcol'},sheet),h('div',{class:'frlcol'},side)));return}
   const wrap=h('div',{class:'frline'},sheet);m.append(wrap);
@@ -140,6 +140,7 @@ document.addEventListener('contextmenu',e=>{
 /* 원고 맨 아래: 보관 — 몇 화에 쓸지 아직 안 정한 장면 (보관 탭과 같은 칸) */
 function frShelves(sheet,side){
   const shs=S.shelves||[],newShelf=async()=>{const name=((await askText('새 보관 칸 이름 (예: 30화 이후)','보관'))||'').trim();if(name)act(()=>S.shelves.push({id:uid(),name,cardIds:[]}))};
+  if(simpleOn()&&!shelfInUse()&&!side)return;      // 간단하게: 비어 있으면 안 보임
   if(!shs.length&&!side){sheet.append(h('button',{class:'fradd frshadd',onclick:newShelf},'＋ 보관 칸 · 몇 화에 쓸지 안 정한 장면'));return}
   sheet.append(h('div',{class:'frshdiv'},h('b',{},'보관'),h('span',{},'몇 화에 쓸지 아직 안 정한 장면'),side?h('button',{class:'cbtn frshx',title:'보관함 닫기',onclick:()=>{UIP.frshs=false;saveUIP();renderMid()}},'✕'):null));
   shs.forEach(sh=>{
@@ -269,7 +270,7 @@ function frAutoLeft(){      // 직접 접거나 편 적이 없으면: 좁은 창
    분류 색 종이 · 글 줄 · 인물 색 점 · 별(점 개수) · 핀 · 실은 그대로, 글만 지움.
    올리면 원래 크기 미리보기, 누르면 또렷한 원본(바로 고침), 두 번 누르면 그 자리로 확대.
    오른쪽 목록의 작은 아이콘도 같은 모양 (frIcon) */
-const frDefPx=()=>{const v=S.settings.defPx;return v===undefined||v===null?8:+v};      // 0 이면 끔
+const frDefPx=()=>{if(simpleOn())return 0;const v=S.settings.defPx;return v===undefined||v===null?8:+v};      // 0 이면 끔
 const frBars=t=>Math.max(2,Math.min(4,Math.ceil(String(t||'').replace(/\s+/g,'').length/22)));
 const frRot=id=>{let x=0;for(const ch of String(id))x=(x*31+ch.charCodeAt(0))>>>0;return [-6,4,-2,7,-4,3][x%6]};
 function frDefLayer(card){      // 보드 포스트잇 안에 넣어 두는 모양 층 (작게 보기에서만 보임)
