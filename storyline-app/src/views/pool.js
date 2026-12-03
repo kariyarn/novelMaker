@@ -20,6 +20,11 @@ function kindChips(){
     ...(ks.length?ks:S.kinds).map(k=>h('button',{class:'pkchip'+(!all&&cur.includes(k.id)?' on':''),style:`--kd:${kdark(k.colorMode==='random'?'#999':k.color)}`,
       onclick:()=>set(all?[k.id]:cur.includes(k.id)?cur.filter(x=>x!==k.id):[...cur,k.id])},h('i'),k.name)));
 }
+/* 오른쪽 목록은 처음엔 몇 장만 그리고, 아래로 내려 ‘더 보기’ 가까이 가면 저절로 더 그림
+   (큰 작품에서 카드 하나만 바꿔도 목록 전체의 글 높이 · 말 표시를 재느라 느려지던 것) */
+const POOL_FIRST=24;
+const POOLIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.target.isConnected){POOLIO.unobserve(e.target);e.target.click()}}),{root:$('pool'),rootMargin:'0px 0px 500px 0px'});
+const poolMoreSoon=b=>{requestAnimationFrame(()=>{if(b.isConnected)POOLIO.observe(b)});return b};
 function renderPool(){
   const pl=$('pool'),st=pl.scrollTop,sig0=renderPool.sig;      // 카드를 옮겨도 오른쪽 목록의 보던 자리를 유지 (필터가 바뀌면 처음부터)
   const _fl=FLIPON?null:flipRecord();try{renderPool0();peekWrap('pool')}finally{flipPlay(_fl)}
@@ -102,8 +107,8 @@ function renderPool0(){
     onkeydown:e=>{if(e.key==='Escape'&&!e.isComposing){e.stopPropagation();UI.pq='';UI.psOpen=false;renderPool()}}}):null;
   p.append(h('div',{class:'pquick'},qi,si,tabs([['unused',`미사용 ${left}`],['used','사용'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),kindChips()));
   const list=h('div',{class:'plist'});
-  const sig=`${poolKinds().join()}|${JSON.stringify(poolOwn())}|${poolSort().by}${poolSort().dir}|${UI.pchar}|${UI.pused}|${UI.pq}`;if(renderPool.sig!==sig){UI.poolLimit=60;renderPool.sig=sig}      // 필터가 바뀌면 처음부터
-  const ICON=frIcons(),lim=ICON?Math.max(UI.poolLimit||60,300):UI.poolLimit||60;      // 새단장 아이콘은 가벼워서 한 번에 더 많이
+  const sig=`${poolKinds().join()}|${JSON.stringify(poolOwn())}|${poolSort().by}${poolSort().dir}|${UI.pchar}|${UI.pused}|${UI.pq}`;if(renderPool.sig!==sig){UI.poolLimit=POOL_FIRST;renderPool.sig=sig}      // 필터가 바뀌면 처음부터
+  const ICON=frIcons(),lim=ICON?Math.max(UI.poolLimit||POOL_FIRST,300):UI.poolLimit||POOL_FIRST;      // 새단장 아이콘은 가벼워서 한 번에 더 많이
   const ps=poolSort(),pv=c=>ps.by==='updated'?(c.updated||c.created||0):(c.created||0),pd=ps.dir==='asc'?1:-1;
   const cmp=(a,b)=>(b[0].star?1:0)-(a[0].star?1:0)||(pv(a[0])-pv(b[0]))*pd||(a[1]-b[1])*(ps.dir==='asc'?-1:1);      // 별(꼭 쓸 것) → 고른 기준
   const items=S.cards.filter(c=>{const u=!!episodeOf(c.id);return poolMatch(c)&&(UI.pused==='all'||(UI.pused==='used'?u:!u))})
@@ -111,7 +116,7 @@ function renderPool0(){
   if(ICON){list.classList.add('frics');items.slice(0,lim).forEach(c=>list.append(frIcon(c)))}      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
   else{const mrow=h('div',{class:'mrow'});list._cards=items.slice(0,lim).map(c=>kcard(c,'pool'));      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)
   if(list._cards.length)list.append(mrow)}
-  if(items.length>lim)list.append(h('button',{class:'quiet morebtn',style:'width:100%;margin-top:10px',onclick:()=>{const st=$('pool').scrollTop;UI.poolLimit=lim+(ICON?300:80);renderPool();$('pool').scrollTop=st}},`＋ ${items.length-lim}장 더 보기`));
+  if(items.length>lim)list.append(poolMoreSoon(h('button',{class:'quiet morebtn',style:'width:100%;margin-top:10px',onclick:()=>{const st=$('pool').scrollTop;UI.poolLimit=lim+(ICON?300:80);renderPool();$('pool').scrollTop=st}},`＋ ${items.length-lim}장 더 보기`)));
   const tidy=UI.pused==='unused'&&S.cards.length&&!S.cards.some(c=>!c.discarded&&!shelfOf(c.id)&&!episodeOf(c.id));      // 필터 때문이 아니라 다 정리해서 빈 것
   if(!list.children.length)list.append(h('div',{class:'empty'},tidy?'다 정리했어요. 남은 카드를 모두 화나 보관 칸에 넣었어요.':S.cards.length?'조건에 맞는 카드가 없어요.':'쓰고 싶은 장면이나 대사를 위에 한 줄씩 적어 보세요.',
     tidy?null:S.cards.length?h('div',{},h('button',{class:'quiet',style:'margin-top:8px',onclick:()=>{UI.pchar='';UI.pq='';UI.psOpen=false;UI.pused='all';S.settings.kindFilter=[];delete UIP.pown;saveUIP();saveNow();renderAll()}},'필터 모두 풀기')):h('div',{},h('button',{class:'on',style:'margin-top:10px',onclick:()=>{const i=document.querySelector('#pool .pquick input');if(i)i.focus()}},'첫 카드 쓰기'))));

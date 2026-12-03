@@ -42,6 +42,7 @@ const onMidClear=fn=>{midOffs.push(fn)};      // 가운데 화면이 document ·
 function midClear(){midOffs.splice(0).forEach(f=>{try{f()}catch(e){}})}
 function registerMidView(v){MID_VIEWS.push(v);MID_VIEWS.sort((a,b)=>a.order-b.order)}
 const midView=()=>MID_VIEWS.find(v=>v.match());
+let RMKEEP={};
 function renderMid(){
   const m=$('mid');
   const SC='.tlcols,.tlline,.tlmx,.ftabwrap,.shelfwrap',keep={},kb={};      // 다시 그려도 보던 스크롤 위치 그대로 (화 · 보관 칸 안의 스크롤 포함)
@@ -49,12 +50,12 @@ function renderMid(){
   const bkey=el=>{const p=el.closest('[data-ep],[data-sh]');return p?(p.dataset.ep!==undefined?'e'+p.dataset.ep:'s'+p.dataset.sh):null};
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&el.scrollTop)kb[k]=el.scrollTop});
   midClear();m.innerHTML='';
-  midView().render(m);
+  RMKEEP=keep;midView().render(m);RMKEEP={};      // 타임라인이 보던 자리 가까운 칸부터 채우도록 알려 줌
   fitAll(m);syncBoard();hlLayoutAll(m);      // 다시 그린 뒤 글 높이를 다시 맞춤
   m.querySelectorAll(SC).forEach(el=>{const k=keep[el.className.split(' ')[0]];if(k){el.scrollLeft=k[0];el.scrollTop=k[1]}});
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&kb[k])el.scrollTop=kb[k]});
   if(UI.scrollEp!=null){const i=UI.scrollEp;UI.scrollEp=null;      // 새로 만든 화로 부드럽게 이동
-    const el=m.querySelector(`.tlcol[data-ep="${i}"],.tlseg[data-ep="${i}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});flashEl(el);const t=el.querySelector('.tlhead input');if(t)setTimeout(()=>t.focus({preventScroll:true}),350)}}
+    const el=m.querySelector(`.tlcol[data-ep="${i}"],.tlseg[data-ep="${i}"]`);if(el){tlFillCol(el,true);el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});flashEl(el);const t=el.querySelector('.tlhead input');if(t)setTimeout(()=>t.focus({preventScroll:true}),350)}}
 }
 function renderAll0(){
   idxClear();msPrune();
@@ -63,7 +64,7 @@ function renderAll0(){
   $('app').className=midView().appClass();
   applyLayout();
   renderLeft();renderSheet();renderMid();renderPool();
-  fitAll();syncBoard();fitDock();hlLayoutAll();msRender();
+  fitAll();syncBoard();fitDock();['left','sheet'].forEach(k=>hlLayoutAll($(k)));msRender();      // 가운데 · 오른쪽 목록은 그릴 때 이미 맞춤 (큰 작품에서 같은 카드를 두 번 재지 않게)
   if(UI.focusCard){
     const el=document.querySelector(`.kcard[data-id="${UI.focusCard}"]`);
     if(el){if(el.classList.contains('board'))enterEdit(el);else enterEditList(el)}
@@ -119,19 +120,38 @@ const MIDMIN=460;      // 구상 보드가 이보다 좁아지지 않게 인물 
 /* 오른쪽 목록 폭은 화면마다 따로 기억: 구상 · 타임라인 · 등장표 · 전체 (예전 하나짜리 값은 처음 값으로) */
 function poolW(){UIP.rwm=UIP.rwm||{};return UIP.rwm[poolKey()]||(poolKey()==='wiki'?300:UIP.rw||330)}
 function setPoolW(v){UIP.rwm=UIP.rwm||{};UIP.rwm[poolKey()]=v}
+/* 태블릿 · 좁은 창(761~1079px): 양옆 목록이 자리를 차지하지 않고 가운데 위에 서랍처럼 열림 — 가운데 보드는 늘 창 전체 폭
+   좁아질 때 넓은 창의 열림 상태를 기억해 두고 모두 접음 · 다시 넓어지면 되돌림 · 한쪽을 열면 반대쪽은 닫힘 · 가운데를 누르면 닫힘 */
+const DRAWER_W=1080;
+const drawerOn=()=>document.body.classList.contains('drawer');
+function drawerSync(){
+  const on=innerWidth<DRAWER_W&&innerWidth>760&&Math.min(screen.width||999,screen.height||999)>=600;      // 760 아래 · 폰 기기는 제외 (폰의 ‘PC 화면으로 보기’는 예전처럼 넓게 그려 줄여 보여 줌 — 내용 폭에 따라 창 폭이 바뀌어 켜졌다 꺼졌다 하지 않게)
+  document.body.classList.toggle('drawer',on);
+  if(on===!!UIP.drw)return false;
+  UIP.pc=UIP.pc||{};
+  if(on){UIP.drw={left:!!UIP.cl.left,sheet:!!UIP.cl.sheet,pc:{...UIP.pc}};UIP.cl.left=true;UIP.cl.sheet=true;['story','tl','mx','all','wiki'].forEach(k=>{UIP.pc[k]=true})}
+  else{const d=UIP.drw;UIP.cl.left=d.left;UIP.cl.sheet=d.sheet;UIP.pc=d.pc||{};UIP.drw=null}
+  UI.peek=null;return true;
+}
+function drawerCloseAll(){      // 서랍 모두 닫기 (가운데를 눌렀을 때)
+  if(!drawerOn())return;const open=k=>k==='pool'?!poolClosed():!UIP.cl[k];
+  const ks=['left','sheet','pool'].filter(k=>open(k)&&getComputedStyle($(k)).display!=='none');if(!ks.length)return;
+  ks.forEach(k=>{if(k==='pool')setPoolClosed(true);else UIP.cl[k]=true});saveUIP();applyLayout();ks.forEach(rerenderPanel);      // 가운데는 폭이 그대로라 다시 그리지 않음 (누르는 중인 보드가 바뀌지 않게)
+}
+document.addEventListener('pointerdown',e=>{if(drawerOn()&&e.button===0&&e.target.closest&&e.target.closest('#mid')&&!e.target.closest('.pop,.dlg'))drawerCloseAll()},true);
 function sheetW(){
-  const want=UIP.sw||340;if(UI.mode!=='story')return want;
+  const want=UIP.sw||340;if(drawerOn())return Math.max(260,Math.min(want,innerWidth-(UIP.cl.left?0:LEFTW)-60));if(UI.mode!=='story')return want;
   const left=UIP.cl.left?0:LEFTW,pool=poolClosed()?0:Math.min(poolW(),330);
   return Math.max(280,Math.min(want,innerWidth-left-pool-MIDMIN-3));
 }
-function maxPoolW(){const lw=UI.mode==='story'?(UIP.cl.left?0:LEFTW)+(UIP.cl.sheet?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?0:240)+2:0);return Math.max(330,innerWidth-lw-440)}
+function maxPoolW(){if(drawerOn())return Math.max(260,innerWidth-60);const lw=UI.mode==='story'?(UIP.cl.left?0:LEFTW)+(UIP.cl.sheet?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?0:240)+2:0);return Math.max(330,innerWidth-lw-440)}
 function applyLayout(){
   const r=document.documentElement.style;
   r.setProperty('--lw',(UIP.cl.left&&UI.peek!=='left')?'0px':(UI.mode==='tl'?'240px':LEFTW+'px'));
   r.setProperty('--sw',(UIP.cl.sheet&&UI.peek!=='sheet')?'0px':sheetW()+'px');
   r.setProperty('--rw',(poolClosed()&&UI.peek!=='pool')?'0px':Math.min(poolW(),maxPoolW())+'px');      // 새단장 한 줄 보기는 원고가 주인공이라 목록은 보통 폭      // 가운데 보드가 너무 좁아지지 않게 제한
   r.setProperty('--tlw',(UIP.tlw||250)+'px');r.setProperty('--tll',(UIP.tll||420)+'px');
-  hlLater();
+  const sig=['--lw','--sw','--rw','--tlw','--tll'].map(k=>r.getPropertyValue(k)).join();if(sig!==applyLayout.sig){applyLayout.sig=sig;hlLater()}      // 폭이 바뀐 때만 말 표시를 다시 잼
 }
 /* 접힌 패널 살짝 보기: 아이콘에 마우스를 올리거나 포커스를 주면 잠깐 열리고, 벗어나면 다시 접힘 */
 let PEEKT=0,PEEKC=0;
@@ -173,7 +193,9 @@ function slidePanel(k,close){
   if(k==='left'&&UI.mode==='tl')UIP.frLeftUser=true;      // 직접 접거나 편 뒤에는 창 폭을 따르지 않음
   if(k==='sheet'){UIP.autoSh=false;if(!close)UIP.noAuto=true;const c=charById(UI.sel);if(c&&c.kind!=='setting')UIP.chCl=!!close}      // 인물 시트를 직접 접고 편 상태를 기억
   UI.peek=null;const el=$(k),closed=k==='pool'?poolClosed():!!UIP.cl[k];
-  const apply=()=>{if(k==='pool')setPoolClosed(close);else UIP.cl[k]=close;saveUIP();document.body.classList.add('slide');renderAll();
+  const apply=()=>{if(k==='pool')setPoolClosed(close);else UIP.cl[k]=close;
+    if(!close&&drawerOn()){if(k==='pool'){UIP.cl.left=true;UIP.cl.sheet=true}else setPoolClosed(true)}      // 서랍: 한쪽을 열면 반대쪽은 닫음
+   saveUIP();document.body.classList.add('slide');renderAll();
     const kids=[...el.children];kids.forEach(c=>c.classList.add('fadein'));setTimeout(()=>{kids.forEach(c=>c.classList.remove('fadein'));document.body.classList.remove('slide')},320)};
   if(close&&!closed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('fadeout');setTimeout(()=>{el.classList.remove('fadeout');apply()},140)}
   else apply();
