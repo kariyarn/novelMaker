@@ -7,7 +7,17 @@ const MIGRATIONS={
 function migrate(st){
   {const from=dataVersionOf(st);
    for(let v=from+1;v<=DATA_VERSION;v++)if(MIGRATIONS[v])MIGRATIONS[v](st);
-   st.version=Math.max(from,DATA_VERSION)}      // 더 새 앱의 데이터는 버전을 낮추지 않음 (읽기만 함)st.settings=Object.assign({theme:'auto',font:null,family:'',showUsed:false,boardBg:'',boardPat:'dot',noteWk:'m',noteHk:'s',showStrings:true,stringStyle:'thread',stringW:'m',stringColor:'#c8412b'},st.settings||{});
+   st.version=Math.max(from,DATA_VERSION)}      // 더 새 앱의 데이터는 버전을 낮추지 않음 (읽기만 함)
+  // 망가진 데이터(빠지거나 null 인 칸)도 열리게: 목록 · 글 · 칸의 모양부터 바로잡음
+  const objs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[];
+  if(!st.settings||typeof st.settings!=='object')st.settings={};
+  st.characters=objs(st.characters);st.cards=objs(st.cards);st.episodes=objs(st.episodes);
+  if(st.shelves!==undefined)st.shelves=objs(st.shelves);
+  if(st.kinds!==undefined)st.kinds=objs(st.kinds);
+  st.characters.forEach(c=>{if(c.relations!==undefined)c.relations=objs(c.relations)});
+  st.cards.forEach(c=>{if(typeof c.text!=='string')c.text=c.text==null?'':String(c.text);['chars','autoChars','offChars'].forEach(k=>{if(c[k]!==undefined&&!Array.isArray(c[k]))c[k]=[]})});
+  [...st.episodes,...st.shelves||[]].forEach(e=>{if(!Array.isArray(e.cardIds))e.cardIds=[]});
+  st.settings=Object.assign({theme:'auto',font:null,family:'',showUsed:false,boardBg:'',boardPat:'dot',noteWk:'m',noteHk:'s',showStrings:true,stringStyle:'thread',stringW:'m',stringColor:'#c8412b'},st.settings||{});
   if(!st.settings.hlTouched)st.settings.hlStyle='bubble';      // 기본은 말풍선 (직접 바꾼 적이 있으면 그 값을 존중)
   else if(!st.settings.hlStyle)st.settings.hlStyle='bubble';
   if(!st.settings.bubbleLv)st.settings.bubbleLv='1';
@@ -20,6 +30,8 @@ function migrate(st){
   const W0=st.work&&typeof st.work==='object'?st.work:{};
   st.work=Object.assign({fields:[],goals:[],longGoal:'',total:0,ideas:[]},W0,{id:'work',name:'작품 노트'});
   if(!Array.isArray(st.work.ideas))st.work.ideas=[];
+  st.work.fields=(Array.isArray(st.work.fields)?st.work.fields:[]).filter(f=>f&&typeof f==='object');
+  st.folders=st.folders.filter(f=>f&&typeof f==='object');
   WORK_FIELDS.forEach(l=>{if(!st.work.fields.some(f=>f.label===l))st.work.fields.push({label:l,value:''})});
   {const old=st.work.fields.find(f=>f.label==='말하고 싶은 것');      // '주제'와 겹쳐서 없앰 — 적어 둔 내용은 '주제'로 옮김
    if(old){const t=st.work.fields.find(f=>f.label==='주제'),v=(old.value||'').trim();if(v&&t)t.value=(t.value||'').trim()?t.value.replace(/\s+$/,'')+'\n'+v:v;st.work.fields=st.work.fields.filter(f=>f!==old)}}
