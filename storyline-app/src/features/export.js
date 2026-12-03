@@ -19,11 +19,12 @@ function exportTimelineMd(){
 /* 원고 .txt: 화에 넣은 카드의 본선 글만 화 순서대로 (보관 칸 · 오른쪽 목록 · 무덤 카드는 빠짐). 장면 구분은 * * * */
 const MS_SEP='* * *';
 function epManuscript(ep){
-  const seps=new Set(ep.seps||[]),out=[];
+  const seps=new Set(ep.seps||[]),out=[];let brk=false;
   ep.cardIds.map(cardById).filter(Boolean).forEach(c=>{
+    if(seps.has(c.id))brk=true;      // 새 장면을 시작하는 카드가 비어 있어도 구분은 다음 글에 남김
     const t=(c.text||'').replace(/^\s*\n/,'').replace(/\s+$/,'');if(!t.trim())return;
-    if(out.length&&seps.has(c.id))out.push(MS_SEP);
-    out.push(t);
+    if(out.length&&brk)out.push(MS_SEP);
+    brk=false;out.push(t);
   });
   return out.join('\n\n');
 }
