@@ -186,3 +186,13 @@ button.revive{font-size:12px;padding:2px 10px;min-height:0;flex:none}
 .tslabs span{position:absolute;white-space:nowrap}
 .tswin{position:absolute;bottom:-2px;height:16px;border:1.5px solid var(--acc,#2c6fd6);border-radius:3px;pointer-events:none;transition:left .15s,width .15s;box-sizing:border-box}
 #mid .tstrip input.tsgo{width:58px;height:24px;font-size:12px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+/* 태블릿 · 좁은 창 (render.js drawerSync): 가운데가 창 전체, 양옆 목록은 그 위에 서랍처럼 */
+body.drawer #app{position:relative;grid-template-columns:minmax(0,1fr)!important}
+body.drawer #app>*{grid-row:1;grid-column:1}
+body.drawer #sp1,body.drawer #sp2{display:none!important}
+body.drawer #app>.panel{position:absolute;top:0;bottom:0;z-index:30}
+body.drawer #left{left:0;width:var(--lw)}
+body.drawer #sheet{left:var(--lw);width:var(--sw)}
+body.drawer #pool{right:0;width:var(--rw)}
+body.drawer #app>.panel:not(.cl){box-shadow:0 0 0 .5px var(--line),0 12px 40px rgba(0,0,0,.18)}
+body.drawer #sheet:not(.cl){z-index:29}
