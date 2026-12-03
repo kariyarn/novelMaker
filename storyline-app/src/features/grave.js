@@ -26,7 +26,8 @@ function graveTick(){
       return;
     }
     if(c.discarded)return;
-    if(!c.clock){c.clock=now;changed=true;return}      // 처음 보는 카드 · 막 돌아온 카드: 지금부터
+    if(!n){if(c.clock!==undefined){delete c.clock;changed=true}return}      // 꺼 둔 동안(끄기 · 간단하게)은 타이머 없음: 다시 켜면 그때부터 세서 한꺼번에 무덤으로 가지 않게
+    if(!c.clock){c.clock=now;changed=true;return}      // 처음 보는 카드 · 막 돌아온 카드 · 무덤을 다시 켠 뒤: 지금부터
     if(n&&!c.star&&now>=c.clock+n*DAY){c.discarded=true;c.graveAt=now;moved++;changed=true}
   });
   if(changed)idxClear();

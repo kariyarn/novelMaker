@@ -64,7 +64,7 @@ test('D-3 카운트다운: 남은 날이 1~3일 때만', ()=>{
 test('기간은 설정을 따르고 0 이면 끔', ()=>{
   const a={id:'a',clock:ago(4)},b={id:'b',clock:ago(40)};
   load({cards:[a],days:3}).graveTick();assert.equal(a.discarded,true);
-  load({cards:[b],days:0}).graveTick();assert.equal(b.discarded,undefined);
+  load({cards:[b],days:0}).graveTick();assert.equal(b.discarded,undefined);assert.equal(b.clock,undefined);      // 꺼 둔 동안은 타이머 없음
   assert.equal(load({cards:[],days:0}).graveLeft({id:'c',clock:ago(6.5)}),0);
 });
 
@@ -75,4 +75,17 @@ test('간단하게를 켜면 무덤이 꺼짐 (기간 설정과 상관없이) ·
   assert.equal(old.discarded,undefined);      // 기한이 지나도 안 감
   assert.equal(gone.discarded,true);      // 이미 간 카드는 숨기지도 꺼내지도 않음
   assert.equal(g.graveLeft({id:'c',clock:ago(6.5)}),0);      // D-3 표시도 없음
+});
+
+test('꺼 둔 동안 지난 날은 안 셈: 다시 켜면 그때부터 (한꺼번에 무덤으로 가지 않게)', ()=>{
+  const c={id:'a',clock:ago(40)};
+  const g=load({cards:[c],days:0});
+  g.graveTick();      // 꺼져 있는 동안
+  g.S.settings.graveDays=7;g.graveTick();      // 다시 켬
+  assert.equal(c.discarded,undefined);
+  assert.ok(Date.now()-c.clock<1000);
+  const s={id:'b',clock:ago(40)};
+  const h=load({cards:[s],days:7});h.S.settings.simple=true;
+  h.graveTick();delete h.S.settings.simple;h.graveTick();      // 간단하게를 켰다가 끔
+  assert.equal(s.discarded,undefined);
 });
