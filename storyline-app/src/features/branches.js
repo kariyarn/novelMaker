@@ -62,11 +62,6 @@ function brMove(id,bid,toId){      // 다른 카드의 갈래로 옮기기
   act(()=>{const x=brFind(id,bid),t=cardById(toId);if(!x||!t)return;const {c,b}=x;c.branches=c.branches.filter(y=>y!==b);brPrune(c);delete b.note;(t.branches=brs(t)).push(b)});
   brShow(toId);toast('다른 카드의 갈래로 옮겼어요',{undo:true});
 }
-function brDel(id,bid){      // ✕: 이 갈래만 휴지통으로 (휴지통에서 되살리면 따로 된 카드로 돌아옴)
-  act(()=>{const x=brFind(id,bid);if(!x)return;const {c,b}=x;c.branches=c.branches.filter(y=>y!==b);brPrune(c);
-    if((b.text||'').trim())S.trash.push({id:uid(),type:'card',data:brToCard(c,b),at:Date.now()})});
-  toast('갈래를 휴지통으로 보냈어요',{undo:true});
-}
 /* 합치기: 본선과 갈래를 문장 단위로 나란히 놓고, 문장을 눌러 합친 글에 끼워 넣음. 확정하면 합친 글이 본선, 원래 본선 · 갈래는 갈래로 남음 */
 const brSplit=t=>String(t||'').replace(/([.!?…][”"’'」』)]?)\s+/g,'$1\n').split(/\n+/).map(s=>s.trim()).filter(Boolean);      // 문장 끝에서 나눔 (lookbehind 없이: 예전 Safari 도 되게)
 function brMerge(id,bid){
