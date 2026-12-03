@@ -1,0 +1,33 @@
+/* ============ 시안: 차분하게 (디자인 · 편의 다듬기) ============
+   목표: 한눈에 파악 · 바로 몰입 · 꾸민 티 안 나는 깔끔함
+   - 글자: 보조 글을 조금 크고 진하게 (흐린 12px 글이 많던 것)
+   - 색: 기본 강조색을 iOS 파랑 대신 차분한 잉크 파랑 · 채운 파란 버튼을 줄임
+   - 카드: 말풍선 테두리 없앰(입력 칸처럼 보이던 것) · 그림자 얕게 · 인물 칩의 ✕ 는 올렸을 때만
+   - 화면: 보드 점 무늬를 옅게 · 도구줄 · 떠 있는 것들의 그림자 줄임
+   색 · 칩 · 도구줄 그림자 · 위키 배지는 원래 파일(base · polish · fresh · wiki.css)을 직접 고침 (덧칠 금지 규칙: test/css.test.js) */
+
+/* 색 · 글자 */
+.frnm small,.wkstat,.shhint,.muted{font-size:max(13px,1em)}
+
+/* 보드: 점 무늬 옅게 · 카드 그림자 얕게 */
+.bview{--dot:rgba(0,0,0,.07)}
+.ui3 .kcard.board{box-shadow:0 1px 1px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.06)!important}
+.ui3 .kcard.board:hover{box-shadow:0 1px 2px rgba(0,0,0,.07),0 6px 18px rgba(0,0,0,.09)!important}
+
+/* 대사 말풍선: 테두리 없이 아주 옅은 바탕만 (입력 칸처럼 보이지 않게) */
+.kbub,.bub-2 .kbub,.bub-3 .kbub{--bo:0;--bf:rgba(255,255,255,.34)}
+
+/* 카드 아래 인물 칩: ✕ 는 마우스를 올렸을 때만 (터치 화면은 늘) */
+@media (hover:hover){
+  .kcard .kchip button{opacity:0;transition:opacity .12s}
+  .kcard:hover .kchip button,.kcard .kchip:focus-within button{opacity:.7}
+}
+
+/* 아래 도구줄: 떠 있는 느낌 줄이고, 새 포스트잇은 채운 버튼 대신 잉크색 */
+.bdock .on,.bdock button.pri{background:var(--ink)!important;color:var(--panel)!important}
+
+/* 오른쪽 목록: 입력칸 그림자 없이 선으로 */
+.pquick input,#pool input[type=text]{box-shadow:none!important;border:1px solid var(--line)!important}
+
+/* 둘러보기: 장마다 붙은 큰 그림 문자(이모지)는 빼고 글만 */
+.tour .tic{display:none}

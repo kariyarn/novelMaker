@@ -1,5 +1,5 @@
-:root{--bg:#f5f5f7;--panel:#ffffff;--side:#f2f2f5;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.09);--fill:rgba(0,0,0,.045);--fill2:rgba(0,0,0,.08);--acc:#0071e3;--acc-soft:rgba(0,113,227,.12);--seg:rgba(0,0,0,.06);--segon:#ffffff;--warn:#e5484d;--board:#efede8;--dot:rgba(0,0,0,.15);--card:#ffffff;--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--blur:rgba(245,245,247,.78)}
-:root[data-theme=dark]{--bg:#1c1c1e;--panel:#2c2c2e;--side:#242426;--ink:#f5f5f7;--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--acc:#0a84ff;--acc-soft:rgba(10,132,255,.22);--seg:rgba(255,255,255,.1);--segon:#636366;--board:#19191b;--dot:rgba(255,255,255,.13);--card:#2c2c2e;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--blur:rgba(28,28,30,.78)}
+:root{--bg:#f5f5f7;--panel:#ffffff;--side:#f2f2f5;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.09);--fill:rgba(0,0,0,.045);--fill2:rgba(0,0,0,.08);--acc:#2f5b86;--acc-soft:rgba(47,91,134,.12);--seg:rgba(0,0,0,.06);--segon:#ffffff;--warn:#e5484d;--board:#efede8;--dot:rgba(0,0,0,.15);--card:#ffffff;--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--blur:rgba(245,245,247,.78)}
+:root[data-theme=dark]{--bg:#1c1c1e;--panel:#2c2c2e;--side:#242426;--ink:#f5f5f7;--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--acc:#8fb4dc;--acc-soft:rgba(143,180,220,.18);--seg:rgba(255,255,255,.1);--segon:#636366;--board:#19191b;--dot:rgba(255,255,255,.13);--card:#2c2c2e;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--blur:rgba(28,28,30,.78)}
 /* 추가 테마 */
 :root[data-theme=midnight]{--bg:#12162a;--panel:#1a2038;--side:#151a30;--ink:#e6e9f5;--sub:#98a0c0;--line:rgba(160,175,255,.14);--fill:rgba(150,170,255,.08);--fill2:rgba(150,170,255,.14);--acc:#7aa2ff;--acc-soft:rgba(122,162,255,.22);--seg:rgba(150,170,255,.12);--segon:#2c3558;--board:#0f1326;--dot:rgba(160,175,255,.14);--card:#1a2038;--blur:rgba(18,22,42,.8);--shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.4)}
 :root[data-theme=rose]{--bg:#f8f0f1;--panel:#fffafb;--side:#f1e3e6;--ink:#3a2328;--line:rgba(120,50,70,.13);--fill:rgba(140,50,70,.06);--fill2:rgba(140,50,70,.11);--acc:#c2456b;--acc-soft:rgba(194,69,107,.14);--seg:rgba(140,50,70,.08);--segon:#ffffff;--board:#f0dfe3;--dot:rgba(140,50,70,.2);--card:#fffafb;--blur:rgba(248,240,241,.8)}
@@ -155,7 +155,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .ktext{border:0;background:transparent;padding:6px 12px;resize:none;width:100%;min-height:2.8em;border-radius:0}
 .ktext:focus{box-shadow:none;background:transparent}
 .kfoot{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 9px;min-height:4px}
-.kchip{display:inline-flex;align-items:center;gap:2px;font-size:.76em;border-radius:99px;padding:0 4px 0 8px;background:var(--fill);font-weight:500}
+.kchip{display:inline-flex;align-items:center;gap:2px;font-size:.76em;border-radius:99px;padding:0 4px 0 2px;background:transparent;font-weight:500}
 .kchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cc);margin-right:4px}
 .kchip.auto{opacity:.7}
 .kchip button{background:transparent;padding:0 3px;color:var(--sub);min-height:0;line-height:1.2;font-size:.9em}

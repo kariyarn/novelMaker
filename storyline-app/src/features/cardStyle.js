@@ -59,6 +59,7 @@ function kcard(card,mode,opt={}){
       popMenu(pinB,[{title:'이 핀 색'},...PIN_COLORS.map(pc=>({label:pc[1],sw:pc[2],on:cur===pc[0],fn:()=>act(()=>{card.pinColor=pc[0]})})),{label:'기본 색으로',fn:()=>act(()=>{delete card.pinColor})}])});
     el.append(h('i',{class:'ktape','aria-hidden':'true'}),pinB);bindPin(el,card,pinB,opt.key);
     boardInteract(el,card,ta,opt.key);
+    longPress(el);      // 터치: 꾹 누르면 아래 메뉴
     if(UI.mode!=='all')el.addEventListener('contextmenu',e=>{      // 오른쪽 클릭: 무덤으로 / 되살리기
       if(e.target.closest('.pin'))return;e.preventDefault();e.stopPropagation();selectCard(card.id);
       const a=h('div',{style:`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`});document.body.append(a);
