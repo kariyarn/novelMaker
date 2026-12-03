@@ -196,3 +196,5 @@ body.drawer #sheet{left:var(--lw);width:var(--sw)}
 body.drawer #pool{right:0;width:var(--rw)}
 body.drawer #app>.panel:not(.cl){box-shadow:0 0 0 .5px var(--line),0 12px 40px rgba(0,0,0,.18)}
 body.drawer #sheet:not(.cl){z-index:29}
+/* 화가 많을 때 아직 안 채운 화 칸 (가까워지면 채움) */
+.tlcol.tlv{min-height:240px}

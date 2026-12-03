@@ -42,6 +42,7 @@ const onMidClear=fn=>{midOffs.push(fn)};      // 가운데 화면이 document ·
 function midClear(){midOffs.splice(0).forEach(f=>{try{f()}catch(e){}})}
 function registerMidView(v){MID_VIEWS.push(v);MID_VIEWS.sort((a,b)=>a.order-b.order)}
 const midView=()=>MID_VIEWS.find(v=>v.match());
+let RMKEEP={};
 function renderMid(){
   const m=$('mid');
   const SC='.tlcols,.tlline,.tlmx,.ftabwrap,.shelfwrap',keep={},kb={};      // 다시 그려도 보던 스크롤 위치 그대로 (화 · 보관 칸 안의 스크롤 포함)
@@ -49,12 +50,12 @@ function renderMid(){
   const bkey=el=>{const p=el.closest('[data-ep],[data-sh]');return p?(p.dataset.ep!==undefined?'e'+p.dataset.ep:'s'+p.dataset.sh):null};
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&el.scrollTop)kb[k]=el.scrollTop});
   midClear();m.innerHTML='';
-  midView().render(m);
+  RMKEEP=keep;midView().render(m);RMKEEP={};      // 타임라인이 보던 자리 가까운 칸부터 채우도록 알려 줌
   fitAll(m);syncBoard();hlLayoutAll(m);      // 다시 그린 뒤 글 높이를 다시 맞춤
   m.querySelectorAll(SC).forEach(el=>{const k=keep[el.className.split(' ')[0]];if(k){el.scrollLeft=k[0];el.scrollTop=k[1]}});
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&kb[k])el.scrollTop=kb[k]});
   if(UI.scrollEp!=null){const i=UI.scrollEp;UI.scrollEp=null;      // 새로 만든 화로 부드럽게 이동
-    const el=m.querySelector(`.tlcol[data-ep="${i}"],.tlseg[data-ep="${i}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});flashEl(el);const t=el.querySelector('.tlhead input');if(t)setTimeout(()=>t.focus({preventScroll:true}),350)}}
+    const el=m.querySelector(`.tlcol[data-ep="${i}"],.tlseg[data-ep="${i}"]`);if(el){tlFillCol(el,true);el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});flashEl(el);const t=el.querySelector('.tlhead input');if(t)setTimeout(()=>t.focus({preventScroll:true}),350)}}
 }
 function renderAll0(){
   idxClear();msPrune();
@@ -63,7 +64,7 @@ function renderAll0(){
   $('app').className=midView().appClass();
   applyLayout();
   renderLeft();renderSheet();renderMid();renderPool();
-  fitAll();syncBoard();fitDock();hlLayoutAll();msRender();
+  fitAll();syncBoard();fitDock();['left','sheet'].forEach(k=>hlLayoutAll($(k)));msRender();      // 가운데 · 오른쪽 목록은 그릴 때 이미 맞춤 (큰 작품에서 같은 카드를 두 번 재지 않게)
   if(UI.focusCard){
     const el=document.querySelector(`.kcard[data-id="${UI.focusCard}"]`);
     if(el){if(el.classList.contains('board'))enterEdit(el);else enterEditList(el)}
@@ -150,7 +151,7 @@ function applyLayout(){
   r.setProperty('--sw',(UIP.cl.sheet&&UI.peek!=='sheet')?'0px':sheetW()+'px');
   r.setProperty('--rw',(poolClosed()&&UI.peek!=='pool')?'0px':Math.min(poolW(),maxPoolW())+'px');      // 새단장 한 줄 보기는 원고가 주인공이라 목록은 보통 폭      // 가운데 보드가 너무 좁아지지 않게 제한
   r.setProperty('--tlw',(UIP.tlw||250)+'px');r.setProperty('--tll',(UIP.tll||420)+'px');
-  hlLater();
+  const sig=['--lw','--sw','--rw','--tlw','--tll'].map(k=>r.getPropertyValue(k)).join();if(sig!==applyLayout.sig){applyLayout.sig=sig;hlLater()}      // 폭이 바뀐 때만 말 표시를 다시 잼
 }
 /* 접힌 패널 살짝 보기: 아이콘에 마우스를 올리거나 포커스를 주면 잠깐 열리고, 벗어나면 다시 접힘 */
 let PEEKT=0,PEEKC=0;

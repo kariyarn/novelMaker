@@ -237,7 +237,14 @@ function renderTimeline(m){
      if(!raf)raf=requestAnimationFrame(step);
    },{passive:false});
    cols.addEventListener('pointerdown',()=>{tgt=null});}
-  E.slice(lo,hi).forEach((ep,j)=>{if(shown(lo+j)){const parts=build(ep,lo+j),col=h('div',{class:'tlcol','data-ep':lo+j},...parts);bindColDrop(col,parts[parts.length-1],(id,nb)=>placeCard(id,ep.id,nb));cols.append(col)}});
+  // 화가 많으면 화면 가까운 칸만 채우고 나머지는 같은 폭의 빈 틀 (밀어서 가까워지면 채움) — 큰 작품에서 무엇을 바꿔도 300칸을 다 그리고 재느라 느리던 것
+  const VIRT=hi-lo>24,cw=(UIP.tlw||250)+(document.body.classList.contains('ui3')?26:14),x0=((RMKEEP.tlcols||[0])[0])||0;
+  const a=lo+Math.floor(x0/cw)-3,b=a+Math.ceil(innerWidth/cw)+6;
+  if(TLCIO)TLCIO.disconnect();TLCIO=VIRT?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){TLCIO.unobserve(en.target);tlFillCol(en.target,true)}}),{rootMargin:'0px 1200px'}):null;
+  E.slice(lo,hi).forEach((ep,j)=>{if(!shown(lo+j))return;const i=lo+j,col=h('div',{class:'tlcol','data-ep':i});
+    col._fill=()=>{const parts=build(ep,i);col.append(...parts);bindColDrop(col,parts[parts.length-1],(id,nb)=>placeCard(id,ep.id,nb))};
+    if(!VIRT||(i>=a&&i<=b)||i===UI.scrollEp)tlFillCol(col);else{col.classList.add('tlv');TLCIO.observe(col)}
+    cols.append(col)});
   cols.append(h('div',{class:'addcol',onclick:()=>addEpisode()},'＋ 화 추가'));
   bindPanScroll(cols);
   if(hi-lo>=STRIP_MIN)m.append(tlStrip(cols,lo,hi));      // 화가 많으면 한눈에 보는 띠 + 몇 화로 가기
@@ -246,11 +253,16 @@ function renderTimeline(m){
 }
 /* 300화 작품을 위한 개요 띠: 화 하나가 한 칸 (비었음 · 카드 있음 · 분량 목표 채움) · 지금 보이는 곳은 테두리 · 누르거나 끌면 그 화로 · 오른쪽 칸에 번호를 넣고 Enter */
 const STRIP_MIN=20;
+let TLCIO=null;
+function tlFillCol(col,measure){      // 빈 틀로 둔 화 칸을 채움 (measure: 화면에 붙은 뒤라 글 높이 · 말 표시도 맞춤)
+  if(!col||!col._fill)return;const f=col._fill;col._fill=null;col.classList.remove('tlv');f();
+  if(measure){fitAll(col);hlLayoutAll(col)}
+}
 function tlGoEp(n,cols){      // n화(0부터)로 칸반을 옮기고 반짝 (지금 범위 밖이면 전체로 넓혀서)
   const E=S.episodes;if(!E.length)return;n=Math.max(0,Math.min(E.length-1,n));
   const [lo,hi]=tlRange();
   if(n<lo||n>=hi||!cols||!cols.isConnected){UI.tlScope=null;renderAll();cols=document.querySelector('#mid .tlcols')}
-  const col=cols&&cols.querySelector(`.tlcol[data-ep="${n}"]`);if(!col)return;
+  const col=cols&&cols.querySelector(`.tlcol[data-ep="${n}"]`);if(!col)return;tlFillCol(col,true);
   const x=Math.max(0,col.offsetLeft-cols.offsetLeft-28);cols.scrollTo({left:x,behavior:Math.abs(x-cols.scrollLeft)>cols.clientWidth*3?'auto':'smooth'});      // 멀면 바로 (몇십 화를 부드럽게 미끄러지면 1초 넘게 걸려서)flashEl(col);
 }
 function tlStrip(cols,lo,hi){
