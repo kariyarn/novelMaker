@@ -169,7 +169,8 @@ function renderTimeline(m){
     const opts=[['all',`전체 ${E.length}화`],...(useG?gps.map(([a,b],gi)=>['g'+gi,grpLab(a,b)]):[])];
     let cur=!sc?'all':(sc.g!==undefined?'g'+sc.g:'e');
     if(cur==='e')opts.push(['e',`${sc.e+1}화`]);
-    return sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
+    const s=sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
+    s.setAttribute('aria-label','보여 줄 화 범위');return s;
   };
   m.append(h('div',{class:'mbar'},
     tabs([['kanban','칸반'],['line','한 줄'],simpleOn()?null:['matrix','등장표'],noShelf?null:['shelf','보관']].filter(Boolean),mode,k=>{UIP.tlMode=k;saveUIP();renderAll()}),

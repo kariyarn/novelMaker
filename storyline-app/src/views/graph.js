@@ -46,7 +46,7 @@ const relTog=(list,k)=>list.includes(k)?list.filter(x=>x!==k):[...list,k];      
 const relCamp=ts=>{const cs=ts.map(k=>(relT(k)||{}).camp||0),host=cs.includes(-1),fr=cs.includes(1);return host&&!fr?-1:fr&&!host?1:0};
 const iga=n=>{const c=String(n).charCodeAt(String(n).length-1);return n+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가')};      // 받침 따라 이/가
 const relSelEl=(val,fn,cls)=>{      // 관계 고르는 드롭다운 (묶음별)
-  const s=h('select',{class:cls||'',onchange:e=>fn(e.target.value)});s.append(h('option',{value:'all',selected:!val},'관계: 전체'));
+  const s=h('select',{class:cls||'','aria-label':'관계 종류',onchange:e=>fn(e.target.value)});s.append(h('option',{value:'all',selected:!val},'관계: 전체'));
   const gs=[...RELG.map(g=>g[0]),'직접'];gs.forEach(g=>{const ts=relAll().filter(t=>t.g===g);if(!ts.length)return;const og=h('optgroup',{label:g});ts.forEach(t=>og.append(h('option',{value:t.k,selected:t.k===val},t.l+'만')));s.append(og)});
   return s};
 /* 선을 눌렀을 때: 둘 사이 관계 정하기 (여러 개 · 기본은 양쪽 같이 · 필요하면 방향마다 따로) */
@@ -324,7 +324,7 @@ function renderGraph(m){
     seg([['global','전체'],['local','로컬']],local?'local':'global',k=>{UIP.gscope=k;saveUIP();renderMid()}),
     local?seg([[1,'1단계'],[2,'2단계'],[3,'3단계']],depth,k=>{UIP.gdepth=+k;saveUIP();renderMid()}):null,
     seg([['node','노드'],['circle','원형']],style,k=>{UIP.gstyle=k;saveUIP();renderMid()}),
-    seg([['all','인물 + 설정'],['char','인물만'],['setting','설정만']],type,k=>{UIP.gtype=k;UIP.gsel=null;saveUIP();renderMid()}),
+    Object.assign(seg([['all','인물 + 설정'],['char','인물만'],['setting','설정만']],type,k=>{UIP.gtype=k;UIP.gsel=null;saveUIP();renderMid()}),{ariaLabel:'보일 대상'}),
     h('span',{class:'gcore',title:'핵심: 노드마다 가장 가까운 3개만 선으로 · 전체: 함께 나온 모든 연결'},seg([[true,'핵심'],[false,'전체 연결']],UIP.gcore!==false,k=>{UIP.gcore=k===true||k==='true';saveUIP();rebuild();bar.querySelectorAll('.gcore .seg button').forEach(b=>b.classList.toggle('on',(b.textContent==='핵심')===(UIP.gcore!==false)))})),
     h('label',{class:'muted gstrl',title:'함께 나온 횟수가 이 값 이상인 연결만 반영해요 (포스트잇에 같이 나오면 1회, 같은 화에 같이 쓰이면 0.5회로 셈)'},'함께 나온 횟수',minIn,strLab),
     relSel,labChk,campChk,searchIn,h('span',{class:'sp'}),
@@ -353,7 +353,7 @@ function renderGraph(m){
   }
   wrap.append(bar);
   if(nEp){      // 아래쪽 바 하나: 재생 · 시점 · 배속 (설명은 툴팁으로)
-    const spd=sel([1,2,5,10].map(v=>[String(v),'×'+v]),String(speed),v=>{UIP.gspeed=+v;saveUIP();if(GC.playT){clearInterval(GC.playT);GC.playT=0;pb.textContent='▶ 재생'}},'seg2');
+    const spd=sel([1,2,5,10].map(v=>[String(v),'×'+v]),String(speed),v=>{UIP.gspeed=+v;saveUIP();if(GC.playT){clearInterval(GC.playT);GC.playT=0;pb.textContent='▶ 재생'}},'seg2');spd.setAttribute('aria-label','재생 속도');
     pb.classList.add('gplay-n');
     wrap.append(h('div',{class:'gbar2 gbar2-n'},pb,h('span',{class:'muted',title:'1화부터 어디까지 쌓였는지 · 쌓일수록 가까워져요'},'시점'),tIn,tlab,spd));
   }
