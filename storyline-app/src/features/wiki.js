@@ -313,6 +313,7 @@ function wkColKey(e){
 /* ---------- 편집기 ---------- */
 let WKSAVE=0,WKFLUSH=null,WKAUTO=null;
 const wkFlushNow=()=>{if(WKFLUSH&&document.querySelector('#mid .wkbody'))WKFLUSH()};
+addEventListener('beforeunload',()=>{if(WKSAVE){wkFlushNow();saveNow()}});      // 치자마자 창을 닫거나 새로 고쳐도 마지막 글자까지 (본문은 0.35초 모아서 넣음)
 function wkLinkName(k,ref){
   if(k==='ent'){const c=charById(ref);return c?c.name:null}
   if(k==='row'){const r=rowById(ref);return r?rowTitle(r):null}
