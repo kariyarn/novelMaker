@@ -352,7 +352,7 @@ function renderGraph(m){
     if(zoomEl){zoomEl.classList.add('gzoom-n');box.append(zoomEl)}
   }
   wrap.append(bar);
-  if(nEp){      // 아래쪽 바 하나: 재생 · 시점 · 배속 (설명은 툴팁으로)
+  if(nEp&&S.episodes.some(e=>e.cardIds.some(id=>{const c=cardById(id);return c&&!c.discarded&&eff(c).length}))){      // 아래쪽 바 하나: 재생 · 시점 · 배속 (설명은 툴팁으로) · 화에 인물이 나온 카드가 없으면 재생할 게 없어 숨김
     const spd=sel([1,2,5,10].map(v=>[String(v),'×'+v]),String(speed),v=>{UIP.gspeed=+v;saveUIP();if(GC.playT){clearInterval(GC.playT);GC.playT=0;pb.textContent='▶ 재생'}},'seg2');spd.setAttribute('aria-label','재생 속도');
     pb.classList.add('gplay-n');
     wrap.append(h('div',{class:'gbar2 gbar2-n'},pb,h('span',{class:'muted',title:'1화부터 어디까지 쌓였는지 · 쌓일수록 가까워져요'},'시점'),tIn,tlab,spd));

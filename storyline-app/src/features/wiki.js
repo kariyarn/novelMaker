@@ -215,7 +215,8 @@ function wkCol(p,i){
   col.append(h('div',{class:'wkch'},h('button',{class:'tt',title:i?head:'작품 첫 화면',onclick:()=>wkSetPath(p.slice(0,i),{focusCol:Math.max(0,i-1)})},head),h('span',{class:'sp'}),plus));
   const list=h('div',kids.length?{class:'wklist',role:'tree','aria-label':head}:{class:'wklist'});      // 열마다 행 목록이 하나의 나무 (머리말 버튼 · 빈 칸 안내는 나무 밖)
   kids.forEach(r=>list.append(wkRowEl(r,p,i)));
-  if(!kids.length)list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
+  // 행이 하나도 없으면 가운데 작품 첫 화면이 안내하니 맨 왼쪽 열은 비워 둠 (같은 말 두 번 안 하게)
+  if(!kids.length&&(i||wikiRows().length))list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
   wkDropOn(list,{parent,end:true});
   col.append(list);
   if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행 · ',h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서'));
