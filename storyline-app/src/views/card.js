@@ -116,6 +116,7 @@ function hlBlocks(wrap){if(wrap)hlBatch([wrap])}
 // 화면(위아래 700px 여유) 밖 카드는 건너뛰고, 가까워지면 그때 그림
 const HLIO=new IntersectionObserver(es=>{const ws=es.filter(e=>e.isIntersecting).map(e=>(HLIO.unobserve(e.target),e.target)).filter(w=>w.isConnected);if(ws.length)hlBatch(ws,true)},{rootMargin:'700px'});
 function hlBatch(wraps,force){
+  wraps=wraps.filter(w=>!w.closest('.bview.bdef'));      // 작게 보기(모양만)에서는 글이 안 보이니 재지 않음: 다시 커지면 frBoardDef 가 그때 맞춤
   if(!force){const vh=innerHeight,vw=innerWidth;wraps=wraps.filter(w=>{const r=w.getBoundingClientRect();
     if(!r.width&&!r.height)return true;
     const vis=r.bottom>-700&&r.top<vh+700&&r.right>-700&&r.left<vw+700;if(!vis)HLIO.observe(w);return vis})}
