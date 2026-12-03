@@ -57,7 +57,6 @@ async function addEntity(kind,folder){
   act(()=>{const c=kind==='setting'?newSetting(name):newChar(name,PAL[S.characters.length%PAL.length]);if(folder){c.folder=folder;UIP.fo[folder]=false}S.characters.push(c);id=c.id;autoLinkAll()});
   setSel(id);
 }
-const addChar=()=>addEntity('char');
 async function addFolder(parent){
   const name=((await askText(parent?'새 하위 폴더 이름':'새 폴더 이름'))||'').trim();if(!name)return;
   if(S.folders.some(f=>parentOf(f)===(parent||null)&&nameKey(f.name)===nameKey(name)))return toast('같은 곳에 같은 이름의 폴더가 있어요');

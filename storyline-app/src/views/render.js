@@ -135,7 +135,6 @@ function applyLayout(){
 }
 /* 접힌 패널 살짝 보기: 아이콘에 마우스를 올리거나 포커스를 주면 잠깐 열리고, 벗어나면 다시 접힘 */
 let PEEKT=0,PEEKC=0;
-const peekW0=k=>k==='left'?(UI.mode==='tl'?240:LEFTW):k==='sheet'?sheetW():poolW();
 function peekSoon(k){clearTimeout(PEEKT);PEEKT=setTimeout(()=>startPeek(k),420);const el=$(k);el.addEventListener('mouseleave',()=>clearTimeout(PEEKT),{once:true})}
 function startPeek(k,fromKey){clearTimeout(PEEKT);clearTimeout(PEEKC);if(UI.peek===k)return;const old=UI.peek;UI.peek=k;applyLayout();if(old)rerenderPanel(old);rerenderPanel(k);
   if(fromKey)setTimeout(()=>{const t=$(k).querySelector('.ptog');if(t)t.focus({preventScroll:true})},0);      // 키보드로 열었다면 포커스를 패널 안으로 (벗어날 때 닫히도록)
