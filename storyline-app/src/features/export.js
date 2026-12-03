@@ -12,18 +12,20 @@ function exportTimelineMd(){
     if(ep.memo)L.push('> '+ep.memo.replace(/\n/g,'\n> '),'');
     cs.forEach(card);L.push('');
   });
-  const un=S.cards.filter(c=>!episodeOf(c.id));
+  (S.shelves||[]).forEach(sh=>{const cs=sh.cardIds.map(cardById).filter(c=>c&&!c.discarded);if(cs.length){L.push(`## 보관 · ${sh.name}`,'');cs.forEach(card);L.push('')}});      // 보관 칸은 칸마다 (앱에서처럼)
+  const un=S.cards.filter(c=>!episodeOf(c.id)&&!shelfOf(c.id)&&!c.discarded&&!c.filed);      // 무덤에 버린 카드 · 위키에 정리한 메모는 빼고
   if(un.length){L.push('## 아직 배치하지 않은 카드','');un.forEach(card);L.push('')}
   dlBlob(`${fileBase()}-timeline-${todayStr()}.md`,new Blob([L.join('\n')],{type:'text/markdown'}));toast('타임라인을 Markdown으로 내보냈어요');
 }
 /* 원고 .txt: 화에 넣은 카드의 본선 글만 화 순서대로 (보관 칸 · 오른쪽 목록 · 무덤 카드는 빠짐). 장면 구분은 * * * */
 const MS_SEP='* * *';
 function epManuscript(ep){
-  const seps=new Set(ep.seps||[]),out=[];
+  const seps=new Set(ep.seps||[]),out=[];let brk=false;
   ep.cardIds.map(cardById).filter(Boolean).forEach(c=>{
+    if(seps.has(c.id))brk=true;      // 새 장면을 시작하는 카드가 비어 있어도 구분은 다음 글에 남김
     const t=(c.text||'').replace(/^\s*\n/,'').replace(/\s+$/,'');if(!t.trim())return;
-    if(out.length&&seps.has(c.id))out.push(MS_SEP);
-    out.push(t);
+    if(out.length&&brk)out.push(MS_SEP);
+    brk=false;out.push(t);
   });
   return out.join('\n\n');
 }
@@ -48,8 +50,8 @@ function exportManuscriptTxt(lo,hi,titles=true){
 function showManuscriptExport(range){
   const E=S.episodes,N=E.length;if(!N)return toast('아직 화가 없어요');
   const [lo0,hi0]=range||(typeof tlRange==='function'?tlRange():[0,N]);
-  const num=v=>h('input',{type:'number',class:'msnum',min:1,max:N,value:v,oninput:upd});
-  const a=num(lo0+1),b=num(hi0),tt=h('input',{type:'checkbox',checked:UIP.msNoTitle?false:true,onchange:upd});
+  const num=(v,name)=>h('input',{type:'number',class:'msnum',min:1,max:N,value:v,oninput:upd,'aria-label':name});
+  const a=num(lo0+1,'처음 화'),b=num(hi0,'마지막 화'),tt=h('input',{type:'checkbox',checked:UIP.msNoTitle?false:true,onchange:upd});
   const info=h('div',{class:'muted msinfo'});
   const rng=()=>{let x=Math.max(1,Math.min(N,parseInt(a.value,10)||1)),y=Math.max(1,Math.min(N,parseInt(b.value,10)||N));if(x>y)[x,y]=[y,x];return [x-1,y]};
   function upd(){const [x,y]=rng(),r=manuscriptText(x,y,tt.checked);info.textContent=r.eps?`${x+1}~${y}화 중 글이 있는 ${r.eps}화 · 카드 ${r.cards}장 · 공백 빼고 ${r.len.toLocaleString()}자`:'이 범위에는 내보낼 글이 없어요'}

@@ -7,7 +7,6 @@ if(window.ResizeObserver){      // 패널 너비가 바뀌면(접기 · 펴기 �
   ['sheet','pool','mid'].forEach(id=>ro.observe($(id)));
 }
 $('app').addEventListener('transitionend',e=>{if(e.target===$('app')){fitAll();markClips();masonry();hlLayoutAll()}});
-function setFocusMode(on){setFull(on)}      // 전체 화면
 function setFull(on){      // 집중 모드: 위 줄 · 양옆 패널을 치우고 가운데(보드 · 타임라인 · 표)만, 맥 전체화면으로
   document.body.classList.toggle('full',on);document.body.classList.toggle('focus',on);
   let t=document.getElementById('focusx');

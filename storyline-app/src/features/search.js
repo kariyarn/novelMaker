@@ -23,7 +23,9 @@ function runSearch(q){
     if(has(base))out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name,sub:snippet([c.role,c.summary,c.memo,c.longGoal?'장기 목표 '+c.longGoal:'',(c.goals||[]).map(g=>g.text).join(' ')].filter(Boolean).join(' · '),toks),color:c.color,go:()=>{UI.mode='story';setSel(c.id)}});
     else (c.fields||[]).some(f=>{if(has(f.label+' '+f.value)){out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name+' · '+f.label,sub:snippet(f.value,toks),color:c.color,go:()=>{UI.mode='story';UIP.cl.sheet=false;setSel(c.id);UIP.cl.sheet=false;renderAll()}});return true}});
   });
-  S.cards.forEach(c=>{if(has(c.text))out.push({kind:kindOf(c.kind).name,title:snippet(c.text,toks,60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),go:()=>goToCard(c.id)})});
+  S.cards.forEach(c=>{if(has(c.text))out.push({kind:kindOf(c.kind).name,title:snippet(c.text,toks,60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),go:()=>goToCard(c.id)});
+    else{const b=(c.branches||[]).find(x=>has(x.text||''));      // 갈래에만 쓴 글도 찾음 → 그 카드의 갈래 지도로
+      if(b)out.push({kind:'갈래',title:snippet(b.text,toks,60),sub:'본선: '+snippet(c.text,[],40),color:kindOf(c.kind).color,where:cardWhere(c),go:()=>{goToCard(c.id);if(episodeOf(c.id))setTimeout(()=>brShow(c.id),50)}})}});
   S.episodes.forEach((e,i)=>{if(has((e.title||'')+' '+(e.memo||'')))out.push({kind:'화',title:`${i+1}화${e.title?' · '+e.title:''}`,sub:snippet(e.memo,toks),color:'var(--acc)',go:()=>{UI.mode='tl';UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';renderAll();setTimeout(()=>{const col=document.querySelector(`[data-ep="${i}"]`);if(col){col.scrollIntoView({inline:'center',block:'start',behavior:'smooth'});flashEl(col)}},60)}})});
   wikiRows().forEach(r=>{const t=wkText(r.body),tt=rowTitle(r);if(has(tt+' '+t))out.push({kind:'위키',title:tt,sub:rowChain(r).slice(0,-1).map(rowTitle).join(' › ')+(t?' · '+snippet(t,toks):''),color:'var(--acc)',go:()=>goWikiRow(r.id)})});
   const order={'인물':0,'설정':0,'위키':1,'화':1};

@@ -28,12 +28,14 @@ function msMove(ids,target,after){      // target: {ep:index} | {newAfter:index}
   const list=draftOnly(ids.filter(cardById));if(!list.length)return;
   list.forEach(id=>{const c=cardById(id);if(c)ensureKindVisible(c.kind)});
   act(()=>{
+    const scene=list.filter(id=>[...S.episodes,...(S.shelves||[])].some(b=>(b.seps||[]).includes(id)&&b.cardIds.includes(id)));      // 원래 칸에서 새 장면을 시작하던 카드: 옮겨도 장면 구분 그대로
     detach(list);
     let ep;
     if(target.newEnd){ep=newEp();S.episodes.push(ep)}
     else if(target.newAfter!=null){ep=newEp();S.episodes.splice(target.newAfter+1,0,ep)}
     else ep=S.episodes[target.ep];
     list.forEach(id=>ep.cardIds.push(id));
+    if(scene.length)ep.seps=[...new Set([...(ep.seps||[]),...scene])];
     if(after)after();
     UI.scrollEp=S.episodes.indexOf(ep)});
   const n=list.length,at=S.episodes.findIndex(e=>e.cardIds.includes(list[0]));
@@ -41,11 +43,11 @@ function msMove(ids,target,after){      // target: {ep:index} | {newAfter:index}
 }
 async function msShelve(ids,shelfId,after){
   const list=draftOnly(ids.filter(cardById));if(!list.length)return;
-  let sh=S.shelves.find(x=>x.id===shelfId);
+  let sh=S.shelves.find(x=>x.id===shelfId),add=null;
   if(shelfId==='__ask'||shelfId==='__new'||!sh){
     let name='보관';if(shelfId==='__ask'){name=((await askText('보관 칸 이름 (예: 25화쯤, 30화 이후)','보관'))||'').trim();if(!name)return}
-    snap();sh={id:uid(),name,cardIds:[]};S.shelves.push(sh)}
-  act(()=>{detach(list);sh.cardIds.push(...list);if(after)after()});
+    sh=add={id:uid(),name,cardIds:[]}}
+  act(()=>{if(add)S.shelves.push(add);detach(list);sh.cardIds.push(...list);if(after)after()});      // 새 칸도 같은 되돌리기 안에서 (한 번 되돌리면 빈 칸이 남지 않게)
   MSEL.clear();toast(`${list.length}장을 ‘${sh.name}’ 칸에 보관했어요`,{undo:true});msRender();
 }
 async function msMenu(btn,only){
@@ -71,10 +73,46 @@ function msRender(){
   let bar=document.getElementById('msel');
   if(!MSEL.size){if(bar)bar.remove();return}
   if(!bar){bar=h('div',{id:'msel'});document.body.append(bar)}
-  const allWiki=[...MSEL].every(id=>{const c=cardById(id);return c&&isWikiKind(c.kind)&&!c.filed});
+  const allWiki=[...MSEL].every(id=>{const c=cardById(id);return c&&isWikiKind(c.kind)&&!c.filed}),key=MSEL.size+'|'+allWiki;
+  if(bar._k===key&&bar.isConnected)return;bar._k=key;      // 바뀐 게 없으면 그대로 (떠 있는 편집 창이 닫히며 전체를 다시 그릴 때 누르던 버튼이 바뀌어 클릭이 사라지지 않게)
   bar.replaceChildren(h('b',{},`${MSEL.size}장 선택`),
     allWiki?(()=>{const b=h('button',{class:'on','data-pop':'1',title:'고른 메모를 행 하나로 정리',onclick:()=>wkPlaceMenu(b,[...MSEL])},'위키로 ▾');return b})()
       :(()=>{const b=h('button',{class:'on','data-pop':'1',onclick:()=>msMenu(b)},'화로 보내기 ▾');return b})(),
+    (()=>{const b=h('button',{'data-pop':'1',title:'분류 · 별 · 인물 · 무덤을 고른 카드 모두에',onclick:()=>msBulkMenu(b)},'한꺼번에 ▾');return b})(),
     h('button',{class:'quiet',onclick:msClear},'해제'));
 }
+/* 한꺼번에 ▾: 고른 카드 모두의 분류 · 별 · 인물을 한 번에 (한 번 되돌리기로 모두 돌아감) */
+function msBulkMenu(btn){
+  const cs=()=>[...MSEL].map(cardById).filter(Boolean),all=f=>{const l=cs();return l.length&&l.every(f)};
+  const kindTo=k=>{act(()=>cs().forEach(c=>{c.kind=k.id;delete c.color;if(k.colorMode==='random')c.color=randomCardColor()}));ensureKindVisible(k.id);toast(`${cs().length}장을 ‘${k.name}’(으)로 바꿨어요`,{undo:true})};
+  const charTg=ch=>{const on=all(c=>eff(c).includes(ch.id));act(()=>cs().forEach(c=>{stamp(c);
+    if(on){c.chars=c.chars.filter(x=>x!==ch.id);c.autoChars=c.autoChars.filter(x=>x!==ch.id);if(!c.offChars.includes(ch.id))c.offChars.push(ch.id)}
+    else{if(!c.chars.includes(ch.id))c.chars.push(ch.id);c.offChars=c.offChars.filter(x=>x!==ch.id)}}))};
+  const chars=S.characters.filter(ch=>(ch.kind||'char')==='char').slice(0,14);
+  popMenu(btn,()=>[
+    {title:'분류'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:all(c=>c.kind===k.id),fn:()=>kindTo(k)})),
+    'sep',all(c=>c.star)?{label:'별 떼기',fn:()=>act(()=>cs().forEach(c=>{delete c.star}))}:{label:'별 붙이기 (꼭 쓸 것 · 무덤에 안 가요)',fn:()=>act(()=>cs().forEach(c=>{c.star=true}))},
+    chars.length?'sep':null,chars.length?{title:'인물 (누르면 붙이기 · 다시 누르면 떼기)'}:null,
+    ...chars.map(ch=>({label:ch.name,sw:ch.color,on:all(c=>eff(c).includes(ch.id)),keep:true,fn:()=>charTg(ch)})),
+    simpleOn()?null:'sep',simpleOn()?null:{label:'무덤으로 보내기',fn:()=>{const ids=[...MSEL];buryCards(ids);msClear();buryToast()}}]);
+}
+/* 화살표로 카드 옮겨 고르기 · ⇧+화살표로 여러 장 고르기 (글을 쓰는 중이 아닐 때) — 화면에서 그 방향으로 가장 가까운 카드 */
+function cardNear(el,key){
+  const root=el.closest('#mid,#pool,#left,#sheet')||document,r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const dx={ArrowLeft:-1,ArrowRight:1}[key]||0,dy={ArrowUp:-1,ArrowDown:1}[key]||0;let best=null,bd=1e9;
+  root.querySelectorAll('.kcard[data-id]').forEach(x=>{if(x===el||x.dataset.id===el.dataset.id||!x.getClientRects().length)return;
+    const q=x.getBoundingClientRect(),px=q.left+q.width/2-cx,py=q.top+q.height/2-cy,main=dx?px*dx:py*dy,side=Math.abs(dx?py:px);
+    if(main<=4)return;const d=main+side*2;if(d<bd){bd=d;best=x}});
+  return best;
+}
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||!/^Arrow(Up|Down|Left|Right)$/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||(a.tagName==='TEXTAREA'&&!a.readOnly)||a.isContentEditable))return;
+  if($('modal').classList.contains('on')||document.querySelector('.dlg')||POP||(typeof ZEN!=='undefined'&&ZEN))return;
+  const cur=SELCARD||[...MSEL].pop();const el=cur&&[...document.querySelectorAll(`.kcard[data-id="${cur}"]`)].find(x=>x.getClientRects().length);if(!el)return;
+  const nx=cardNear(el,e.key);e.preventDefault();if(!nx)return;
+  const id=nx.dataset.id;
+  if(e.shiftKey){if(!MSEL.has(cur))msToggle(cur);if(!MSEL.has(id))msToggle(id)}
+  selectCard(id);nx.scrollIntoView({block:'nearest',inline:'nearest'});
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MSEL.size&&!document.querySelector('.dlg')&&!POP){msClear()}},true);

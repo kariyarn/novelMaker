@@ -89,11 +89,6 @@ const seg=(items,val,fn)=>{
 };
 const tabs=(items,val,fn)=>{const t=segOld(items,val,fn);t.classList.add('tabs');return t};
 const EM=(e,ic)=>{const i=icon(ic);i.classList.add('em');return i};      // 이모지 대신 선 아이콘
-function iconBtn(title,onclick,path){
-  const b=h('button',{class:'ico',title,'aria-label':title,onclick});
-  b.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
-  return b;
-}
 const nameKey=t=>String(t||'').replace(/\s+/g,'').toLowerCase();
 const p2=n=>String(n).padStart(2,'0');
 const fmtTime=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`};

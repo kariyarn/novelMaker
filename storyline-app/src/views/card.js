@@ -9,6 +9,7 @@ function kindSelect(card){
       act(()=>{const kk={id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:HOTKEYS.find(x=>x&&!S.kinds.some(k=>k.key===x))||''};S.kinds.push(kk);card.kind=kk.id});
     }else{ensureKindVisible(v);act(()=>{stamp(card);card.kind=v;delete card.color;if(kindOf(v).colorMode==='random')card.color=randomCardColor()})}
   });
+  s.setAttribute('aria-label','카드 분류');      // 화면 읽기 프로그램이 '콤보 상자'로만 읽지 않게
   return h('label',{class:'kpill',style:`--kd:${kdark(cardColor(card))}`},h('i',{}),s);
 }
 /* 별(꼭 쓸 것): 붙인 카드는 무덤에 안 감 (features/grave.js) · set 을 주면 누를 때 그걸 부름 (갈래 · 집중 모드) */
@@ -24,6 +25,7 @@ function footEl(card){
   const rest=S.characters.filter(c=>!ids.includes(c.id));
   const restOpts=Object.assign(()=>[['','＋ 인물'],...S.characters.filter(c=>!eff(card).includes(c.id)).map(c=>[c.id,c.name])],{first:['','＋ 인물']});
   const add=rest.length?lazySel(restOpts,'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
+  if(add)add.setAttribute('aria-label','인물 연결하기');
   return h('div',{class:'kfoot'},...chips,add);
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
@@ -116,6 +118,7 @@ function hlBlocks(wrap){if(wrap)hlBatch([wrap])}
 // 화면(위아래 700px 여유) 밖 카드는 건너뛰고, 가까워지면 그때 그림
 const HLIO=new IntersectionObserver(es=>{const ws=es.filter(e=>e.isIntersecting).map(e=>(HLIO.unobserve(e.target),e.target)).filter(w=>w.isConnected);if(ws.length)hlBatch(ws,true)},{rootMargin:'700px'});
 function hlBatch(wraps,force){
+  wraps=wraps.filter(w=>!w.closest('.bview.bdef'));      // 작게 보기(모양만)에서는 글이 안 보이니 재지 않음: 다시 커지면 frBoardDef 가 그때 맞춤
   if(!force){const vh=innerHeight,vw=innerWidth;wraps=wraps.filter(w=>{const r=w.getBoundingClientRect();
     if(!r.width&&!r.height)return true;
     const vis=r.bottom>-700&&r.top<vh+700&&r.right>-700&&r.left<vw+700;if(!vis)HLIO.observe(w);return vis})}

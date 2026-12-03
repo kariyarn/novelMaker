@@ -12,7 +12,6 @@ function poolPass(c){
   const own=poolOwn(),o=cardOwners(c);return (own.char&&o.char)||(own.setting&&o.setting)||(own.none&&o.none)||false;
 }
 const poolMatch=c=>poolPass(c)&&(!UI.pchar||eff(c).includes(UI.pchar))&&(!UI.pq.trim()||c.text.toLowerCase().includes(UI.pq.trim().toLowerCase()));      // 사용 탭만 빼고 지금 목록 조건 전부
-const poolKindName=()=>{const k=poolKinds();return k.length>=S.kinds.length?'전체':k.map(id=>kindOf(id).name).join(' · ')};
 /* 분류 칩: [전체]가 켜진 상태에서 하나를 누르면 그 분류만 · 그다음부터는 누를 때마다 켜고 끄기 (다 끄면 전체로) */
 function kindChips(){
   const ks=UI.mode==='tl'?S.kinds.filter(k=>kindDest(k)==='draft'):S.kinds,cur=poolKinds(),all=!kindsOn().length;

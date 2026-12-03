@@ -167,3 +167,22 @@ button.revive{font-size:12px;padding:2px 10px;min-height:0;flex:none}
 .pquick .seg.tabs{justify-self:start}
 /* 알릴 것이 있는 버튼은 마우스를 안 올려도 보임: 목록 검색 중 */
 .panel>.phead .psbtn.fon{opacity:1}
+/* 화마다 분량 목표: 화 머리 아래 얇은 막대 (모자람은 흐리게 · 알맞음은 초록 · 넘침은 주황) */
+.tlhead.goal{position:relative}
+.tlhead.goal::after{content:'';position:absolute;left:0;bottom:-1px;height:2px;width:var(--gp,0%);border-radius:2px;background:var(--sub);opacity:.45;pointer-events:none;transition:width .3s}
+.tlhead.goal.gok::after{background:#3c9a5f;opacity:.85}
+.tlhead.goal.gover::after{background:#d9822b;opacity:.9}
+.tlhead.goal.gover .epcnt{color:#d9822b}
+/* 화가 많을 때 칸반 위 개요 띠: 화 하나 = 한 칸 · 지금 보는 곳 테두리 · 오른쪽 '몇 화' 칸 */
+.tstrip{display:flex;align-items:flex-end;gap:10px;padding:2px 28px 0;flex:none}
+.tsbar{position:relative;flex:1;padding-top:13px;cursor:pointer;touch-action:none}
+.tscells{display:flex;gap:1px;height:12px}
+.tsc{flex:1;min-width:1px;border-radius:1.5px;background:color-mix(in srgb,var(--sub) 14%,transparent)}
+.tsc.e1{background:color-mix(in srgb,var(--sub) 45%,transparent)}
+.tsc.e2{background:#3c9a5f}
+.tsc.gst{box-shadow:-1.5px 0 0 var(--bg)}
+.tsbar:hover .tsc{filter:brightness(.95)}
+.tslabs{position:absolute;left:0;right:0;top:0;height:12px;font-size:10px;line-height:10px;color:var(--sub);pointer-events:none}
+.tslabs span{position:absolute;white-space:nowrap}
+.tswin{position:absolute;bottom:-2px;height:16px;border:1.5px solid var(--acc,#2c6fd6);border-radius:3px;pointer-events:none;transition:left .15s,width .15s;box-sizing:border-box}
+#mid .tstrip input.tsgo{width:58px;height:24px;font-size:12px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}

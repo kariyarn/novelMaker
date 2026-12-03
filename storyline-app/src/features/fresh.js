@@ -5,7 +5,6 @@
    - 갈래: 원고엔 겹친 종이 + ⑂ 표시만, 누르면 갈래 지도 (양쪽 · 오른쪽 · 아래로 · 둘레)
    - 창이 좁으면(13인치) 타임라인 화 목록 · 인물 시트를 저절로 접음 (직접 열고 닫으면 그 선택이 우선) */
 const FR_NARROW=1500;
-const frLive=c=>brs(c).filter(b=>!b.discarded);
 /* 인물 첫 글자: 세 글자 이름은 성을 빼고 (이도윤 → 도) */
 const frInitial=n=>{n=String(n||'').trim();return /^[가-힣]{3}$/.test(n)?n[1]:(n[0]||'?')};
 function frCast(ids){
@@ -282,7 +281,7 @@ const frDefOn=()=>onBoard()&&!!UI.bdef&&!!document.querySelector('.bview');     
 function frBoardDef(view,k){      // applyView 에서 부름: 줄일 땐 기준에서, 키울 땐 12% 더 커져야 돌아옴 (경계에서 깜빡이지 않게)
   const T=frDefPx(),was=!!UI.bdef;
   const px=(S.settings.font||14)*1.04*k,on=!!T&&(was?px<T*1.12:px<T);
-  UI.bdef=on;view.classList.toggle('bdef',on);if(was&&!on)frPeekHide();
+  UI.bdef=on;view.classList.toggle('bdef',on);if(was&&!on){frPeekHide();requestAnimationFrame(()=>hlLayoutAll(view))}      // 글이 다시 보이면 말 표시 위치를 맞춤
   if(FRFL)frFloatPlace();
 }
 

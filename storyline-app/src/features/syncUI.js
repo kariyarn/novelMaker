@@ -8,6 +8,7 @@ const agoText=t=>{if(!t)return '아직 안 함';const m=Math.round((Date.now()-t
 let lastInputAt=0;
 ['keydown','input','compositionupdate','pointerdown'].forEach(t=>document.addEventListener(t,()=>{lastInputAt=Date.now()},true));
 function syncIdle(){
+  if(document.querySelector('.dlg,#modal.on,.pop'))return false;      // 대화상자 · 팝오버가 열려 있으면 기다림: 그사이 작품을 다시 읽으면 대화상자가 고칠 대상(인물 · 카드)이 바뀌어 고친 게 사라짐
   const a=document.activeElement,editing=a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
   return Date.now()-lastInputAt>(editing?60:15)*1000;
 }
@@ -198,8 +199,9 @@ function resolveConflict(c,how){
   act(()=>{
     if(t&&how==='theirs')t.obj[t.key]=c.theirs;
     else if(t&&how==='both'){
-      if(c.path[0]==='wiki'&&c.path[c.path.length-1]==='body')t.obj[t.key]=wkClean(`${c.mine}${c.theirs}`);      // 위키 본문(HTML)은 문단째 이어 붙임
-      else if(!(c.path[0]==='cards'&&c.path[2]==='text'&&keepBothCard(c.path[1],c.theirs)))t.obj[t.key]=`${c.mine}\n\n${c.theirs}`;
+      const mine=typeof t.obj[t.key]==='string'?t.obj[t.key]:c.mine;      // 지금 글 (창에 '이 기기'로 보인 것): 충돌 뒤에 더 고쳤으면 그것까지
+      if(c.path[0]==='wiki'&&c.path[c.path.length-1]==='body')t.obj[t.key]=wkClean(`${mine}${c.theirs}`);      // 위키 본문(HTML)은 문단째 이어 붙임
+      else if(!(c.path[0]==='cards'&&c.path[2]==='text'&&keepBothCard(c.path[1],c.theirs)))t.obj[t.key]=`${mine}\n\n${c.theirs}`;
     }
     S.syncConflicts=pendingConflicts().filter(x=>x.id!==c.id);
     if(!S.syncConflicts.length)delete S.syncConflicts;

@@ -216,6 +216,8 @@
 .frico .dd b{width:5px;height:5px;border-radius:50%;background:var(--c)}
 .frico:is(:hover,:focus-visible){transform:rotate(0) scale(1.12);z-index:2}
 .frico:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* 키보드(Tab)로 카드에 왔을 때: 글 칸은 테두리를 안 그리므로 카드 둘레에 표시 (Enter 로 고치기 시작) */
+.kcard:not(.editing):has(.ktext:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
 .frico.used{opacity:.45}
 .frico.dragging{opacity:.3}
 .frico.selc{outline:2px solid var(--acc);outline-offset:2px}

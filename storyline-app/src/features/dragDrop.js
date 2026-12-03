@@ -45,5 +45,5 @@ function ghostPlace(body,before){
     if(shelfId)shelfPlace(id,shelfId,nextId);else if(epEl&&S.episodes[+epEl.dataset.ep])placeCard(id,S.episodes[+epEl.dataset.ep].id,nextId)});
   body.insertBefore(g,before||null);GHOST=g;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(g.parentNode)g.classList.add('on')}));
 }
-document.addEventListener('dragend',()=>{ghostClear();document.querySelectorAll('.bghost').forEach(x=>x.remove())},true);
+document.addEventListener('dragend',()=>{ghostClear();document.querySelectorAll('.bghost').forEach(x=>x.remove());document.querySelectorAll('.brwait,.brdrop').forEach(x=>{x.classList.remove('brwait','brdrop');x._brAt=0})},true);
 document.addEventListener('drop',()=>{setTimeout(()=>{ghostClear();document.querySelectorAll('.bghost').forEach(x=>x.remove())},0)},true);      // 놓는 처리가 빈칸 위치를 읽은 다음에 정리 (먼저 지우면 항상 맨 끝으로 들어갔음)

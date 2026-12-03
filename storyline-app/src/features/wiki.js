@@ -4,7 +4,7 @@
    - 넣은 메모는 '정리됨'(card.filed = 행 id): 오른쪽 목록에서 빠지고 무덤에도 안 감. 행에서 되돌리면 다시 오른쪽 목록으로
    - 본문은 허용 목록으로 거른 HTML 만 저장 (동기화로 다른 기기에서 들어온 글도 그릴 때 한 번 더 거름)
    - [[ 로 인물 · 설정 · 다른 행 · 화를 연결. id 로 저장하고 이름은 그릴 때 찾아 붙여서, 이름을 바꿔도 링크가 안 깨짐 */
-const WK_COLW=212,WK_ENTW=208,WK_EDMIN=560;
+const WK_ENTW=208,WK_EDMIN=560;
 
 /* ---------- 본문 거르기 ---------- */
 const WK_BLOCK={p:'p',div:'p',h1:'h3',h2:'h3',h3:'h3',h4:'h4',h5:'h4',h6:'h4',ul:'ul',ol:'ol',li:'li',blockquote:'blockquote'};
@@ -184,7 +184,7 @@ function wkDropEmpty(keep){      // 이번에 새로 만든 행 중 제목 · �
 function renderWiki(m){
   wkDropEmpty(Array.isArray(UIP.wpath)?UIP.wpath:[]);
   const old=m.querySelector('.wkcols'),sl0=old?old.scrollLeft:0;
-  const p=wkPath(),wrap=h('div',{class:'wk'}),cols=h('div',{class:'wkcols',role:'tree'});
+  const p=wkPath(),wrap=h('div',{class:'wk'}),cols=h('div',{class:'wkcols'});
   cols.append(wkCol(p,0));
   for(let i=1;i<=p.length;i++){if(!rowKids(p[i-1]).length)break;cols.append(wkCol(p,i))}      // 하위 행이 없는 행은 열을 더 열지 않음 (편집기만)
   const ed=h('div',{class:'wked'});
@@ -213,9 +213,10 @@ function wkCol(p,i){
   const col=h('div',{class:'wkcol'+(i?'':' wkroot'),'data-col':i});
   const plus=h('button',{class:'cbtn wkplus','data-pop':'1',title:'새 행 (⌘N) · 인물 · 설정 문서',onclick:()=>popMenu(plus,[{label:'새 행',hint:'⌘N',fn:()=>wkNewRow(parent)},{label:'인물 · 설정 문서…',fn:()=>setTimeout(()=>wkNewEntDoc(plus,parent),0)}])},'＋');
   col.append(h('div',{class:'wkch'},h('button',{class:'tt',title:i?head:'작품 첫 화면',onclick:()=>wkSetPath(p.slice(0,i),{focusCol:Math.max(0,i-1)})},head),h('span',{class:'sp'}),plus));
-  const list=h('div',{class:'wklist'});
+  const list=h('div',kids.length?{class:'wklist',role:'tree','aria-label':head}:{class:'wklist'});      // 열마다 행 목록이 하나의 나무 (머리말 버튼 · 빈 칸 안내는 나무 밖)
   kids.forEach(r=>list.append(wkRowEl(r,p,i)));
-  if(!kids.length)list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
+  // 행이 하나도 없으면 가운데 작품 첫 화면이 안내하니 맨 왼쪽 열은 비워 둠 (같은 말 두 번 안 하게)
+  if(!kids.length&&(i||wikiRows().length))list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
   wkDropOn(list,{parent,end:true});
   col.append(list);
   if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행 · ',h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서'));
@@ -313,6 +314,7 @@ function wkColKey(e){
 /* ---------- 편집기 ---------- */
 let WKSAVE=0,WKFLUSH=null,WKAUTO=null;
 const wkFlushNow=()=>{if(WKFLUSH&&document.querySelector('#mid .wkbody'))WKFLUSH()};
+addEventListener('beforeunload',()=>{if(WKSAVE){wkFlushNow();saveNow()}});      // 치자마자 창을 닫거나 새로 고쳐도 마지막 글자까지 (본문은 0.35초 모아서 넣음)
 function wkLinkName(k,ref){
   if(k==='ent'){const c=charById(ref);return c?c.name:null}
   if(k==='row'){const r=rowById(ref);return r?rowTitle(r):null}

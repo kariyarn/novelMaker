@@ -7,24 +7,25 @@ function addEpisode(){      // 화 추가: 보고 있던 자리를 지키고, �
     UI.scrollEp=i});
 }
 
+const keepSep=(box,id)=>!!(box&&box.cardIds.includes(id)&&(box.seps||[]).includes(id));      // 같은 화 · 칸 안에서 자리만 옮기면 장면 구분은 카드를 따라감
 function placeCard(cardId,epId,beforeId){
   if(!draftOnly([cardId]).length)return;
   {const c0=cardById(cardId);if(c0)ensureKindVisible(c0.kind)}
   if(!episodeOf(cardId))UI.landId=cardId;      // 새단장: 목록에서 처음 들어온 카드는 노란 종이가 하얀 카드로 바뀌며 자리를 잡음
-  act(()=>{detach([cardId]);
-    const ep=S.episodes.find(e=>e.id===epId);let i=beforeId?ep.cardIds.indexOf(beforeId):-1;if(i<0)i=ep.cardIds.length;ep.cardIds.splice(i,0,cardId)});
+  act(()=>{const ep=S.episodes.find(e=>e.id===epId),keep=keepSep(ep,cardId);detach([cardId]);
+    let i=beforeId?ep.cardIds.indexOf(beforeId):-1;if(i<0)i=ep.cardIds.length;ep.cardIds.splice(i,0,cardId);if(keep)ep.seps=[...(ep.seps||[]),cardId]});
 }
 const unplaceCard=id=>act(()=>detach([id]));
 function tlRecount(opt){      // 글을 고치고 나왔을 때 화 · 보관 칸 머리의 카드 수 · 글자 수만 새로 (전체를 다시 그리지 않음)
   const tc=c=>UI.tlChar==='all'||eff(c).includes(UI.tlChar);
   if(opt.epId){const i=S.episodes.findIndex(e=>e.id===opt.epId);if(i<0)return;const cs=S.episodes[i].cardIds.map(cardById).filter(Boolean).filter(kindOk).filter(tc);
-    document.querySelectorAll(`#mid [data-ep="${i}"] .tlhead .epcnt`).forEach(x=>x.textContent=cntLabel(cs.map(c=>c.id),cs.length))}
+    document.querySelectorAll(`#mid [data-ep="${i}"] .tlhead .epcnt`).forEach(x=>epCntSet(x,cs.map(c=>c.id),cs.length))}
   else if(opt.shelfId){const sh=(S.shelves||[]).find(x=>x.id===opt.shelfId);if(!sh)return;const cs=sh.cardIds.map(cardById).filter(Boolean).filter(kindOk);
     document.querySelectorAll(`#mid [data-sh="${sh.id}"] .tlhead .epcnt`).forEach(x=>x.textContent=cntLabel(cs.map(c=>c.id),cs.length))}
 }
 function shelfPlace(cardId,shelfId,beforeId){      // 보관 칸에 넣기 (칸 안 순서도 지정)
   if(!draftOnly([cardId]).length)return;
-  act(()=>{detach([cardId]);const sh=S.shelves.find(x=>x.id===shelfId);if(!sh)return;let i=beforeId?sh.cardIds.indexOf(beforeId):-1;if(i<0)i=sh.cardIds.length;sh.cardIds.splice(i,0,cardId)});
+  act(()=>{const sh=S.shelves.find(x=>x.id===shelfId),keep=keepSep(sh,cardId);detach([cardId]);if(!sh)return;let i=beforeId?sh.cardIds.indexOf(beforeId):-1;if(i<0)i=sh.cardIds.length;sh.cardIds.splice(i,0,cardId);if(keep)sh.seps=[...(sh.seps||[]),cardId]});
 }
 let TLIO=null;
 /* 빈 곳을 잡고 끌어서 이동 (휠 · 트랙패드 이동은 그대로) */
@@ -67,6 +68,14 @@ async function copyCardsText(ids,label){
 /* 카드 몇 장 · 글자 수 (공백 빼고) 요약 */
 const textLen=ids=>ids.map(cardById).filter(Boolean).reduce((n,c)=>n+(c.text||'').replace(/\s/g,'').length,0);
 const cntLabel=(ids,n)=>{if(!n)return '비어 있음';const t=textLen(ids);return t?`${n}장 · ${t.toLocaleString()}자`:`${n}장`};
+const epGoal=()=>+S.settings.epGoal||0;      // 화마다 분량 목표 (공백 빼고 글자 수 · 0 이면 끔 · 작품마다 따로)
+function epCntSet(el,ids,n){      // 화 머리의 '3장 · 4,210자' + 목표가 있으면 머리 아래 얇은 막대 (모자람 · 알맞음 · 넘침)
+  el.textContent=cntLabel(ids,n);const hd=el.closest('.tlhead'),g=epGoal();if(!hd)return;
+  if(!g||!n){hd.classList.remove('goal','gshort','gok','gover');hd.style.removeProperty('--gp');el.title='카드 수 · 공백 빼고 글자 수';return}
+  const t=textLen(ids),r=t/g,st=r<.9?'gshort':r>1.3?'gover':'gok';
+  hd.classList.add('goal');hd.classList.remove('gshort','gok','gover');hd.classList.add(st);hd.style.setProperty('--gp',Math.min(r,1)*100+'%');
+  el.title=`카드 수 · 공백 빼고 글자 수 — 목표 ${g.toLocaleString()}자의 ${Math.round(r*100)}%`+(st==='gshort'?` · ${(g-t).toLocaleString()}자 모자라요`:st==='gover'?' · 많이 넘쳤어요 (나눠도 좋아요)':' · 알맞아요');
+}
 /* 보관 칸 → 화로 보내기: 칸 통째로(ids 생략) 또는 그 칸에서 고른 카드만. 칸 안의 순서 그대로 */
 function shelfSendMenu(btn,sh,picked){
   const ids=picked||sh.cardIds.filter(cardById),whole=!picked,E=S.episodes;
@@ -137,6 +146,7 @@ function mergeEpisode(a,b){      // b화를 a화 뒤에 이어 붙이고 b화는
   const E=S.episodes,A=E[a],B=E[b];if(!A||!B)return;
   act(()=>{
     if(b===a+1)A.cardIds.push(...B.cardIds);else A.cardIds.unshift(...B.cardIds);
+    const seps=[...new Set([...(A.seps||[]),...(B.seps||[])])];if(seps.length)A.seps=seps;      // 장면 구분도 같이 (안 옮기면 합친 화에서 사라짐)
     if(!(A.title||'').trim())A.title=B.title||'';
     const memo=[...(b===a+1?[A.memo,B.memo]:[B.memo,A.memo])].map(x=>(x||'').trim()).filter(Boolean);A.memo=memo.join('\n');
     E.splice(b,1);UI.tlScope=null;UI.scrollEp=E.indexOf(A)});
@@ -169,7 +179,8 @@ function renderTimeline(m){
     const opts=[['all',`전체 ${E.length}화`],...(useG?gps.map(([a,b],gi)=>['g'+gi,grpLab(a,b)]):[])];
     let cur=!sc?'all':(sc.g!==undefined?'g'+sc.g:'e');
     if(cur==='e')opts.push(['e',`${sc.e+1}화`]);
-    return sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
+    const s=sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
+    s.setAttribute('aria-label','보여 줄 화 범위');return s;
   };
   m.append(h('div',{class:'mbar'},
     tabs([['kanban','칸반'],['line','한 줄'],simpleOn()?null:['matrix','등장표'],noShelf?null:['shelf','보관']].filter(Boolean),mode,k=>{UIP.tlMode=k;saveUIP();renderAll()}),
@@ -201,10 +212,12 @@ function renderTimeline(m){
     body.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();body.classList.add('over');ghostByY(body,e.clientY)}});
     body.addEventListener('dragleave',e=>{if(!body.contains(e.relatedTarget)){body.classList.remove('over');ghostClearSoon()}});
     body.addEventListener('drop',e=>{e.preventDefault();body.classList.remove('over');if(DRAG){const id=DRAG.id,nb=ghostBeforeId(body);DRAG=null;placeCard(id,ep.id,nb)}});
-    const cnt=h('small',{class:'epcnt',title:'카드 수 · 공백 빼고 글자 수'},cntLabel(cards.map(c=>c.id),cards.length));
-    return [h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,placeholder:'제목',oninput:e=>edit(()=>ep.title=e.target.value)}),cnt,
+    const cnt=h('small',{class:'epcnt',title:'카드 수 · 공백 빼고 글자 수'});
+    const head=h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,placeholder:'제목',oninput:e=>edit(()=>ep.title=e.target.value)}),cnt,
         ep.cardIds.length?h('button',{class:'cbtn tlcopy',title:'이 화의 글을 원고로 이어 붙여서 복사',onclick:()=>copyEpisodeText(idx)},icon('copy')):null,
-        (()=>{const b=h('button',{class:'cbtn epmenu','data-pop':'1',title:'화 순서 옮기기 · 합치기 · 카드 모두 보내기 · 원고 내보내기 · 화 지우기',onclick:()=>epMenu(b,idx)},icon('more'));return b})()),
+        (()=>{const b=h('button',{class:'cbtn epmenu','data-pop':'1',title:'화 순서 옮기기 · 합치기 · 카드 모두 보내기 · 원고 내보내기 · 화 지우기',onclick:()=>epMenu(b,idx)},icon('more'));return b})());
+    epCntSet(cnt,cards.map(c=>c.id),cards.length);
+    return [head,
       h('textarea',{class:'tlmemo autofit',rows:1,placeholder:'한 줄 메모',oninput:e=>{edit(()=>ep.memo=e.target.value);fitOne(e.target)}},ep.memo),body];
   };
   if(mode==='line')return frRenderLine(m,E,lo,hi,build);      // 원고 한 장 (features/fresh.js)
@@ -226,8 +239,42 @@ function renderTimeline(m){
    cols.addEventListener('pointerdown',()=>{tgt=null});}
   E.slice(lo,hi).forEach((ep,j)=>{if(shown(lo+j)){const parts=build(ep,lo+j),col=h('div',{class:'tlcol','data-ep':lo+j},...parts);bindColDrop(col,parts[parts.length-1],(id,nb)=>placeCard(id,ep.id,nb));cols.append(col)}});
   cols.append(h('div',{class:'addcol',onclick:()=>addEpisode()},'＋ 화 추가'));
-  bindPanScroll(cols);m.append(cols);
+  bindPanScroll(cols);
+  if(hi-lo>=STRIP_MIN)m.append(tlStrip(cols,lo,hi));      // 화가 많으면 한눈에 보는 띠 + 몇 화로 가기
+  m.append(cols);
   tlCues(cols);
+}
+/* 300화 작품을 위한 개요 띠: 화 하나가 한 칸 (비었음 · 카드 있음 · 분량 목표 채움) · 지금 보이는 곳은 테두리 · 누르거나 끌면 그 화로 · 오른쪽 칸에 번호를 넣고 Enter */
+const STRIP_MIN=20;
+function tlGoEp(n,cols){      // n화(0부터)로 칸반을 옮기고 반짝 (지금 범위 밖이면 전체로 넓혀서)
+  const E=S.episodes;if(!E.length)return;n=Math.max(0,Math.min(E.length-1,n));
+  const [lo,hi]=tlRange();
+  if(n<lo||n>=hi||!cols||!cols.isConnected){UI.tlScope=null;renderAll();cols=document.querySelector('#mid .tlcols')}
+  const col=cols&&cols.querySelector(`.tlcol[data-ep="${n}"]`);if(!col)return;
+  const x=Math.max(0,col.offsetLeft-cols.offsetLeft-28);cols.scrollTo({left:x,behavior:Math.abs(x-cols.scrollLeft)>cols.clientWidth*3?'auto':'smooth'});      // 멀면 바로 (몇십 화를 부드럽게 미끄러지면 1초 넘게 걸려서)flashEl(col);
+}
+function tlStrip(cols,lo,hi){
+  const E=S.episodes,g=epGoal(),gs=UIP.gs===undefined?10:UIP.gs;
+  const cells=h('div',{class:'tscells'}),win=h('i',{class:'tswin'});
+  for(let i=lo;i<hi;i++){const ep=E[i],cs=ep.cardIds.map(cardById).filter(c=>c&&!c.discarded),t=g&&cs.length?textLen(cs.map(c=>c.id)):0;
+    const st=!cs.length?'e0':g&&t>=g*.9?'e2':'e1';
+    cells.append(h('span',{class:'tsc '+st+(gs>0&&i>lo&&i%gs===0?' gst':''),title:`${i+1}화${ep.title?' · '+ep.title:''} — ${cs.length?cs.length+'장'+(t?` · ${t.toLocaleString()}자`:''):'비어 있음'}`}))}
+  const labs=h('div',{class:'tslabs'});
+  const ls=gs>0?gs*Math.ceil((hi-lo)/gs/10):0;      // 번호는 많아야 10개 남짓 (묶음 단위의 배수로)
+  if(ls)for(let i=lo;i<hi;i++)if(i===lo||i%ls===0)labs.append(h('span',{style:`left:${(i-lo)/(hi-lo)*100}%`},String(i+1)));
+  const bar=h('div',{class:'tsbar'},labs,cells,win);
+  const at=x=>{const r=cells.getBoundingClientRect();return lo+Math.min(hi-lo-1,Math.max(0,Math.floor((x-r.left)/r.width*(hi-lo))))};
+  bar.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();tlGoEp(at(e.clientX),cols);
+    const mv=ev=>{const c=cols.querySelector(`.tlcol[data-ep="${at(ev.clientX)}"]`);if(c)cols.scrollLeft=c.offsetLeft-cols.offsetLeft-28};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+  const sync=()=>{const cl=[...cols.querySelectorAll('.tlcol[data-ep]')];if(!cl.length)return;
+    const L=cols.scrollLeft+cols.offsetLeft,R=L+cols.clientWidth,vis=cl.filter(c=>c.offsetLeft+c.offsetWidth>L+8&&c.offsetLeft<R-8).map(c=>+c.dataset.ep);
+    if(!vis.length)return;const a=Math.min(...vis),b=Math.max(...vis)+1;
+    win.style.left=(a-lo)/(hi-lo)*100+'%';win.style.width=(b-a)/(hi-lo)*100+'%';win.title=grpLab(a,b)+' 보는 중'};
+  let raf=0;cols.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync()})},{passive:true});requestAnimationFrame(sync);
+  const go=h('input',{class:'tsgo',type:'text',inputmode:'numeric',placeholder:'몇 화',title:`몇 화로 갈까요? (1~${E.length}) 번호를 넣고 Enter`,'aria-label':'몇 화로 가기',
+    onkeydown:e=>{if(e.key!=='Enter'||e.isComposing)return;const v=parseInt(e.target.value,10);if(!(v>=1))return toast(`1~${E.length} 사이 번호를 넣어 주세요`);e.target.value='';e.target.blur();tlGoEp(v-1,cols)}});
+  return h('div',{class:'tstrip'},bar,go);
 }
 
 registerMidView({id:'timeline',order:90,match:()=>true,appClass:()=>UI.mode==='tl'?'m-tl2':'m-tl',render:renderTimeline});      // 나머지: 타임라인
