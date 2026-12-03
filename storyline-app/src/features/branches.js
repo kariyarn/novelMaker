@@ -102,14 +102,19 @@ function brBackHint(on){
   l.before(hb);
 }
 function brDropPool(){const d=BRDRAG;BRDRAG=null;document.body.classList.remove('brdragging');brBackHint(false);if(d)brDetach(d.card,d.bid)}
-/* 타임라인 카드 위에 끌어 왔을 때: 가운데에 놓으면 갈래로 (위 · 아래 가장자리는 원래대로 앞 · 뒤에 넣기). 갈래를 끌 때는 어디든 갈래로 */
+/* 타임라인 카드 위에 끌어 왔을 때: 가운데에 0.5초 머문 뒤 놓으면 갈래로 (위 · 아래 가장자리는 원래대로 앞 · 뒤에 넣기). 갈래를 끌 때는 어디든 갈래로 */
+const BR_DWELL=500;
 function brDragOver(e,el,card,opt){
   const ok=!!opt.epId;      // 새단장: 칸반 · 한 줄 어디서든 카드 가운데에 놓으면 갈래로
   let hit=false;
   if(BRDRAG)hit=ok&&BRDRAG.card!==card.id;
-  else if(DRAG&&ok&&DRAG.id!==card.id){const r=el.getBoundingClientRect(),m=Math.min(r.height*.28,26);hit=e.clientY>r.top+m&&e.clientY<r.bottom-m}
+  else if(DRAG&&ok&&DRAG.id!==card.id){const r=el.getBoundingClientRect(),m=Math.min(r.height*.28,26),inMid=e.clientY>r.top+m&&e.clientY<r.bottom-m;
+    if(!inMid)el._brAt=0;else if(!el._brAt)el._brAt=Date.now();
+    hit=inMid&&Date.now()-el._brAt>=BR_DWELL;      // 가운데에 잠깐(0.5초) 머물러야 갈래로 · 지나가며 놓으면 순서만 바뀜 (실수로 갈래가 되지 않게)
+    el.classList.toggle('brwait',inMid&&!hit)}
   el.classList.toggle('brdrop',hit);
   if(hit){e.preventDefault();e.stopPropagation();el.classList.remove('drop-before','drop-after');ghostClear()}
+  else if(el.classList.contains('brwait')){e.preventDefault();e.stopPropagation();return true}      // 머무는 동안은 앞 · 뒤 빈칸을 움직이지 않음 (움직이면 카드가 밀려 가운데에서 벗어남) · 그대로 놓으면 지금 빈칸 자리로
   return hit||!!BRDRAG;      // 갈래를 끄는 중이면 앞 · 뒤 넣기는 하지 않음
 }
 function brDrop(e,el,card){

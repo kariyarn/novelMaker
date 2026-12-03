@@ -97,8 +97,9 @@ function kcard(card,mode,opt={}){
         const mid=r.top-shift+r.height/2,cur=gh?(gh.nextElementSibling===rw?'b':(gh.previousElementSibling===rw?'a':'')):'',dead=Math.min(14,r.height*.2);      // 경계 근처에서는 지금 자리를 유지 (히스테리시스)
         const b=cur==='b'?e.clientY<mid+dead:(cur==='a'?e.clientY<mid-dead:e.clientY<mid);el.classList.toggle('drop-before',b);el.classList.toggle('drop-after',!b);
         let nx=b?rw:rw.nextElementSibling;if(nx&&nx===GHOST)nx=nx.nextElementSibling;ghostPlace(rw.parentElement,nx)});
-      el.addEventListener('dragleave',()=>el.classList.remove('drop-before','drop-after','brdrop'));
+      el.addEventListener('dragleave',()=>{el.classList.remove('drop-before','drop-after','brdrop','brwait');el._brAt=0});
       el.addEventListener('drop',e=>{
+        el.classList.remove('brwait');el._brAt=0;
         if(brDrop(e,el,card))return;
         if(!DRAG||DRAG.id===card.id)return;e.preventDefault();e.stopPropagation();
         const before=el.classList.contains('drop-before'),ep=opt.shelfId?S.shelves.find(x=>x.id===opt.shelfId):S.episodes.find(x=>x.id===opt.epId);
