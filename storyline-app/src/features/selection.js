@@ -28,12 +28,14 @@ function msMove(ids,target,after){      // target: {ep:index} | {newAfter:index}
   const list=draftOnly(ids.filter(cardById));if(!list.length)return;
   list.forEach(id=>{const c=cardById(id);if(c)ensureKindVisible(c.kind)});
   act(()=>{
+    const scene=list.filter(id=>[...S.episodes,...(S.shelves||[])].some(b=>(b.seps||[]).includes(id)&&b.cardIds.includes(id)));      // 원래 칸에서 새 장면을 시작하던 카드: 옮겨도 장면 구분 그대로
     detach(list);
     let ep;
     if(target.newEnd){ep=newEp();S.episodes.push(ep)}
     else if(target.newAfter!=null){ep=newEp();S.episodes.splice(target.newAfter+1,0,ep)}
     else ep=S.episodes[target.ep];
     list.forEach(id=>ep.cardIds.push(id));
+    if(scene.length)ep.seps=[...new Set([...(ep.seps||[]),...scene])];
     if(after)after();
     UI.scrollEp=S.episodes.indexOf(ep)});
   const n=list.length,at=S.episodes.findIndex(e=>e.cardIds.includes(list[0]));
