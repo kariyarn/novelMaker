@@ -8,7 +8,7 @@ const noteMinH=()=>NOTE_MINH[(S.settings&&S.settings.noteHk)||'s']||0;      // �
 function rectsOf(key,exceptId){const B=boardMap(key);return boardCards(key).filter(c=>c.id!==exceptId&&B[c.id]).map(c=>B[c.id])}
 // 기존 카드와 겹치지 않는, 지정한 중심에서 가장 가까운 빈자리를 찾음
 function freeSpot(key,w,hh,cx,cy,exceptId){
-  const R=rectsOf(key,exceptId),gap=18,step=34;
+  const R=rectsOf(key,exceptId),gap=32,step=34;      // 간격 넉넉히: 높이를 어림(CH)으로 잡아서 긴 카드는 실제로 더 붙어 놓임
   const hit=(x,y)=>R.some(r=>x<r.x+r.w+gap&&x+w+gap>r.x&&y<r.y+r.h+gap&&y+hh+gap>r.y);
   const x0=cx-w/2,y0=cy-hh/2;
   if(!hit(x0,y0))return {x:x0,y:y0};

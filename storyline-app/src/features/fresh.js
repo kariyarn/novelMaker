@@ -340,7 +340,7 @@ function frZoomTo(card){      // 두 번 누르면: 그 포스트잇이 화면 �
 }
 
 /* ---------- 오른쪽 목록: 같은 모양의 작은 포스트잇 아이콘 ---------- */
-const frIcons=()=>UIP.pico!==false;
+const frIcons=()=>UIP.pico===true;      // 기본은 글이 보이는 목록 (한눈에 무슨 카드인지) · 작은 아이콘은 고른 사람만
 function frIcon(card){
   const used=episodeOf(card.id),dd=graveLeft(card);
   const el=h('div',{class:'frico'+(used?' used':'')+(dd?' wilt':'')+(card.discarded?' gone':''),'data-id':card.id,'data-dd':dd?'D-'+dd:'',draggable:true,tabindex:0,style:`--kc0:${cardColor(card)};--r:${frRot(card.id)}deg`,'aria-label':(card.text||'빈 포스트잇').slice(0,60)+(used?` · ${used.i+1}화 사용`:''),title:used?`${used.i+1}화 사용`:dd?`${dd}일 뒤 무덤으로 — 화나 보관 칸에 넣거나 별을 붙이면 안 가요`:card.discarded?'무덤 — 눌러서 되살리기':''},

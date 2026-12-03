@@ -9,8 +9,7 @@
 /* 색 · 글자 */
 .frnm small,.wkstat,.shhint,.muted{font-size:max(13px,1em)}
 
-/* 보드: 점 무늬 옅게 · 카드 그림자 얕게 */
-.bview{--dot:rgba(0,0,0,.07)}
+/* 보드: 카드 그림자 얕게 (점 무늬는 base.css 의 --dot 을 옅게) */
 .ui3 .kcard.board{box-shadow:0 1px 1px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.06)!important}
 .ui3 .kcard.board:hover{box-shadow:0 1px 2px rgba(0,0,0,.07),0 6px 18px rgba(0,0,0,.09)!important}
 
