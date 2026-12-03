@@ -2,8 +2,8 @@
 const noteBridge={
   kinds(){return S.kinds.map(k=>({id:k.id,name:k.name,color:k.color}))},
   defaultKind(){return (S.kinds.find(k=>k.id==='scene')||S.kinds[0]).id},
-  // 최근에 만든 카드부터 (지난 포스트잇 넘겨보기용)
-  list(n){return [...S.cards].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,n||100).map(c=>({id:c.id,text:c.text||'',kind:c.kind,color:cardColor(c)}))},
+  // 최근에 만든 카드부터 (지난 포스트잇 넘겨보기용) · 무덤에 간 카드는 빼고 (고쳐도 큰 창에선 안 보이니까)
+  list(n){return S.cards.filter(c=>!c.discarded).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,n||100).map(c=>({id:c.id,text:c.text||'',kind:c.kind,color:cardColor(c)}))},
   add(text,kind){
     const kid=S.kinds.some(k=>k.id===kind)?kind:noteBridge.defaultKind();let c;
     act(()=>{c=newCard(kid,text);autoLinkCard(c);S.cards.unshift(c)});
