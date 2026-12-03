@@ -19,7 +19,7 @@ const unplaceCard=id=>act(()=>detach([id]));
 function tlRecount(opt){      // 글을 고치고 나왔을 때 화 · 보관 칸 머리의 카드 수 · 글자 수만 새로 (전체를 다시 그리지 않음)
   const tc=c=>UI.tlChar==='all'||eff(c).includes(UI.tlChar);
   if(opt.epId){const i=S.episodes.findIndex(e=>e.id===opt.epId);if(i<0)return;const cs=S.episodes[i].cardIds.map(cardById).filter(Boolean).filter(kindOk).filter(tc);
-    document.querySelectorAll(`#mid [data-ep="${i}"] .tlhead .epcnt`).forEach(x=>x.textContent=cntLabel(cs.map(c=>c.id),cs.length))}
+    document.querySelectorAll(`#mid [data-ep="${i}"] .tlhead .epcnt`).forEach(x=>epCntSet(x,cs.map(c=>c.id),cs.length))}
   else if(opt.shelfId){const sh=(S.shelves||[]).find(x=>x.id===opt.shelfId);if(!sh)return;const cs=sh.cardIds.map(cardById).filter(Boolean).filter(kindOk);
     document.querySelectorAll(`#mid [data-sh="${sh.id}"] .tlhead .epcnt`).forEach(x=>x.textContent=cntLabel(cs.map(c=>c.id),cs.length))}
 }
@@ -68,6 +68,14 @@ async function copyCardsText(ids,label){
 /* 카드 몇 장 · 글자 수 (공백 빼고) 요약 */
 const textLen=ids=>ids.map(cardById).filter(Boolean).reduce((n,c)=>n+(c.text||'').replace(/\s/g,'').length,0);
 const cntLabel=(ids,n)=>{if(!n)return '비어 있음';const t=textLen(ids);return t?`${n}장 · ${t.toLocaleString()}자`:`${n}장`};
+const epGoal=()=>+S.settings.epGoal||0;      // 화마다 분량 목표 (공백 빼고 글자 수 · 0 이면 끔 · 작품마다 따로)
+function epCntSet(el,ids,n){      // 화 머리의 '3장 · 4,210자' + 목표가 있으면 머리 아래 얇은 막대 (모자람 · 알맞음 · 넘침)
+  el.textContent=cntLabel(ids,n);const hd=el.closest('.tlhead'),g=epGoal();if(!hd)return;
+  if(!g||!n){hd.classList.remove('goal','gshort','gok','gover');hd.style.removeProperty('--gp');el.title='카드 수 · 공백 빼고 글자 수';return}
+  const t=textLen(ids),r=t/g,st=r<.9?'gshort':r>1.3?'gover':'gok';
+  hd.classList.add('goal');hd.classList.remove('gshort','gok','gover');hd.classList.add(st);hd.style.setProperty('--gp',Math.min(r,1)*100+'%');
+  el.title=`카드 수 · 공백 빼고 글자 수 — 목표 ${g.toLocaleString()}자의 ${Math.round(r*100)}%`+(st==='gshort'?` · ${(g-t).toLocaleString()}자 모자라요`:st==='gover'?' · 많이 넘쳤어요 (나눠도 좋아요)':' · 알맞아요');
+}
 /* 보관 칸 → 화로 보내기: 칸 통째로(ids 생략) 또는 그 칸에서 고른 카드만. 칸 안의 순서 그대로 */
 function shelfSendMenu(btn,sh,picked){
   const ids=picked||sh.cardIds.filter(cardById),whole=!picked,E=S.episodes;
@@ -204,10 +212,12 @@ function renderTimeline(m){
     body.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();body.classList.add('over');ghostByY(body,e.clientY)}});
     body.addEventListener('dragleave',e=>{if(!body.contains(e.relatedTarget)){body.classList.remove('over');ghostClearSoon()}});
     body.addEventListener('drop',e=>{e.preventDefault();body.classList.remove('over');if(DRAG){const id=DRAG.id,nb=ghostBeforeId(body);DRAG=null;placeCard(id,ep.id,nb)}});
-    const cnt=h('small',{class:'epcnt',title:'카드 수 · 공백 빼고 글자 수'},cntLabel(cards.map(c=>c.id),cards.length));
-    return [h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,placeholder:'제목',oninput:e=>edit(()=>ep.title=e.target.value)}),cnt,
+    const cnt=h('small',{class:'epcnt',title:'카드 수 · 공백 빼고 글자 수'});
+    const head=h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,placeholder:'제목',oninput:e=>edit(()=>ep.title=e.target.value)}),cnt,
         ep.cardIds.length?h('button',{class:'cbtn tlcopy',title:'이 화의 글을 원고로 이어 붙여서 복사',onclick:()=>copyEpisodeText(idx)},icon('copy')):null,
-        (()=>{const b=h('button',{class:'cbtn epmenu','data-pop':'1',title:'화 순서 옮기기 · 합치기 · 카드 모두 보내기 · 원고 내보내기 · 화 지우기',onclick:()=>epMenu(b,idx)},icon('more'));return b})()),
+        (()=>{const b=h('button',{class:'cbtn epmenu','data-pop':'1',title:'화 순서 옮기기 · 합치기 · 카드 모두 보내기 · 원고 내보내기 · 화 지우기',onclick:()=>epMenu(b,idx)},icon('more'));return b})());
+    epCntSet(cnt,cards.map(c=>c.id),cards.length);
+    return [head,
       h('textarea',{class:'tlmemo autofit',rows:1,placeholder:'한 줄 메모',oninput:e=>{edit(()=>ep.memo=e.target.value);fitOne(e.target)}},ep.memo),body];
   };
   if(mode==='line')return frRenderLine(m,E,lo,hi,build);      // 원고 한 장 (features/fresh.js)
