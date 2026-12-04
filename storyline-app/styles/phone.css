@@ -30,7 +30,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phcard.fromr{animation:phin-r .2s ease-out}.phcard.froml{animation:phin-l .2s ease-out}
 @keyframes phin-r{from{transform:translateX(22px);opacity:.5}}@keyframes phin-l{from{transform:translateX(-22px);opacity:.5}}
 .phta{flex:1;min-height:0;width:100%;box-sizing:border-box;border:0;outline:0;resize:none;background:transparent;color:var(--ink);caret-color:var(--acc);scrollbar-width:none;
-  font:inherit;font-size:var(--phfs,19px);line-height:var(--phlh,1.75);padding:8px 0;-webkit-user-select:text;user-select:text}
+  font:inherit;font-size:var(--phfs,19px);line-height:var(--phlh,1.75);letter-spacing:var(--phls,0);padding:8px 0;-webkit-user-select:text;user-select:text}
 .phta:focus{background:transparent!important;box-shadow:none!important;border:0!important;outline:0!important}
 .phta::placeholder{color:var(--sub)}
 /* 아래 줄 (키보드가 내려가 있을 때): ‹ 3 / 12 › · ＋ */
@@ -141,3 +141,5 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 .phsheetw.live .phsbg{background:transparent}
 .phsheetw.live .phsheet{max-height:56dvh;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
 .phfont.on{background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important}
+#phone.phkeep .phta,#phone.phkeep .phlt{word-break:keep-all;overflow-wrap:anywhere}      /* 줄 끝: 단어에서 (한국어 낱말이 갈리지 않게 · 아주 긴 낱말만 자름) */
+#phone.phjust .phta{text-align:justify}

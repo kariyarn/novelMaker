@@ -479,6 +479,7 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();
     await p.locator('.phsheet .phst',{hasText:'글자 · 문단'}).waitFor();
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phsbg')).backgroundColor),'rgba(0, 0, 0, 0)','뒤의 글이 보이게 어둡게 덮지 않음');
+    assert.doesNotMatch(await p.locator('.phsheet').innerText(),/null|undefined/);
     for(let i=0;i<3;i++)await p.getByRole('button',{name:'크게'}).tap();
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phta')).fontSize),'22px');
     await p.locator('.phsheet button',{hasText:'들여쓰기'}).tap();

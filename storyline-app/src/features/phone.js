@@ -202,13 +202,15 @@ function phTwOn(on){      // on: 여백을 지금 칸 높이에 맞춤 · off: �
 }
 const phLineH=ta=>parseFloat(getComputedStyle(ta).lineHeight)||28;
 function phCaretTop(ta){      // 커서가 있는 줄의 위쪽 (쓰는 칸 안 · 여백 포함 · 스크롤 전)
+  // 숨은 쓰는 칸(같은 모양)에 커서 앞까지의 글을 넣고 높이를 잼 — 글자 · 자간 · 줄 끝 · 정렬이 어떻든 진짜 칸과 같은 자리에서 줄이 갈림
   const cs=getComputedStyle(ta);
-  if(!PH_MIR){PH_MIR=document.createElement('div');PH_MIR.setAttribute('aria-hidden','true');PH_MIR.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word';document.body.append(PH_MIR)}
-  for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','boxSizing','tabSize'])PH_MIR.style[k]=cs[k];
+  if(!PH_MIR){PH_MIR=document.createElement('textarea');PH_MIR.setAttribute('aria-hidden','true');PH_MIR.tabIndex=-1;
+    PH_MIR.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;height:0;min-height:0;overflow:hidden;border:0;resize:none;box-sizing:border-box;padding-bottom:0';document.body.append(PH_MIR)}
+  for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','tabSize','wordBreak','overflowWrap','textAlign','whiteSpace'])PH_MIR.style[k]=cs[k];
   PH_MIR.style.width=ta.clientWidth+'px';
-  PH_MIR.textContent=ta.value.slice(0,ta.selectionStart);
-  const m=document.createElement('span');m.textContent='\u200b';PH_MIR.append(m);
-  return m.offsetTop;
+  const v=ta.value,p=ta.selectionStart,m=/^\S*/.exec(v.slice(p));      // 커서 뒤의 낱말 끝까지 (낱말째 다음 줄로 넘어가는 경우까지 같게)
+  PH_MIR.value=v.slice(0,p+m[0].length);
+  return PH_MIR.scrollHeight-phLineH(ta);
 }
 let PH_TWQ=0;
 function phTypewriter(){      // 다음 그림 때 한 번만
@@ -416,12 +418,13 @@ function phMenu(){
 
 /* ---------- 글자 · 문단 보기 (쓰기 화면 위 줄의 Aa): 이 폰에만 저장 (PC 화면의 글자 크기와 따로) ----------
    글꼴은 PC 화면과 같은 설정 (내 글꼴 파일은 기기마다 올림) · 고르는 즉시 뒤의 글에 보임 (Bear · 킨들의 Aa 처럼) */
-const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:''};
-const PH_LH={s:1.55,m:1.75,l:2.05},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
+const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:''};
+const PH_LH={s:1.55,m:1.75,l:2.05},PH_LS={s:'-0.03em',m:'0',l:'0.04em'},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
 const phView=()=>Object.assign({},PH_VIEW_DEF,UIP.ph||{});
 function phApplyView(){
   if(!PHONE)return;const v=phView(),st=PHONE.el.style;
-  st.setProperty('--phfs',v.fs+'px');st.setProperty('--phlh',PH_LH[v.lh]||PH_LH.m);st.setProperty('--phpad',(PH_PAD[v.pad]??PH_PAD.m)+'px');
+  st.setProperty('--phfs',v.fs+'px');st.setProperty('--phlh',PH_LH[v.lh]||PH_LH.m);st.setProperty('--phpad',(PH_PAD[v.pad]??PH_PAD.m)+'px');st.setProperty('--phls',PH_LS[v.ls]||'0');
+  PHONE.el.classList.toggle('phjust',v.al==='just');PHONE.el.classList.toggle('phkeep',v.wb==='keep');
 }
 function phSetView(k,val){
   const v=Object.assign(phView(),{[k]:val});
@@ -456,7 +459,7 @@ function phViewSheet(){
     const v=phView(),fam=S.settings.family||'';
     const fonts=[['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])];
     const missing=fam.startsWith('u:')&&!FONTS.some(f=>'u:'+f.id===fam);
-    rows.replaceChildren(
+    rows.replaceChildren(...[
       line('글꼴',h('div',{class:'phfonts'},...fonts.map(([k,n])=>h('button',{class:'phfont'+(fam===k?' on':''),style:`font-family:${famCss(k)}`,onclick:()=>{setSetting('family',k);draw()}},n)),
         h('button',{class:'phfont phfadd',onclick:()=>file.click()},'＋ 내 글꼴')),missing?'다른 기기에서 올린 글꼴이에요 · 이 폰에도 올리면 보여요':null),
       fam.startsWith('u:')&&!missing?h('button',{class:'phrow phadd phfdel',onclick:async()=>{const f=FONTS.find(x=>'u:'+x.id===fam);if(f&&await delFont(f.id)!==false)draw()}},`‘${phFontName()}’ 글꼴 이 폰에서 지우기`):null,
@@ -467,11 +470,14 @@ function phViewSheet(){
       line('줄 간격',seg('lh',[['s','좁게'],['m','보통'],['l','넓게']])),
       line('문단',seg('para',[['','그대로'],['indent','들여쓰기'],['gap','한 줄 띄우기']]),v.para==='indent'?'Enter를 치면 다음 줄 앞에 한 칸':v.para==='gap'?'Enter를 치면 빈 줄 하나 더 (웹소설처럼)':'Enter는 줄만 바꿈'),
       v.para&&PHONE.ta&&PHONE.rid&&PHONE.ta.value.trim()?h('button',{class:'phrow phadd',onclick:()=>{const n=phParaFix(v.para);toast(n?`문단 ${n}곳을 맞췄어요`:'이미 맞춰져 있어요',n?{undo:true}:{})}},v.para==='indent'?'지금 카드 글에도 들여쓰기':'지금 카드 글에도 한 줄 띄우기'):null,
+      line('줄 끝',seg('wb',[['','글자에서'],['keep','단어에서']]),v.wb==='keep'?'낱말이 줄 끝에서 갈리지 않게':'줄 끝까지 꽉 채움'),
       line('양옆 여백',seg('pad',[['s','좁게'],['m','보통'],['l','넓게']])),
+      line('자간',seg('ls',[['s','좁게'],['m','보통'],['l','넓게']])),
+      line('정렬',seg('al',[['','왼쪽'],['just','양쪽']])),
       line('쓰는 줄 가운데',seg('tw',[[true,'켜기'],[false,'끄기']]),'쓰는 줄이 늘 화면 가운데 (타자기처럼)'),
       line('글자 수',seg('cnt',[['','공백 빼고'],['all','공백 포함']]),'아래 줄의 글자 수'),
       UIP.ph?h('button',{class:'phrow phadd',onclick:()=>{delete UIP.ph;saveUIP();phApplyView();phMeta();draw()}},'처음 모양으로'):null,
-      file);
+      file].filter(Boolean));      // 조건에 안 맞는 줄(null)은 빼고
   };
   draw();
 }
