@@ -137,6 +137,24 @@ document.addEventListener('input',e=>{      // 보드에서 쓰는 글이 '방�
   const ta=pc.querySelector('.ktext'),mir=pc.querySelector('.kmir');if(!ta)return;ta.value=e.target.value;if(mir)hlFill(mir,ta.value);
   clearTimeout(poolJust.t);poolJust.t=setTimeout(masonSoon,120);
 });
+/* 인물이 많을 때: 고르기 상자 대신 글자로 찾아 고르기 (최근에 고른 인물이 위에) */
+const CHAR_FIND_MIN=8;
+function charFind(cur,onPick){
+  const rec=(UIP.pcrec||[]).filter(id=>charById(id));
+  const pick=id=>{if(id){UIP.pcrec=[id,...rec.filter(x=>x!==id)].slice(0,5);saveUIP()}onPick(id)};
+  const list=h('div',{class:'cfind-l'});
+  const row=(id,name,color)=>h('button',{class:'pi'+(id===cur?' on':''),onclick:()=>pick(id)},h('span',{class:'ck'},id===cur?'✓':''),color?h('i',{class:'psw',style:`background:${color}`}):null,h('span',{class:'pl'},name));
+  const draw=q=>{q=(q||'').trim().toLowerCase();list.textContent='';
+    if(!q){list.append(row('','모든 인물'));
+      const r=rec.map(charById);if(r.length){list.append(h('div',{class:'cfind-t'},'최근'),...r.map(c=>row(c.id,c.name,c.color)),h('div',{class:'cfind-t'},'모두'))}}
+    const m=S.characters.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.aliases||[]).some(a=>String(a).toLowerCase().includes(q)));
+    list.append(...m.map(c=>row(c.id,c.name,c.color)));
+    if(q&&!m.length)list.append(h('div',{class:'cfind-t'},'맞는 인물이 없어요'))};
+  const inp=h('input',{class:'cfind-i',placeholder:`인물 ${S.characters.length}명 중 찾기`,oninput:e=>draw(e.target.value),
+    onkeydown:e=>{if(e.isComposing)return;e.stopPropagation();if(e.key==='Enter'){const b=list.querySelector('button:not(.on)')||list.querySelector('button');if(b&&inp.value.trim())b.click()}else if(e.key==='Escape')closePop()}});
+  draw('');setTimeout(()=>inp.focus(),0);
+  return h('div',{class:'cfind'},inp,list);
+}
 function renderPool0(){
   idxClear();
   const p=$('pool');p.innerHTML='';p.dataset.ps=UIP.ps||'m';
@@ -145,7 +163,7 @@ function renderPool0(){
   if(UI.mode==='wiki')return renderWikiPool(p);      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
   const fOn=(UI.pchar&&!poolMine())||!poolOwnAll();      // 필터 팝업 안의 조건(인물 · 연결)이 걸려 있으면 점 표시
   const fb=h('button',{class:'cbtn pfbtn'+(fOn?' fon':''),'data-pop':'1',title:'필터 — 인물 · 연결',onclick:()=>
-    popMenu(fb,()=>[{title:'인물'},poolMine()?{node:h('div',{class:'pnote'},`위쪽 스위치로 ${charById(poolMine()).name}만 보는 중`)}:{node:sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,v=>{UI.pchar=v;renderPool()},'psel')},
+    popMenu(fb,()=>[{title:'인물'},poolMine()?{node:h('div',{class:'pnote'},`위쪽 스위치로 ${charById(poolMine()).name}만 보는 중`)}:{node:S.characters.length>CHAR_FIND_MIN?charFind(UI.pchar,v=>{UI.pchar=v;closePop();renderPool()}):sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,v=>{UI.pchar=v;renderPool()},'psel')},
       'sep',{title:'연결된 노트'},...[['char','인물 노트'],['setting','설정 노트'],['none','연결 없음']].map(([k,n])=>({label:n,on:!!poolOwn()[k],keep:true,fn:()=>{UIP.pown=Object.assign(poolOwn(),{[k]:!poolOwn()[k]});saveUIP();renderPool()}})),
       ...(fOn?['sep',{label:'초기화',fn:()=>{UI.pchar='';delete UIP.pown;saveUIP();renderPool()}}]:[])])},icon('filter'),fOn?h('i',{class:'fdot'}):null);
   const sizeRow=()=>h('div',{class:'psize'},segOld([['i','아이콘'],['x','요약'],['s','소'],['m','중'],['l','대']],frIcons()?'i':(UIP.ps||'m'),k=>{if(k==='i')UIP.pico=true;else{UIP.pico=false;UIP.ps=k}saveUIP();closePop();renderPool()}));      // ⑥ 크기는 한 줄 (아이콘 → 요약 → 소 · 중 · 대)

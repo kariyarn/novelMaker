@@ -79,3 +79,10 @@ body.ui3 #app #sheet :is(input:not([type]),input[type=text],textarea):focus{back
 .bcnt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
 .bcnt .useg{margin-left:8px}
 .bcnt .useg .seg button{padding:1px 8px;font-size:var(--td-xs,12px)}
+/* 인물이 많을 때: 카드 아래 '+N' · 찾아서 고르기 */
+.kmore{font-size:.76em;padding:0 6px;min-height:0;line-height:1.5;border-radius:99px;background:transparent;color:var(--sub);box-shadow:none;border:1px solid var(--line)}
+.kmore:hover{color:var(--ink)}
+.cfind{display:flex;flex-direction:column;gap:4px;min-width:200px}
+.cfind-i{width:100%}
+.cfind-l{max-height:280px;overflow:auto;display:flex;flex-direction:column}
+.cfind-t{font-size:11px;color:var(--sub);padding:6px 10px 2px}
