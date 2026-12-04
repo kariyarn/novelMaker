@@ -183,11 +183,27 @@ function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드�
   else{zenNew();if(!PHONE.w)phoneDraw()}
   const ta=PHONE.ta;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
-function phSwipe(card){      // 좌우로 밀면 이전 · 다음 카드
-  let x0=0,y0=0,t0=0;
-  card.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
-  card.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+function phSwipe(card){      // 좌우로 밀면 이전 · 다음 카드 · 두 손가락으로 벌리면 글자 크게 / 오므리면 작게 (화면 전체가 확대되지 않게)
+  let x0=0,y0=0,t0=0,multi=false,pz=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  card.addEventListener('touchstart',e=>{
+    if(e.touches.length===1){const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();multi=false}
+    else{multi=true;if(e.touches.length===2)pz={d:dist(e.touches),fs:phView().fs,cur:phView().fs}}},{passive:true});
+  card.addEventListener('touchmove',e=>{
+    if(!pz||e.touches.length!==2)return;e.preventDefault();
+    const fs=Math.max(14,Math.min(28,Math.round(pz.fs*Math.pow(dist(e.touches)/pz.d,.6))));if(fs===pz.cur)return;
+    pz.cur=fs;PHONE.el.style.setProperty('--phfs',fs+'px');phZoomTip(fs)},{passive:false});
+  card.addEventListener('touchend',e=>{
+    if(pz&&e.touches.length<2){if(pz.cur!==pz.fs)phSetView('fs',pz.cur);pz=null;phTypewriter();return}
+    if(multi||e.touches.length)return;      // 두 손가락이 닿았던 손짓은 넘기기가 아님
+    const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(Date.now()-t0<600&&Math.abs(dx)>70&&Math.abs(dy)<50){phCommit();zenGo(ZEN.i+(dx<0?1:-1))}},{passive:true});
+  card.addEventListener('touchcancel',()=>{if(pz){PHONE.el.style.setProperty('--phfs',pz.fs+'px');pz=null}multi=false});
+}
+function phZoomTip(fs){      // 벌리는 동안 가운데에 지금 글자 크기
+  let t=document.getElementById('phzoom');
+  if(!t){t=h('div',{id:'phzoom','aria-live':'polite'});document.body.append(t)}
+  t.textContent=`글자 ${fs}`;t.classList.add('on');clearTimeout(phZoomTip.t);phZoomTip.t=setTimeout(()=>t.classList.remove('on'),700);
 }
 /* 타이프라이터: 쓰는 줄이 늘 쓰는 칸의 가운데 (iA Writer 처럼)
    쓰는 동안에는 위 · 아래에 칸 높이 절반만큼 여백을 둬서 첫 줄 · 마지막 줄도 가운데로 올 수 있게 */
@@ -467,7 +483,7 @@ function phViewSheet(){
       line('글자 크기',h('div',{class:'phseg phsize'},
         h('button',{'aria-label':'작게',disabled:v.fs<=14,onclick:()=>{phSetView('fs',Math.max(14,v.fs-1));draw()}},'A−'),
         h('b',{},v.fs),
-        h('button',{'aria-label':'크게',disabled:v.fs>=28,onclick:()=>{phSetView('fs',Math.min(28,v.fs+1));draw()}},'A＋'))),
+        h('button',{'aria-label':'크게',disabled:v.fs>=28,onclick:()=>{phSetView('fs',Math.min(28,v.fs+1));draw()}},'A＋')),'쓰는 화면에서 두 손가락으로 벌려도 돼요'),
       line('줄 간격',seg('lh',[['s','좁게'],['m','보통'],['l','넓게']])),
       line('문단',seg('para',[['','그대로'],['indent','들여쓰기'],['gap','한 줄 띄우기']]),v.para==='indent'?'Enter를 치면 다음 줄 앞에 한 칸':v.para==='gap'?'Enter를 치면 빈 줄 하나 더 (웹소설처럼)':'Enter는 줄만 바꿈'),
       v.para&&PHONE.ta&&PHONE.rid&&PHONE.ta.value.trim()?h('button',{class:'phrow phadd',onclick:()=>{const n=phParaFix(v.para);toast(n?`문단 ${n}곳을 맞췄어요`:'이미 맞춰져 있어요',n?{undo:true}:{})}},v.para==='indent'?'지금 카드 글에도 들여쓰기':'지금 카드 글에도 한 줄 띄우기'):null,

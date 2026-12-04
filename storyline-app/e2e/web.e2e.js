@@ -500,6 +500,13 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.reload();await p.locator('#phone .phtop').waitFor({timeout:20000});
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phta')).fontSize),'22px');
     assert.equal(await p.evaluate(()=>phView().para),'gap');
+    // 쓰는 화면에서 두 손가락으로 벌리면 글자가 커짐 (화면 전체는 확대되지 않음 · 카드도 안 넘어감)
+    const i0=await p.evaluate(()=>ZEN.i),cdp=await P.ctx.newCDPSession(p),pts=d=>[{x:195-d/2,y:300,id:1},{x:195+d/2,y:300,id:2}];
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pts(100)});
+    for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pts(100+i*10)});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const z=await p.evaluate(()=>({fs:phView().fs,scale:visualViewport.scale,i:ZEN.i}));
+    assert.ok(z.fs>22&&z.fs<=28,'벌린 뒤 글자 크기: '+z.fs);assert.equal(z.scale,1);assert.equal(z.i,i0);
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
 });
