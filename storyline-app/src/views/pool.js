@@ -193,10 +193,11 @@ function renderPool0(){
     .map((c,i)=>[c,i]).sort(cmp).map(x=>x[0]);
   const nr=UI.pused==='used'?null:nearRange();
   if(nr){const inR=c=>{const n=nearOf(c);return n>=nr[0]&&n<=nr[1]};const nc=items.filter(inR).sort((a,b)=>nearOf(a)-nearOf(b));if(nc.length){const rest=items.filter(c=>!inR(c));items.length=0;items.push(...nc,...rest)}}      // 근처 카드는 '더 보기'에 묻히지 않게 맨 앞으로
-  const secs=poolSections(items.slice(0,lim),pv,nr);list._groups=[];
+  const secs=poolSections(items,pv,nr);list._groups=[];      // 묶음은 전체로 나눈 뒤(묶음 옆 숫자가 진짜 개수) 보이는 순서대로 lim 장까지만 그림
+  {let left=lim;secs.forEach(sec=>{sec.cards=sec.cards.slice(0,Math.max(0,left));left-=sec.cards.length});for(let i=secs.length-1;i>=0;i--)if(!secs[i].cards.length)secs.splice(i,1)}
   if(ICON)list.classList.add('frics');      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
   secs.forEach(sec=>{
-    if(sec.label&&sec.cls!=='just'&&(sec.cls==='near'||secs.filter(x=>x.cls!=='just').length>1))list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
+    if(sec.label&&sec.cls!=='just'&&(sec.cls==='near'||(UIP.pgroup==='char'&&!poolMine())||secs.filter(x=>x.cls!=='just').length>1))list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
     const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return el};
     if(ICON){sec.cards.forEach(c=>list.append(mark(frIcon(c))));return}
     const mrow=h('div',{class:'mrow'}),cards=sec.cards.map(c=>{const el=mark(kcard(c,'pool'));if(sec.cls==='just'){const b=el.querySelector('.khead');if(b)b.insertBefore(h('span',{class:'kjust',title:'방금 보드에 쓴 카드 — 보드와 같은 카드예요'},'방금'),b.children[1]||null)}return el});      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)

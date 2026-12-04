@@ -63,7 +63,7 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
       placeCard(c.id,e.id);return {card:{id:c.id,text:c.text},ep:e.id};
     }));
     assert.ok(await win.evaluate(({card,ep})=>S.episodes.find(e=>e.id===ep).cardIds.includes(card.id),{card,ep}));
-    await win.locator('#mid').getByText(card.text.split('\n')[0].slice(0,12)).first().waitFor({timeout:5000});
+    await win.locator(`#mid .kcard[data-id="${card.id}"]`).first().waitFor({timeout:5000});      // 글은 고치는 칸(textarea)에 있어서 글자로 찾지 않고 카드로 찾음 (대사 표시가 꺼져 있으면 강조 겹침 글은 숨어 있음)
     await waitSaved(win);
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
