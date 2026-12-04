@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>세 디자이너 시안 — 같은 화면, 다른 손</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 같은 화면(타임라인 · 칸반)을 성향이 다른 세 디자이너가 다시 그린 시안.
+   A 편집자형: 원고지 같은 종이 · 명조 · 그림자 없이 선과 여백
+   B 정밀형: 어두운 바탕 · 촘촘한 정보 · 1px 선 · 고정폭 숫자 · 키보드
+   C 말랑형: 떠 있는 둥근 패널 · 파스텔 · 손에 잡히는 촉감 */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.55 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#e7e7ea;color:#1d1d1f}
+.page{max-width:1340px;margin:0 auto;padding:28px 24px 60px}
+.page>h1{font-size:22px;letter-spacing:-.02em;margin:0 0 4px}
+.page>p.lead{margin:0 0 20px;color:#6e6e73}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pick button{font:inherit;border:1px solid rgba(0,0,0,.12);background:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;color:#1d1d1f}
+.pick button b{font-weight:650;margin-right:4px}
+.pick button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.stage{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 20px 50px -20px rgba(0,0,0,.35)}
+.stage>.scaler{transform-origin:0 0;width:1280px}
+.stage .now{display:block;width:1280px;height:800px;object-fit:cover;object-position:top left}
+.view{display:none}.view.on{display:block}
+.spec.view{display:none}.spec.view.on{display:grid}
+
+/* 설명 카드 */
+.spec{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;margin-top:20px}
+.spec>div{background:#fff;border-radius:12px;padding:18px 20px}
+.spec h2{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.spec h3{font-size:12px;color:#6e6e73;font-weight:600;margin:0 0 10px;letter-spacing:.02em}
+.spec .quote{font-size:15px;margin:10px 0 0;color:#3a3a3c}
+.spec ul{margin:0;padding-left:18px}.spec li{margin:3px 0}
+.spec table{border-collapse:collapse;width:100%;font-size:13px}
+.spec td{padding:4px 0;vertical-align:top;border-bottom:1px solid rgba(0,0,0,.06)}
+.spec td:first-child{color:#6e6e73;width:64px;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.good{color:#1f7a4d}.warn{color:#b3541e}
+
+/* ================= 공통 앱 뼈대 ================= */
+.app{width:1280px;height:800px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:var(--fs);-webkit-font-smoothing:antialiased}
+.app svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:var(--sw,1.6);stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{height:var(--toph,48px);display:flex;align-items:center;gap:12px;padding:0 16px;flex:none}
+.work{display:flex;align-items:center;gap:6px;font-weight:650}
+.badge{font-size:11px;font-weight:500;padding:1px 7px}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.top{position:relative}
+.tabs a{padding:6px 12px;cursor:pointer;white-space:nowrap}
+.tools{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--sub)}
+.saved{display:flex;align-items:center;gap:4px;font-size:12px}
+.body{flex:1;display:flex;min-height:0}
+.side{width:224px;flex:none;overflow:hidden;display:flex;flex-direction:column}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.pool{width:300px;flex:none;overflow:hidden;display:flex;flex-direction:column}
+.sub{display:flex;align-items:center;gap:14px;padding:0 20px;height:48px;flex:none}
+.seg{display:flex;gap:2px}
+.seg a{padding:5px 10px;cursor:pointer;white-space:nowrap}
+.sub .r{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--sub);font-size:13px}
+.sub .r span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ruler{display:flex;align-items:flex-end;gap:2px;padding:6px 20px 8px;height:30px;flex:none}
+.ruler i{flex:1;height:8px;background:var(--tick)}
+.ruler i.has{height:12px;background:var(--tick-on)}
+.ruler i.cur{height:16px;background:var(--acc)}
+.cols{flex:1;display:flex;gap:var(--colgap,24px);padding:var(--colpad,16px 20px);overflow:hidden;align-items:flex-start}
+.col{width:var(--colw,252px);flex:none;display:flex;flex-direction:column;gap:var(--cardgap,8px)}
+.ch{display:flex;align-items:baseline;gap:8px}
+.ch h3{margin:0;font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .meta{margin-left:auto;white-space:nowrap}
+.sum{margin:0}
+.card{position:relative}
+.card p{margin:0}
+.card footer{display:flex;gap:4px;margin-top:8px;align-items:center}
+.who{display:inline-flex;align-items:center;justify-content:center}
+.drop{display:flex;align-items:center;justify-content:center;text-align:center}
+.side .sh,.pool .sh{display:flex;align-items:center;gap:8px}
+.grp{display:flex;align-items:center;gap:6px}
+.grp .n,.it .n{margin-left:auto}
+.it{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.it .t{overflow:hidden;text-overflow:ellipsis}
+.it.empty .t{display:none}
+.pool input{font:inherit;width:100%;color:inherit}
+.ptabs{display:flex;gap:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pcards{display:flex;flex-direction:column;overflow:hidden}
+.pc .names{display:flex;gap:10px;margin-top:8px;font-size:12px;color:var(--sub)}
+.pc .names span{display:flex;align-items:center;gap:5px}
+.pc .names span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.x{display:none!important}
+.S-A .xa,.S-B .xb,.S-C .xc{display:inline-flex!important}
+
+/* ================= A · 편집자형 ================= */
+.S-A{--bg:#f3efe6;--paper:#fbf9f4;--ink:#23201b;--sub:#7a7266;--faint:#b0a898;--line:#ddd6c8;--line2:#cfc6b4;--acc:#b5432a;--tick:#d8d0c0;--tick-on:#8f8676;
+  --ui:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;--story:"Gowun Batang","AppleMyungjo",serif;--fs:13px;--sw:1.3;
+  --colw:248px;--colgap:0px;--colpad:8px 0 0 0;--cardgap:14px;--c-do:#3f6f8f;--c-ha:#8a4f7d}
+.S-A .top{border-bottom:1px solid var(--line);background:var(--bg)}
+.S-A .work{font-family:var(--story);font-size:15px;font-weight:700}
+.S-A .badge{border:1px solid var(--line2);color:var(--sub);border-radius:2px;font-size:10.5px;letter-spacing:.08em}
+.S-A .tabs a{color:var(--sub);letter-spacing:.04em;padding:14px 12px 13px;border-bottom:1px solid transparent}
+.S-A .tabs a.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.S-A .side{background:var(--bg);border-right:1px solid var(--line);padding:20px 0}
+.S-A .side .sh{padding:0 22px 14px;font-size:11px;letter-spacing:.14em;color:var(--sub)}
+.S-A .grp{padding:12px 22px 6px;font-size:11px;color:var(--sub);letter-spacing:.06em}
+.S-A .it{padding:5px 22px;color:var(--faint);font-variant-numeric:tabular-nums}
+.S-A .it .e{width:30px;font-size:12px}
+.S-A .it:not(.empty){color:var(--ink)}
+.S-A .it .t{font-family:var(--story);font-size:13.5px}
+.S-A .it .n{font-size:11px;color:var(--sub)}
+.S-A .it.on{background:var(--paper);box-shadow:inset 2px 0 0 var(--acc)}
+.S-A .main{background:var(--paper)}
+.S-A .sub{border-bottom:1px solid var(--line);padding:0 32px}
+.S-A .seg a{color:var(--sub);padding:5px 0;margin-right:16px}
+.S-A .seg a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -1px 0 var(--ink)}
+.S-A .ruler{padding:10px 32px 4px;gap:3px}
+.S-A .ruler i{width:1px;flex:1;max-width:1px;margin-right:auto;height:6px}
+.S-A .ruler i.has{height:10px}.S-A .ruler i.cur{height:14px}
+.S-A .cols{padding-left:8px}
+.S-A .col{padding:4px 24px 0;border-right:1px solid var(--line);min-height:100%;align-self:stretch}
+.S-A .ch{flex-direction:column;align-items:flex-start;gap:2px;padding-bottom:12px;border-bottom:1px solid var(--line2)}
+.S-A .ch .ep{font-size:10.5px;letter-spacing:.16em;color:var(--acc);font-weight:600}
+.S-A .ch .ep b{font-weight:600}
+.S-A .ch h3{font-family:var(--story);font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.S-A .ch h3.blank{color:var(--faint);font-weight:400}
+.S-A .ch .meta{margin-left:0;font-size:11px;color:var(--sub)}
+.S-A .sum{font-family:var(--story);font-style:normal;color:var(--sub);font-size:13px;margin-top:-2px}
+.S-A .card{font-family:var(--story);font-size:14.5px;line-height:1.75}
+.S-A .card.scene{padding:0 0 14px;border-bottom:1px dotted var(--line2)}
+.S-A .card.memo{padding:2px 0 2px 12px;border-left:1px solid var(--line2);color:var(--sub);font-size:13.5px}
+.S-A .card .kind{display:block;font-family:var(--ui);font-size:10px;letter-spacing:.16em;color:var(--faint);margin-bottom:2px}
+.S-A .card.scene .kind{display:none}
+.S-A .who{font-family:var(--ui);font-size:11px;color:var(--c);gap:4px}
+.S-A .who::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c)}
+.S-A .who::after{content:attr(data-n)}
+.S-A .who .i{display:none}
+.S-A .card footer{gap:10px}
+.S-A .drop{height:120px;color:var(--faint);font-size:12px;font-family:var(--story)}
+.S-A .pool{background:var(--bg);border-left:1px solid var(--line);padding:20px 22px;gap:14px}
+.S-A .pool .sh{font-size:11px;letter-spacing:.14em;color:var(--sub)}
+.S-A .pool input{border:0;border-bottom:1px solid var(--line2);background:transparent;padding:8px 0;font-family:var(--story);font-size:14px;outline:none}
+.S-A .pool input::placeholder{color:var(--faint)}
+.S-A .ptabs a{font-size:12px;color:var(--sub);padding-bottom:4px}
+.S-A .ptabs a.on{color:var(--ink);box-shadow:inset 0 -1px 0 var(--ink)}
+.S-A .chip{font-size:11.5px;color:var(--sub)}
+.S-A .chip.on{color:var(--acc)}
+.S-A .chip.on::before{content:"— "}
+.S-A .pc{padding:14px 0;border-top:1px solid var(--line);font-family:var(--story);font-size:14px;line-height:1.7}
+.S-A .pc .star{font-family:var(--ui);color:var(--acc);font-size:10.5px;letter-spacing:.14em;display:block;margin-bottom:2px}
+.S-A .pc .names{font-family:var(--ui)}
+
+/* ================= B · 정밀형 ================= */
+.S-B{--bg:#0e0f12;--surf:#15161a;--surf2:#1b1c21;--ink:#e6e7ea;--sub:#8b8d96;--faint:#55575f;--line:#24252b;--line2:#2e2f36;--acc:#7b74ff;--tick:#2a2b31;--tick-on:#5a5d68;
+  --ui:Pretendard,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--fs:12.5px;--sw:1.5;--toph:40px;
+  --colw:264px;--colgap:10px;--colpad:12px 16px;--cardgap:6px;--c-do:#4aa8ff;--c-ha:#c08cff}
+.S-B .top{border-bottom:1px solid var(--line);gap:10px;padding:0 12px}
+.S-B .work{font-size:13px;font-weight:600}
+.S-B .work::before{content:"";width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#7b74ff,#4aa8ff)}
+.S-B .badge{font-family:var(--mono);font-size:10px;color:var(--sub);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
+.S-B .tabs{gap:0;background:var(--surf);border:1px solid var(--line);border-radius:7px;padding:2px}
+.S-B .tabs a{color:var(--sub);padding:3px 11px;border-radius:5px;font-size:12px}
+.S-B .tabs a.on{background:var(--surf2);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}
+.S-B .kbd{font-family:var(--mono);font-size:10px;color:var(--sub);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 4px;line-height:15px}
+.S-B .cmd{align-items:center;gap:8px;border:1px solid var(--line);background:var(--surf);border-radius:6px;padding:3px 6px 3px 9px;width:200px;color:var(--faint);font-size:12px}
+.S-B .cmd .kbd{margin-left:auto}
+.S-B .saved{font-family:var(--mono);font-size:10.5px}
+.S-B .saved::before{content:"";width:6px;height:6px;border-radius:50%;background:#3ecf8e;margin-right:2px}
+.S-B .saved svg{display:none}
+.S-B .side{border-right:1px solid var(--line);padding:10px 8px}
+.S-B .side .sh{padding:4px 8px 8px;font-size:11px;color:var(--sub);font-weight:500}
+.S-B .grp{padding:8px 8px 4px;font-size:11px;color:var(--faint);font-weight:600}
+.S-B .grp .n{font-family:var(--mono)}
+.S-B .it{padding:3px 8px;border-radius:5px;height:26px;color:var(--faint)}
+.S-B .it .e{font-family:var(--mono);font-size:11px;width:30px;color:var(--faint)}
+.S-B .it:not(.empty){color:var(--ink)}
+.S-B .it:not(.empty) .e{color:var(--sub)}
+.S-B .it .n{font-family:var(--mono);font-size:10.5px;color:var(--sub);background:var(--surf2);border-radius:4px;padding:0 5px}
+.S-B .it.on{background:var(--surf2);box-shadow:inset 0 0 0 1px var(--line2)}
+.S-B .it.empty .e::after{content:" ·";color:var(--line2)}
+.S-B .sub{border-bottom:1px solid var(--line);height:40px;padding:0 16px}
+.S-B .seg{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:2px}
+.S-B .seg a{color:var(--sub);padding:2px 9px;border-radius:4px;font-size:12px}
+.S-B .seg a.on{background:var(--surf2);color:var(--ink)}
+.S-B .sub .r{font-size:12px;gap:8px}
+.S-B .sub .r span{border:1px solid var(--line);border-radius:5px;padding:2px 8px;background:var(--surf)}
+.S-B .sub .r span.prim{background:var(--acc);border-color:var(--acc);color:#fff}
+.S-B .ruler{padding:8px 16px;height:auto;gap:1px;border-bottom:1px solid var(--line)}
+.S-B .ruler i{height:14px;border-radius:1px}
+.S-B .ruler i.has{height:14px}.S-B .ruler i.cur{height:14px;box-shadow:0 0 0 1px var(--acc)}
+.S-B .col{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:8px}
+.S-B .ch{padding:2px 4px 8px;gap:8px;align-items:center}
+.S-B .ch .ep{font-family:var(--mono);font-size:10.5px;color:var(--sub);background:var(--surf2);border:1px solid var(--line2);border-radius:4px;padding:0 5px;white-space:nowrap}
+.S-B .ch .ep i{font-style:normal}
+.S-B .ch h3{font-size:13px;font-weight:600}
+.S-B .ch h3.blank{color:var(--faint);font-weight:400}
+.S-B .ch .meta{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.S-B .bar{height:2px;background:var(--line2);border-radius:2px;margin:-2px 4px 6px;overflow:hidden;display:block!important}
+.S-B .bar b{display:block;height:100%;background:var(--acc)}
+.S-B .sum{color:var(--sub);font-size:12px;padding:0 4px 4px}
+.S-B .card{background:var(--surf2);border:1px solid var(--line2);border-radius:6px;padding:9px 10px 8px 12px;line-height:1.6}
+.S-B .card::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--k)}
+.S-B .card.scene{--k:#e8b54a}
+.S-B .card.memo{--k:#3ecf8e;background:transparent;border-style:dashed;color:var(--sub)}
+.S-B .card .kind{font-family:var(--mono);font-size:10px;color:var(--faint);float:right;margin-left:6px}
+.S-B .who{width:18px;height:18px;border-radius:4px;font-size:10px;font-weight:600;background:color-mix(in oklab,var(--c) 22%,transparent);color:var(--c)}
+.S-B .card footer .id{font-family:var(--mono);font-size:10px;color:var(--faint);margin-left:auto}
+.S-B .drop{height:64px;border:1px dashed var(--line2);border-radius:6px;color:var(--faint);font-size:11.5px}
+.S-B .pool{border-left:1px solid var(--line);padding:12px;gap:10px}
+.S-B .pool .sh{font-size:12px;font-weight:600}
+.S-B .pool .sh .n{font-family:var(--mono);font-size:10.5px;color:var(--sub);font-weight:400}
+.S-B .pool input{background:var(--surf);border:1px solid var(--line2);border-radius:6px;padding:6px 9px;outline:none;font-size:12px}
+.S-B .pool input::placeholder{color:var(--faint)}
+.S-B .ptabs{gap:2px;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:2px}
+.S-B .ptabs a{flex:1;text-align:center;padding:2px 0;border-radius:4px;color:var(--sub);font-size:12px}
+.S-B .ptabs a.on{background:var(--surf2);color:var(--ink)}
+.S-B .ptabs a b{font-family:var(--mono);font-weight:400;font-size:10.5px;margin-left:4px;color:var(--acc)}
+.S-B .chip{font-size:11px;border:1px solid var(--line2);border-radius:4px;padding:1px 7px;color:var(--sub)}
+.S-B .chip.on{border-color:var(--acc);color:var(--ink);background:color-mix(in oklab,var(--acc) 18%,transparent)}
+.S-B .pcards{gap:6px}
+.S-B .pc{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:10px 12px;line-height:1.6}
+.S-B .pc .star{font-family:var(--mono);font-size:10px;color:#e8b54a;float:right}
+.S-B .pc .names{font-size:11px}
+
+/* ================= C · 말랑형 ================= */
+.S-C{--bg:#ece8f3;--panel:#fff;--ink:#2b2540;--sub:#7a7390;--faint:#b4aec4;--line:#ebe7f2;--acc:#6b5bd6;--acc-soft:#ece9fb;--tick:#ddd7ea;--tick-on:#a99de6;
+  --ui:Pretendard,-apple-system,sans-serif;--round:"Gowun Dodum",Pretendard,sans-serif;--fs:13.5px;--sw:1.9;--toph:60px;
+  --colw:250px;--colgap:14px;--colpad:4px 18px 18px;--cardgap:10px;--c-do:#5fa8e8;--c-ha:#b98ae0;
+  --sh1:0 1px 2px rgba(60,40,110,.06),0 4px 14px -4px rgba(60,40,110,.12);--sh2:0 2px 4px rgba(60,40,110,.06),0 14px 32px -12px rgba(60,40,110,.22)}
+.S-C .top{padding:0 18px;gap:14px}
+.S-C .work{font-family:var(--round);font-size:16px;font-weight:400;background:var(--panel);padding:7px 14px;border-radius:999px;box-shadow:var(--sh1)}
+.S-C .badge{background:#ffe9a8;color:#7a5a00;border-radius:999px;font-size:11px;padding:1px 8px}
+.S-C .tabs{background:var(--panel);border-radius:999px;padding:4px;box-shadow:var(--sh1);gap:2px}
+.S-C .tabs a{border-radius:999px;padding:6px 16px;color:var(--sub);font-family:var(--round);font-size:14px}
+.S-C .tabs a.on{background:var(--acc);color:#fff}
+.S-C .tools>*{background:var(--panel);border-radius:999px;height:36px;min-width:36px;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh1);padding:0 12px}
+.S-C .body{gap:12px;padding:0 12px 12px}
+.S-C .side,.S-C .main,.S-C .pool{background:var(--panel);border-radius:22px;box-shadow:var(--sh1)}
+.S-C .side{padding:16px 10px;width:216px}
+.S-C .side .sh{padding:0 8px 10px;font-family:var(--round);font-size:15px}
+.S-C .side .sh svg{color:var(--acc)}
+.S-C .grp{padding:10px 10px 6px;font-size:12px;color:var(--sub);font-weight:600}
+.S-C .grp .n{font-size:11px}
+.S-C .it{padding:5px 10px;border-radius:12px;color:var(--faint);height:32px}
+.S-C .it .e{width:28px;font-weight:600;font-size:12.5px}
+.S-C .it:not(.empty){color:var(--ink)}
+.S-C .it .n{background:var(--acc-soft);color:var(--acc);font-size:11px;font-weight:600;border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
+.S-C .it.on{background:var(--acc-soft)}
+.S-C .it.empty .e::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--tick);margin-right:6px;vertical-align:2px}
+.S-C .sub{height:56px;padding:0 18px}
+.S-C .seg{background:#f4f2f8;border-radius:999px;padding:3px}
+.S-C .seg a{border-radius:999px;padding:5px 14px;color:var(--sub)}
+.S-C .seg a.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:var(--sh1)}
+.S-C .sub .r span.prim{background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;box-shadow:0 4px 12px -4px var(--acc)}
+.S-C .ruler{padding:0 18px 10px;gap:3px;height:24px;align-items:center}
+.S-C .ruler i{height:6px;border-radius:99px}
+.S-C .ruler i.has{height:6px;background:var(--tick-on)}.S-C .ruler i.cur{height:12px;background:var(--acc)}
+.S-C .col{background:#f7f5fb;border-radius:18px;padding:12px;align-self:stretch}
+.S-C .ch{gap:8px;padding:2px 4px 4px;align-items:center}
+.S-C .ch .ep{background:var(--panel);border-radius:999px;font-size:12px;font-weight:700;color:var(--acc);padding:2px 9px;box-shadow:var(--sh1);white-space:nowrap}
+.S-C .ch .ep i{font-style:normal;font-weight:500;margin-left:1px}
+.S-C .ch h3{font-family:var(--round);font-size:15.5px;font-weight:400}
+.S-C .ch h3.blank{color:var(--faint)}
+.S-C .ch .meta{font-size:11px;color:var(--sub)}
+.S-C .sum{font-size:12.5px;color:var(--sub);padding:0 4px 2px}
+.S-C .card{background:var(--panel);border-radius:16px;padding:12px 14px;box-shadow:var(--sh1);line-height:1.65}
+.S-C .card.memo{background:#fff6d6;box-shadow:0 1px 2px rgba(140,100,0,.08),0 6px 14px -8px rgba(140,100,0,.25)}
+.S-C .card.memo .kind{display:inline-block;background:#ffe9a8;color:#7a5a00;border-radius:999px;font-size:10.5px;padding:0 7px;margin-bottom:4px;font-weight:600}
+.S-C .card.scene .kind{display:none}
+.S-C .who{width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:700;background:color-mix(in oklab,var(--c) 28%,#fff);color:color-mix(in oklab,var(--c) 70%,#000);box-shadow:0 0 0 2px var(--panel)}
+.S-C .card footer{gap:0}.S-C .card footer .who+.who{margin-left:-6px}
+.S-C .drop{height:110px;border-radius:16px;border:2px dashed #e2ddee;color:var(--faint);font-size:12.5px;font-family:var(--round)}
+.S-C .pool{padding:18px 16px;gap:12px}
+.S-C .pool .sh{font-family:var(--round);font-size:16px}
+.S-C .pool .sh .n{background:var(--acc);color:#fff;border-radius:999px;font-size:11px;font-family:var(--ui);font-weight:700;padding:0 7px}
+.S-C .pool input{background:#f4f2f8;border:0;border-radius:14px;padding:11px 14px;outline:none}
+.S-C .pool input::placeholder{color:var(--faint)}
+.S-C .ptabs{gap:4px}
+.S-C .ptabs a{border-radius:999px;padding:4px 12px;color:var(--sub);font-size:13px}
+.S-C .ptabs a.on{background:var(--ink);color:#fff}
+.S-C .chip{background:#f4f2f8;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--sub)}
+.S-C .chip.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.S-C .pcards{gap:10px}
+.S-C .pc{background:var(--panel);border-radius:18px;padding:14px 16px;box-shadow:var(--sh2);line-height:1.65;border:1px solid var(--line)}
+.S-C .pc .star{display:table;background:#ffe9a8;color:#a37400;border-radius:999px;font-size:11px;padding:0 8px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>세 디자이너 시안 — 같은 화면, 다른 손</h1>
+  <p class="lead">타임라인 · 칸반 화면 하나를 성향이 다른 세 디자이너가 다시 그렸다고 가정한 시안. 데이터와 배치는 같고, 기준값(색 · 글꼴 · 간격 · 모서리 · 그림자)만 다릅니다.</p>
+  <div class="pick" id="pick">
+    <button data-v="now"><b>지금</b>현재 화면</button>
+    <button data-v="A" class="on"><b>A</b>편집자형 · 원고지</button>
+    <button data-v="B"><b>B</b>정밀형 · 작업실</button>
+    <button data-v="C"><b>C</b>말랑형 · 책상 위</button>
+  </div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler">
+    <div class="view" data-v="now"><img class="now" src="../storyline-app/strip.png" alt="지금 화면"></div>
+    <div class="view on" data-v="A" id="vA"></div>
+    <div class="view" data-v="B" id="vB"></div>
+    <div class="view" data-v="C" id="vC"></div>
+  </div></div>
+
+  <div class="spec view on" data-v="A">
+    <div><h3>디자이너 A · 출판 편집 디자이너</h3><h2>편집자형 「원고지」</h2>
+      <p class="quote">“도구처럼 보이면 안 돼요. 펼쳐 둔 원고처럼 보여야 손이 가요.”</p>
+      <ul style="margin-top:12px"><li>그림자·상자 없이 <b>선과 여백</b>으로만 나눔</li><li>이야기 글은 <b>명조</b>, 버튼 · 숫자는 고딕</li><li>강조색은 낙관 같은 <b>주홍 한 곳</b>에만</li><li>화 번호는 작게, 제목이 주인공</li></ul></div>
+    <div><h3>기준값</h3><table>
+      <tr><td>색</td><td><span class="sw" style="background:#f3efe6"></span>바탕 <span class="sw" style="background:#fbf9f4"></span>종이 <span class="sw" style="background:#23201b"></span>먹 <span class="sw" style="background:#b5432a"></span>주홍</td></tr>
+      <tr><td>글꼴</td><td>본문 고운바탕 · UI 프리텐다드</td></tr>
+      <tr><td>글자</td><td>10.5 / 13 / 14.5 / 20</td></tr>
+      <tr><td>모서리</td><td>0 ~ 2px (거의 각짐)</td></tr>
+      <tr><td>그림자</td><td>없음 — 1px 선만</td></tr></table></div>
+    <div><h3>잘 맞는 점 · 걸리는 점</h3><ul>
+      <li class="good">오래 써도 눈이 편하고, 작품 내용이 가장 돋보임</li><li class="good">지금 있는 ‘종이’ 테마와 바로 이어짐</li>
+      <li class="warn">포스트잇 색 개성이 약해짐 (색 띠 정도로만)</li><li class="warn">다크 테마는 ‘먹’ 톤으로 따로 설계해야 함</li></ul></div>
+  </div>
+  <div class="spec view" data-v="B">
+    <div><h3>디자이너 B · SaaS 프로덕트 디자이너</h3><h2>정밀형 「작업실」</h2>
+      <p class="quote">“300화짜리 작품을 다루는 도구예요. 한눈에 많이, 키보드로 빨리.”</p>
+      <ul style="margin-top:12px"><li><b>1px 선 + 4px 격자</b>로 촘촘하게</li><li>숫자는 <b>고정폭 글꼴</b> — 화 번호 · 글자 수가 줄을 맞춤</li><li>상태는 <b>색 점 · 얇은 막대</b> 하나로 (분량 진행도)</li><li>⌘K 명령창과 단축키 표시를 화면에 노출</li></ul></div>
+    <div><h3>기준값</h3><table>
+      <tr><td>색</td><td><span class="sw" style="background:#0e0f12"></span>바탕 <span class="sw" style="background:#1b1c21"></span>면 <span class="sw" style="background:#e6e7ea"></span>글자 <span class="sw" style="background:#7b74ff"></span>인디고</td></tr>
+      <tr><td>글꼴</td><td>프리텐다드 · 숫자 JetBrains Mono</td></tr>
+      <tr><td>글자</td><td>10.5 / 12 / 12.5 / 13</td></tr>
+      <tr><td>모서리</td><td>4 / 6 / 8px</td></tr>
+      <tr><td>그림자</td><td>팝업에만 — 나머지는 선</td></tr></table></div>
+    <div><h3>잘 맞는 점 · 걸리는 점</h3><ul>
+      <li class="good">한 화면에 보이는 정보가 가장 많음 (큰 작품에 강함)</li><li class="good">종류별 색 막대로 장면/메모가 바로 구분됨</li>
+      <li class="warn">차갑고 ‘업무 도구’ 느낌이 남</li><li class="warn">아이패드 터치엔 글자 · 버튼이 작음 → 폰/패드에선 한 단계 키워야</li></ul></div>
+  </div>
+  <div class="spec view" data-v="C">
+    <div><h3>디자이너 C · 일러스트 · 브랜드 디자이너</h3><h2>말랑형 「책상 위」</h2>
+      <p class="quote">“쓰기 싫은 날에도 열고 싶어지는 앱. 만지고 싶어야 해요.”</p>
+      <ul style="margin-top:12px"><li>패널이 바닥에서 <b>떠 있음</b> — 사이에 틈을 둠</li><li><b>크고 둥근 모서리</b> · 알약 모양 버튼</li><li>인물 색을 <b>같은 밝기의 파스텔</b>로 다시 뽑음</li><li>메모는 노란 종이, 장면은 흰 카드 — 재질로 구분</li></ul></div>
+    <div><h3>기준값</h3><table>
+      <tr><td>색</td><td><span class="sw" style="background:#ece8f3"></span>바탕 <span class="sw" style="background:#fff"></span>패널 <span class="sw" style="background:#2b2540"></span>글자 <span class="sw" style="background:#6b5bd6"></span>보라 <span class="sw" style="background:#fff6d6"></span>메모</td></tr>
+      <tr><td>글꼴</td><td>제목 고운돋움 · 본문 프리텐다드</td></tr>
+      <tr><td>글자</td><td>11 / 12.5 / 13.5 / 15.5</td></tr>
+      <tr><td>모서리</td><td>12 / 16 / 22px · 알약</td></tr>
+      <tr><td>그림자</td><td>2단계, 보랏빛으로 부드럽게</td></tr></table></div>
+    <div><h3>잘 맞는 점 · 걸리는 점</h3><ul>
+      <li class="good">첫인상이 가장 친근하고 ‘내 앱’ 같은 애착이 생김</li><li class="good">손가락 크기 버튼 — 아이패드 미니에 잘 맞음</li>
+      <li class="warn">여백이 많아 한 번에 보이는 칸 수가 줄어듦</li><li class="warn">그림자가 많아 큰 작품에서 화면이 무거워질 수 있음</li></ul></div>
+  </div>
+  <div class="spec view" data-v="now">
+    <div><h3>지금</h3><h2>애플 기본 앱 느낌</h2><p class="quote">깔끔하지만 기준값이 흩어져 있어(글자 크기 99종 · 그림자 120종) 조금씩 어긋나 보임.</p></div>
+    <div><h3>비교 방법</h3><ul><li>위 버튼으로 같은 화면을 바꿔 보기</li><li>타임라인 머리글(화 번호 · 제목)과 메모/장면 구분을 눈여겨 보기</li></ul></div>
+    <div><h3>섞어 쓰기도 가능</h3><ul><li>예: B의 고정폭 숫자 + A의 명조 본문</li><li>예: C의 둥근 버튼 + A의 선 정리</li></ul></div>
+  </div>
+</div>
+
+<script>
+const I={
+  list:'<svg viewBox="0 0 16 16"><path d="M5 4h8M5 8h8M5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>',
+  chev:'<svg viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M4 6l4 4 4-4"/></svg>',
+  search:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>',
+  more:'<svg viewBox="0 0 16 16"><path d="M3 8h.01M8 8h.01M13 8h.01" stroke-width="2.6"/></svg>',
+  check:'<svg viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M3 8.5l3 3 7-7"/></svg>',
+  plus:'<svg viewBox="0 0 16 16" style="width:13px;height:13px"><path d="M8 3v10M3 8h10"/></svg>',
+  down:'<svg viewBox="0 0 16 16" style="width:13px;height:13px"><path d="M8 3v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>'
+};
+const C={도:{n:'이도윤',c:'var(--c-do)'},하:{n:'서하린',c:'var(--c-ha)'}};
+const EPS=[
+  {n:1,t:'새벽의 접촉사고',meta:'3장 · 101자',p:.62,sum:'둘의 아비투스가 처음 충돌',cards:[
+    {k:'memo',id:12,x:'새벽 배달 중 이도윤이 서하린의 차를 긁는다. 사과보다 먼저 보험부터 묻는 그를 서하린이 흥미롭게 바라본다.',w:['하']},
+    {k:'memo',id:13,x:'“저는 사과를 드릴 수 있고, 돈은 없습니다. 둘 중 하나만 고르세요.” — 도윤',w:['도']},
+    {k:'scene',id:7,x:'“왜 죄송하다고 안 하죠? 다들 그러던데.” — 하린',w:['하']}]},
+  {n:2,t:'반지하',meta:'1장 · 33자',p:.2,cards:[{k:'memo',id:15,x:'서하린이 이도윤의 반지하 방문 앞에 서 있다. 비가 새는 천장 아래 양동이 소리.',w:['하']}]},
+  {n:3,t:'봉투',meta:'1장 · 34자',p:.25,cards:[{k:'scene',id:9,x:'하린의 아버지가 도윤에게 봉투를 내민다. 도윤은 받지 않고 봉투의 두께만 본다.',w:['도','하']}]},
+  {n:4,t:'',meta:'비어 있음',p:0,cards:[]}
+];
+const SIDE=[[1,'새벽의 접촉사고',4],[2,'반지하',1],[3,'봉투',1],[4],[5],[6],[7],[8,'첫 월급',1],[9],[10]];
+const POOL=[
+  {s:3,k:'scene',x:'도윤이 처음으로 하린 앞에서 웃는다. 하린은 그 웃음에 계산이 없다는 걸 알아차린다.',w:['도','하']},
+  {k:'scene',x:'도윤은 식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척한다.',w:['도']},
+  {k:'memo',x:'아비투스가 부딪히는 순간 찾기: 같은 물건(우산, 도시락)을 두 사람이 서로 다르게 쓰는 장면',w:[]}
+];
+const pad=n=>String(n).padStart(2,'0');
+const who=w=>w.map(k=>`<span class="who" style="--c:${C[k].c}" data-n="${C[k].n}"><span class="i">${k}</span></span>`).join('');
+function card(c){return `<article class="card ${c.k}"><span class="kind">${c.k==='memo'?'메모':'장면'}</span><p>${c.x}</p><footer>${who(c.w)}<span class="id x xb">#${c.id}</span></footer></article>`}
+function col(e){
+  return `<section class="col"><header class="ch">
+    <span class="ep"><span class="x xa">제 ${e.n} 화</span><span class="x xb">EP-${String(e.n).padStart(3,'0')}</span><span class="x xc">${e.n}<i>화</i></span></span>
+    <h3 class="${e.t?'':'blank'}">${e.t||'제목 없음'}</h3><span class="meta">${e.meta}</span></header>
+    <span class="bar x xb"><b style="width:${e.p*100}%"></b></span>
+    ${e.sum?`<p class="sum">${e.sum}</p>`:''}
+    ${e.cards.length?e.cards.map(card).join(''):'<div class="drop">오른쪽 카드를 끌어다 놓기</div>'}</section>`;
+}
+function ruler(){let s='';for(let i=1;i<=150;i++){const has=[1,2,3,8,15,22,31,47,63,64,90,120].includes(i);s+=`<i class="${i===1?'cur':has?'has':''}"></i>`}return s}
+function app(S){
+  return `<div class="app S-${S}">
+  <header class="top">
+    <div class="work">내 첫 작품 ${I.chev}<span class="badge">예시</span></div>
+    <nav class="tabs"><a>전체</a><a>구상</a><a class="on">타임라인</a><a>관계망</a><a>위키</a></nav>
+    <div class="tools">
+      <span class="cmd x xb">${I.search}무엇이든 찾기<span class="kbd">⌘K</span></span>
+      <span class="saved">${I.check}자동 저장됨</span>
+      <span class="x xa xc">${I.search}</span><span>${I.more}</span>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="side">
+      <div class="sh">${S==='A'?'':I.list}${S==='A'?'목 차':'화 목록'}</div>
+      <div class="grp">${I.chev}1–10화<span class="n">7</span></div>
+      ${SIDE.map(([n,t,c])=>`<div class="it ${t?'':'empty'} ${n===1?'on':''}"><span class="e">${S==='A'?pad(n):n+'화'}</span><span class="t">${t||''}</span>${c?`<span class="n">${c}</span>`:''}</div>`).join('')}
+      <div class="grp" style="margin-top:6px">${I.chev}11–20화<span class="n">1</span></div>
+      <div class="grp">${I.chev}21–30화<span class="n">0</span></div>
+    </aside>
+    <main class="main">
+      <div class="sub">
+        <nav class="seg"><a class="on">칸반</a><a>한 줄</a><a>등장표</a><a>보관</a></nav>
+        <span class="kbd x xb">1 · 2 · 3 · 4</span>
+        <div class="r"><span>분류 ${I.chev}</span><span>전체 300화 ${I.chev}</span><span>${I.down}내보내기</span><span class="prim">${I.plus}화</span></div>
+      </div>
+      <div class="ruler">${ruler()}</div>
+      <div class="cols">${EPS.map(col).join('')}</div>
+    </main>
+    <aside class="pool">
+      <div class="sh">${S==='A'?'쓰고 싶은 장면':'쓰고 싶은 장면'}<span class="n x xb xc">3</span></div>
+      <input placeholder="한 줄 쓰고 Enter">
+      <nav class="ptabs"><a class="on">미사용<b class="x xb">3</b></a><a>사용</a><a>전체</a></nav>
+      <div class="chips"><span class="chip on">전체</span><span class="chip">장면 · 대사</span><span class="chip">메모</span></div>
+      <div class="pcards">${POOL.map(p=>`<div class="pc">${p.s?`<span class="star">${S==='A'?'꼭 쓸 장면':S==='B'?'★★★':'★ 꼭 쓸 장면'}</span>`:''}${p.x}${p.w.length?`<div class="names">${p.w.map(k=>`<span style="--c:${C[k].c}">${C[k].n}</span>`).join('')}</div>`:''}</div>`).join('')}</div>
+    </aside>
+  </div></div>`;
+}
+for(const S of ['A','B','C'])document.getElementById('v'+S).innerHTML=app(S);
+// 버튼으로 바꾸기
+const pick=document.getElementById('pick');
+pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  pick.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.dataset.v===v));fit()});
+// 화면 폭에 맞춰 줄이기
+const stage=document.getElementById('stage'),scaler=document.getElementById('scaler');
+function fit(){const s=Math.min(1,stage.clientWidth/1280);scaler.style.transform=`scale(${s})`;stage.style.height=800*s+'px'}
+addEventListener('resize',fit);fit();
+const q=new URLSearchParams(location.search).get('v');if(q){const b=pick.querySelector(`[data-v="${q}"]`);b&&b.click()}
+</script>
+</body>
+</html>
