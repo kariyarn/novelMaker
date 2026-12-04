@@ -36,7 +36,7 @@ function phoneStart(){
   document.getElementById('tophone')?.remove();
   document.documentElement.classList.add('phone');
   const el=h('div',{id:'phone'});document.body.append(el);
-  PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null};
+  PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null};phApplyView();
   phoneFitViewport();
   if(window.visualViewport){visualViewport.addEventListener('resize',phoneFitViewport);visualViewport.addEventListener('scroll',phoneFitViewport)}
   phoneZen(phoneDefaultKey());
@@ -131,24 +131,21 @@ function phBuildWrite(){
   ta.addEventListener('input',e=>{
     const rid=PHONE.rid;if(!rid||!cardById(rid))return;
     if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
-      if(v.slice(ls,p)==='---'&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV,ls,p,'end')}
+      if(/^\u3000?---$/.test(v.slice(ls,p))&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV+(phView().para==='indent'&&p===v.length?'\n'+PH_IND:''),ls,p,'end')}      // 들여쓰기 줄에서 쳐도 · 들여쓰기면 구분선 다음 줄도 한 칸
     if(e.inputType==='insertText'&&(e.data==='"'||e.data==="'")&&ta.selectionStart===ta.selectionEnd){      // 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것)
       const p=ta.selectionStart,prev=ta.value[p-2],open=p<2||PH_OPENER.test(prev);
       ta.setRangeText(e.data==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
-    edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
+    phTally();edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
   });
-  ta.addEventListener('beforeinput',e=>{      // 닫는 기호 바로 앞에서 Enter: 기호 밖으로 나가며 줄바꿈 (기호 안에서 줄이 갈리지 않게)
-    if((e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')&&ta.selectionStart===ta.selectionEnd&&PH_CLOSE.includes(ta.value[ta.selectionStart]||'\0')){
-      e.preventDefault();const p=ta.selectionStart+1;ta.setRangeText('\n',p,p,'end');ta.dispatchEvent(new Event('input'))}
-  });
+  ta.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')phEnter(e,ta)});
   ta.addEventListener('change',phCommit);
-  ta.addEventListener('focus',()=>{phTwOn(true);phTypewriter()});
+  ta.addEventListener('focus',()=>{phIndentEmpty();phTwOn(true);phTypewriter()});
   ta.addEventListener('blur',()=>phTwOn(false));
   ['click','keyup'].forEach(t=>ta.addEventListener(t,()=>phTypewriter()));
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
   const kind=h('button',{class:'phkind','aria-label':'분류',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'));      // 분류는 색 점 하나 (이름은 누르면) — 위 줄은 인물 이름에 자리를 · 카드 배경이 없으니 분류는 여기서
-  const top=h('header',{class:'phtop'},phWhere(),phSyncBadge(),kind,h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
+  const top=h('header',{class:'phtop'},phWhere(),phSyncBadge(),kind,h('button',{class:'phicon phaa','aria-label':'글자 · 문단 보기',onclick:phViewSheet},'Aa'),h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
     h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
     h('button',{class:'phpos',onclick:()=>phShowList()}),
@@ -164,16 +161,26 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
   if(PHONE.rid!==c.id){ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
-  PHONE.rid=c.id;
+  PHONE.rid=c.id;phIndentEmpty();PHONE.plen=phNs(ta.value);      // 오늘 쓴 글자 수의 기준 (불러온 글은 셈하지 않음)
   const card=PHONE.w.card,k=kindOf(c.kind),kb=PHONE.w.kind;
   kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.setAttribute('aria-label','분류: '+k.name+' (바꾸기)');kb.title=k.name;
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
   ZEN.dir=0;phMeta();phTypewriter();
 }
+/* 오늘 쓴 글자 수 (이 폰에서 · 공백 빼고 · 지우면 줄어듦 · 날이 바뀌면 0부터) — 원고 앱의 '오늘 쓴 양'처럼 */
+const phNs=t=>String(t||'').replace(/\s/g,'').length;
+const phDayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const phToday=()=>{const t=UIP.phday;return t&&t.d===phDayKey()?t.n:0};
+function phTally(){
+  const cur=phNs(PHONE.ta.value),prev=PHONE.plen??cur;PHONE.plen=cur;if(cur===prev)return;
+  UIP.phday={d:phDayKey(),n:Math.max(0,phToday()+cur-prev)};saveUIP();
+}
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
-  const len=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)).join('').replace(/\s/g,'').length:0;      // 지금 카드 글자 수 (공백 · 구분선 빼고, 원고 내보내기와 같은 셈)
-  f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'');
+  const lines=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)):[];
+  const len=phView().cnt==='all'?lines.map(l=>l.trim()).join('').length:lines.join('').replace(/\s/g,'').length;      // 글자 수 (구분선 빼고): 기본은 공백 빼고(원고 내보내기와 같은 셈) · 공백 포함은 줄 앞뒤(들여쓰기)만 빼고
+  const td=phToday();
+  f.querySelector('.phpos').replaceChildren((n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:''),td>0?h('small',{},`오늘 +${td.toLocaleString()}`):'');      // 오늘 쓴 양은 아랫줄에 작게 (좁은 폰에서 줄이 엉뚱하게 꺾이지 않게)
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
 function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
@@ -185,17 +192,34 @@ function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드�
   else{zenNew();if(!PHONE.w)phoneDraw()}
   const ta=PHONE.ta;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
-function phSwipe(card){      // 좌우로 밀면 이전 · 다음 카드
-  let x0=0,y0=0,t0=0;
-  card.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
-  card.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+function phSwipe(card){      // 좌우로 밀면 이전 · 다음 카드 · 두 손가락으로 벌리면 글자 크게 / 오므리면 작게 (화면 전체가 확대되지 않게)
+  let x0=0,y0=0,t0=0,multi=false,pz=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  card.addEventListener('touchstart',e=>{
+    if(e.touches.length===1){const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();multi=false}
+    else{multi=true;if(e.touches.length===2)pz={d:dist(e.touches),fs:phView().fs,cur:phView().fs}}},{passive:true});
+  card.addEventListener('touchmove',e=>{
+    if(!pz||e.touches.length!==2)return;e.preventDefault();
+    const fs=Math.max(14,Math.min(28,Math.round(pz.fs*Math.pow(dist(e.touches)/pz.d,.6))));if(fs===pz.cur)return;
+    pz.cur=fs;PHONE.el.style.setProperty('--phfs',fs+'px');phZoomTip(fs)},{passive:false});
+  card.addEventListener('touchend',e=>{
+    if(pz&&e.touches.length<2){if(pz.cur!==pz.fs)phSetView('fs',pz.cur);pz=null;phTypewriter();return}
+    if(multi||e.touches.length)return;      // 두 손가락이 닿았던 손짓은 넘기기가 아님
+    const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(Date.now()-t0<600&&Math.abs(dx)>70&&Math.abs(dy)<50){phCommit();zenGo(ZEN.i+(dx<0?1:-1))}},{passive:true});
+  card.addEventListener('touchcancel',()=>{if(pz){PHONE.el.style.setProperty('--phfs',pz.fs+'px');pz=null}multi=false});
+}
+function phZoomTip(fs){      // 벌리는 동안 가운데에 지금 글자 크기
+  let t=document.getElementById('phzoom');
+  if(!t){t=h('div',{id:'phzoom','aria-live':'polite'});document.body.append(t)}
+  t.textContent=`글자 ${fs}`;t.classList.add('on');clearTimeout(phZoomTip.t);phZoomTip.t=setTimeout(()=>t.classList.remove('on'),700);
 }
 /* 타이프라이터: 쓰는 줄이 늘 쓰는 칸의 가운데 (iA Writer 처럼)
    쓰는 동안에는 위 · 아래에 칸 높이 절반만큼 여백을 둬서 첫 줄 · 마지막 줄도 가운데로 올 수 있게 */
 let PH_MIR=null;
 function phTwOn(on){      // on: 여백을 지금 칸 높이에 맞춤 · off: 거둠
   const ta=PHONE&&PHONE.ta;if(!ta)return;
+  if(on&&!phView().tw)on=false;      // '쓰는 줄 가운데'를 끈 사람: 여백 없이 보통 글처럼
   if(on){const pad=Math.max(8,Math.round(ta.clientHeight/2-phLineH(ta)/2))+'px';if(ta.style.paddingTop!==pad)ta.style.paddingTop=ta.style.paddingBottom=pad;return}
   const before=ta.scrollTop,old=parseFloat(ta.style.paddingTop)||8;
   ta.style.paddingTop=ta.style.paddingBottom='';
@@ -203,19 +227,21 @@ function phTwOn(on){      // on: 여백을 지금 칸 높이에 맞춤 · off: �
 }
 const phLineH=ta=>parseFloat(getComputedStyle(ta).lineHeight)||28;
 function phCaretTop(ta){      // 커서가 있는 줄의 위쪽 (쓰는 칸 안 · 여백 포함 · 스크롤 전)
+  // 숨은 쓰는 칸(같은 모양)에 커서 앞까지의 글을 넣고 높이를 잼 — 글자 · 자간 · 줄 끝 · 정렬이 어떻든 진짜 칸과 같은 자리에서 줄이 갈림
   const cs=getComputedStyle(ta);
-  if(!PH_MIR){PH_MIR=document.createElement('div');PH_MIR.setAttribute('aria-hidden','true');PH_MIR.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word';document.body.append(PH_MIR)}
-  for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','boxSizing','tabSize'])PH_MIR.style[k]=cs[k];
+  if(!PH_MIR){PH_MIR=document.createElement('textarea');PH_MIR.setAttribute('aria-hidden','true');PH_MIR.tabIndex=-1;
+    PH_MIR.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;height:0;min-height:0;overflow:hidden;border:0;resize:none;box-sizing:border-box;padding-bottom:0';document.body.append(PH_MIR)}
+  for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','tabSize','wordBreak','overflowWrap','textAlign','whiteSpace'])PH_MIR.style[k]=cs[k];
   PH_MIR.style.width=ta.clientWidth+'px';
-  PH_MIR.textContent=ta.value.slice(0,ta.selectionStart);
-  const m=document.createElement('span');m.textContent='\u200b';PH_MIR.append(m);
-  return m.offsetTop;
+  const v=ta.value,p=ta.selectionStart,m=/^\S*/.exec(v.slice(p));      // 커서 뒤의 낱말 끝까지 (낱말째 다음 줄로 넘어가는 경우까지 같게)
+  PH_MIR.value=v.slice(0,p+m[0].length);
+  return PH_MIR.scrollHeight-phLineH(ta);
 }
 let PH_TWQ=0;
 function phTypewriter(){      // 다음 그림 때 한 번만
   if(PH_TWQ)return;
   PH_TWQ=requestAnimationFrame(()=>{PH_TWQ=0;
-    const ta=PHONE&&PHONE.ta;if(!ta||document.activeElement!==ta)return;
+    const ta=PHONE&&PHONE.ta;if(!ta||document.activeElement!==ta||!phView().tw)return;
     phTwOn(true);      // 키보드가 올라오면 칸이 줄어서 여백도 다시
     ta.scrollTop=Math.max(0,phCaretTop(ta)-ta.clientHeight/2+phLineH(ta)/2);
   });
@@ -244,7 +270,11 @@ function phDeleteCard(c){
   phoneDraw();toast(any?(U.length>1?`이어 쓴 카드 ${U.length}장을 휴지통으로 보냈어요`:'휴지통으로 보냈어요'):'빈 카드를 지웠어요',{undo:true});
 }
 // 되돌리기(⌘Z · 알림의 되돌리기) 뒤: 목록을 다시 그림 (views/render.js 의 renderAll 이 폰 화면에서는 여기로)
-function phoneAfterChange(){if(PHONE&&PHONE.view==='list'&&!PHONE.sheet)phoneReload()}
+function phoneAfterChange(){
+  if(!PHONE)return;
+  if(PHONE.view==='list'){if(!PHONE.sheet)phoneReload();return}
+  if(PHONE.w&&PHONE.ta&&document.activeElement!==PHONE.ta)phLoadCard();      // 쓰기 화면: 되돌린 글을 쓰는 칸에도 (쓰는 중이면 건드리지 않음)
+}
 /* 기호 줄: 누르면 커서 자리에 (괄호는 한 쌍을 넣고 가운데로) · 쓰는 칸에서 손을 떼지 않게 누르는 순간 넣음
    오른쪽 끝(밀리지 않음): ＋ 새 카드 · ⌄ 키보드 내리기 */
 function phSymBar(){
@@ -256,9 +286,10 @@ function phSymBar(){
 }
 function phInsert(a,b){
   const ta=PHONE&&PHONE.ta;if(!ta)return;
-  const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value;
-  if(a==='---'){      // 구분선은 줄 하나를 차지: 앞뒤로 줄을 바꿔 넣고 그 아래에서 계속
-    const pre=s>0&&v[s-1]!=='\n'?'\n':'',post=v[e]==='\n'?'':'\n';
+  let s=ta.selectionStart;const e=ta.selectionEnd,v=ta.value;
+  if(a==='---'){
+    const ls=v.lastIndexOf('\n',s-1)+1;if(s===e&&v.slice(ls,s)===PH_IND)s=ls;      // 구분선은 줄 하나를 차지 (앞뒤로 줄을 바꿔 넣고 그 아래에서 계속) · 들여쓰기 한 칸만 있는 줄이면 그 자리에
+    const pre=s>0&&v[s-1]!=='\n'?'\n':'',post=v[e]==='\n'?'':'\n'+(phView().para==='indent'?PH_IND:'');
     ta.setRangeText(pre+ZDIV+post,s,e,'end');
   }else{
     const mid=v.slice(s,e);ta.setRangeText(a+mid+b,s,e,'end');
@@ -310,9 +341,9 @@ function phOpen(i){      // 목록에서 카드를 누르면: 쓰기 화면 (읽
 
 /* ---------- 아래에서 올라오는 목록 ---------- */
 function phSheetClose(){if(PHONE&&PHONE.sheet){PHONE.sheet.remove();PHONE.sheet=null}}
-function phSheet(title,body){
+function phSheet(title,body,cls){
   phSheetClose();if(PHONE.ta)PHONE.ta.blur();
-  const wrap=h('div',{class:'phsheetw'},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),h('div',{class:'phrows'},...body)));
+  const wrap=h('div',{class:'phsheetw'+(cls?' '+cls:'')},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),h('div',{class:'phrows'},...body)));
   PHONE.sheet=wrap;document.body.append(wrap);
   phSheetDrag(wrap.querySelector('.phsheet'));
 }
@@ -366,10 +397,6 @@ function phCardSheet(c){      // 목록의 ⋯: 분류 · 꼭 쓸 것
 function phKindSheet(c){      // 쓰기 화면 위 줄의 분류 칩
   phSheet('분류',S.kinds.map(k=>phRow({label:k.name,dot:k.colorMode==='random'?RANDOM_BG:k.color,on:k.id===c.kind,fn:()=>{edit(()=>{c.kind=k.id});phoneDraw()}})));
 }
-function phFontSheet(){      // 설정의 글꼴과 같음 (다른 기기에도 따라감 · 직접 넣은 글꼴은 그 기기에만)
-  const cur=S.settings.family||'';
-  phSheet('글꼴',[['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])].map(([k,n])=>phRow({label:n,on:cur===k,fn:()=>{S.settings.family=k;saveNow();applySettings();savePrefs()}})));
-}
 function phThemeSheet(){
   const cur=S.settings.theme||'auto';
   phSheet('테마',THEMES.map(([k,n,bg])=>phRow({label:n,dot:bg,on:cur===k,fn:()=>{S.settings.theme=k;saveNow();applySettings();savePrefs()}})));
@@ -408,9 +435,89 @@ function phMenu(){
     phRow({label:'모든 카드에서 찾기',sub:'인물 · 설정 상관없이',fn:phFindAll}),
     phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
-    phRow({label:'글꼴',sub:({'':'기본',sans:'고딕',serif:'명조'})[S.settings.family||'']||(FONTS.find(f=>'u:'+f.id===S.settings.family)||{name:'기본'}).name,fn:phFontSheet}),
+    phRow({label:'글자 · 문단',sub:`${phFontName()} · ${phView().fs}`,fn:phViewSheet}),
     info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
     S.trash.length?phRow({label:`휴지통 (${S.trash.length})`,sub:'지운 카드 되살리기',fn:showTrash}):null,      // 되돌리기 알림을 놓쳐도 (PC 화면과 같은 창)
     phRow({label:'PC 화면으로 보기',sub:'구상 · 타임라인 · 위키',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
+}
+
+/* ---------- 글자 · 문단 보기 (쓰기 화면 위 줄의 Aa): 이 폰에만 저장 (PC 화면의 글자 크기와 따로) ----------
+   글꼴은 PC 화면과 같은 설정 (내 글꼴 파일은 기기마다 올림) · 고르는 즉시 뒤의 글에 보임 (Bear · 킨들의 Aa 처럼) */
+const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:''};
+const PH_LH={s:1.55,m:1.75,l:2.05},PH_LS={s:'-0.03em',m:'0',l:'0.04em'},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
+const phView=()=>Object.assign({},PH_VIEW_DEF,UIP.ph||{});
+function phApplyView(){
+  if(!PHONE)return;const v=phView(),st=PHONE.el.style;
+  st.setProperty('--phfs',v.fs+'px');st.setProperty('--phlh',PH_LH[v.lh]||PH_LH.m);st.setProperty('--phpad',(PH_PAD[v.pad]??PH_PAD.m)+'px');st.setProperty('--phls',PH_LS[v.ls]||'0');
+  PHONE.el.classList.toggle('phjust',v.al==='just');PHONE.el.classList.toggle('phkeep',v.wb==='keep');
+}
+function phSetView(k,val){
+  const v=Object.assign(phView(),{[k]:val});
+  UIP.ph=Object.fromEntries(Object.entries(v).filter(([x,y])=>PH_VIEW_DEF[x]!==y));if(!Object.keys(UIP.ph).length)delete UIP.ph;      // 기본값은 저장하지 않음
+  saveUIP();phApplyView();phTwOn(false);phMeta();
+}
+const phFontName=()=>{const f=S.settings.family||'';return ({'':'기본',sans:'고딕',serif:'명조'})[f]||(FONTS.find(x=>'u:'+x.id===f)||{name:'내 글꼴'}).name};
+/* 빈 카드에 들여쓰기 한 칸 (들여쓰기를 고른 사람: 첫 문단도 한 칸 비우고 시작) — 아무것도 안 쓰고 떠나면 빈 카드 그대로 */
+function phIndentEmpty(){
+  const ta=PHONE&&PHONE.ta;if(!ta||ta.value!==''||phView().para!=='indent'||document.activeElement!==ta)return;
+  ta.value=PH_IND;ta.setSelectionRange(1,1);
+}
+/* Enter: 닫는 기호 바로 앞이면 기호 밖으로 나가며 줄바꿈 · 문단 방식에 따라 다음 줄 앞에 한 칸 / 빈 줄 하나 더 */
+function phEnter(e,ta){
+  if(e.isComposing||ta.selectionStart!==ta.selectionEnd)return;      // 한글 조합 중 · 글을 고른 채면 그대로
+  const v=ta.value,para=phView().para;let p=ta.selectionStart;
+  const close=PH_CLOSE.includes(v[p]||'\0');if(!close&&!para)return;
+  e.preventDefault();if(close)p++;
+  const ls=v.lastIndexOf('\n',p-1)+1,line=v.slice(ls,p);let ins='\n';
+  if(para==='indent'){
+    if(line===PH_IND){ta.setRangeText('',ls,p,'end');p=ls}      // 들여쓰기만 있는 줄에서 Enter: 그 줄은 빈 줄로 · 다음 줄에 들여쓰기
+    ins='\n'+PH_IND;
+  }else if(para==='gap'&&line.trim()&&!DIVRE.test(line))ins='\n\n';      // 한 줄 띄우기: 이미 빈 줄이거나 구분선 다음이면 한 번만
+  ta.setRangeText(ins,p,p,'end');ta.dispatchEvent(new Event('input'));
+}
+function phViewSheet(){
+  phSheet('글자 · 문단',[],'live');const rows=PHONE.sheet.querySelector('.phrows');      // live: 뒤를 어둡게 덮지 않고 낮게 (바꾸는 대로 위의 글에 보이게)
+  const seg=(k,opts)=>h('div',{class:'phseg',role:'group'},...opts.map(([val,label,style])=>h('button',{class:phView()[k]===val?'on':'','aria-pressed':String(phView()[k]===val),style:style||'',onclick:()=>{phSetView(k,val);draw()}},label)));
+  const line=(label,ctrl,sub)=>{ctrl.setAttribute('aria-label',label);return h('div',{class:'phvrow'},h('div',{class:'phvl'},h('span',{},label),sub?h('small',{},sub):null),ctrl)};      // 읽어 주기(VoiceOver)에서도 무엇을 고르는 줄인지
+  const file=h('input',{type:'file',hidden:'',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await addFontFile(f);draw()}});      // 폰에서는 파일 종류를 거르지 않음 (iPhone 이 글꼴 파일을 회색으로 막는 일이 있어서) — 읽을 수 없으면 알려 줌
+  const draw=()=>{
+    const v=phView(),fam=S.settings.family||'';
+    const fonts=[['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])];
+    const missing=fam.startsWith('u:')&&!FONTS.some(f=>'u:'+f.id===fam);
+    rows.replaceChildren(...[
+      line('글꼴',h('div',{class:'phfonts'},...fonts.map(([k,n])=>h('button',{class:'phfont'+(fam===k?' on':''),style:`font-family:${famCss(k)}`,onclick:()=>{setSetting('family',k);draw()}},n)),
+        h('button',{class:'phfont phfadd',onclick:()=>file.click()},'＋ 내 글꼴')),missing?'다른 기기에서 올린 글꼴이에요 · 이 폰에도 올리면 보여요':null),
+      fam.startsWith('u:')&&!missing?h('button',{class:'phrow phadd phfdel',onclick:async()=>{const f=FONTS.find(x=>'u:'+x.id===fam);if(f&&await delFont(f.id)!==false)draw()}},`‘${phFontName()}’ 글꼴 이 폰에서 지우기`):null,
+      line('글자 크기',h('div',{class:'phseg phsize'},
+        h('button',{'aria-label':'작게',disabled:v.fs<=14,onclick:()=>{phSetView('fs',Math.max(14,v.fs-1));draw()}},'A−'),
+        h('b',{},v.fs),
+        h('button',{'aria-label':'크게',disabled:v.fs>=28,onclick:()=>{phSetView('fs',Math.min(28,v.fs+1));draw()}},'A＋')),'쓰는 화면에서 두 손가락으로 벌려도 돼요'),
+      line('줄 간격',seg('lh',[['s','좁게'],['m','보통'],['l','넓게']])),
+      line('문단',seg('para',[['','그대로'],['indent','들여쓰기'],['gap','한 줄 띄우기']]),v.para==='indent'?'Enter를 치면 다음 줄 앞에 한 칸':v.para==='gap'?'Enter를 치면 빈 줄 하나 더 (웹소설처럼)':'Enter는 줄만 바꿈'),
+      v.para&&PHONE.ta&&PHONE.rid&&PHONE.ta.value.trim()?h('button',{class:'phrow phadd',onclick:()=>{const n=phParaFix(v.para);toast(n?`문단 ${n}곳을 맞췄어요`:'이미 맞춰져 있어요',n?{undo:true}:{})}},v.para==='indent'?'지금 카드 글에도 들여쓰기':'지금 카드 글에도 한 줄 띄우기'):null,
+      line('줄 끝',seg('wb',[['','글자에서'],['keep','단어에서']]),v.wb==='keep'?'낱말이 줄 끝에서 갈리지 않게':'줄 끝까지 꽉 채움'),
+      line('양옆 여백',seg('pad',[['s','좁게'],['m','보통'],['l','넓게']])),
+      line('자간',seg('ls',[['s','좁게'],['m','보통'],['l','넓게']])),
+      line('정렬',seg('al',[['','왼쪽'],['just','양쪽']])),
+      line('쓰는 줄 가운데',seg('tw',[[true,'켜기'],[false,'끄기']]),'쓰는 줄이 늘 화면 가운데 (타자기처럼)'),
+      line('글자 수',seg('cnt',[['','공백 빼고'],['all','공백 포함']]),'아래 줄의 글자 수'),
+      UIP.ph?h('button',{class:'phrow phadd',onclick:()=>{delete UIP.ph;saveUIP();phApplyView();phMeta();draw()}},'처음 모양으로'):null,
+      file].filter(Boolean));      // 조건에 안 맞는 줄(null)은 빼고
+  };
+  draw();
+}
+/* 이미 쓴 글을 고른 문단 방식으로: 들여쓰기 → 문단 앞에 한 칸 / 한 줄 띄우기 → 문단 사이에 빈 줄 (들여쓰기는 거둠). 구분선 · 빈 줄은 그대로 · 되돌리기 됨 */
+function phParaFix(para){
+  const ta=PHONE.ta;if(!ta)return 0;
+  const L=ta.value.split('\n'),out=[];let n=0;
+  const body=l=>l.trim()&&!DIVRE.test(l);
+  L.forEach((l,i)=>{
+    if(para==='indent'){if(body(l)&&!l.startsWith(PH_IND)){out.push(PH_IND+l.replace(/^[ \t]+/,''));n++}else out.push(l);return}
+    const t=body(l)&&l.startsWith(PH_IND)?l.replace(/^\u3000+/,''):l;if(t!==l)n++;
+    out.push(t);
+    if(body(l)&&i<L.length-1&&body(L[i+1])){out.push('');n++}      // 다음 줄도 글이면 사이에 빈 줄
+  });
+  const v=out.join('\n');if(v===ta.value)return 0;
+  lastEdit=0;ta.value=v;ta.dispatchEvent(new Event('input'));lastEdit=0;phMeta();return n;      // 되돌리기 한 번에 이것만 (앞뒤에 쓴 글과 섞이지 않게)
 }

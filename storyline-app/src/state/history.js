@@ -13,7 +13,10 @@ function saveAsyncNow(){clearTimeout(saveT);saveT=null;if(UI.noSave)return;
 function save(){clearTimeout(saveT);saveT=setTimeout(saveAsyncNow,400);notifySave('saving')}
 const cancelPendingSave=()=>{clearTimeout(saveT);saveT=null};
 function commit(){graveTick();save();notifyChange()}      // 되돌리기 기록 없이 바꾼 뒤: 저장하고 다시 그림 (그 전에 무덤 타이머를 맞춤, features/grave.js)
-addEventListener('beforeunload',()=>{if(saveT)saveNow();if(uipT)saveUIPNow()});
+const flushPending=()=>{if(saveT)saveNow();if(uipT)saveUIPNow(true)};
+addEventListener('beforeunload',flushPending);
+addEventListener('pagehide',flushPending);      // 폰(iPhone 사파리)은 창을 닫을 때 beforeunload 가 안 오는 일이 있음
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPending()});      // 다른 앱으로 넘어간 뒤 폰이 탭을 정리해도 마지막 글자까지
 const ser=()=>JSON.stringify(S,(k,v)=>k==='settings'?undefined:v);
 function loadSer(str){const keep=S.settings;S=JSON.parse(str);S.settings=keep}
 const UNDO_MAX=60,UNDO_BYTES=80e6;      // 되돌리기 기록: 60번까지, 단 작품이 커서 기록이 너무 무거워지면(약 80MB) 개수를 줄임 (최소 15번)

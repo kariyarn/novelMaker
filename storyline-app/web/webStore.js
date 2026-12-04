@@ -6,8 +6,8 @@
 const {createStoreCore,valid,okState,FILES}=require('../storage/storeCore');
 const {createLibraryOps,mergeLibs}=require('../storage/libraryCore');
 
-const DB='storyline-web',OS='kv';
-function openKV(){      // → {mem: Map(전부), put, del, clear, flush}
+const DB='storyline-web',OS='kv',JK='storyline-web-pending';
+function openKV(){      // → {mem: Map(전부), put, del, clear, stop, flush}
   return new Promise((res,rej)=>{
     const r=indexedDB.open(DB,1);
     r.onupgradeneeded=()=>r.result.createObjectStore(OS);
@@ -21,12 +21,33 @@ function openKV(){      // → {mem: Map(전부), put, del, clear, flush}
         let chain=Promise.resolve();
         const kv={mem};
         const fail=err=>{console.error('저장 실패',err);try{if(kv.onError)kv.onError(err)}catch(e){}};      // 저장 공간이 모자라는 등: 알려 줌 (web/boot.js)
-        const tx=fn=>{chain=chain.then(()=>new Promise(ok=>{let w;try{w=db.transaction(OS,'readwrite');fn(w.objectStore(OS))}catch(e){fail(e);return ok()}w.oncomplete=()=>ok();w.onerror=w.onabort=()=>{fail(w.error);ok()}}));return chain};
-        res(Object.assign(kv,{
-          put:(k,v)=>{mem.set(k,v);return tx(s=>s.put(v,k))},
-          del:k=>{mem.delete(k);return tx(s=>s.delete(k))},
-          clear:()=>{mem.clear();return tx(s=>s.clear())},
-          flush:()=>chain}));
+        // 트랜잭션은 부른 그 자리에서 바로 엶: 같은 저장소의 readwrite 는 연 순서대로 실행되니 순서는 그대로 지켜짐
+        const tx=fn=>{const p=new Promise(ok=>{let w;try{w=db.transaction(OS,'readwrite');fn(w.objectStore(OS))}catch(e){fail(e);return ok()}w.oncomplete=()=>ok();w.onerror=w.onabort=()=>{fail(w.error);ok()}});chain=chain.then(()=>p);return p};
+        /* 끝나지 않은 쓰기 (창을 닫거나 다른 앱으로 넘어가는 순간): 브라우저가 페이지를 닫으며 IndexedDB 쓰기를 끊을 수 있어서
+           그때 아직 안 끝난 것만 localStorage 에 바로(동기) 적어 두고, 다음에 열 때 다시 넣음 — 다 끝나면 지움 */
+        const pending=new Map();let closing=false,stopped=false;
+        const jWrite=()=>{
+          const all=[...pending].filter(([k])=>!String(k).startsWith('base/'));      // 동기화 기준 사본은 다시 만들 수 있으니 빼고
+          const tries=[all,all.filter(([,v])=>v==null||JSON.stringify(v).length<5e5)];
+          for(const j of tries){try{if(!j.length){localStorage.removeItem(JK);return}localStorage.setItem(JK,JSON.stringify(j));return}catch(e){}}
+          try{localStorage.removeItem(JK)}catch(e){}      // 너무 커서 못 적으면 옛 기록도 남기지 않음 (옛 글로 덮지 않게)
+        };
+        const track=(k,v,p)=>{if(stopped)return chain;pending.set(k,v);if(closing)jWrite();
+          p.then(()=>{if(pending.get(k)!==v)return;pending.delete(k);if(!pending.size)try{localStorage.removeItem(JK)}catch(e){}});return chain};
+        addEventListener('beforeunload',()=>{closing=true;jWrite()});
+        addEventListener('pagehide',()=>{closing=true;jWrite()});
+        addEventListener('pageshow',()=>{closing=false});
+        document.addEventListener('visibilitychange',()=>{closing=document.visibilityState==='hidden';if(closing)jWrite()});      // 이 뒤에 오는 저장(화면 코드가 남은 걸 바로 저장)도 바로 적힘
+        Object.assign(kv,{
+          put:(k,v)=>{if(stopped)return chain;mem.set(k,v);return track(k,v,tx(s=>s.put(v,k)))},
+          del:k=>{if(stopped)return chain;mem.delete(k);return track(k,null,tx(s=>s.delete(k)))},
+          clear:()=>{if(stopped)return chain;mem.clear();pending.clear();try{localStorage.removeItem(JK)}catch(e){}tx(s=>s.clear());return chain},
+          stop:()=>{stopped=true},      // 더는 저장하지 않음 (로그아웃해서 지운 뒤 · 다른 탭이 열림): 창을 닫을 때 남은 저장이 되살아나지 않게
+          flush:()=>chain});
+        // 지난번에 끝나지 않았던 쓰기: 읽은 것 위에 올리고 다시 저장
+        let j=null;try{j=JSON.parse(localStorage.getItem(JK))}catch(e){}
+        if(Array.isArray(j))for(const [k,v] of j){if(v==null)kv.del(k);else kv.put(k,v)}
+        res(kv);
       };
     };
   });

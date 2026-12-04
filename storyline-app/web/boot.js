@@ -170,7 +170,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   reloadForUpdate=async()=>{call('flushForSync');await kv.flush()};      // 새로고침 전에 쓰던 걸 저장
   onTabSleep=async()=>{      // 다른 탭이 열림: 쓰던 걸 저장하고 이 탭은 더 저장하지 않음
     call('flushForSync');await kv.flush();
-    kv.put=kv.del=kv.clear=()=>Promise.resolve();
+    kv.stop();
     clearTimeout(pushTimer);pushTimer=0;
   };
   let syncing=false,pushTimer=0,pushFirst=0;
@@ -185,7 +185,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   for(;;){
     const r=await guard(()=>engine.sync());
     if(r.ok)break;
-    if(r.status===401){await loginScreen(cloud,{again:true});if(cloud.user().id!==me){await kv.clear();location.reload();return}continue}
+    if(r.status===401){await loginScreen(cloud,{again:true});if(cloud.user().id!==me){await kv.clear();kv.stop();location.reload();return}continue}
     if(engine.lastSync())break;      // 전에 받아 둔 게 있으면 그걸로 (다시 연결되면 맞춤)
     log('처음 받기',r.error);
     await new Promise(ok=>fatal('작품을 받지 못했어요: '+r.error,ok));splash('작품을 받는 중…');
@@ -231,7 +231,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
     if(relogging)return relogging;
     relogging=(async()=>{
       await loginScreen(cloud,{again:true});
-      if(cloud.user().id!==me){await kv.clear();location.reload();return}
+      if(cloud.user().id!==me){await kv.clear();kv.stop();location.reload();return}
       hideGate();runSync();
     })().finally(()=>{relogging=null});
     return relogging;
@@ -239,7 +239,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   async function signOut(){      // 로그아웃: 못 올린 걸 올리고, 이 브라우저에 남은 작품은 지움 (같이 쓰는 컴퓨터에 남지 않게)
     const r=await runPush();
     if(!r.ok&&!window.confirm(`아직 서버에 못 올린 내용이 있을 수 있어요 (${r.error}).\n그래도 로그아웃할까요? 이 브라우저에 남은 작품은 지워져요.`))return {ok:false};
-    await cloud.signOut();await kv.clear();await kv.flush();location.reload();return {ok:true};
+    await cloud.signOut();await kv.clear();await kv.flush();kv.stop();location.reload();return {ok:true};
   }
   window.nativeStore=ws.nativeStore;
   window.appShell={
