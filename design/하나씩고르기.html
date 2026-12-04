@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하나씩 고르기 — 지금 vs 바꾸면</title>
+<style>
+/* 지금까지 시안에서 제안한 것을 하나씩 떼어 냄. 한 문제에 바뀌는 건 한 곳(빨간 점선)뿐.
+   모양(색 · 글꼴)은 지금 앱과 비슷하게 그대로 두어서 '무엇이 바뀌었는지'만 보이게 함. 스타일은 취향찾기.html 에서 따로. */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;background:#ecebe8;color:#1d1d1f}
+.page{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{margin:0 0 14px;color:#6e6e73;font-size:13.5px}
+.done{background:#fff;border:1px solid #dedcd6;border-radius:10px;padding:10px 14px;font-size:13px;color:#3a3a3c;margin-bottom:14px}
+.done b{margin-right:6px}
+.done span{display:inline-block;background:#eef3ea;color:#2f6b3a;border-radius:4px;padding:0 7px;margin:2px 4px 2px 0;font-size:12.5px}
+.wrap{display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:start}
+.q{background:#fff;border:1px solid #dedcd6;border-radius:12px;padding:16px 18px}
+.qh{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
+.qh .no{font-size:12px;color:#8e8e93;font-variant-numeric:tabular-nums}
+.qh h2{font-size:18px;margin:0;letter-spacing:-.01em}
+.qh .where{margin-left:auto;font-size:12px;color:#8e8e93}
+.why{margin:2px 0 12px;color:#48484a;font-size:13.5px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.side{display:flex;flex-direction:column;gap:6px}
+.side>.lb{font-size:12px;font-weight:650;color:#6e6e73;display:flex;align-items:center;gap:6px}
+.side.after>.lb{color:#c2410c}
+.side.after>.lb::before{content:"";width:14px;height:0;border-top:2px dashed #e0623a}
+.ans{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.ans button{font:inherit;border:1px solid #d1d1d6;background:#fff;border-radius:8px;padding:7px 16px;cursor:pointer;color:inherit}
+.ans button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.ans .nav{margin-left:auto;display:flex;gap:6px}
+.ans .nav button{padding:7px 12px;color:#6e6e73}
+.list{background:#fff;border:1px solid #dedcd6;border-radius:12px;padding:10px;position:sticky;top:12px}
+.list h3{font-size:12px;color:#8e8e93;margin:2px 6px 6px;font-weight:600}
+.li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.li:hover{background:#f5f5f7}.li.cur{background:#f0efe9;font-weight:600}
+.li .no{width:18px;color:#8e8e93;font-size:11.5px;font-variant-numeric:tabular-nums}
+.li .st{margin-left:auto;font-size:11.5px;color:#aeaeb2;white-space:nowrap}
+.li .st.y{color:#2f6b3a}.li .st.n{color:#b42318}.li .st.m{color:#6e6e73}
+.out{margin-top:10px;border-top:1px solid #eee;padding-top:8px}
+.out textarea{width:100%;height:110px;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid #e5e5ea;border-radius:6px;padding:6px;resize:vertical}
+.out button{font:inherit;font-size:12.5px;border:1px solid #d1d1d6;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;margin-top:4px}
+
+/* ============ 작은 화면 조각 (지금 앱과 비슷한 모양) ============ */
+.m{--bg:#f5f5f7;--panel:#fff;--ink:#1d1d1f;--sub:#6e6e73;--faint:#aeaeb2;--line:rgba(0,0,0,.09);--acc:#2f5b86;--board:#efede8;
+  position:relative;height:340px;border:1px solid #d9d9de;border-radius:10px;background:var(--bg);overflow:hidden;font-size:12.5px;line-height:1.55;color:var(--ink)}
+.chg{outline:2px dashed #e0623a;outline-offset:3px;border-radius:6px;position:relative}
+.chg::after{content:"바뀐 곳";position:absolute;right:-3px;top:-14px;font:600 10px/14px -apple-system,sans-serif;color:#fff;background:#e0623a;border-radius:3px;padding:0 5px;white-space:nowrap}
+.pool{position:absolute;inset:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.ph{display:flex;align-items:center;gap:8px;font-weight:650;font-size:12.5px}
+.ph .r{margin-left:auto;font-weight:400;color:var(--sub);font-size:11.5px;display:flex;gap:8px;align-items:center}
+.inp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--faint)}
+.tabs{display:flex;gap:12px;font-size:12px;color:var(--sub);border-bottom:1px solid var(--line);padding-bottom:3px;align-items:center}
+.tabs b{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink);padding-bottom:2px}
+.seg{display:inline-flex;background:rgba(0,0,0,.06);border-radius:7px;padding:2px;font-size:11px;margin-left:auto}
+.seg span{padding:0 7px;border-radius:5px;color:var(--sub)}.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.c{background:var(--panel);border-radius:10px;padding:7px 10px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:3px solid var(--k,#e6c35c)}
+.c.memo{--k:#9fd3b4}.c.dlg{--k:#a9c4e6}
+.c .ft{display:flex;gap:8px;margin-top:3px;font-size:10.5px;color:var(--sub);align-items:center}
+.c .ft i{font-style:normal;display:inline-flex;align-items:center;gap:3px}
+.c .ft i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cc,#5aa9e6)}
+.c .ft .pc{margin-left:auto;border:1px dashed #b9b4aa;border-radius:4px;padding:0 5px;color:#7a7266}
+.c.dim{opacity:.45}
+.c.new{box-shadow:0 0 0 1.5px #e0623a}
+.c .just{font-size:10px;font-weight:700;color:#c2410c;margin-right:4px}
+.day{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--sub);margin-top:2px}
+.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.near{border:1px solid #f0c8b8;background:#fff8f5;border-radius:10px;padding:6px 7px;display:flex;flex-direction:column;gap:5px}
+.near .h{font-size:11px;font-weight:650;color:#c2410c}
+.grp{font-size:11px;font-weight:650;display:flex;align-items:center;gap:5px;margin-top:2px}
+.grp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cc)}
+.menu{position:absolute;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.08);padding:6px;width:210px;font-size:12px}
+.menu .t{font-size:10.5px;color:var(--sub);padding:3px 8px}
+.menu .o{padding:4px 8px;border-radius:6px;display:flex;gap:6px}
+.menu .o.on::before{content:"✓";color:var(--acc)}
+.menu .o:not(.on){padding-left:22px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .row{display:flex;background:rgba(0,0,0,.06);border-radius:7px;padding:2px;margin:4px 6px}
+.menu .row span{flex:1;text-align:center;padding:2px 0;border-radius:5px;color:var(--sub)}
+.menu .row span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.board{position:absolute;inset:0;background:var(--board);background-image:radial-gradient(rgba(0,0,0,.1) 1px,transparent 1.2px);background-size:20px 20px}
+.bh{position:absolute;left:0;right:0;top:16px;border-top:1px solid var(--line);background:rgba(245,245,247,.9);padding:8px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);font-size:12.5px}
+.bh b{font-size:13.5px}
+.bh .r{margin-left:auto;font-size:11px;color:var(--sub);display:flex;gap:8px;align-items:center}
+.pi{position:absolute;width:150px;background:#fff3b8;border-radius:3px;padding:8px 9px;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.pi.g{background:#d9f2e6}
+.lab{position:absolute;font-size:12px;font-weight:650;color:#8e8a80;letter-spacing:.04em}
+.ruler{display:flex;gap:1px;align-items:flex-end;height:22px;position:relative;margin:4px 0 2px}
+.ruler i{flex:1;height:5px;background:#d1d1d6}.ruler i.h{height:9px;background:#8e8e93}
+.ruler .pn{position:absolute;top:-4px;font-size:9.5px;color:#7a7266;transform:translateX(-50%)}
+.sheet{position:absolute;inset:0;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.sheet h4{margin:0;font-size:17px;display:flex;align-items:center;gap:6px}
+.sheet h4::before{content:"";width:8px;height:8px;border-radius:50%;background:#5aa9e6}
+.sheet .l{font-size:11px;color:var(--sub)}
+.sheet .box{background:rgba(0,0,0,.045);border-radius:8px;padding:6px 9px}
+.sheet .ul{border-bottom:1px solid var(--line);padding:2px 0 5px;font-family:"AppleMyungjo","Nanum Myeongjo",serif;font-size:13px}
+.tl{position:absolute;inset:0;display:flex;gap:10px;padding:10px}
+.col{flex:1;display:flex;flex-direction:column;gap:6px}
+.col h5{margin:0;font-size:12px;display:flex;gap:6px;align-items:baseline}
+.col h5 b{color:var(--acc);font-size:15px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>하나씩 고르기 — 지금 vs 바꾸면</h1>
+  <p class="lead">한 문제에 <b>한 가지만</b> 바뀌어요. 오른쪽 화면의 <b style="color:#c2410c">빨간 점선</b>이 바뀐 곳이에요. 색 · 글꼴은 지금 앱과 비슷하게 그대로 두었어요 (모양은 <i>취향찾기</i>에서 따로).</p>
+  <div class="done"><b>이미 정한 것</b><span>구조는 지금 그대로 (구상 → 오른쪽에 담아 두기 → 타임라인에서 잇기)</span><span>연필 자리 하기</span><span>인물 시트는 보통 접은 상태</span><span>‘순서 먼저’는 한 줄 보기로 이미 있음</span></div>
+  <div class="wrap">
+    <div class="q" id="q"></div>
+    <div class="list"><h3>전체 <span id="cnt"></span></h3><div id="list"></div>
+      <div class="out"><h3 style="margin:2px 0 4px">결과 (복사해서 보내 주세요)</h3><textarea id="out" readonly></textarea><button id="copy">복사</button> <button id="reset">처음부터</button></div></div>
+  </div>
+</div>
+<script>
+const card=(x,o={})=>`<div class="c ${o.k||''} ${o.cls||''}">${o.just?'<span class="just">방금</span>':''}${x}${(o.w||o.pc)?`<div class="ft">${(o.w||[]).map(([n,c])=>`<i style="--cc:${c}">${n}</i>`).join('')}${o.pc?`<span class="pc">✎ ${o.pc}</span>`:''}</div>`:''}</div>`;
+const DO=['이도윤','#5aa9e6'],HA=['서하린','#b07cd8'],HO=['서 회장','#a08a5a'];
+const A=[['식당에서 포크 순서를 몰라 당황하지만 태연한 척.',{w:[DO]}],['도윤이 처음으로 하린 앞에서 웃는다.',{w:[DO,HA]}],['“빚은 갚는 거지, 사과하는 게 아니잖아요.”',{k:'dlg',w:[DO]}],['하린이 우산을 거꾸로 접는다.',{w:[HA,DO]}],['서 회장은 사과를 돈으로 셈하는 사람.',{k:'memo',w:[HO]}]];
+const poolTop=(extra='')=>`<div class="ph">쓰고 싶은 장면<span class="r">최근 순 ▾</span></div><div class="inp">한 줄 쓰고 Enter</div><div class="tabs"><b>미사용 12</b><span>사용</span><span>전체</span>${extra}</div>`;
+const ruler=(pens)=>{let s='';for(let i=0;i<80;i++)s+=`<i class="${[0,1,2,7,20,26,40].includes(i)?'h':''}"></i>`;return `<div class="ruler">${s}${(pens||[]).map(([p,t])=>`<span class="pn" style="left:${p}%">✎${t||''}</span>`).join('')}</div>`};
+const Q=[
+ {id:'day',t:'대기실에 날짜 구분',where:'오른쪽 칸',why:'최근 순으로 찾으신다고 해서, 어디까지가 오늘 · 어제 쓴 건지 구분선을 넣어요.',
+  before:`<div class="m"><div class="pool">${poolTop()}${A.map(a=>card(...a)).join('')}</div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop()}<div class="chg" style="display:flex;flex-direction:column;gap:6px"><div class="day">오늘</div>${card(...A[0])}${card(...A[1])}<div class="day">어제</div>${card(...A[2])}${card(...A[3])}</div></div></div>`},
+ {id:'pen',t:'연필 자리 — 어떤 단위로?',where:'오른쪽 칸 · 화 띠',why:'연필 자리는 하기로 했어요. 남은 건 “대충 이쯤”을 어떤 말로 남길지예요.',
+  opts:[['num','40화쯤 (화 번호 근처)'],['part','초반 · 중반 · 후반'],['both','둘 다']],
+  before:`<div class="m"><div class="pool">${poolTop()}${ruler()}${card(A[2][0],{...A[2][1],pc:'40화쯤'})}${card(A[3][0],{...A[3][1],pc:'39화쯤'})}${card(...A[0])}<div style="font-size:11px;color:#6e6e73">화 띠의 대충 그 자리에 놓으면 화 번호 근처로</div></div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop()}<div class="chg" style="display:flex;flex-direction:column;gap:6px">${card(A[2][0],{...A[2][1],pc:'중반'})}${card(A[3][0],{...A[3][1],pc:'중반'})}${card(A[0][0],{...A[0][1],pc:'후반'})}</div><div style="font-size:11px;color:#6e6e73">꾹 눌러 초반 · 중반 · 후반 중 하나</div></div></div>`,
+  lb:['화 번호 근처','초반 · 중반 · 후반']},
+ {id:'near',t:'정리하는 날엔 그 근처 연필 카드를 먼저',where:'오른쪽 칸 (타임라인)',why:'38–41화를 보고 있으면, 그 근처에 연필로 둔 카드가 목록 맨 위에 모여요.',
+  before:`<div class="m"><div class="pool">${poolTop()}${card(...A[0])}${card(...A[1])}${card(A[2][0],{...A[2][1],pc:'40화쯤'})}${card(...A[4])}${card(A[3][0],{...A[3][1],pc:'39화쯤'})}</div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop()}<div class="near chg"><div class="h">✎ 이 근처(35–44화)에 둔 카드 2</div>${card(A[2][0],{...A[2][1],pc:'40화쯤'})}${card(A[3][0],{...A[3][1],pc:'39화쯤'})}</div>${card(...A[0])}${card(...A[1])}</div></div>`},
+ {id:'mine',t:'구상 탭 대기실에 ‘이 인물만’ 스위치',where:'오른쪽 칸 (구상)',why:'이도윤 보드를 보고 있을 때, 오른쪽도 이도윤 카드만 볼 수 있게 해요. (지금은 모든 인물이 섞여 나옴)',
+  before:`<div class="m"><div class="pool">${poolTop()}${A.map(a=>card(...a)).join('')}</div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop(`<span class="seg chg"><span class="on">이도윤</span><span>전체</span></span>`)}${card(...A[0])}${card(...A[1])}${card(...A[2])}${card(...A[3])}</div></div>`},
+ {id:'just',t:'보드에 쓴 카드를 대기실에서 ‘방금’으로 표시',where:'구상 보드 → 오른쪽 칸',why:'보드에 쓴 포스트잇은 지금도 대기실에 들어가요. 맨 위에 ‘방금’ 표시를 붙여 같은 카드라는 걸 보이게 해요.',
+  before:`<div class="m"><div class="pool">${poolTop()}${card('하린이 도시락 반찬을 남긴다. 도윤은 그걸 싸 간다.',{w:[HA,DO]})}${card(...A[0])}${card(...A[1])}${card(...A[2])}</div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop()}<div class="chg">${card('하린이 도시락 반찬을 남긴다. 도윤은 그걸 싸 간다.',{w:[HA,DO],cls:'new',just:1})}</div>${card(...A[0])}${card(...A[1])}${card(...A[2])}</div></div>`},
+ {id:'size',t:'크기 메뉴를 한 줄로',where:'오른쪽 칸 ⋯ 메뉴',why:'지금은 ‘모양(아이콘 / 크게)’을 고른 다음 ‘노트 크기(요약 · 소 · 중 · 대)’를 따로 골라요. 한 줄로 합쳐요.',
+  before:`<div class="m"><div class="pool">${poolTop()}${card(...A[0])}${card(...A[1])}</div><div class="menu" style="right:14px;top:34px"><div class="t">모양</div><div class="o">작은 포스트잇 아이콘</div><div class="o on">크게 (글까지)</div><hr><div class="t">정렬 (별 붙인 카드는 늘 위)</div><div class="o on">최신 순 ↓</div><div class="o">오래된 순 ↑</div><hr><div class="t">노트 크기</div><div class="o">요약 (긴 글은 3줄까지)</div><div class="o">소</div><div class="o on">중</div><div class="o">대</div></div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop()}${card(...A[0])}${card(...A[1])}</div><div class="menu" style="right:14px;top:34px"><div class="t">크기</div><div class="row chg"><span>아이콘</span><span>요약</span><span>소</span><span class="on">중</span><span>대</span></div><hr><div class="t">정렬 (별 붙인 카드는 늘 위)</div><div class="o on">최신 순 ↓</div><div class="o">오래된 순 ↑</div></div></div>`},
+ {id:'words',t:'보드 머리의 말 바꾸기',where:'구상 보드 위',why:'“3장 · 화에 쓴 4장 숨김”을 처음 봐도 알 수 있는 말로. 숨기기 / 보기를 바로 누를 수 있게.',
+  before:`<div class="m"><div class="board"><div class="bh"><b>이도윤</b><span style="color:#6e6e73">3장 · 화에 쓴 4장 숨김</span></div><div class="pi" style="left:20px;top:56px">도윤이 처음으로 하린 앞에서 웃는다.</div><div class="pi g" style="left:190px;top:90px">식당에서 포크 순서를 몰라 당황.</div><div class="pi" style="left:60px;top:180px">“빚은 갚는 거지…”</div></div></div>`,
+  after:`<div class="m"><div class="board"><div class="bh"><b>이도윤</b><span class="chg" style="color:#6e6e73">안 쓴 카드 3 · 쓴 카드 4</span><span class="r chg"><span class="seg" style="margin:0"><span class="on">쓴 카드 숨기기</span><span>보기</span></span></span></div><div class="pi" style="left:20px;top:56px">도윤이 처음으로 하린 앞에서 웃는다.</div><div class="pi g" style="left:190px;top:90px">식당에서 포크 순서를 몰라 당황.</div><div class="pi" style="left:60px;top:180px">“빚은 갚는 거지…”</div></div></div>`},
+ {id:'label',t:'보드 빈 곳에 이름표 글자',where:'구상 보드',why:'카드를 가까이 모아 두고, 빈 곳에 “만남 쪽” · “결말 후보”처럼 글자만 써 둘 수 있게. 상자 없이 글자만.',
+  before:`<div class="m"><div class="board"><div class="pi" style="left:20px;top:40px">도윤이 처음으로 하린 앞에서 웃는다.</div><div class="pi" style="left:40px;top:120px">비 오는 새벽, 첫 만남의 공기.</div><div class="pi g" style="left:250px;top:170px">결말: 도윤이 회사를 떠난다?</div><div class="pi g" style="left:270px;top:250px">결말: 하린이 집을 떠난다?</div></div></div>`,
+  after:`<div class="m"><div class="board"><span class="lab chg" style="left:22px;top:14px">만남 쪽</span><div class="pi" style="left:20px;top:40px">도윤이 처음으로 하린 앞에서 웃는다.</div><div class="pi" style="left:40px;top:120px">비 오는 새벽, 첫 만남의 공기.</div><span class="lab chg" style="left:252px;top:144px">결말 후보</span><div class="pi g" style="left:250px;top:170px">결말: 도윤이 회사를 떠난다?</div><div class="pi g" style="left:270px;top:250px">결말: 하린이 집을 떠난다?</div></div></div>`},
+ {id:'group',t:'대기실 ‘인물별로 묶기’ 버튼',where:'오른쪽 칸',why:'최근 순으로 찾으신다면 없어도 될 수도 있어요. 있으면 이렇게 묶여요.',
+  before:`<div class="m"><div class="pool">${poolTop()}${A.map(a=>card(...a)).join('')}</div></div>`,
+  after:`<div class="m"><div class="pool">${poolTop(`<span class="seg chg"><span>묶기 없음</span><span class="on">인물</span></span>`)}<div class="grp" style="--cc:#5aa9e6">이도윤 3</div>${card(...A[0])}${card(...A[2])}<div class="grp" style="--cc:#b07cd8">서하린 1</div>${card(...A[3])}</div></div>`},
+ {id:'sheet',t:'인물 시트: 입력칸 상자 → 밑줄 글',where:'인물 시트 (펼쳤을 때)',why:'시트는 보통 접어 두신다고 해서 우선순위는 낮아요. 펼쳤을 때 입력칸 대신 읽히는 글처럼.',
+  before:`<div class="m"><div class="sheet"><h4>이도윤</h4><div class="l">별칭</div><div class="box">도윤</div><div class="l">소개</div><div class="box">반지하에서 자란 배달 라이더. 말수가 적고 계산이 빠르다.</div><div class="l">› 목표 0</div></div></div>`,
+  after:`<div class="m"><div class="sheet"><h4>이도윤</h4><div class="chg" style="display:flex;flex-direction:column;gap:7px"><div class="l">별칭</div><div class="ul">도윤</div><div class="l">소개</div><div class="ul">반지하에서 자란 배달 라이더. 말수가 적고 계산이 빠르다.</div></div><div class="l">› 목표 0</div></div></div>`},
+];
+const KEY='하나씩고르기';let st={i:0,a:{}};try{st=JSON.parse(localStorage.getItem(KEY))||st}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const YN=[['y','좋아요'],['n','별로예요'],['m','상관없어요']];
+const label=q=>{const v=st.a[q.id];if(!v)return '';if(q.opts){const o=q.opts.find(o=>o[0]===v);return o?o[1]:''}return (YN.find(o=>o[0]===v)||[])[1]};
+function render(){
+  const q=Q[st.i],opts=q.opts||YN;
+  document.getElementById('q').innerHTML=`<div class="qh"><span class="no">${st.i+1} / ${Q.length}</span><h2>${q.t}</h2><span class="where">${q.where}</span></div><p class="why">${q.why}</p>
+    <div class="pair"><div class="side"><div class="lb">${q.lb?q.lb[0]:'지금'}</div>${q.before}</div><div class="side after"><div class="lb">${q.lb?q.lb[1]:'바꾸면'}</div>${q.after}</div></div>
+    <div class="ans">${opts.map(([k,n])=>`<button data-k="${k}" class="${st.a[q.id]===k?'on':''}">${n}</button>`).join('')}<span class="nav"><button data-nav="-1">← 이전</button><button data-nav="1">다음 →</button></span></div>`;
+  document.getElementById('list').innerHTML=Q.map((x,i)=>{const v=st.a[x.id];return `<div class="li ${i===st.i?'cur':''}" data-i="${i}"><span class="no">${i+1}</span>${x.t.replace(/ —.*/,'')}<span class="st ${x.opts&&v?'y':v||''}">${label(x)||'—'}</span></div>`}).join('');
+  document.getElementById('cnt').textContent=`${Object.keys(st.a).length}/${Q.length}`;
+  document.getElementById('out').value=Q.map((x,i)=>`${i+1}. ${x.t} = ${label(x)||'아직'}`).join('\n');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(b){st.a[Q[st.i].id]=b.dataset.k;if(st.i<Q.length-1)st.i++;save();render();return}
+  const n=e.target.closest('[data-nav]');if(n){st.i=Math.min(Q.length-1,Math.max(0,st.i+ +n.dataset.nav));save();render();return}
+  const l=e.target.closest('[data-i]');if(l){st.i=+l.dataset.i;save();render();return}
+  if(e.target.id==='copy'){const t=document.getElementById('out');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);e.target.textContent='복사됨'}
+  if(e.target.id==='reset'){st={i:0,a:{}};save();render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){st.i=Math.min(Q.length-1,st.i+1);render()}if(e.key==='ArrowLeft'){st.i=Math.max(0,st.i-1);render()}});
+const qi=new URLSearchParams(location.search).get('q');if(qi!=null)st.i=+qi;
+render();
+</script>
+</body>
+</html>
