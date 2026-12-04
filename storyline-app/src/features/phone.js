@@ -227,14 +227,14 @@ function phSwipeDel(wrap,row,c){
   row.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;on=null;row.style.transition='none'},{passive:true});
   row.addEventListener('touchmove',e=>{const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;
     if(on===null&&(Math.abs(mx)>8||Math.abs(my)>8))on=Math.abs(mx)>Math.abs(my)*1.4&&mx<0;      // 옆으로 미는 것만 (위아래 스크롤은 그대로)
-    if(!on)return;e.preventDefault();dx=Math.min(0,mx);row.style.transform=`translateX(${dx}px)`;wrap.classList.toggle('arm',dx<-wrap.clientWidth*.35)},{passive:false});
+    if(!on)return;e.preventDefault();wrap.classList.add('phswipe');dx=Math.min(0,mx);row.style.transform=`translateX(${dx}px)`;wrap.classList.toggle('arm',dx<-wrap.clientWidth*.35)},{passive:false});
   row.addEventListener('touchend',()=>{
     row.style.transition='';
     if(on&&dx<-wrap.clientWidth*.35){row.style.transform='translateX(-110%)';row._swiped=true;setTimeout(()=>phDeleteCard(c),180)}
-    else{row.style.transform='';wrap.classList.remove('arm');if(on)row._swiped=true}
+    else{row.style.transform='';wrap.classList.remove('arm');if(on)row._swiped=true;setTimeout(()=>wrap.classList.remove('phswipe'),200)}      // 제자리로 돌아온 뒤 빨간 바탕을 숨김
     setTimeout(()=>{row._swiped=false},50);
   });
-  row.addEventListener('touchcancel',()=>{row.style.transition='';row.style.transform='';wrap.classList.remove('arm');on=null;dx=0});      // 전화 · 알림 등으로 터치가 끊기면 제자리로 (반쯤 밀린 채 멈추지 않게)
+  row.addEventListener('touchcancel',()=>{row.style.transition='';row.style.transform='';wrap.classList.remove('arm','phswipe');on=null;dx=0});      // 전화 · 알림 등으로 터치가 끊기면 제자리로 (반쯤 밀린 채 멈추지 않게)
 }
 function phDeleteCard(c){
   const U=zUnit(c.id);if(!U.length)return;
