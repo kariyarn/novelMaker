@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 /* A(편집자형 · 원고지)의 "종이 · 선 · 명조 · 강조 한 곳"에
-   B(정밀형 · 작업실)의 "고정폭 숫자 · 분량 막대 · 종류 막대 · 명령창 · 촘촘함"을 얹은 안.
+   B(정밀형 · 작업실)의 "고정폭 숫자 · 종류 막대 · 명령창 · 촘촘함"을 얹은 안.
    원칙: 그림자 0 · 모서리 2단계 · 글자 5단계 · 강조색은 '지금 여기' 한 곳 */
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -166,7 +166,7 @@ body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic
 <body>
 <div class="page">
   <h1>A+B 융합 시안 — 원고지 위의 작업실</h1>
-  <p class="lead">A(편집자형)의 종이 · 선 · 명조 위에 B(정밀형)의 고정폭 숫자 · 분량 막대 · 종류 막대 · 명령창을 얹었어요. 앱 코드는 건드리지 않은 시안이에요.</p>
+  <p class="lead">A(편집자형)의 종이 · 선 · 명조 위에 B(정밀형)의 고정폭 숫자 · 종류 막대 · 명령창을 얹었어요. 앱 코드는 건드리지 않은 시안이에요.</p>
   <div class="bar0" id="bar0">
     <button data-m="light" class="on">라이트 「종이」</button><button data-m="dark">다크 「먹」</button>
   </div>
@@ -177,11 +177,11 @@ body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic
       <h2>출발점 — 저장소 기록으로 본 취향</h2>
       <table>
         <tr><th style="width:150px">성향</th><th>근거 (이 저장소에서 직접 한 말 · 결정)</th><th style="width:300px">이 시안에 반영한 것</th></tr>
-        <tr><td>쓰는 사람</td><td class="ev">웹소설 작가 — 매일 연재 · 화당 5천 자 안팎 · 수백 화 · 폰으로도 확인</td><td>화 머리에 원고 분량(5,000자 기준) · 연재함/비축 표시 · 화 띠에 비축 화 수</td></tr>
+        <tr><td>쓰는 사람</td><td class="ev">웹소설 작가 — 원고는 다른 곳에서 쓰고, 여기서는 쓰기 전 구상 · 시놉시스를 함</td><td>원고 분량 · 연재 표시는 넣지 않음. 구상 카드가 주인공</td></tr>
         <tr><td>빼기 &gt; 더하기</td><td class="ev">“기능을 더하지 않고, 보이는 것을 줄이고” (사용성 요건) · ‘간단하게’ 스위치 · <i>빼기시안</i> · “한 막대에 조절 장치 5개까지”</td><td>그림자 0, 상자는 장면 카드에만. 메모는 선 하나</td></tr>
         <tr><td>꾸민 티 · AI 티 싫음</td><td class="ev">“꾸민 티(AI 티) 없이 깔끔하게” · 이모지 · 형광 배지 · 큰 그림자 걷어냄 · iOS 파랑 → 차분한 잉크 파랑</td><td>그라데이션 · 둥근 알약 · 이모지 없음. 강조색은 ‘지금 여기’에만</td></tr>
         <tr><td>글이 주인공</td><td class="ev">“한 화면에 할 일 하나, 주인공이 가장 크고 버튼은 조연” · “원고보다 버튼이 먼저 보임”을 문제로 꼽음 · 오른쪽 목록을 글이 보이는 목록으로</td><td>이야기 글은 명조 · 제목이 가장 큼 · 화 번호는 작게</td></tr>
-        <tr><td>큰 작품 · 속도</td><td class="ev">300화 무협으로 검증 · 화 띠 · 몇 화로 가기 · 분량 목표 막대 · “큰 작품에서 덜 멈추게”</td><td>B의 촘촘함 · 고정폭 숫자 · 화 띠 · 분량 막대</td></tr>
+        <tr><td>큰 작품 · 속도</td><td class="ev">300화 무협으로 검증 · 화 띠 · 몇 화로 가기 · “큰 작품에서 덜 멈추게”</td><td>B의 촘촘함 · 고정폭 숫자 · 화 띠</td></tr>
         <tr><td>한결같음</td><td class="ev">“같은 것은 어디서나 같게” · 카드 조작 통일 · 분류 필터 하나로 · “앱 세 개를 붙여 놓은 것 같다”를 문제로 꼽음</td><td>카드 한 부품(종류 막대 + 이름 점 + 글자 수)을 칸반 · 오른쪽 목록에 똑같이</td></tr>
         <tr><td>여러 기기 · 손</td><td class="ev">아이패드 미니 6 · 폰 · 웹 · 키보드만으로 흐름(B7) · 화면 읽기 프로그램용 이름 붙이기를 꾸준히</td><td>B의 작은 글자는 그대로 안 가져옴(본문 14px 유지) · 키보드 표시는 명령창 하나만</td></tr>
         <tr><td>가벼움</td><td class="ev">#23 에서 고운바탕 글꼴 파일을 빼서 3.8MB 줄임 · “설정 → 글자에서 한꺼번에”</td><td>명조는 글꼴 파일을 넣지 않고 기기 명조 · 설정 연동. 숫자도 따로 글꼴 없이 프리텐다드 고정폭 숫자</td></tr>
@@ -193,7 +193,7 @@ body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic
       <h3>A 편집자형에서</h3>
       <ul><li><span class="tag tA">A</span>종이 바탕 + 1px 선, 그림자 없음</li><li><span class="tag tA">A</span>이야기 글 · 제목은 명조</li><li><span class="tag tA">A</span>주홍 강조는 지금 화 · 지금 탭 · 고른 카드에만</li><li><span class="tag tA">A</span>메모는 상자 없이 왼쪽 선 하나</li></ul>
       <h3>B 정밀형에서</h3>
-      <ul><li><span class="tag tB">B</span>고정폭 숫자 — 화 번호 · 글자 수 줄이 맞음</li><li><span class="tag tB">B</span>화마다 원고 분량 막대 — 5,000자 기준 (이미 있는 기능을 머리에)</li><li><span class="tag tB">B</span>연재함 · 비축 표시와 비축 화 수</li><li><span class="tag tB">B</span>카드 왼쪽 종류 막대 (장면 · 대사 · 메모)</li><li><span class="tag tB">B</span>찾기 겸 명령창 ⌘F (요건 B4)</li></ul>
+      <ul><li><span class="tag tB">B</span>고정폭 숫자 — 화 번호 · 글자 수 줄이 맞음</li><li><span class="tag tB">B</span>카드 왼쪽 종류 막대 (장면 · 대사 · 메모)</li><li><span class="tag tB">B</span>찾기 겸 명령창 ⌘F (요건 B4)</li></ul>
       <h3>버린 것</h3>
       <ul><li><span class="tag tN">버림</span>B의 어두운 바탕을 기본으로 — 다크는 ‘먹’ 테마로만</li><li><span class="tag tN">버림</span>EP-001, #12 같은 개발자 말투</li><li><span class="tag tN">버림</span>B의 11~12px 본문 — 패드에서 작음</li></ul>
     </section>
@@ -218,8 +218,6 @@ body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic
         <li><b>강조색:</b> 주홍(시안) vs 지금의 잉크 파랑. 주홍이 ‘원고지’ 느낌은 더 강함</li>
         <li><b>명조 범위:</b> 카드 본문 · 제목까지(시안) vs 원고 보기에만</li>
         <li><b>메모 모양:</b> 상자 없이 선 하나(시안)가 너무 약하진 않은지</li>
-        <li><b>연재 정보:</b> 비축 화 수 · 연재일을 앱이 알아야 할지 (지금은 없는 기능 — 시안에서만 그려 봄)</li>
-        <li><b>분량 기준:</b> 5,000자 고정 vs 작품마다 설정 (공백 포함/제외도)</li>
         <li><b>다른 화면:</b> 이 기준으로 구상 보드 · 위키 · 폰도 그려 볼지</li>
       </ul>
     </section>
@@ -258,9 +256,9 @@ function col(e){
   const pct=Math.min(1,e.ms/e.goal),f=n=>n.toLocaleString('ko-KR');
   return `<section class="col">
     <header class="ch ${e.sum?'':'nosum'}">
-      <div class="ep"><b class="num">제 ${pad(e.n)} 화</b>${e.n<=1?'<span class="st">연재함</span>':e.n<=3?'<span class="st r">비축</span>':''}<span class="m num">${e.cards.length}장 · ${e.got}자</span></div>
+      <div class="ep"><b class="num">제 ${pad(e.n)} 화</b><span class="m num">${e.cards.length}장 · ${e.got}자</span></div>
       <h3 class="${e.t?'':'blank'}">${e.t||'제목 없음'}</h3>
-      <div class="goalbar"><i><b class="${pct>=1?'done':''}" style="width:${pct*100}%"></b></i><span class="num">원고 ${f(e.ms)}/${f(e.goal)}자</span></div>
+      
       ${e.w.length?`<div class="ppl">${nm(e.w)}</div>`:''}
     </header>
     ${e.sum?`<p class="sum">${e.sum}</p>`:''}
@@ -290,7 +288,7 @@ function app(dark){return `<div class="app ${dark?'dark':''}">
         <nav class="seg"><a class="on">칸반</a><a>한 줄</a><a>등장표</a><a>보관</a></nav>
         <div class="r"><span>${I.set}보기 설정</span><span class="num">1–4화 ${I.chev}</span><span>${I.down}내보내기</span><span class="btn">${I.plus} 화</span></div>
       </div>
-      <div class="ruler"><span class="lbl num">1화</span><div class="ticks">${ticks()}</div><span class="lbl num" style="text-align:right">300화</span><span class="ser num">연재 1화 · 비축 <b>2화</b></span><span class="go">몇 화로</span></div>
+      <div class="ruler"><span class="lbl num">1화</span><div class="ticks">${ticks()}</div><span class="lbl num" style="text-align:right">300화</span><span class="go">몇 화로</span></div>
       <div class="cols">${EPS.map(col).join('')}</div>
     </main>
     <aside class="pool">
