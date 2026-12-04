@@ -143,3 +143,6 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 .phfont.on{background:color-mix(in srgb,var(--acc) 12%,var(--panel))!important}
 #phone.phkeep .phta,#phone.phkeep .phlt{word-break:keep-all;overflow-wrap:anywhere}      /* 줄 끝: 단어에서 (한국어 낱말이 갈리지 않게 · 아주 긴 낱말만 자름) */
 #phone.phjust .phta{text-align:justify}
+@media (orientation:landscape) and (max-height:500px){      /* 폰을 가로로: 아래가 낮으니 오른쪽에 세로로 (왼쪽의 글은 그대로 보임) */
+  .phsheetw.live .phsheet{left:auto;right:0;top:0;bottom:0;width:min(420px,54%);max-height:none;margin:0;border-radius:18px 0 0 18px;padding-bottom:env(safe-area-inset-bottom)}
+}
