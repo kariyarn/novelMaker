@@ -39,6 +39,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 #phone.kb .phfoot{display:none}
 .phpos{height:44px;padding:0 14px;border-radius:12px;color:var(--sub)!important;font-variant-numeric:tabular-nums;font-size:15px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;white-space:nowrap}
 .phpos small{font-size:12px;opacity:.85}
+.phpos small.done{color:var(--acc);opacity:1;font-weight:600}
 .phpos:active{background:var(--fill)!important}
 .phfab{width:56px;height:56px;border-radius:50%;background:var(--acc)!important;color:#fff!important;font-size:30px!important;line-height:1;flex:none;
   box-shadow:0 6px 18px -6px rgba(0,0,0,.45)}

@@ -494,18 +494,24 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.keyboard.type('비가 온다');await p.keyboard.press('Enter');await p.keyboard.type('우산');
     assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산');
     assert.match(await p.locator('.phpos').innerText(),/· 7자\s*오늘 \+6$/,'공백 포함 (들여쓰기는 빼고) · 오늘 쓴 글자 수 (공백 빼고)');
+    await p.evaluate(()=>phSetView('goal',3000));
+    assert.match(await p.locator('.phpos').innerText(),/오늘 \+6 \/ 3,000$/,'오늘 목표');
+    await p.evaluate(()=>phSetView('goal',0));
     // 한 줄 띄우기로 바꾸고 '지금 카드 글에도' → 들여쓰기를 거두고 문단 사이에 빈 줄
     await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();
     await p.locator('.phsheet button',{hasText:'한 줄 띄우기'}).tap();
     await p.locator('.phsheet button',{hasText:'지금 카드 글에도 한 줄 띄우기'}).tap();
     assert.equal(await p.evaluate(()=>cardById(PHONE.rid).text),'비가 온다\n\n우산');
-    // 다시 열어도 (이 폰에 저장)
+    // 다시 열어도 (이 폰에 저장) · 마지막으로 보던 카드 그대로
+    const back=await p.evaluate(()=>{if(ZEN.i>0)zenGo(ZEN.i-1);return PHONE.rid});
+    await p.waitForTimeout(400);      // 보기 상태는 잠깐 모아서 저장
     await p.reload();await p.locator('#phone .phtop').waitFor({timeout:20000});
+    assert.equal(await p.evaluate(()=>PHONE.rid),back,'다시 열면 마지막으로 보던 카드');
+    assert.deepEqual(await p.evaluate(()=>[JSON.parse(localStorage.getItem('sl-phview')).para,UIP.ph]),['gap',undefined],'글자 · 문단 보기는 작품이 아니라 이 폰에');
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phta')).fontSize),'22px');
     assert.equal(await p.evaluate(()=>phView().para),'gap');
     // 바꾸자마자(0.3초 안) 동기화가 이 작품을 다시 읽어도 방금 바꾼 설정이 그대로
-    assert.equal(await p.evaluate(()=>{phSetView('ls','l');onSyncResult({ok:true,pulled:['prefs.json'],merged:[],conflicts:[]});return phView().ls}),'l');
-    await p.evaluate(()=>phSetView('ls','m'));
+    assert.equal(await p.evaluate(()=>{UIP.zt='l';saveUIP();onSyncResult({ok:true,pulled:['prefs.json'],merged:[],conflicts:[]});return UIP.zt}),'l');
     // 쓰는 화면에서 두 손가락으로 벌리면 글자가 커짐 (화면 전체는 확대되지 않음 · 카드도 안 넘어감)
     const i0=await p.evaluate(()=>ZEN.i),cdp=await P.ctx.newCDPSession(p),pts=d=>[{x:195-d/2,y:300,id:1},{x:195+d/2,y:300,id:2}];
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pts(100)});
@@ -515,14 +521,14 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     assert.ok(z.fs>22&&z.fs<=28,'벌린 뒤 글자 크기: '+z.fs);assert.equal(z.scale,1);assert.equal(z.i,i0);
     // 창을 닫는 순간 끝나지 않은 저장은 localStorage 에 바로 적어 둠 → 다 끝나면 지움 → 남아 있으면 다음에 열 때 다시 넣음
     const J='storyline-web-pending';
-    const k=await p.evaluate(J=>{dispatchEvent(new Event('pagehide'));phSetView('lh','l');saveUIPNow(true);dispatchEvent(new Event('pageshow'));
-      const j=JSON.parse(localStorage.getItem(J)||'[]'),e=j.find(([,v])=>typeof v==='string'&&v.includes('"lh":"l"'));return e&&e[0]},J);
+    const k=await p.evaluate(J=>{dispatchEvent(new Event('pagehide'));UIP.jt='l';saveUIPNow(true);dispatchEvent(new Event('pageshow'));
+      const j=JSON.parse(localStorage.getItem(J)||'[]'),e=j.find(([,v])=>typeof v==='string'&&v.includes('"jt":"l"'));return e&&e[0]},J);
     assert.ok(k,'닫는 순간의 보기 설정이 적혀 있음');
     await p.waitForFunction(J=>localStorage.getItem(J)===null,J,{timeout:3000});
-    const cut=await p.evaluate(k=>JSON.stringify([[k,JSON.stringify(Object.assign({},UIP,{ph:Object.assign({},UIP.ph,{lh:'s'})}))]]),k);      // 저장이 끊긴 것처럼: 다음에 열 때 앱보다 먼저 적어 둠
+    const cut=await p.evaluate(k=>JSON.stringify([[k,JSON.stringify(Object.assign({},UIP,{jt:'s'}))]]),k);      // 저장이 끊긴 것처럼: 다음에 열 때 앱보다 먼저 적어 둠
     await P.ctx.addInitScript(([J,cut])=>{if(!sessionStorage.getItem('cut-done')){sessionStorage.setItem('cut-done','1');localStorage.setItem(J,cut)}},[J,cut]);
     await p.reload();await p.locator('#phone .phtop').waitFor({timeout:20000});
-    assert.equal(await p.evaluate(()=>phView().lh),'s','다시 열 때 끊긴 저장을 넣음');
+    assert.equal(await p.evaluate(()=>UIP.jt),'s','다시 열 때 끊긴 저장을 넣음');
     assert.equal(await p.evaluate(J=>new Promise(ok=>setTimeout(()=>ok(localStorage.getItem(J)),500)),J),null);
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}

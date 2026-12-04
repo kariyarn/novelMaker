@@ -264,7 +264,7 @@ button.quiet:hover{background:var(--acc-soft)}
 #modal .box{background:var(--panel);border-radius:20px;max-height:84vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .mrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:.5px solid var(--line)}
 .mrow .l{flex:1;min-width:0}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);background:rgba(30,30,32,.9);color:#fff;border-radius:99px;padding:7px 18px;font-size:.9em;opacity:0;transition:.25s;pointer-events:none;z-index:80}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);background:rgba(30,30,32,.9);color:#fff;border-radius:99px;padding:7px 18px;font-size:.9em;opacity:0;transition:.25s;pointer-events:none;z-index:80;width:max-content;max-width:min(640px,calc(100vw - 32px));word-break:keep-all;text-align:center}      /* 가운데 둔 알림이 화면 반 폭에 갇혀 낱말 중간에서 꺾이던 것 */
 #toast.on{opacity:1;transform:translateX(-50%)}
 #toast.act{pointer-events:auto}
 #toast .tundo{background:rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:1px 11px;margin-left:12px;font-size:.92em;font-weight:600}
