@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대기실 시안 — 담아 두고, 대충 자리 잡고, 나중에 잇기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 방향 ①: 구조는 지금 그대로(구상 탭 · 타임라인 탭 + 오른쪽 '쓰고 싶은 장면'), 오른쪽 칸을 '대기실'로 다듬음.
+   사용자 답: 구상할 땐 화를 생각하지 않음 · 찾을 땐 최근 순 · 넣을 땐 "대충 이 정도" · 정리는 몰아서도, 수시로도.
+   → 날짜로 나눈 최근 순 / 화를 정하지 않는 '연필 자리' / 정리하는 날엔 그 근처 연필 카드가 먼저.
+   스타일은 A+B 융합안으로 고정(아직 정한 값 아님). */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#e4e2dd;color:#23201b}
+.page{max-width:1340px;margin:0 auto;padding:26px 24px 64px}
+.page>h1{font-size:21px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{margin:0 0 16px;color:#6f685d;font-size:13.5px;max-width:1000px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pick button{font:inherit;border:1px solid #cfc9bd;background:#fbfaf7;border-radius:999px;padding:6px 15px;cursor:pointer;color:inherit}
+.pick button b{margin-right:5px}
+.pick button.on{background:#23201b;color:#fff;border-color:#23201b}
+.stage{max-width:1280px;border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 20px 50px -24px rgba(0,0,0,.4)}
+.scaler{transform-origin:0 0;width:1280px}
+.view{display:none}.view.on{display:block}
+.now{display:block;width:1280px;height:800px;object-fit:cover;object-position:top left}
+.info{display:none;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px;max-width:1280px}
+.info.on{display:grid}
+.info>div{background:#fbfaf7;border:1px solid #d9d4c9;border-radius:8px;padding:16px 18px}
+.info h2{font-size:15.5px;margin:0 0 8px}
+.info ul,.info ol{margin:0;padding-left:18px}.info li{margin:4px 0}
+.info .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:3px;padding:0 6px;margin-right:4px}
+.tNew{background:#f3e1db;color:#8f3520}.tHave{background:#e7e4dc;color:#6f685d}
+.info .ans{font-size:12.5px;color:#7a7266;margin-top:10px;border-top:1px solid #e6e1d6;padding-top:8px}
+.next{max-width:1280px;margin-top:18px;background:#fbfaf7;border:1px solid #d9d4c9;border-radius:8px;padding:16px 18px}
+.next h2{font-size:15.5px;margin:0 0 8px}.next li{margin:5px 0}
+
+/* ================= 앱 (A+B 융합 스타일 고정) ================= */
+.app{--bg:#f3efe6;--paper:#fbf9f4;--ink:#23201b;--sub:#756d61;--faint:#aaa292;--line:#e2dccf;--line2:#cfc6b4;
+  --acc:#b5432a;--acc-soft:rgba(181,67,42,.09);--pencil:#8a8172;--k-scene:#c29a3e;--k-dlg:#6f8fb0;--k-memo:#8a9a78;--c-do:#3f7aa6;--c-ha:#9a5a8c;--c-hoe:#7a6a4a;
+  --ui:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;--serif:"Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+  width:1280px;height:800px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.6 var(--ui);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;position:relative}
+.app svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);position:relative;flex:none}
+.work{font:600 15px/1 var(--ui)}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;height:100%}
+.tabs a{display:flex;align-items:center;padding:0 13px;color:var(--sub);border-bottom:1.5px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px}
+.cmd{display:flex;align-items:center;gap:8px;width:180px;height:28px;padding:0 9px;border:1px solid var(--line2);border-radius:6px;color:var(--faint)}
+.body{flex:1;display:flex;min-height:0}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--paper)}
+.sub{display:flex;align-items:center;gap:16px;height:42px;padding:0 20px;border-bottom:1px solid var(--line);flex:none}
+.seg{display:flex;gap:16px;height:100%}
+.seg a{display:flex;align-items:center;color:var(--sub);border-bottom:1.5px solid transparent;margin-bottom:-1px}
+.seg a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.sub .r{margin-left:auto;display:flex;gap:14px;color:var(--sub);font-size:12px;align-items:center}
+.btn{border:1px solid var(--line2);border-radius:6px;padding:2px 10px;color:var(--ink)}
+/* 화 띠 + 연필 자리 */
+.ruler{position:relative;display:flex;align-items:center;gap:10px;padding:16px 20px 8px;border-bottom:1px solid var(--line);flex:none}
+.ruler .lbl{font-size:11px;color:var(--sub);width:40px;white-space:nowrap}
+.ticks{flex:1;position:relative;height:16px;display:flex;align-items:flex-end;gap:1px}
+.ticks i{flex:1;height:5px;background:var(--line2)}
+.ticks i.h{height:10px;background:#9a907e}
+.ticks .win{position:absolute;bottom:-4px;height:3px;background:var(--acc);border-radius:2px}
+.ticks .pen{position:absolute;top:-13px;transform:translateX(-50%);font:600 9.5px/1 var(--ui);color:var(--pencil);display:flex;flex-direction:column;align-items:center;gap:1px}
+.ticks .pen::after{content:"";width:1px;height:6px;background:var(--pencil);opacity:.7}
+.ticks .pen.hot{color:var(--acc)}.ticks .pen.hot::after{background:var(--acc)}
+.ticks .zone{position:absolute;top:-2px;bottom:-2px;border:1.5px dashed var(--acc);background:var(--acc-soft);border-radius:4px}
+.ruler .go{font-size:11px;color:var(--faint);border:1px solid var(--line2);border-radius:3px;padding:1px 8px}
+/* 칸반 */
+.cols{flex:1;display:flex;overflow:hidden}
+.col{width:236px;flex:none;border-right:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.eph{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}
+.eph b{font:600 10.5px/1 var(--ui);color:var(--acc);letter-spacing:.06em;white-space:nowrap}
+.eph h4{margin:0;font:600 15px/1.3 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eph h4.blank{color:var(--faint);font-weight:400}
+.eph .n{margin-left:auto;font-size:10.5px;color:var(--faint)}
+.mini{padding:8px 10px 7px 12px;background:var(--paper);border:1px solid var(--line);border-radius:6px;font:13px/1.6 var(--serif);position:relative}
+.mini::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--k)}
+.scene{--k:var(--k-scene)}.dlg{--k:var(--k-dlg)}.memo{--k:var(--k-memo)}
+.ft{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:4px;font:11px/1.4 var(--ui);color:var(--sub)}
+.ft .pp{display:inline-flex;align-items:center;gap:4px;color:var(--c);white-space:nowrap}
+.ft .pp::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c)}
+.ft .st{color:var(--acc)}
+.ft .pc{margin-left:auto;display:inline-flex;align-items:center;gap:3px;color:var(--pencil);border:1px dashed var(--line2);border-radius:3px;padding:0 5px;font-size:10.5px;white-space:nowrap}
+.gap{height:46px;border:1.5px dashed var(--acc);border-radius:6px;background:var(--acc-soft)}
+.colnote{font-size:11.5px;color:var(--faint);padding:2px 0}
+/* 대기실 */
+.pool{width:318px;flex:none;border-left:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.ph{padding:12px 16px 8px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid var(--line)}
+.ph .cap{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;color:var(--sub)}
+.ph .cap .r{margin-left:auto;display:flex;gap:10px;letter-spacing:0;font-size:11.5px}
+.ph .cap .r span{display:inline-flex;align-items:center;gap:3px}
+.ph .in{font:14.5px/1.4 var(--serif);color:var(--faint);border-bottom:1px solid var(--line2);padding:4px 0 7px}
+.ptabs{display:flex;gap:14px;font-size:12px;color:var(--sub)}
+.ptabs a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -1.5px 0 var(--acc);padding-bottom:3px}
+.ptabs a .n{color:var(--acc);margin-left:3px}
+.ptabs .grp{margin-left:auto;display:flex;border:1px solid var(--line2);border-radius:4px;padding:1px;font-size:11px}
+.ptabs .grp span{padding:0 7px;border-radius:3px}.ptabs .grp span.on{background:var(--ink);color:var(--paper)}
+.plist{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:7px}
+.day{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--sub);margin-top:8px;letter-spacing:.04em}
+.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.day .n{color:var(--faint)}
+.near{background:var(--paper);border:1px solid color-mix(in oklab,var(--acc) 30%,transparent);border-radius:8px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.near .hd{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--acc);font-weight:600}
+.near .hd small{margin-left:auto;color:var(--faint);font-weight:400}
+.mini.drag{opacity:.35;border-style:dashed}
+/* 끌기 표시 · 말풍선 */
+.ghost{position:absolute;z-index:5;width:210px;padding:9px 12px 8px 14px;background:var(--paper);border:1px solid var(--line2);border-radius:6px;font:13px/1.6 var(--serif);transform:rotate(-2deg);box-shadow:0 10px 24px -8px rgba(40,30,20,.35)}
+.ghost::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--k-scene)}
+.hand{position:absolute;right:-12px;bottom:-14px;width:20px;height:20px;stroke:#23201b;fill:#fff;stroke-width:1.3}
+.note{position:absolute;z-index:6;font:600 11.5px/1.45 var(--ui);color:#fff;background:#23201b;border-radius:5px;padding:5px 9px;white-space:nowrap}
+.note small{display:block;font-weight:400;color:#cfc8bb}
+.note::after{content:"";position:absolute;width:8px;height:8px;background:#23201b;transform:rotate(45deg)}
+.note.up::after{left:16px;top:-4px}.note.dn::after{left:16px;bottom:-4px}.note.rt::after{right:-4px;top:12px}
+/* 꾹 누름 메뉴 (패드) */
+.menu{position:absolute;z-index:6;width:228px;background:var(--paper);border:1px solid var(--line2);border-radius:8px;box-shadow:0 12px 30px -10px rgba(40,30,20,.35);padding:6px;font-size:12.5px}
+.menu .t{font-size:10.5px;color:var(--faint);padding:4px 8px 2px;letter-spacing:.06em}
+.menu .o{display:flex;gap:8px;padding:5px 8px;border-radius:5px}
+.menu .o.on{background:var(--acc-soft)}
+.menu .o small{margin-left:auto;color:var(--faint)}
+.menu .chips{display:flex;gap:4px;padding:3px 8px 6px}
+.menu .chips span{border:1px dashed var(--line2);border-radius:3px;padding:0 7px;color:var(--pencil);font-size:11.5px}
+.menu .chips span.on{border-color:var(--acc);color:var(--acc);border-style:solid}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+/* ---------- D · 크기별 ---------- */
+.sizes{flex:1;display:flex;gap:14px;padding:16px;overflow:hidden;background:var(--bg);align-items:flex-start}
+.sz{flex:none;background:var(--bg);border:1px solid var(--line2);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;height:100%}
+.sz>h5{margin:0;padding:8px 12px;font:600 12px/1.4 var(--ui);border-bottom:1px solid var(--line);background:var(--paper);display:flex;gap:6px}
+.sz>h5 small{color:var(--faint);font-weight:400}
+.sz .plist{padding:2px 12px 12px}
+.icons{display:flex;flex-wrap:wrap;gap:12px 10px;padding:6px 2px}
+.ico{position:relative;width:48px;height:48px;border-radius:2px 2px 10px 2px;padding:9px 8px;display:flex;flex-direction:column;gap:5px;transform:rotate(var(--r));
+  background:color-mix(in oklab,var(--k) 22%,var(--paper));box-shadow:0 1px 0 rgba(120,95,0,.12),0 5px 8px -5px rgba(90,70,0,.3)}
+.ico i{display:block;height:2.5px;border-radius:2px;background:rgba(0,0,0,.25)}.ico i:last-of-type{width:60%}
+.ico .dd{position:absolute;left:7px;bottom:6px;display:flex;gap:2px}.ico .dd b{width:5px;height:5px;border-radius:50%;background:var(--c)}
+.ico .pn{position:absolute;right:-7px;bottom:-6px;font:600 9px/14px var(--ui);padding:0 4px;border-radius:99px;background:var(--paper);color:var(--pencil);border:1px dashed var(--line2)}
+.ico .st{position:absolute;left:-4px;top:-6px;font-size:10px;color:var(--acc)}
+.sz .mini.x>div:first-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sz.s .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sz.s .mini{font-size:11.5px;padding:6px 7px 5px 9px;line-height:1.5}
+.sz.s .ft{font-size:10px;gap:2px 5px}.sz.s .ft .pc{margin-left:0;padding:0 3px;font-size:9.5px}
+.sz.l .mini{font-size:14.5px;padding:10px 12px 9px 14px}
+.sz .day{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>대기실 시안 — 담아 두고, 대충 자리 잡고, 나중에 잇기</h1>
+  <p class="lead">방향 ①: 화면 구조는 지금 그대로예요(구상 탭 · 타임라인 탭 + 오른쪽 ‘쓰고 싶은 장면’). 오른쪽 칸을 <b>구상과 연결 사이의 대기실</b>로 다듬었어요. 답해 주신 세 가지 — <b>최근 순으로 찾음 · “대충 이쯤” · 몰아서도 수시로도 정리</b> — 를 그대로 옮겼어요.</p>
+  <div class="pick" id="pick">
+    <button data-v="now">지금 화면</button>
+    <button data-v="a" class="on"><b>A</b>평소 — 담아 두고 연필로 자리만</button>
+    <button data-v="b"><b>B</b>정리하는 날 — 그 근처 카드가 먼저</button>
+    <button data-v="c"><b>C</b>패드 — 꾹 눌러 연필 자리</button>
+    <button data-v="d"><b>D</b>크기별 — 아이콘 · 요약 · 소 · 중 · 대</button>
+  </div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler">
+    <div class="view" data-v="now"><img class="now" src="../storyline-app/strip.png" alt="지금 화면"></div>
+    <div class="view on" data-v="a" id="va"></div><div class="view" data-v="b" id="vb"></div><div class="view" data-v="c" id="vc"></div><div class="view" data-v="d" id="vd"></div>
+  </div></div>
+
+  <div class="info" data-v="now">
+    <div><h2>지금</h2><ul><li>오른쪽 ‘쓰고 싶은 장면’: 최신 순(기본) · 별 붙인 카드는 위 · 미사용 / 사용 / 전체</li><li>화 띠: 많은 화를 한 줄로 보고 몇 화로 가기</li></ul></div>
+    <div><h2>빈 곳</h2><ul><li>“대충 이쯤”을 남길 방법이 없음 — 화에 넣거나(확정) 안 넣거나(대기) 둘 중 하나</li><li>최근 순인데 날짜 구분이 없어 길어지면 어디까지가 요즘 쓴 건지 흐림</li></ul></div>
+    <div><h2>보는 법</h2><ul><li>A · B · C를 차례로 눌러 보세요. 바뀌는 건 오른쪽 칸과 화 띠뿐이에요.</li></ul></div>
+  </div>
+  <div class="info on" data-v="a">
+    <div><h2>A · 평소</h2><ol><li>구상 탭이든 타임라인이든, 생각나면 대기실 맨 위에 한 줄 쓰고 Enter</li><li>“이건 중반쯤” 싶으면 카드를 <b>화 띠의 대충 그 자리</b>에 끌어 놓음</li><li>화에 들어가진 않고 <b>연필 자리</b>(✎ 40화쯤)만 붙음 — 여전히 대기실에 있음</li></ol></div>
+    <div><h2>바뀐 것</h2><ul><li><span class="tag tNew">새</span><b>연필 자리</b> — 화 띠에 끌어 놓기 · 화를 정하지 않은 ‘대충 이쯤’</li><li><span class="tag tNew">새</span>최근 순에 <b>오늘 · 어제 · 이번 주</b> 구분</li><li><span class="tag tNew">새</span>묶기: 없음(기본) / 인물 — 인물로 보고 싶을 때만</li><li><span class="tag tHave">있음</span>최신 순 기본 · 별 위로 · 미사용 탭</li></ul></div>
+    <div><h2>왜 이렇게</h2><ul><li>구상하는 순간엔 화를 묻지 않음 — 연필 자리는 안 붙여도 그만</li><li>찾을 땐 최근 순 → 날짜 구분이 눈의 쉼표가 됨</li></ul><p class="ans">답: “구상할 땐 몇 화인지 생각 안 함” · “최근에 쓴 순으로 찾음” · “대충 이 정도에 들어갈 것 같다”</p></div>
+  </div>
+  <div class="info" data-v="b">
+    <div><h2>B · 정리하는 날</h2><ol><li>타임라인에서 38–41화 쪽을 엶 (화 띠 · 몇 화로)</li><li>대기실 맨 위에 <b>“이 근처에 연필로 둔 카드”</b>가 먼저 모여 있음</li><li>하나씩 화 칸에 끌어 놓으면 확정 — 연필 표시는 사라지고 ‘쓴 카드’로</li></ol></div>
+    <div><h2>바뀐 것</h2><ul><li><span class="tag tNew">새</span>보고 있는 화 범위 ± 몇 화의 연필 카드를 위에 모음</li><li><span class="tag tNew">새</span>화 띠 위에 연필 표시(✎) — 어디에 구상이 몰려 있는지 보임</li><li>그 아래는 평소처럼 최근 순</li></ul></div>
+    <div><h2>왜 이렇게</h2><ul><li>몰아서 정리하는 날: 연필 카드부터 처리하면 대기실이 줄어듦</li><li>수시로 옮기는 날: 연필 없이 그냥 최근 순에서 끌어 놓으면 됨 — 두 습관 다 그대로</li></ul><p class="ans">답: “몰아서 할 때도, 수시로 할 때도 있다”</p></div>
+  </div>
+  <div class="info" data-v="c">
+    <div><h2>C · 아이패드</h2><ol><li>대기실 카드를 꾹 누르면 메뉴</li><li>‘대충 이쯤’에서 초반 · 중반 · 후반을 누르거나, 숫자로 “40쯤”</li><li>화에 넣기(확정)는 지금처럼 그 아래</li></ol></div>
+    <div><h2>바뀐 것</h2><ul><li><span class="tag tNew">새</span>꾹 누름 메뉴에 ‘대충 이쯤’ 줄</li><li><span class="tag tHave">있음</span>꾹 눌러 메뉴 · 화에 넣기</li></ul></div>
+    <div><h2>정할 것</h2><ul><li>초반 · 중반 · 후반이 작품 전체 화 수의 3등분이면 될지, 직접 구간(1부 · 2부)을 정하고 싶은지</li></ul></div>
+  </div>
+
+  <div class="info" data-v="d">
+    <div><h2>D · 크기별 (지금 있는 다섯 단계)</h2><ul><li><b>아이콘</b>: 글 없이 포스트잇 모양 — 연필은 오른쪽 아래 작은 배지(✎46). 오른쪽 위는 무덤 D-n 자리라 피함</li><li><b>요약</b>: 3줄까지 · 연필은 아랫줄 끝</li><li><b>소</b>: 두 줄로 놓임 · 연필은 인물 아래로 내려감</li><li><b>중 · 대</b>: 아랫줄 끝</li></ul></div>
+    <div><h2>날짜 구분</h2><ul><li>다섯 단계 모두 같은 구분선(오늘 · 어제 · 이번 주)</li><li>아이콘에서도 구분선이 있어서, 글이 안 보여도 ‘요즘 쓴 것’이 어디까지인지 보임</li></ul></div>
+    <div><h2>확인한 것 · 정할 것</h2><ul><li>지금 앱의 순서는 <b>모양(아이콘 / 크게)</b> 안에 <b>노트 크기(요약 · 소 · 중 · 대)</b>가 들어 있는 두 단계 메뉴 — 한 줄(아이콘 · 요약 · 소 · 중 · 대)로 합치면 더 알기 쉬울지</li><li>소에서 두 줄로 놓일 때 연필 배지가 좁으면 ‘✎46’처럼 줄여 쓸지</li></ul></div>
+  </div>
+  <div class="next">
+    <h2>다음에 같이 정할 것</h2>
+    <ul>
+      <li><b>연필 자리의 이름:</b> ‘연필 자리’ · ‘대충 이쯤’ · ‘자리 표시’ 중 어떤 말이 편한지</li>
+      <li><b>연필 자리의 단위:</b> 화 번호 근처(40화쯤)면 되는지, 초반 · 중반 · 후반 같은 큰 구간이 더 맞는지</li>
+      <li><b>정리하는 날 묶음:</b> 보고 있는 화 ± 몇 화까지를 ‘근처’로 볼지 (시안은 ±3화)</li>
+      <li><b>인물 묶기:</b> 최근 순이 기본이라면, 인물로 묶어 보는 버튼이 필요하긴 한지</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const C={도:['이도윤','var(--c-do)'],하:['서하린','var(--c-ha)'],회:['서 회장','var(--c-hoe)']};
+const pp=w=>w.map(k=>`<span class="pp" style="--c:${C[k][1]}">${C[k][0]}</span>`).join('');
+const I={search:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>',chev:'<svg viewBox="0 0 16 16" style="width:11px;height:11px"><path d="M4 6l4 4 4-4"/></svg>',
+  pen:'<svg viewBox="0 0 16 16" style="width:10px;height:10px"><path d="M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z"/></svg>',
+  hand:'<svg class="hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12m0-1.5v-2a1.5 1.5 0 013 0V12m0-1v-.5a1.5 1.5 0 013 0V13m0-1a1.5 1.5 0 013 0v3.5a6.5 6.5 0 01-6.5 6.5h-1.2a6 6 0 01-4.6-2.2L5.3 16a1.6 1.6 0 012.4-2.1L8 14.5"/></svg>'};
+const TOTAL=120;
+const card=(c,extra='')=>`<div class="mini ${c.k} ${extra}"><div>${c.x}</div>${(c.w&&c.w.length)||c.s||c.pc?`<div class="ft">${pp(c.w||[])}${c.s?`<span class="st">${'★'.repeat(c.s)}</span>`:''}${c.pc?`<span class="pc">${I.pen}${c.pc}</span>`:''}</div>`:''}</div>`;
+const topbar=t=>`<header class="top"><div class="work">내 첫 작품</div><nav class="tabs">${['전체','구상','타임라인','관계망','위키'].map(x=>`<a class="${x===t?'on':''}">${x}</a>`).join('')}</nav><div class="tools"><div class="cmd">${I.search}찾기</div>저장됨</div></header>`;
+const sub=rng=>`<div class="sub"><nav class="seg"><a class="on">칸반</a><a>한 줄</a><a>등장표</a><a>보관</a></nav><div class="r"><span>보기 설정</span><span>${rng} ${I.chev}</span><span class="btn">+ 화</span></div></div>`;
+function ruler(win,pens,zone){
+  const has=[1,2,3,4,8,12,15,22,31,38,39,47,63,64,90];let s='';for(let i=1;i<=TOTAL;i++)s+=`<i class="${has.includes(i)?'h':''}"></i>`;
+  const pct=n=>((n-.5)/TOTAL*100).toFixed(2)+'%';
+  return `<div class="ruler"><span class="lbl">1화</span><div class="ticks">${s}<span class="win" style="left:${pct(win[0])};width:${((win[1]-win[0]+1)/TOTAL*100).toFixed(2)}%"></span>
+    ${pens.map(p=>`<span class="pen ${p.hot?'hot':''}" style="left:${pct(p.n)}">✎${p.c>1?p.c:''}</span>`).join('')}
+    ${zone?`<span class="zone" style="left:${pct(zone[0])};width:${((zone[1]-zone[0]+1)/TOTAL*100).toFixed(2)}%"></span>`:''}</div><span class="lbl" style="text-align:right">${TOTAL}화</span><span class="go">몇 화로</span></div>`;
+}
+const cols=eps=>`<div class="cols">${eps.map(e=>`<section class="col"><div class="eph"><b>제 ${String(e.n).padStart(2,'0')} 화</b><h4 class="${e.t?'':'blank'}">${e.t||'제목 없음'}</h4><span class="n">${e.cs.length}장</span></div>${e.cs.map(c=>card(c)).join('')}${e.gap?'<div class="gap"></div>':''}${e.note?`<div class="colnote">${e.note}</div>`:''}</section>`).join('')}</div>`;
+const poolHead=(n)=>`<div class="ph"><div class="cap">쓰고 싶은 장면<span class="r"><span>최근 순 ${I.chev}</span></span></div><div class="in">한 줄 쓰고 Enter</div>
+  <nav class="ptabs"><a class="on">안 쓴 카드<span class="n">${n}</span></a><a>쓴 카드</a><a>전체</a><span class="grp"><span class="on">묶기 없음</span><span>인물</span></span></nav></div>`;
+const P={
+  e:{k:'scene',x:'도윤이 처음으로 하린 앞에서 웃는다. 하린은 그 웃음에 계산이 없다는 걸 알아차린다.',w:['도','하'],s:3},
+  f:{k:'scene',x:'식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척한다.',w:['도']},
+  h:{k:'dlg',x:'“빚은 갚는 거지, 사과하는 게 아니잖아요.”',w:['도'],pc:'40화쯤'},
+  u:{k:'scene',x:'하린이 우산을 거꾸로 접는다. 도윤은 그걸 말없이 다시 편다.',w:['하','도'],pc:'39화쯤'},
+  m:{k:'memo',x:'서 회장은 사과를 돈으로 셈하는 사람. 그게 하린을 망가뜨렸다.',w:['회'],pc:'후반'},
+  r:{k:'dlg',x:'“왜 죄송하다고 안 하죠? 다들 그러던데.”',w:['하']},
+  b:{k:'scene',x:'도시락을 두 사람이 서로 다르게 먹는 장면 — 반찬을 아끼는 쪽과 남기는 쪽.',w:['도','하'],pc:'초반'},
+  q:{k:'memo',x:'결말 후보: 도윤이 회사를 떠난다 / 하린이 집을 떠난다',w:[]}
+};
+/* A · 평소 */
+document.getElementById('va').innerHTML=`<div class="app">${topbar('타임라인')}<div class="body"><main class="main">${sub('1–4화')}
+  ${ruler([1,4],[{n:12,c:1},{n:39,c:2},{n:95,c:1},{n:46,c:1,hot:1}],[44,48])}
+  ${cols([{n:1,t:'새벽의 접촉사고',cs:[{k:'scene',x:'새벽 배달 중 도윤이 하린의 차를 긁는다. 사과보다 보험부터 묻는다.',w:['도','하'],s:2},{k:'dlg',x:'“저는 사과를 드릴 수 있고, 돈은 없습니다.”',w:['도']}]},
+          {n:2,t:'반지하',cs:[{k:'scene',x:'반지하에 비가 샌다. 하린이 처음으로 양동이를 든다.',w:['하']}]},
+          {n:3,t:'봉투',cs:[{k:'scene',x:'하린의 아버지가 봉투를 내민다. 도윤은 두께만 본다.',w:['도','하','회'],s:3}]},
+          {n:4,t:'',cs:[]}])}
+  <div class="ghost" style="left:372px;top:92px">식당에서 포크 순서를 몰라…${I.hand}</div>
+  <div class="note up" style="left:360px;top:150px">여기쯤 놓기 → ✎ 46화쯤<small>화에 넣는 게 아니라 연필 자리만 · 대기실에 그대로 있어요</small></div>
+  </main>
+  <aside class="pool">${poolHead(14)}<div class="plist">
+    <div class="day">오늘<span class="n">3</span></div>
+    ${card(P.f,'drag')}${card(P.e)}${card(P.h)}
+    <div class="day">어제<span class="n">2</span></div>
+    ${card(P.u)}${card(P.r)}
+    <div class="day">이번 주<span class="n">4</span></div>
+    ${card(P.m)}
+  </div></aside></div></div>`;
+/* B · 정리하는 날 */
+document.getElementById('vb').innerHTML=`<div class="app">${topbar('타임라인')}<div class="body"><main class="main">${sub('38–41화')}
+  ${ruler([38,41],[{n:12,c:1},{n:39,c:2,hot:1},{n:40,c:1,hot:1},{n:95,c:1}])}
+  ${cols([{n:38,t:'장마',cs:[{k:'scene',x:'장마가 길어지고, 배달 콜이 끊긴다. 도윤은 처음으로 쉰다.',w:['도']}]},
+          {n:39,t:'',cs:[],gap:1,note:''},
+          {n:40,t:'',cs:[]},{n:41,t:'빚',cs:[{k:'memo',x:'빚 이야기는 여기서 처음 꺼낸다.',w:['도','회']}]}])}
+  <div class="ghost" style="left:318px;top:196px">하린이 우산을 거꾸로 접는다…${I.hand}</div>
+  <div class="note up" style="left:300px;top:256px">놓으면 39화로 확정<small>연필 표시는 사라지고 ‘쓴 카드’로 옮겨 가요</small></div>
+  </main>
+  <aside class="pool">${poolHead(14)}<div class="plist">
+    <div class="near"><div class="hd">${I.pen}이 근처(35–44화)에 둔 카드<small>2장</small></div>${card(P.u,'drag')}${card(P.h)}</div>
+    <div class="day">오늘<span class="n">3</span></div>
+    ${card(P.f)}${card(P.e)}
+    <div class="day">어제<span class="n">1</span></div>
+    ${card(P.r)}
+  </div></aside></div></div>`;
+/* C · 패드 */
+document.getElementById('vc').innerHTML=`<div class="app">${topbar('타임라인')}<div class="body"><main class="main">${sub('1–4화')}
+  ${ruler([1,4],[{n:12,c:1},{n:39,c:2},{n:95,c:1}])}
+  ${cols([{n:1,t:'새벽의 접촉사고',cs:[{k:'scene',x:'새벽 배달 중 도윤이 하린의 차를 긁는다. 사과보다 보험부터 묻는다.',w:['도','하'],s:2}]},
+          {n:2,t:'반지하',cs:[{k:'scene',x:'반지하에 비가 샌다. 하린이 처음으로 양동이를 든다.',w:['하']}]},
+          {n:3,t:'봉투',cs:[]},{n:4,t:'',cs:[]}])}
+  <div class="menu" style="left:712px;top:236px">
+    <div class="t">대충 이쯤 (연필 자리)</div>
+    <div class="chips"><span>초반</span><span class="on">중반</span><span>후반</span><span>몇 화쯤…</span></div>
+    <hr><div class="t">화에 넣기</div>
+    <div class="o">지금 보는 화 끝에<small>4화</small></div><div class="o">몇 화로…</div>
+    <hr><div class="o">별 붙이기</div><div class="o">보관 칸으로</div><div class="o" style="color:var(--sub)">치우기</div>
+  </div>
+  </main>
+  <aside class="pool">${poolHead(14)}<div class="plist">
+    <div class="day">오늘<span class="n">3</span></div>
+    ${card(P.f).replace('class="mini scene "','class="mini scene " style="outline:1.5px solid var(--acc);outline-offset:2px"')}${card(P.e)}${card(P.h)}
+    <div class="day">어제<span class="n">2</span></div>
+    ${card(P.u)}${card(P.b)}
+  </div></aside></div></div>`;
+
+/* D · 크기별 */
+const SZ=[P.f,P.e,P.h,P.u,P.r,P.m,P.b];
+const dayOf=i=>i<3?'오늘':i<5?'어제':'이번 주';
+const icoOf=(c,i)=>`<div class="ico ${c.k}" style="--r:${[-3,2,-1,3,-2,1,-3][i]}deg">${c.s?'<span class="st">★</span>':''}<i></i><i></i>${c.x.length>40?'<i></i>':''}<span class="dd">${(c.w||[]).map(k=>`<b style="--c:${C[k][1]}"></b>`).join('')}</span>${c.pc?`<span class="pn">✎${c.pc.replace('화쯤','')}</span>`:''}</div>`;
+function groups(render,wrap=x=>x){let out='',cur='',buf=[];SZ.forEach((c,i)=>{const d=dayOf(i);if(d!==cur){if(buf.length)out+=wrap(buf.join(''));buf=[];cur=d;out+=`<div class="day">${d}</div>`}buf.push(render(c,i))});return out+wrap(buf.join(''))}
+document.getElementById('vd').innerHTML=`<div class="app">${topbar('타임라인')}<div class="sizes">
+  <div class="sz" style="width:200px"><h5>아이콘 <small>모양: 아이콘</small></h5><div class="plist">${groups(icoOf,x=>`<div class="icons">${x}</div>`)}</div></div>
+  <div class="sz" style="width:230px"><h5>요약 <small>3줄까지</small></h5><div class="plist">${groups(c=>card(c,'x'))}</div></div>
+  <div class="sz s" style="width:250px"><h5>소 <small>두 줄로</small></h5><div class="plist">${groups(c=>card(c),x=>`<div class="two">${x}</div>`)}</div></div>
+  <div class="sz" style="width:240px"><h5>중 <small>기본</small></h5><div class="plist">${groups(c=>card(c))}</div></div>
+  <div class="sz l" style="width:250px"><h5>대</h5><div class="plist">${groups(c=>card(c))}</div></div>
+</div></div>`;
+
+const pick=document.getElementById('pick');
+pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  pick.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view,.info').forEach(x=>x.classList.toggle('on',x.dataset.v===v));fit()});
+const stage=document.getElementById('stage'),scaler=document.getElementById('scaler');
+function fit(){const s=Math.min(1,stage.clientWidth/1280);scaler.style.transform=`scale(${s})`;stage.style.height=800*s+'px'}
+addEventListener('resize',fit);fit();
+const q=new URLSearchParams(location.search).get('v');if(q){const b=pick.querySelector(`[data-v="${q}"]`);b&&b.click()}
+</script>
+</body>
+</html>

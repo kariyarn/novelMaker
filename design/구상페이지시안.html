@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구상 페이지 시안 — 인물 보드에서 마구, 대기실로 이어지게</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 구상 페이지(인물 보드)를 대기실 시안과 같은 말로. 뼈대는 지금 그대로: 왼쪽 목록 · 인물 시트 · 코르크보드 · 오른쪽 대기실.
+   구상하는 순간엔 화를 묻지 않음 → 화 번호 · 연필 자리는 조용히(있으면 보이고, 없어도 그만).
+   스타일은 A+B 융합안 고정(취향 찾기 결과로 바뀔 수 있음). */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#e4e2dd;color:#23201b}
+.page{max-width:1340px;margin:0 auto;padding:26px 24px 64px}
+.page>h1{font-size:21px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{margin:0 0 16px;color:#6f685d;font-size:13.5px;max-width:1040px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pick button{font:inherit;border:1px solid #cfc9bd;background:#fbfaf7;border-radius:999px;padding:6px 15px;cursor:pointer;color:inherit}
+.pick button b{margin-right:5px}
+.pick button.on{background:#23201b;color:#fff;border-color:#23201b}
+.stage{max-width:1280px;border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 20px 50px -24px rgba(0,0,0,.4)}
+.scaler{transform-origin:0 0;width:1280px}
+.view{display:none}.view.on{display:block}
+.now{display:block;width:1280px;height:800px;object-fit:cover;object-position:top left;background:#fff}
+.info{display:none;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px;max-width:1280px}
+.info.on{display:grid}
+.info>div{background:#fbfaf7;border:1px solid #d9d4c9;border-radius:8px;padding:16px 18px}
+.info h2{font-size:15.5px;margin:0 0 8px}
+.info ul,.info ol{margin:0;padding-left:18px}.info li{margin:4px 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:3px;padding:0 6px;margin-right:4px}
+.tNew{background:#f3e1db;color:#8f3520}.tHave{background:#e7e4dc;color:#6f685d}.tCut{background:#e4e2f5;color:#4a43a8}
+.next{max-width:1280px;margin-top:18px;background:#fbfaf7;border:1px solid #d9d4c9;border-radius:8px;padding:16px 18px}
+.next h2{font-size:15.5px;margin:0 0 8px}.next li{margin:5px 0}
+
+/* ================= 앱 ================= */
+.app{--bg:#f3efe6;--paper:#fbf9f4;--board:#eee9df;--ink:#23201b;--sub:#756d61;--faint:#aaa292;--line:#e2dccf;--line2:#cfc6b4;
+  --acc:#b5432a;--acc-soft:rgba(181,67,42,.09);--pencil:#8a8172;--k-scene:#c29a3e;--k-dlg:#6f8fb0;--k-memo:#8a9a78;--c-do:#3f7aa6;--c-ha:#9a5a8c;--c-hoe:#7a6a4a;
+  --ui:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;--serif:"Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+  width:1280px;height:800px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.6 var(--ui);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;position:relative}
+.app svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);position:relative;flex:none}
+.work{font:600 15px/1 var(--ui)}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;height:100%}
+.tabs a{display:flex;align-items:center;padding:0 13px;color:var(--sub);border-bottom:1.5px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px}
+.cmd{display:flex;align-items:center;gap:8px;width:180px;height:28px;padding:0 9px;border:1px solid var(--line2);border-radius:6px;color:var(--faint)}
+.body{flex:1;display:flex;min-height:0}
+/* 왼쪽 목록 */
+.side{width:196px;flex:none;border-right:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column}
+.find{margin:0 12px 10px;height:28px;border:1px solid var(--line2);border-radius:6px;color:var(--faint);font-size:12px;display:flex;align-items:center;gap:6px;padding:0 8px}
+.cap{font-size:11px;letter-spacing:.12em;color:var(--sub);padding:0 16px 6px;display:flex;align-items:center;gap:6px}
+.cap .n{margin-left:auto;letter-spacing:0}
+.it{display:flex;align-items:center;gap:8px;height:30px;padding:0 16px;white-space:nowrap}
+.it .n{margin-left:auto;font-size:11px;color:var(--faint)}
+.it.on{background:var(--paper);box-shadow:inset 2px 0 0 var(--acc);font-weight:600}
+.it .role{font-size:11px;color:var(--faint);font-weight:400}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.sep{height:1px;background:var(--line);margin:8px 16px}
+.add{font-size:12px;color:var(--faint);padding:2px 16px}
+/* 인물 시트 */
+.sheet{width:286px;flex:none;border-right:1px solid var(--line);background:var(--paper);padding:18px 20px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.sheet h2{margin:0;font:600 22px/1.2 var(--serif);display:flex;align-items:center;gap:8px}
+.sheet .role{font-size:12px;color:var(--sub);margin-top:-6px}
+.fl{display:flex;flex-direction:column;gap:3px}
+.fl label{font-size:11px;letter-spacing:.06em;color:var(--sub)}
+.fl .v{font:13.5px/1.65 var(--serif);border-bottom:1px solid var(--line);padding:2px 0 6px}
+.grp{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:1px}
+.grp .g{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px}
+.grp .g .n{color:var(--faint);font-size:11px}
+.grp .g .plus{margin-left:auto;color:var(--faint);font-size:11px}
+.grp .g svg{color:var(--faint)}
+.grp .open{padding:2px 0 6px 20px;font:12.5px/1.6 var(--serif);color:var(--sub)}
+.grp .open div{padding:2px 0;border-bottom:1px dotted var(--line)}
+.goal{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.goal .pill{border:1px solid var(--line2);border-radius:3px;padding:0 6px;font-size:11px;color:var(--sub)}
+/* 보드 */
+.bwrap{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.bhead{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--paper);flex:none;font-size:12px;color:var(--sub)}
+.bhead b{font:600 15px/1.2 var(--serif);color:var(--ink);display:flex;align-items:center;gap:7px}
+.bhead .r{margin-left:auto;display:flex;gap:12px;align-items:center}
+.bhead .tg{display:flex;border:1px solid var(--line2);border-radius:4px;padding:1px;font-size:11px}
+.bhead .tg span{padding:0 7px;border-radius:3px}.bhead .tg span.on{background:var(--ink);color:var(--paper)}
+.board{flex:1;position:relative;background:var(--board);background-image:radial-gradient(var(--line2) 1px,transparent 1.2px);background-size:22px 22px;overflow:hidden}
+.pi{position:absolute;width:var(--w,190px);padding:10px 12px 8px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px;font:13.5px/1.65 var(--serif)}
+.pi::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--k)}
+.scene{--k:var(--k-scene)}.dlg{--k:var(--k-dlg)}.memo{--k:var(--k-memo)}
+.pi.pin::after{content:"";position:absolute;top:-5px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--acc);box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.pi.memo{background:transparent;border-color:transparent;border-left:1px solid var(--line2);border-radius:0;color:var(--sub);padding-left:12px}
+.pi.memo::before{display:none}
+.pi.typing{outline:1.5px solid var(--acc);outline-offset:2px}
+.pi.typing .caret{display:inline-block;width:1px;height:15px;background:var(--ink);vertical-align:-2px;margin-left:1px}
+.ft{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:5px;font:11px/1.4 var(--ui);color:var(--sub)}
+.ft .pp{display:inline-flex;align-items:center;gap:4px;color:var(--c);white-space:nowrap}
+.ft .pp::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c)}
+.ft .st{color:var(--acc)}
+.ft .pc{margin-left:auto;display:inline-flex;align-items:center;gap:3px;color:var(--pencil);border:1px dashed var(--line2);border-radius:3px;padding:0 5px;font-size:10.5px;white-space:nowrap}
+.ft .ep{margin-left:auto;color:var(--acc);border:1px solid color-mix(in oklab,var(--acc) 40%,transparent);border-radius:3px;padding:0 5px;font-size:10.5px}
+.zone{position:absolute;font:600 11px/1 var(--ui);color:var(--faint);letter-spacing:.08em}
+.strings{position:absolute;inset:0;pointer-events:none}
+.strings path{stroke:var(--acc);stroke-width:1.2;fill:none;opacity:.45}
+.tool{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line2);border-radius:8px;padding:5px 8px;font-size:12px;color:var(--sub)}
+.tool .new{background:var(--ink);color:var(--paper);border-radius:5px;padding:3px 10px;font-weight:600;display:flex;align-items:center;gap:4px}
+.tool i{width:1px;height:16px;background:var(--line2)}
+.tool kbd{font:500 10px/15px var(--ui);border:1px solid var(--line2);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--sub);background:var(--paper)}
+/* 대기실 */
+.pool{width:300px;flex:none;border-left:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.ph{padding:12px 16px 8px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid var(--line)}
+.ph .cap{padding:0}
+.ph .cap .r{margin-left:auto;letter-spacing:0;font-size:11.5px;display:flex;align-items:center;gap:3px}
+.ph .in{font:14.5px/1.4 var(--serif);color:var(--faint);border-bottom:1px solid var(--line2);padding:4px 0 7px}
+.ptabs{display:flex;gap:14px;font-size:12px;color:var(--sub);align-items:center}
+.ptabs a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -1.5px 0 var(--acc);padding-bottom:3px}
+.ptabs a .n{color:var(--acc);margin-left:3px}
+.ptabs .who{margin-left:auto;display:flex;border:1px solid var(--line2);border-radius:4px;padding:1px;font-size:11px}
+.ptabs .who span{padding:0 7px;border-radius:3px}.ptabs .who span.on{background:var(--ink);color:var(--paper)}
+.plist{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;gap:7px}
+.day{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--sub);margin-top:8px;letter-spacing:.04em}
+.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.day .n{color:var(--faint)}
+.mini{padding:8px 10px 7px 12px;background:var(--paper);border:1px solid var(--line);border-radius:6px;font:13px/1.6 var(--serif);position:relative}
+.mini::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--k)}
+.mini.other{opacity:.55}
+.mini.fresh{border-color:color-mix(in oklab,var(--acc) 45%,transparent)}
+.mini.fresh{padding-top:20px}
+.mini .just{position:absolute;left:12px;top:6px;font:600 10px/1 var(--ui);color:var(--acc)}
+.hint{position:absolute;z-index:6;font:600 11.5px/1.45 var(--ui);color:#fff;background:#23201b;border-radius:5px;padding:5px 9px;white-space:nowrap}
+.hint small{display:block;font-weight:400;color:#cfc8bb}
+.hint::after{content:"";position:absolute;width:8px;height:8px;background:#23201b;transform:rotate(45deg)}
+.hint.rt::after{right:-4px;top:12px}.hint.up::after{left:16px;top:-4px}.hint.dn::after{left:16px;bottom:-4px}
+/* 보드 넓게: 시트를 머리 한 줄로 */
+.v-wide .sheet{display:none}
+.mhead{display:none}
+.v-wide .mhead{display:flex;align-items:baseline;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--paper);flex:none}
+.v-wide .mhead h2{margin:0;font:600 18px/1.2 var(--serif);display:flex;align-items:center;gap:7px}
+.v-wide .mhead .one{font:13px/1.5 var(--serif);color:var(--sub)}
+.v-wide .mhead .r{margin-left:auto;font-size:12px;color:var(--sub);display:flex;gap:12px}
+.v-wide .bhead{display:none}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>구상 페이지 시안 — 인물 보드에서 마구, 대기실로 이어지게</h1>
+  <p class="lead">뼈대는 지금 그대로예요: <b>왼쪽 목록 · 인물 시트 · 코르크보드 · 오른쪽 대기실</b>. 구상하는 순간엔 화를 묻지 않도록 화 번호와 연필 자리는 조용하게 — 붙어 있으면 보이고, 없어도 아무 표시 없음. 대기실은 타임라인과 똑같은 모습(최근 순 · 날짜 구분 · 연필 자리)이에요.</p>
+  <div class="pick" id="pick">
+    <button data-v="now">지금 화면</button>
+    <button data-v="a" class="on"><b>A</b>기본 — 시트 + 보드 + 대기실</button>
+    <button data-v="b"><b>B</b>보드 넓게 — 마구 쓰는 시간</button>
+    <button data-v="c"><b>C</b>쓰는 순간 — 보드에 쓰면 대기실 맨 위로</button>
+  </div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler">
+    <div class="view" data-v="now"><img class="now" src="img/story.png" alt="지금 구상 화면"></div>
+    <div class="view on" data-v="a" id="va"></div><div class="view" data-v="b" id="vb"></div><div class="view" data-v="c" id="vc"></div>
+  </div></div>
+
+  <div class="info" data-v="now">
+    <div><h2>지금 (예전 캡처)</h2><ul><li>왼쪽: 인물 · 설정 목록</li><li>가운데: 인물 시트(별칭 · 소개 · 목표 · 칸 묶음) + 그 인물의 코르크보드</li><li>오른쪽: 쓰고 싶은 장면</li></ul></div>
+    <div><h2>이 시안이 지키는 것</h2><ul><li>네 칸 뼈대 · 핀 · 줄 · 보드 확대/축소 · 새 포스트잇</li><li>화에 쓴 카드는 보드에서 숨기기(지금도 있음)</li></ul></div>
+    <div><h2>보는 법</h2><ul><li>A → B → C 차례로. 타임라인 쪽은 <i>대기실시안.html</i></li></ul></div>
+  </div>
+  <div class="info on" data-v="a">
+    <div><h2>A · 기본</h2><ul><li>시트는 <b>읽히는 글</b>로 — 입력칸 상자 대신 밑줄 하나, 이야기 글은 명조</li><li>칸 묶음(아비투스 · 히스토리…)은 접혀 있고, 연 묶음만 글이 보임</li><li>보드 머리: “안 쓴 카드 5 · 쓴 카드 3” + <b>쓴 카드 보기/숨기기</b> 스위치</li></ul></div>
+    <div><h2>바뀐 것</h2><ul><li><span class="tag tNew">새</span>대기실이 타임라인과 같은 모습 (최근 순 · 날짜 구분 · 연필 자리)</li><li><span class="tag tNew">새</span>대기실 <b>이 인물 / 전체</b> 스위치 — 이 인물이면 다른 인물 카드는 빠짐</li><li><span class="tag tHave">있음</span>쓴 카드 숨김 → 말만 “숨김 4”에서 “쓴 카드 3”으로 (요건 A5)</li></ul></div>
+    <div><h2>조용하게 둔 것</h2><ul><li>보드 카드의 화 번호(3화) · 연필 자리(✎ 46화쯤)는 <b>붙어 있을 때만</b> 카드 아래 끝에 작게</li><li>보드에서 화를 정하는 버튼 · 화 띠는 <b>없음</b> — 구상할 땐 화를 묻지 않음</li></ul></div>
+  </div>
+  <div class="info" data-v="b">
+    <div><h2>B · 보드 넓게</h2><ul><li>시트를 머리 한 줄로 접음 (이름 · 역할 · 한 줄 소개) — 버튼 하나 또는 보드 확대 단축키</li><li>마구 쓰는 시간엔 보드가 화면의 주인공</li></ul></div>
+    <div><h2>보드 위 덩어리</h2><ul><li>카드를 가까이 놓으면 그게 곧 묶음 — 이름표(“만남 쪽” · “결말 후보”)는 빈 곳에 그냥 글자로</li><li>줄 · 핀은 지금처럼</li></ul></div>
+    <div><h2>정할 것</h2><ul><li>시트를 접은 상태를 기본으로 할지 (구상을 더 많이 한다면)</li><li>보드 이름표를 따로 만들지, 메모 카드로 충분한지</li></ul></div>
+  </div>
+  <div class="info" data-v="c">
+    <div><h2>C · 쓰는 순간</h2><ol><li>보드 빈 곳 더블클릭 / ⌘N → 포스트잇에 바로 씀</li><li>쓰는 동안 대기실 맨 위 ‘오늘’에 같은 카드가 ‘방금’으로 올라옴</li><li>보드에서 쓴 것과 대기실에 한 줄 쓴 것이 같은 곳에 쌓임</li></ol></div>
+    <div><h2>왜</h2><ul><li>“구상은 여기서 마구, 잇는 건 나중에” — 대기실이 구상 탭에서도 같은 곳이라는 게 눈에 보여야 나중에 찾을 때 안 헤맴</li><li>찾을 땐 최근 순 → 방금 쓴 게 늘 맨 위</li></ul></div>
+    <div><h2>정할 것</h2><ul><li>대기실에 한 줄 쓴 카드는 <b>지금 보는 인물 보드에도</b> 저절로 붙을지 (지금은 이름이 들어가면 자동 연결)</li></ul></div>
+  </div>
+
+  <div class="next">
+    <h2>다음에 같이 볼 것</h2>
+    <ul>
+      <li><b>스타일:</b> 이 구상 화면이 <i>취향찾기.html</i>의 무대예요. 결과 줄을 보내 주시면 이 시안에 그대로 입혀서 다시 보여 드릴게요</li>
+      <li><b>대기실 크기 메뉴:</b> 지금은 모양(아이콘 / 크게) → 노트 크기(요약 · 소 · 중 · 대) 두 단계 — 한 줄로 합칠지 (<i>대기실시안 D</i>)</li>
+      <li><b>연필 자리를 보드에서도 붙일 수 있게 할지:</b> 시안은 ‘붙어 있으면 보이기만’. 붙이는 건 대기실 · 타임라인에서만</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const C={도:['이도윤','var(--c-do)'],하:['서하린','var(--c-ha)'],회:['서 회장','var(--c-hoe)']};
+const pp=w=>w.map(k=>`<span class="pp" style="--c:${C[k][1]}">${C[k][0]}</span>`).join('');
+const I={search:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>',chev:'<svg viewBox="0 0 16 16" style="width:11px;height:11px"><path d="M4 6l4 4 4-4"/></svg>',
+  chevR:'<svg viewBox="0 0 16 16" style="width:11px;height:11px"><path d="M6 4l4 4-4 4"/></svg>',pen:'<svg viewBox="0 0 16 16" style="width:10px;height:10px"><path d="M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z"/></svg>',
+  plus:'<svg viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M8 3v10M3 8h10"/></svg>',wide:'<svg viewBox="0 0 16 16"><path d="M10 2h4v4M6 14H2v-4M14 2L9 7M2 14l5-5"/></svg>'};
+const foot=c=>(c.w&&c.w.length)||c.s||c.pc||c.ep?`<div class="ft">${pp(c.w||[])}${c.s?`<span class="st">${'★'.repeat(c.s)}</span>`:''}${c.pc?`<span class="pc">${I.pen}${c.pc}</span>`:''}${c.ep?`<span class="ep">${c.ep}</span>`:''}</div>`:'';
+const mini=(c,cls='')=>`<div class="mini ${c.k} ${cls}">${cls.includes('fresh')?'<span class="just">방금</span>':''}<div>${c.x}</div>${foot(c)}</div>`;
+const topbar=`<header class="top"><div class="work">내 첫 작품</div><nav class="tabs">${['전체','구상','타임라인','관계망','위키'].map(x=>`<a class="${x==='구상'?'on':''}">${x}</a>`).join('')}</nav><div class="tools"><div class="cmd">${I.search}찾기</div>저장됨</div></header>`;
+const side=`<aside class="side"><div class="find">${I.search}이름으로 찾기</div><div class="it">작품 노트<span class="n">시놉시스</span></div><div class="sep"></div>
+  <div class="cap">인물<span class="n">3</span></div>
+  <div class="it on"><span class="dot" style="--c:var(--c-do)"></span>이도윤<span class="role">주인공</span><span class="n">8</span></div>
+  <div class="it"><span class="dot" style="--c:var(--c-ha)"></span>서하린<span class="n">6</span></div>
+  <div class="it"><span class="dot" style="--c:var(--c-hoe)"></span>서 회장<span class="n">3</span></div>
+  <div class="add">+ 인물</div><div class="sep"></div>
+  <div class="cap">설정<span class="n">2</span></div><div class="it">반지하<span class="n">2</span></div><div class="it">하린의 회사<span class="n">1</span></div>
+  <div class="sep"></div><div class="it" style="color:var(--sub)">분류 안 한 카드<span class="n">4</span></div></aside>`;
+const sheet=`<section class="sheet"><h2><span class="dot" style="--c:var(--c-do);width:9px;height:9px"></span>이도윤</h2><div class="role">주인공</div>
+  <div class="fl"><label>별칭</label><div class="v">도윤</div></div>
+  <div class="fl"><label>소개</label><div class="v">반지하에서 자란 배달 라이더. 말수가 적고 계산이 빠르다.</div></div>
+  <div class="goal">${I.chevR}목표 <span class="pill">장기 1 · 단기 2</span></div>
+  <div class="grp">
+    <div class="g">${I.chev}아비투스 · 세 자본<span class="n">3</span><span class="plus">+ 칸</span></div>
+    <div class="open"><div>경제 자본: 거의 없음. 하루 벌어 하루.</div><div>문화 자본: 책은 많이 읽었지만 티 내지 않음.</div><div>사회 자본: 배달 동료 몇 명.</div></div>
+    <div class="g">${I.chevR}아비투스 · 여섯 질문<span class="n">6</span><span class="plus">+ 칸</span></div>
+    <div class="g">${I.chevR}히스토리<span class="n">4</span><span class="plus">+ 칸</span></div>
+    <div class="g">${I.chevR}결함 · 트라우마<span class="n">2</span><span class="plus">+ 칸</span></div>
+    <div class="g" style="color:var(--faint)">+ 묶음 추가</div>
+  </div></section>`;
+// 이도윤 보드 — 마구 붙인 포스트잇 (화에 쓴 카드 3장은 숨김)
+const BOARD=[
+  {k:'scene',x:'도윤이 처음으로 하린 앞에서 웃는다. 하린은 그 웃음에 계산이 없다는 걸 알아차린다.',w:['도','하'],s:3,X:30,Y:34,pin:1,W:210},
+  {k:'scene',x:'식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척한다.',w:['도'],X:270,Y:70,pc:'46화쯤'},
+  {k:'dlg',x:'“빚은 갚는 거지, 사과하는 게 아니잖아요.”',w:['도'],X:60,Y:214,pc:'40화쯤'},
+  {k:'memo',x:'도윤의 아비투스: 계산은 빠르고 감정은 늦게 온다. 감정이 도착하는 장면을 하나씩.',w:[],X:300,Y:232,W:200},
+  {k:'scene',x:'도시락을 두 사람이 서로 다르게 먹는다 — 반찬을 아끼는 쪽과 남기는 쪽.',w:['도','하'],X:40,Y:370,pc:'초반'},
+  {k:'memo',x:'결말 후보: 도윤이 회사를 떠난다 / 하린이 집을 떠난다',w:[],X:300,Y:400}
+];
+function board(list,dx=0,extra=''){
+  return `<div class="board"><span class="zone" style="left:${32+dx}px;top:14px">만남 쪽</span><span class="zone" style="left:${300+dx}px;top:380px">결말 후보</span>
+    ${list.map(c=>`<article class="pi ${c.k} ${c.pin?'pin':''} ${c.typing?'typing':''}" style="left:${c.X+dx}px;top:${c.Y}px;--w:${c.W||190}px"><div>${c.x}${c.typing?'<span class="caret"></span>':''}</div>${foot(c)}</article>`).join('')}
+    <svg class="strings" width="100%" height="100%"><path d="M${140+dx} 150 C ${150+dx} 190, ${120+dx} 200, ${140+dx} 214"/></svg>
+    ${extra}
+    <div class="tool"><span class="new">${I.plus}새 포스트잇</span><kbd>⌘N</kbd><i></i>− 100% +<i></i>${I.wide}</div></div>`;
+}
+const bhead=`<div class="bhead"><b><span class="dot" style="--c:var(--c-do)"></span>이도윤의 보드</b><span>안 쓴 카드 6 · 쓴 카드 3</span><span class="r"><span class="tg"><span class="on">쓴 카드 숨기기</span><span>보기</span></span>${I.wide}</span></div>`;
+const PA=[
+  {k:'scene',x:'식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척한다.',w:['도'],pc:'46화쯤'},
+  {k:'scene',x:'도윤이 처음으로 하린 앞에서 웃는다. 하린은 그 웃음에 계산이 없다는 걸 알아차린다.',w:['도','하'],s:3},
+  {k:'dlg',x:'“빚은 갚는 거지, 사과하는 게 아니잖아요.”',w:['도'],pc:'40화쯤'},
+  {k:'dlg',x:'“왜 죄송하다고 안 하죠? 다들 그러던데.”',w:['하']},
+  {k:'scene',x:'도시락을 두 사람이 서로 다르게 먹는다 — 반찬을 아끼는 쪽과 남기는 쪽.',w:['도','하'],pc:'초반'},
+];
+const pool=(list,mine=true,fresh=null)=>`<aside class="pool"><div class="ph"><div class="cap">쓰고 싶은 장면<span class="r">최근 순 ${I.chev}</span></div><div class="in">한 줄 쓰고 Enter</div>
+  <nav class="ptabs"><a class="on">안 쓴 카드<span class="n">${mine?6:14}</span></a><a>쓴 카드</a><span class="who"><span class="${mine?'on':''}">이도윤</span><span class="${mine?'':'on'}">전체</span></span></nav></div>
+  <div class="plist">
+    <div class="day">오늘<span class="n">${fresh?4:3}</span></div>${fresh?mini(fresh,'fresh'):''}${mini(list[0])}${mini(list[1])}${mini(list[2])}
+    <div class="day">어제<span class="n">${mine?1:2}</span></div>${mine?'':mini(list[3],'other')}${mini(list[4])}
+  </div></aside>`;
+
+document.getElementById('va').innerHTML=`<div class="app">${topbar}<div class="body">${side}${sheet}<div class="bwrap">${bhead}${board(BOARD)}</div>${pool(PA,true)}</div></div>`;
+document.getElementById('vb').innerHTML=`<div class="app v-wide">${topbar}<div class="body">${side}<div class="bwrap">
+  <div class="mhead"><h2><span class="dot" style="--c:var(--c-do)"></span>이도윤</h2><span style="font-size:12px;color:var(--sub)">주인공</span><span class="one">반지하에서 자란 배달 라이더. 말수가 적고 계산이 빠르다.</span><span class="r"><span>안 쓴 카드 6 · 쓴 카드 3</span><span>시트 펴기 ${I.chevR}</span></span></div>
+  ${board(BOARD.concat([{k:'scene',x:'비 오는 새벽, 둘 다 잠을 못 잔 얼굴. 첫 만남의 공기.',w:['도','하'],X:560,Y:60},{k:'dlg',x:'“배달은 늦어도 사과는 안 늦어요.”',w:['도'],X:600,Y:240}]),40)}</div>${pool(PA,false)}</div></div>`;
+const typing={k:'scene',x:'하린이 우산을 거꾸로 접는다. 도윤은 그걸 말없이 다시',w:['도','하'],X:250,Y:540,typing:1,W:210};
+document.getElementById('vc').innerHTML=`<div class="app">${topbar}<div class="body">${side}${sheet}<div class="bwrap">${bhead}${board(BOARD.concat([typing]),0,
+  `<div class="hint dn" style="left:250px;top:486px">보드에 쓰는 중<small>쓰는 대로 오른쪽 ‘오늘’ 맨 위에도</small></div>`)}</div>
+  ${pool(PA,true,{k:'scene',x:'하린이 우산을 거꾸로 접는다. 도윤은 그걸 말없이 다시…',w:['도','하']})}</div></div>`;
+
+const pick=document.getElementById('pick');
+pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  pick.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view,.info').forEach(x=>x.classList.toggle('on',x.dataset.v===v));fit()});
+const stage=document.getElementById('stage'),scaler=document.getElementById('scaler');
+function fit(){const s=Math.min(1,stage.clientWidth/1280);scaler.style.transform=`scale(${s})`;stage.style.height=800*s+'px'}
+addEventListener('resize',fit);fit();
+const q=new URLSearchParams(location.search).get('v');if(q){const b=pick.querySelector(`[data-v="${q}"]`);b&&b.click()}
+</script>
+</body>
+</html>

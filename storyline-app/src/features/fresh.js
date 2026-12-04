@@ -157,12 +157,12 @@ function frShelves(sheet,side){
 }
 
 /* ---------- 구상 보드 머리: 인물 소개 한 줄 (시트는 필요할 때만 펼침) ---------- */
-function frProfile(c,n,hidden){
+function frProfile(c,cntEl){
   const open=!UIP.cl.sheet,goal=(c.longGoal||'').trim(),isSet=c.kind==='setting';
   return h('div',{class:'bhead frprof'},
     h('div',{class:'frwho'},
       h('div',{class:'frnm'},h('b',{},c.name||'(이름 없음)'),c.role?h('small',{},c.role):null,
-        h('span',{class:'fracts'},h('span',{class:'cnt'},`${n}장${hidden?` · 화에 쓴 ${hidden}장 숨김`:''}`),
+        h('span',{class:'fracts'},cntEl,
           h('button',{class:'quiet frsht'+(open?' on':''),title:open?'인물 시트 접기':'인물 시트 펼치기 — 별칭 · 소개 · 목표 · 칸 묶음',onclick:()=>toggleCl('sheet')},open?'시트 접기':'시트 펼치기'))),
       open||!c.summary?null:h('p',{class:'frsum'},c.summary),
       open||isSet?null:h('p',{class:'frgoal',title:'눌러서 시트에서 목표 고치기',onclick:()=>slidePanel('sheet',false)},h('span',{},'목표'),goal||h('em',{},'아직 없어요 · 눌러서 적기'))));
@@ -280,7 +280,7 @@ function frDefLayer(card){      // 보드 포스트잇 안에 넣어 두는 모�
 const frDefOn=()=>onBoard()&&!!UI.bdef&&!!document.querySelector('.bview');      // 보드를 다시 그려도 상태를 기억 (UI.bdef)
 function frBoardDef(view,k){      // applyView 에서 부름: 줄일 땐 기준에서, 키울 땐 12% 더 커져야 돌아옴 (경계에서 깜빡이지 않게)
   const T=frDefPx(),was=!!UI.bdef;
-  const px=(S.settings.font||14)*1.04*k,on=!!T&&(was?px<T*1.12:px<T);
+  const px=(S.settings.font||DEF_FONT)*1.04*k,on=!!T&&(was?px<T*1.12:px<T);
   UI.bdef=on;view.classList.toggle('bdef',on);if(was&&!on){frPeekHide();requestAnimationFrame(()=>hlLayoutAll(view))}      // 글이 다시 보이면 말 표시 위치를 맞춤
   if(FRFL)frFloatPlace();
 }
@@ -345,7 +345,8 @@ function frIcon(card){
   const used=episodeOf(card.id),dd=graveLeft(card);
   const el=h('div',{class:'frico'+(used?' used':'')+(dd?' wilt':'')+(card.discarded?' gone':''),'data-id':card.id,'data-dd':dd?'D-'+dd:'',draggable:true,tabindex:0,style:`--kc0:${cardColor(card)};--r:${frRot(card.id)}deg`,'aria-label':(card.text||'빈 포스트잇').slice(0,60)+(used?` · ${used.i+1}화 사용`:''),title:used?`${used.i+1}화 사용`:dd?`${dd}일 뒤 무덤으로 — 화나 보관 칸에 넣거나 별을 붙이면 안 가요`:card.discarded?'무덤 — 눌러서 되살리기':''},
     ...Array.from({length:Math.min(3,frBars(card.text))},()=>h('i')),
-    h('span',{class:'dd'},...eff(card).map(charById).filter(Boolean).slice(0,4).map(c=>h('b',{style:`--c:${c.color}`}))));
+    h('span',{class:'dd'},...eff(card).map(charById).filter(Boolean).slice(0,4).map(c=>h('b',{style:`--c:${c.color}`}))),
+    nearOf(card)?h('em',{class:'frnear',title:`✎ ${nearOf(card)}화쯤`},'✎'):null);      // 연필 자리 (오른쪽 아래 · 오른쪽 위는 D-n 자리)
   el.addEventListener('mouseenter',()=>{if(!DRAG)frPeek(card,el.getBoundingClientRect(),'left')});
   el.addEventListener('mouseleave',frPeekHide);
   el.addEventListener('click',()=>{selectCard(card.id);frPeekHide();if(!panToBoardCard(card.id))frOpen(card.id,'left')});      // 보드에 있는 카드면 보드에서 보여 줌 (따로 띄우지 않음)

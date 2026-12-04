@@ -18,8 +18,8 @@ function migrate(st){
   st.cards.forEach(c=>{if(typeof c.text!=='string')c.text=c.text==null?'':String(c.text);['chars','autoChars','offChars'].forEach(k=>{if(c[k]!==undefined&&!Array.isArray(c[k]))c[k]=[]})});
   [...st.episodes,...st.shelves||[]].forEach(e=>{if(!Array.isArray(e.cardIds))e.cardIds=[]});
   st.settings=Object.assign({theme:'auto',font:null,family:'',showUsed:false,boardBg:'',boardPat:'dot',noteWk:'m',noteHk:'s',showStrings:true,stringStyle:'thread',stringW:'m',stringColor:'#c8412b'},st.settings||{});
-  if(!st.settings.hlTouched)st.settings.hlStyle='bubble';      // 기본은 말풍선 (직접 바꾼 적이 있으면 그 값을 존중)
-  else if(!st.settings.hlStyle)st.settings.hlStyle='bubble';
+  if(!st.settings.hlTouched)st.settings.hlStyle=DEF_HL;      // 기본은 표시 안 함 (취향 진단 2026-12 · 직접 바꾼 적이 있으면 그 값을 존중)
+  else if(!st.settings.hlStyle)st.settings.hlStyle=DEF_HL;
   if(!st.settings.bubbleLv)st.settings.bubbleLv='1';
   if(!st.settings.bubbleShape)st.settings.bubbleShape='plain';      // 모든 말을 같은 모양으로 (끝맺음별 모양은 선택)
   st.links=Array.isArray(st.links)?st.links:[];st.allBoard=st.allBoard||{};
@@ -53,8 +53,11 @@ function migrate(st){
    (st.kinds||[]).forEach(k=>{if(k.key===undefined){const f=HOTKEYS.find(x=>x&&!used.has(x));k.key=f||'';if(f)used.add(f)}})}
   st.kinds=st.kinds&&st.kinds.length?st.kinds:defKinds();
   const nk=defKinds();st.kinds.forEach(k=>{if(OLD_KIND_COL[k.id]&&k.color===OLD_KIND_COL[k.id])k.color=nk.find(x=>x.id===k.id).color});
+  {const ks=new Set((st.kinds||[]).map(k=>k.id)),to=ks.has('scene')?'scene':((st.kinds||[])[0]||{}).id;      // 없는 분류의 카드(예: 예전 예시 작품의 '대사')는 장면 · 대사로 — 안 그러면 오른쪽 목록 · 필터에서 영영 안 보임
+    if(to){const fix=c=>{if(c&&!ks.has(c.kind))c.kind=to};(st.cards||[]).forEach(fix);(st.trash||[]).forEach(t=>{if(t.type==='card')fix(t.data)})}}
   st.characters=st.characters||[];st.cards=st.cards||[];st.episodes=st.episodes&&st.episodes.length?st.episodes:Array.from({length:10},newEp);
   st.noneBoard=st.noneBoard||{};st.trash=st.trash||[];st.z=st.z||1;
+  st.labels=Array.isArray(st.labels)?st.labels.filter(l=>l&&l.id&&String(l.t||'').trim()&&(l.key==='none'||st.characters.some(c=>c.id===l.key))):[];      // 보드 이름표 글자 (features/labels.js) · 지운 인물의 것은 정리
   st.shelves=Array.isArray(st.shelves)?st.shelves:[];      // 보관 칸: 아직 몇 화인지 모르는 장면을 화 번호 없이 모아 두는 곳
   st.shelves.forEach(x=>{x.id=x.id||uid();x.name=x.name||'보관';x.cardIds=Array.isArray(x.cardIds)?x.cardIds:[]});
   st.characters.forEach(c=>{c.aliases=c.aliases||[];c.kind=c.kind||'char';if(c.kind==='char'){c.longGoal=c.longGoal||'';c.goals=Array.isArray(c.goals)?c.goals:[]}c.fields=c.fields||(c.kind==='setting'?[]:defFields());if(c.kind==='setting'&&c.memo===undefined)c.memo='';c.relations=c.relations||[];c.board=c.board||{};c.color=c.color||PAL[0]});

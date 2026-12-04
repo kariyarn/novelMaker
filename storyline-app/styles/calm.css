@@ -30,3 +30,59 @@
 
 /* 둘러보기: 장마다 붙은 큰 그림 문자(이모지)는 빼고 글만 */
 .tour .tic{display:none}
+
+/* ============ 대기실(오른쪽 목록) 다듬기 — 2026-12 고른 열 가지 ============
+   ① 날짜 구분 · ④ 이 인물만 · ⑤ 방금 · ⑥ 크기 한 줄 · ⑨ 인물별 묶기 */
+#pool .pdiv{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:var(--td-xs,12px);color:var(--sub);font-weight:600;letter-spacing:.02em}
+#pool .pdiv::after{content:"";flex:1;height:1px;background:var(--line)}
+#pool .pdiv small{font-weight:400;opacity:.8;order:2}
+#pool .pdiv::after{order:3}
+#pool .plist>.pdiv:first-child{margin-top:4px}
+#pool .plist .mrow{padding:0;border-bottom:0}
+#pool .plist.frics>.pdiv{grid-column:1/-1;margin:6px 0 0}
+#pool .ptabrow{display:flex;align-items:center;gap:8px}
+#pool .ptabrow>.tabs{flex:1;min-width:0}
+#pool .pmine{flex:none;max-width:48%}
+#pool .pmine .seg{display:flex}
+#pool .pmine .seg button{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;font-size:var(--td-xs,12px)}
+.pop .psize{padding:2px 8px 6px}
+.pop .psize .seg{display:flex}
+.pop .psize .seg button{flex:1;padding-left:8px;padding-right:8px;white-space:nowrap}
+.pop .pnote{padding:2px 12px 6px;font-size:var(--td-sm,13px);color:var(--sub);max-width:220px}
+.kcard.pool.pjust{box-shadow:0 0 0 1.5px var(--acc),var(--shadow)}
+.kjust{font-size:var(--td-xs,12px);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
+.frico.pjust{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+
+/* ============ 연필 자리 (features/near.js) — '대충 40화쯤' ============ */
+.knear{display:inline-flex;align-items:center;margin-left:auto;padding:0 6px;height:19px;border:1px dashed color-mix(in srgb,var(--sub) 55%,transparent);border-radius:5px;background:transparent;color:var(--sub);font-size:var(--td-xs,12px);line-height:1;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.knear:hover{color:var(--ink);border-color:var(--sub)}
+.frico .frnear{position:absolute;right:4px;bottom:3px;font-style:normal;font-size:10px;line-height:1;color:color-mix(in srgb,var(--ink) 60%,transparent)}
+.tstrip{padding-top:12px}
+.tsnear{position:absolute;left:0;right:0;top:-11px;height:11px;pointer-events:none}
+.tsnear span{position:absolute;transform:translateX(-50%);font-size:9.5px;line-height:11px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tsbar.ndrop .tscells{outline:1.5px dashed var(--acc);outline-offset:3px;border-radius:3px}
+.tsdtip{position:absolute;top:34px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);font-size:var(--td-xs,12px);font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#pool .pdiv.near{color:var(--acc)}
+#pool .pdiv.near::after{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+
+/* ============ 보드 이름표 글자 (features/labels.js) — 상자 없이 글자만 ============ */
+.blabel{position:absolute;z-index:1;max-width:420px;padding:2px 4px;border-radius:4px;font-size:calc(var(--fs,15px)*1.2);font-weight:650;letter-spacing:.01em;color:color-mix(in srgb,var(--ink) 62%,transparent);white-space:nowrap;cursor:grab;user-select:none;outline:none}
+.blabel:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.blabel.moving{cursor:grabbing;opacity:.8}
+.blabel.editing{cursor:text;user-select:text;background:var(--panel);box-shadow:0 0 0 1.5px var(--acc);min-width:60px;color:var(--ink)}
+.blabel.editing:empty::before{content:"이름표 글자";color:var(--sub);font-weight:500}
+
+/* ============ ⑩ 인물 시트: 입력칸 상자 → 밑줄 글 (읽히는 글처럼 · 고칠 때만 밑줄이 진해짐) ============ */
+body.ui3 #app #sheet :is(input:not([type]):not(.nm):not(.flabel),input[type=text]:not(.nm):not(.flabel),textarea){background:transparent;border:0;border-radius:0;box-shadow:inset 0 -1px 0 var(--line);padding-left:0;padding-right:0}      /* 이름 · 칸 이름은 제목이라 밑줄 없음 */
+body.ui3 #app #sheet :is(input:not([type]):not(.nm):not(.flabel),input[type=text]:not(.nm):not(.flabel),textarea):hover{background:transparent;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--sub) 45%,transparent)}
+body.ui3 #app #sheet :is(input:not([type]),input[type=text],textarea):focus{background:transparent;box-shadow:inset 0 -1.5px 0 var(--acc);outline:none}
+.bcnt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
+.bcnt .useg{margin-left:8px}
+.bcnt .useg .seg button{padding:1px 8px;font-size:var(--td-xs,12px)}
+/* 인물이 많을 때: 카드 아래 '+N' · 찾아서 고르기 */
+.kmore{font-size:.76em;padding:0 6px;min-height:0;line-height:1.5;border-radius:99px;background:transparent;color:var(--sub);box-shadow:none;border:1px solid var(--line)}
+.kmore:hover{color:var(--ink)}
+.cfind{display:flex;flex-direction:column;gap:4px;min-width:200px}
+.cfind-i{width:100%}
+.cfind-l{max-height:280px;overflow:auto;display:flex;flex-direction:column}
+.cfind-t{font-size:11px;color:var(--sub);padding:6px 10px 2px}

@@ -26,7 +26,13 @@ function footEl(card){
   const restOpts=Object.assign(()=>[['','＋ 인물'],...S.characters.filter(c=>!eff(card).includes(c.id)).map(c=>[c.id,c.name])],{first:['','＋ 인물']});
   const add=rest.length?lazySel(restOpts,'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
   if(add)add.setAttribute('aria-label','인물 연결하기');
-  return h('div',{class:'kfoot'},...chips,add);
+  const CH_MAX=3;      // 인물이 많이 붙은 카드: 두 명만 보이고 나머지는 '+N' (눌러서 보기 · 해제)
+  let more=null;
+  if(chips.length>CH_MAX){const hid=ids.slice(2);chips.length=2;
+    more=h('button',{class:'kmore','data-pop':'1',title:hid.map(id=>charById(id).name).join(' · '),
+      onclick:e=>{e.stopPropagation();popMenu(more,()=>[{title:`연결된 인물 ${ids.length}명`},...eff(card).map(id=>{const c=charById(id);return {label:c.name+' — 연결 해제',sw:c.color,fn:()=>act(()=>{stamp(card);card.chars=card.chars.filter(x=>x!==id);card.autoChars=card.autoChars.filter(x=>x!==id);if(!card.offChars.includes(id))card.offChars.push(id)})}})])}},`+${hid.length}`);
+    more.addEventListener('pointerdown',e=>e.stopPropagation())}
+  return h('div',{class:'kfoot'},...chips,more,add,nearTag(card));
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
 async function delCard(id){

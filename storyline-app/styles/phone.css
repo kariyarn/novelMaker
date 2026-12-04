@@ -54,7 +54,9 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 /* 목록: 카드를 큼직하게 */
 .phls{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 0 96px}
 .phlh{font-size:13px;font-weight:600;color:var(--sub);padding:4px 4px 2px}
-.phlw{position:relative;border-radius:14px;background:var(--warn);flex:none}
+.phlw{position:relative;border-radius:14px;flex:none}
+.phlw.phswipe{background:var(--warn)}      /* 빨간 '휴지통' 바탕은 밀 때만 (늘 깔아 두면 둥근 모서리로 비쳐 카드 테두리가 분홍빛) */
+.phlw:not(.phswipe) .phldel{visibility:hidden}
 .phldel{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#fff;font-weight:700;font-size:15px;opacity:.55;transition:opacity .15s}
 .phlw.arm .phldel{opacity:1}
 .phli{position:relative;display:flex;align-items:stretch;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line);transition:transform .18s ease-out;touch-action:pan-y}

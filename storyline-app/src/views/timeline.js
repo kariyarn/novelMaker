@@ -13,7 +13,8 @@ function placeCard(cardId,epId,beforeId){
   {const c0=cardById(cardId);if(c0)ensureKindVisible(c0.kind)}
   if(!episodeOf(cardId))UI.landId=cardId;      // 새단장: 목록에서 처음 들어온 카드는 노란 종이가 하얀 카드로 바뀌며 자리를 잡음
   act(()=>{const ep=S.episodes.find(e=>e.id===epId),keep=keepSep(ep,cardId);detach([cardId]);
-    let i=beforeId?ep.cardIds.indexOf(beforeId):-1;if(i<0)i=ep.cardIds.length;ep.cardIds.splice(i,0,cardId);if(keep)ep.seps=[...(ep.seps||[]),cardId]});
+    let i=beforeId?ep.cardIds.indexOf(beforeId):-1;if(i<0)i=ep.cardIds.length;ep.cardIds.splice(i,0,cardId);if(keep)ep.seps=[...(ep.seps||[]),cardId];
+    const c=cardById(cardId);if(c)delete c.near});      // 화에 넣으면 연필 자리는 지움 (features/near.js)
 }
 const unplaceCard=id=>act(()=>detach([id]));
 function tlRecount(opt){      // 글을 고치고 나왔을 때 화 · 보관 칸 머리의 카드 수 · 글자 수만 새로 (전체를 다시 그리지 않음)
@@ -249,7 +250,7 @@ function renderTimeline(m){
   bindPanScroll(cols);
   if(hi-lo>=STRIP_MIN)m.append(tlStrip(cols,lo,hi));      // 화가 많으면 한눈에 보는 띠 + 몇 화로 가기
   m.append(cols);
-  tlCues(cols);
+  tlCues(cols);nearTrack(cols);      // 보이는 화가 바뀌면 오른쪽 목록의 '이 근처' 카드도 따라감 (features/near.js)
 }
 /* 300화 작품을 위한 개요 띠: 화 하나가 한 칸 (비었음 · 카드 있음 · 분량 목표 채움) · 지금 보이는 곳은 테두리 · 누르거나 끌면 그 화로 · 오른쪽 칸에 번호를 넣고 Enter */
 const STRIP_MIN=20;
@@ -274,11 +275,21 @@ function tlStrip(cols,lo,hi){
   const labs=h('div',{class:'tslabs'});
   const ls=gs>0?gs*Math.ceil((hi-lo)/gs/10):0;      // 번호는 많아야 10개 남짓 (묶음 단위의 배수로)
   if(ls)for(let i=lo;i<hi;i++)if(i===lo||i%ls===0)labs.append(h('span',{style:`left:${(i-lo)/(hi-lo)*100}%`},String(i+1)));
-  const bar=h('div',{class:'tsbar'},labs,cells,win);
+  const nm=h('div',{class:'tsnear'}),cnt={};      // 연필 자리: 그 화 근처에 연필로 둔 카드가 있으면 띠 위에 ✎ (features/near.js)
+  S.cards.forEach(c=>{const n=nearOf(c);if(n&&n-1>=lo&&n-1<hi&&!shelfOf(c.id)&&!c.filed)cnt[n-1]=(cnt[n-1]||0)+1});
+  Object.entries(cnt).forEach(([i,k])=>nm.append(h('span',{style:`left:${(i-lo+.5)/(hi-lo)*100}%`,title:`${+i+1}화쯤 연필 ${k}장`},'✎'+(k>1?k:''))));
+  const bar=h('div',{class:'tsbar'},nm,labs,cells,win);
   const at=x=>{const r=cells.getBoundingClientRect();return lo+Math.min(hi-lo-1,Math.max(0,Math.floor((x-r.left)/r.width*(hi-lo))))};
   bar.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();tlGoEp(at(e.clientX),cols);
     const mv=ev=>{const c=cols.querySelector(`.tlcol[data-ep="${at(ev.clientX)}"]`);if(c)cols.scrollLeft=c.offsetLeft-cols.offsetLeft-28};
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+  // 오른쪽 목록의 카드를 띠에 끌어 놓으면 '그 화쯤'에 연필로 (화에는 안 넣음)
+  const tip=h('div',{class:'tsdtip'});
+  bar.addEventListener('dragover',e=>{if(!DRAG)return;const c=cardById(DRAG.id);if(!c||episodeOf(c.id)||isWikiKind(c.kind))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+    const n=at(e.clientX),r=cells.getBoundingClientRect();bar.classList.add('ndrop');tip.textContent=`여기쯤 놓기 → ✎ ${n+1}화쯤`;tip.style.left=Math.max(0,Math.min(r.width,e.clientX-r.left))+'px';if(!tip.isConnected)bar.append(tip)});
+  bar.addEventListener('dragleave',e=>{if(!bar.contains(e.relatedTarget)){bar.classList.remove('ndrop');tip.remove()}});
+  bar.addEventListener('drop',e=>{bar.classList.remove('ndrop');tip.remove();if(!DRAG)return;e.preventDefault();e.stopPropagation();const id=DRAG.id,n=at(e.clientX)+1;DRAG=null;
+    setNear([id],n);toast(`✎ ${n}화쯤에 연필로 뒀어요 — 화에는 안 넣었어요`,{undo:true})});
   const sync=()=>{const cl=[...cols.querySelectorAll('.tlcol[data-ep]')];if(!cl.length)return;
     const L=cols.scrollLeft+cols.offsetLeft,R=L+cols.clientWidth,vis=cl.filter(c=>c.offsetLeft+c.offsetWidth>L+8&&c.offsetLeft<R-8).map(c=>+c.dataset.ep);
     if(!vis.length)return;const a=Math.min(...vis),b=Math.max(...vis)+1;

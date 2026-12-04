@@ -7,6 +7,7 @@
 :root[data-theme=nord]{--onacc:#1b2330}
 /* 포스트잇 색: 같은 색 기조에 테마 톤을 섞음 (--pm 원래 색 비율 · --pt 섞을 색) — 라이트는 은은한 틴트, 다크는 한 단계 가라앉힘 */
 [style*="--kc0"]{--kc:color-mix(in oklab,var(--kc0) var(--pm,100%),var(--pt,#fff))}
+:root{--pm:72%}:root[data-theme=contrast]{--pm:100%}      /* 밝은 기본 화면은 포스트잇 색을 은은하게 (취향 진단 2026-12) · 고대비는 또렷하게 그대로 */
 :root[data-theme=dark]{--pm:84%;--pt:#37373d}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--pm:84%;--pt:#37373d}}
 :root[data-theme=midnight]{--pm:84%;--pt:#2f3560}
