@@ -157,12 +157,12 @@ function frShelves(sheet,side){
 }
 
 /* ---------- 구상 보드 머리: 인물 소개 한 줄 (시트는 필요할 때만 펼침) ---------- */
-function frProfile(c,n,hidden){
+function frProfile(c,cntEl){
   const open=!UIP.cl.sheet,goal=(c.longGoal||'').trim(),isSet=c.kind==='setting';
   return h('div',{class:'bhead frprof'},
     h('div',{class:'frwho'},
       h('div',{class:'frnm'},h('b',{},c.name||'(이름 없음)'),c.role?h('small',{},c.role):null,
-        h('span',{class:'fracts'},h('span',{class:'cnt'},`${n}장${hidden?` · 화에 쓴 ${hidden}장 숨김`:''}`),
+        h('span',{class:'fracts'},cntEl,
           h('button',{class:'quiet frsht'+(open?' on':''),title:open?'인물 시트 접기':'인물 시트 펼치기 — 별칭 · 소개 · 목표 · 칸 묶음',onclick:()=>toggleCl('sheet')},open?'시트 접기':'시트 펼치기'))),
       open||!c.summary?null:h('p',{class:'frsum'},c.summary),
       open||isSet?null:h('p',{class:'frgoal',title:'눌러서 시트에서 목표 고치기',onclick:()=>slidePanel('sheet',false)},h('span',{},'목표'),goal||h('em',{},'아직 없어요 · 눌러서 적기'))));

@@ -9,7 +9,7 @@ function renderBoard(m){
   view.append(world);m.append(view);
   // 왼쪽 위: 보드 이름 · 장수 (목표 알약도 여기에)
   const RO=UI.mode==='all',GR=key==='grave',on=kindsOn();      // GR: 무덤 보드 (새로 만들지 않음)
-  const bhead=UI.mode==='story'&&c?frProfile(c,cards.length,hidden):h('div',{class:'bhead'},h('b',{},name),h('span',{class:'muted'},`${cards.length}장${hidden?` · 화에 쓴 ${hidden}장 숨김`:''}`),RO?h('span',{class:'robadge',title:'전체 보기는 모아 보기 전용이에요. 만들기 · 고치기는 인물 보드에서 해요 (포스트잇 두 번 누르면 이동)'},'보기 전용'):null,
+  const bhead=UI.mode==='story'&&c?frProfile(c,boardCount(key,cards.length,hidden)):h('div',{class:'bhead'},h('b',{},name),boardCount(key,cards.length,hidden),RO?h('span',{class:'robadge',title:'전체 보기는 모아 보기 전용이에요. 만들기 · 고치기는 인물 보드에서 해요 (포스트잇 두 번 누르면 이동)'},'보기 전용'):null,
     GR&&cards.length?h('button',{class:'quiet gvall',title:'무덤 카드를 모두 오른쪽 목록으로 (타이머는 처음부터)',onclick:()=>reviveCards(cards.map(x=>x.id))},'모두 되살리기'):null);
   view.append(bhead);
   { const gs=m.querySelector('.goalstrip.mini');if(gs)bhead.append(gs); }
@@ -20,7 +20,7 @@ function renderBoard(m){
   const viewLabel=ufLabel+(on.length?` · ${on.map(id=>kindOf(id).name).join('·')}`:'');
   const dock=h('div',{class:'bdock'},
     RO||GR?null:dbtn('zen','집중','집중 모드 — 포스트잇 한 장씩 크게 (⌥Z)',()=>zenOpen(),'dk-zen'),
-    RO||GR?null:dbtn('plusc','새 포스트잇','새 포스트잇 (빈 곳 더블클릭 · ⌘N)',b=>pop(b,[{title:'새 포스트잇'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)}))]),'dk-new'),
+    RO||GR?null:dbtn('plusc','새 포스트잇','새 포스트잇 (빈 곳 더블클릭 · ⌘N)',b=>pop(b,[{title:'새 포스트잇'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)})),'sep',{label:'이름표 글자 (상자 없이 글자만)',hint:'⇧ 더블클릭',fn:addLabelHere}]),'dk-new'),
     dbtn('eye',GR?(on.length?on.map(id=>kindOf(id).name).join('·'):'전체'):viewLabel,'보이는 포스트잇 고르기 (사용 여부 · 분류)',b=>pop(b,()=>[...(GR?[]:[{title:'보이는 포스트잇'},...[['all','전체','⌥1'],['unused','미사용 (타임라인에 안 쓴 것)','⌥2'],['used','사용','⌥3']].map(([k,n,hk2])=>({label:n,hint:hk2,on:useMode()===k,keep:true,fn:()=>setSetting('useFilter',k)}))]),
       ...(GR?[]:['sep']),{label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
       ...(GR?[]:['sep',{label:'핀 꽂은 카드는 사용했어도 계속 보이기',on:!!S.settings.pinAlways,keep:true,fn:()=>setSetting('pinAlways',!S.settings.pinAlways)}]),
@@ -49,6 +49,7 @@ function renderBoard(m){
   if(asList){renderUsedList(view,cards,key,RO);return}
   world.append(h('div',{class:'orig',title:'원점 (처음 중앙점)'}));
   cards.forEach(card=>world.append(kcard(card,'board',{key})));
+  boardLabels(world,key);      // 빈 곳의 이름표 글자 (features/labels.js)
   const mkSvg=c=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('class','strings');e.setAttribute('width','1');e.setAttribute('height','1');return e};
   const strings=mkSvg('');
   // 줄을 누르면 이 줄만의 색을 고르거나 끊을 수 있음
@@ -90,6 +91,7 @@ function renderBoard(m){
     if(e.target!==view&&e.target!==world)return;
     if(UI.mode==='all'||key==='grave')return;      // 전체 보기는 보기 전용 · 무덤에는 새로 만들지 않음
     const r=view.getBoundingClientRect(),v=getView(key);
+    if(e.shiftKey)return addLabel(key,(e.clientX-r.left-v.x)/v.k-20,(e.clientY-r.top-v.y)/v.k-12);      // ⇧ + 더블클릭: 이름표 글자
     addBoardCard(kindOf(quickKind()).id,(e.clientX-r.left-v.x)/v.k,(e.clientY-r.top-v.y)/v.k);
   });
   view.addEventListener('wheel',e=>{
@@ -132,6 +134,13 @@ function reflowAll(){
   pos.forEach(([it,k,y])=>{const x=ox+k*(w+gap),yy=oy+y;
     B[it.id]=Object.assign(B[it.id]||{},{x:Math.round(x),y:Math.round(yy),w,h:it.h,r:0});it.e.style.left=Math.round(x)+'px';it.e.style.top=Math.round(yy)+'px';it.e.style.width=w+'px';it.e.style.setProperty('--rot','0deg')});
   UIP.allSig=items.map(i=>i.id).sort().join(',');UIP.allArr=false;saveUIP();
+}
+/* ⑦ 보드 머리의 장수: '안 쓴 카드 6 · 쓴 카드 3' + 쓴 카드 숨기기 / 보기 (처음 봐도 알 수 있는 말로) */
+function boardCount(key,shown,hidden){
+  if(key==='grave'||UI.mode==='all')return h('span',{class:'cnt muted'},`${shown}장${hidden?` · 화에 쓴 ${hidden}장 숨김`:''}`);      // 무덤 · 전체 보기는 그대로
+  const all=cardsOf(key).filter(c=>kindOk(c)&&!c.discarded&&!c.filed),us=all.filter(c=>episodeOf(c.id)||shelfOf(c.id)).length,un=all.length-us,m=useMode();
+  return h('span',{class:'cnt bcnt'},h('span',{},`안 쓴 카드 ${un}`),us?h('span',{},` · 쓴 카드 ${us}`):null,
+    us&&m!=='used'?h('span',{class:'useg',title:'화나 보관 칸에 넣은 카드를 보드에서 숨기거나 보이기'},segOld([['unused','쓴 카드 숨기기'],['all','보기']],m,k=>setSetting('useFilter',k))):null);
 }
 function addBoardCard(kindId,wx,wy){
   if(UI.mode==='all')return toast('전체 보기에서는 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');

@@ -57,6 +57,7 @@ function migrate(st){
     if(to){const fix=c=>{if(c&&!ks.has(c.kind))c.kind=to};(st.cards||[]).forEach(fix);(st.trash||[]).forEach(t=>{if(t.type==='card')fix(t.data)})}}
   st.characters=st.characters||[];st.cards=st.cards||[];st.episodes=st.episodes&&st.episodes.length?st.episodes:Array.from({length:10},newEp);
   st.noneBoard=st.noneBoard||{};st.trash=st.trash||[];st.z=st.z||1;
+  st.labels=Array.isArray(st.labels)?st.labels.filter(l=>l&&l.id&&(l.key==='none'||st.characters.some(c=>c.id===l.key))):[];      // 보드 이름표 글자 (features/labels.js) · 지운 인물의 것은 정리
   st.shelves=Array.isArray(st.shelves)?st.shelves:[];      // 보관 칸: 아직 몇 화인지 모르는 장면을 화 번호 없이 모아 두는 곳
   st.shelves.forEach(x=>{x.id=x.id||uid();x.name=x.name||'보관';x.cardIds=Array.isArray(x.cardIds)?x.cardIds:[]});
   st.characters.forEach(c=>{c.aliases=c.aliases||[];c.kind=c.kind||'char';if(c.kind==='char'){c.longGoal=c.longGoal||'';c.goals=Array.isArray(c.goals)?c.goals:[]}c.fields=c.fields||(c.kind==='setting'?[]:defFields());if(c.kind==='setting'&&c.memo===undefined)c.memo='';c.relations=c.relations||[];c.board=c.board||{};c.color=c.color||PAL[0]});

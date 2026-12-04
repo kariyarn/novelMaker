@@ -85,8 +85,8 @@ body.tidy.ui3 #app.m-tl2 #mid{background:var(--bg)}
 body.tidy.ui3 #sheet .fl,body.tidy.ui3 #left .lbh>b,body.tidy .frch .tlhead b.frno,body.tidy .frlb{letter-spacing:.02em!important;opacity:1!important}
 body.tidy.ui3 #sheet .fl{font-size:var(--td-xs)!important;font-weight:500!important;margin-top:8px}
 /* 시트의 글 칸이 '쓸 수 있는 곳'으로 보이게 */
-body.tidy #sheet :is(textarea.fval,textarea.box,input.role){background:var(--fill)!important;border-radius:var(--td-rm)!important;padding:8px 12px!important;min-height:36px}
-body.tidy #sheet :is(textarea.fval,textarea.box,input.role):focus{background:var(--panel)!important}
+body.tidy #sheet :is(textarea.fval,textarea.box,input.role){background:transparent!important;border-radius:0!important;padding:6px 0!important;min-height:32px}      /* 입력칸 상자 대신 밑줄 글 (2026-12 · 밑줄은 calm.css) */
+body.tidy #sheet :is(textarea.fval,textarea.box,input.role):focus{background:transparent!important}
 body.tidy .wprog input{width:88px!important}
 /* 빈 보드: 안내 글과 원점 표시가 겹치지 않게 */
 body.tidy .bview:has(.bempty) .orig{display:none}
