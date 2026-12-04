@@ -21,7 +21,9 @@ function openKV(){      // → {mem: Map(전부), put, del, clear, flush}
         let chain=Promise.resolve();
         const kv={mem};
         const fail=err=>{console.error('저장 실패',err);try{if(kv.onError)kv.onError(err)}catch(e){}};      // 저장 공간이 모자라는 등: 알려 줌 (web/boot.js)
-        const tx=fn=>{chain=chain.then(()=>new Promise(ok=>{let w;try{w=db.transaction(OS,'readwrite');fn(w.objectStore(OS))}catch(e){fail(e);return ok()}w.oncomplete=()=>ok();w.onerror=w.onabort=()=>{fail(w.error);ok()}}));return chain};
+        // 트랜잭션은 부른 그 자리에서 바로 엶: 같은 저장소의 readwrite 는 연 순서대로 실행되니 순서는 그대로 지켜지고,
+        //   창을 닫는(새로 고치는) 순간에 부른 저장도 앞의 저장이 끝나길 기다리다 사라지지 않음
+        const tx=fn=>{const p=new Promise(ok=>{let w;try{w=db.transaction(OS,'readwrite');fn(w.objectStore(OS))}catch(e){fail(e);return ok()}w.oncomplete=()=>ok();w.onerror=w.onabort=()=>{fail(w.error);ok()}});chain=chain.then(()=>p);return chain};
         res(Object.assign(kv,{
           put:(k,v)=>{mem.set(k,v);return tx(s=>s.put(v,k))},
           del:k=>{mem.delete(k);return tx(s=>s.delete(k))},

@@ -135,7 +135,7 @@ function phBuildWrite(){
     if(e.inputType==='insertText'&&(e.data==='"'||e.data==="'")&&ta.selectionStart===ta.selectionEnd){      // 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것)
       const p=ta.selectionStart,prev=ta.value[p-2],open=p<2||PH_OPENER.test(prev);
       ta.setRangeText(e.data==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
-    edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
+    phTally();edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
   });
   ta.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')phEnter(e,ta)});
   ta.addEventListener('change',phCommit);
@@ -161,17 +161,26 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
   if(PHONE.rid!==c.id){ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
-  PHONE.rid=c.id;phIndentEmpty();
+  PHONE.rid=c.id;phIndentEmpty();PHONE.plen=phNs(ta.value);      // 오늘 쓴 글자 수의 기준 (불러온 글은 셈하지 않음)
   const card=PHONE.w.card,k=kindOf(c.kind),kb=PHONE.w.kind;
   kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.setAttribute('aria-label','분류: '+k.name+' (바꾸기)');kb.title=k.name;
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
   ZEN.dir=0;phMeta();phTypewriter();
 }
+/* 오늘 쓴 글자 수 (이 폰에서 · 공백 빼고 · 지우면 줄어듦 · 날이 바뀌면 0부터) — 원고 앱의 '오늘 쓴 양'처럼 */
+const phNs=t=>String(t||'').replace(/\s/g,'').length;
+const phDayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const phToday=()=>{const t=UIP.phday;return t&&t.d===phDayKey()?t.n:0};
+function phTally(){
+  const cur=phNs(PHONE.ta.value),prev=PHONE.plen??cur;PHONE.plen=cur;if(cur===prev)return;
+  UIP.phday={d:phDayKey(),n:Math.max(0,phToday()+cur-prev)};saveUIP();
+}
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
   const lines=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)):[];
   const len=phView().cnt==='all'?lines.map(l=>l.trim()).join('').length:lines.join('').replace(/\s/g,'').length;      // 글자 수 (구분선 빼고): 기본은 공백 빼고(원고 내보내기와 같은 셈) · 공백 포함은 줄 앞뒤(들여쓰기)만 빼고
-  f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'');
+  const td=phToday();
+  f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'')+(td>0?` · 오늘 +${td.toLocaleString()}`:'');
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
 function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
