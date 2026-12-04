@@ -170,7 +170,7 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
   const lines=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)):[];
-  const len=phView().cnt==='all'?lines.map(l=>l.trim()).join('').length:lines.join('').replace(/\s/g,'').length;      // 공백 포함: 줄 앞뒤(들여쓰기)는 빼고 글 사이 띄어쓰기만      // 지금 카드 글자 수 (구분선 빼고) — 기본은 공백 빼고(원고 내보내기와 같은 셈), 고르면 공백 포함 (연재처 기준)
+  const len=phView().cnt==='all'?lines.map(l=>l.trim()).join('').length:lines.join('').replace(/\s/g,'').length;      // 글자 수 (구분선 빼고): 기본은 공백 빼고(원고 내보내기와 같은 셈) · 공백 포함은 줄 앞뒤(들여쓰기)만 빼고
   f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'');
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
@@ -263,7 +263,7 @@ function phInsert(a,b){
   const ta=PHONE&&PHONE.ta;if(!ta)return;
   let s=ta.selectionStart;const e=ta.selectionEnd,v=ta.value;
   if(a==='---'){
-    const ls=v.lastIndexOf('\n',s-1)+1;if(s===e&&v.slice(ls,s)===PH_IND)s=ls;      // 들여쓰기 한 칸만 있는 줄: 그 자리에 구분선      // 구분선은 줄 하나를 차지: 앞뒤로 줄을 바꿔 넣고 그 아래에서 계속
+    const ls=v.lastIndexOf('\n',s-1)+1;if(s===e&&v.slice(ls,s)===PH_IND)s=ls;      // 구분선은 줄 하나를 차지 (앞뒤로 줄을 바꿔 넣고 그 아래에서 계속) · 들여쓰기 한 칸만 있는 줄이면 그 자리에
     const pre=s>0&&v[s-1]!=='\n'?'\n':'',post=v[e]==='\n'?'':'\n'+(phView().para==='indent'?PH_IND:'');
     ta.setRangeText(pre+ZDIV+post,s,e,'end');
   }else{
