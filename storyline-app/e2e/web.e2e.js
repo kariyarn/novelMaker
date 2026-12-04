@@ -285,7 +285,10 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     // 좁은 화면의 PC 화면: '폰 화면으로' 버튼으로 돌아옴 (다시 열어도)
     await p.reload();await p.locator('#tophone').waitFor({timeout:20000});
     assert.equal(await p.evaluate(()=>{const b=document.getElementById('tophone'),r=b.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b}),true,'버튼이 가려지지 않음');
-    await p.waitForFunction(()=>document.getElementById('tophone').getBoundingClientRect().height>=48*2,null,{timeout:3000});      // 줄여 보이는 만큼 커짐
+    // 줄여 보이는 만큼 커짐: 화면에 보이는 크기(줄인 배율로 나눈 것)가 44px 이상 — 넓은 화면이 얼마나 펼쳐졌는지(브라우저마다 · 때마다 다름)와 상관없이
+    await p.waitForFunction(()=>{const b=document.getElementById('tophone'),z=Math.max(1,window.visualViewport?1/visualViewport.scale:1,innerWidth/screen.width);return z>1.2&&b.getBoundingClientRect().height/z>=44},null,{timeout:3000}).catch(async e=>{
+      const st=await p.evaluate(()=>{const b=document.getElementById('tophone');return {h:b.getBoundingClientRect().height,tf:b.style.transform,iw:innerWidth,sw:screen.width,vv:window.visualViewport&&visualViewport.scale,dw:document.documentElement.clientWidth}});
+      throw new Error('폰 화면으로 버튼이 안 커짐: '+JSON.stringify(st)+' · '+e.message)});
     await p.locator('#tophone').dispatchEvent('click');      // (폰 흉내에서는 넓은 PC 화면 때문에 누를 자리가 어긋나서)
     await p.locator('#phone .phtop').waitFor();
     assert.deepEqual(P.problems,[]);
