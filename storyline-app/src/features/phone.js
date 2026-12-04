@@ -180,7 +180,7 @@ function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   const lines=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)):[];
   const len=phView().cnt==='all'?lines.map(l=>l.trim()).join('').length:lines.join('').replace(/\s/g,'').length;      // 글자 수 (구분선 빼고): 기본은 공백 빼고(원고 내보내기와 같은 셈) · 공백 포함은 줄 앞뒤(들여쓰기)만 빼고
   const td=phToday();
-  f.querySelector('.phpos').textContent=(n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:'')+(td>0?` · 오늘 +${td.toLocaleString()}`:'');
+  f.querySelector('.phpos').replaceChildren((n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:''),td>0?h('small',{},`오늘 +${td.toLocaleString()}`):'');      // 오늘 쓴 양은 아랫줄에 작게 (좁은 폰에서 줄이 엉뚱하게 꺾이지 않게)
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
 function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
