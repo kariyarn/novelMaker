@@ -173,14 +173,20 @@ const phDayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+
 const phToday=()=>{const t=UIP.phday;return t&&t.d===phDayKey()?t.n:0};
 function phTally(){
   const cur=phNs(PHONE.ta.value),prev=PHONE.plen??cur;PHONE.plen=cur;if(cur===prev)return;
-  UIP.phday={d:phDayKey(),n:Math.max(0,phToday()+cur-prev)};saveUIP();
+  const was=phToday(),g=phView().goal;
+  UIP.phday={d:phDayKey(),n:Math.max(0,was+cur-prev)};saveUIP();
+  if(g&&was<g&&UIP.phday.n>=g)toast(`오늘 목표 ${g.toLocaleString()}자를 채웠어요`);
+}
+function phTodayEl(td){      // 오늘 쓴 양 (목표가 있으면 '+1,234 / 5,000' · 채우면 ✓)
+  const g=phView().goal;if(!(td>0)&&!g)return '';
+  return h('small',{class:g&&td>=g?'done':''},`오늘 +${Math.max(0,td).toLocaleString()}`+(g?` / ${g.toLocaleString()}${td>=g?' ✓':''}`:''));
 }
 function phMeta(){      // 아래 줄: 몇 번째 카드인지 · 넘기기
   if(!PHONE||!PHONE.w)return;const n=ZEN.ids.length,i=ZEN.i,f=PHONE.w.foot;
   const lines=PHONE.ta?PHONE.ta.value.split('\n').filter(l=>!DIVRE.test(l)):[];
   const len=phView().cnt==='all'?lines.map(l=>l.trim()).join('').length:lines.join('').replace(/\s/g,'').length;      // 글자 수 (구분선 빼고): 기본은 공백 빼고(원고 내보내기와 같은 셈) · 공백 포함은 줄 앞뒤(들여쓰기)만 빼고
   const td=phToday();
-  f.querySelector('.phpos').replaceChildren((n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:''),td>0?h('small',{},`오늘 +${td.toLocaleString()}`):'');      // 오늘 쓴 양은 아랫줄에 작게 (좁은 폰에서 줄이 엉뚱하게 꺾이지 않게)
+  f.querySelector('.phpos').replaceChildren((n?`${i+1} / ${n}`:'0')+(len?` · ${len.toLocaleString()}자`:''),phTodayEl(td));      // 오늘 쓴 양은 아랫줄에 작게 (좁은 폰에서 줄이 엉뚱하게 꺾이지 않게)
   f.querySelector('.phprev').disabled=i<=0;f.querySelector('.phnext').disabled=i>=n-1;
 }
 function phNewCard(){      // 누른 순간 쓰는 칸에 커서 → 키보드가 바로 올라옴 (사용자가 누른 그 안에서 focus 해야 iPhone 이 키보드를 띄움)
@@ -444,7 +450,7 @@ function phMenu(){
 
 /* ---------- 글자 · 문단 보기 (쓰기 화면 위 줄의 Aa): 이 폰에만 저장 (PC 화면의 글자 크기와 따로) ----------
    글꼴은 PC 화면과 같은 설정 (내 글꼴 파일은 기기마다 올림) · 고르는 즉시 뒤의 글에 보임 (Bear · 킨들의 Aa 처럼) */
-const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:''};
+const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:'',goal:0};
 const PH_LH={s:1.55,m:1.75,l:2.05},PH_LS={s:'-0.03em',m:'0',l:'0.04em'},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
 const phView=()=>Object.assign({},PH_VIEW_DEF,UIP.ph||{});
 function phApplyView(){
@@ -502,6 +508,7 @@ function phViewSheet(){
       line('정렬',seg('al',[['','왼쪽'],['just','양쪽']])),
       line('쓰는 줄 가운데',seg('tw',[[true,'켜기'],[false,'끄기']]),'쓰는 줄이 늘 화면 가운데 (타자기처럼)'),
       line('글자 수',seg('cnt',[['','공백 빼고'],['all','공백 포함']]),'아래 줄의 글자 수'),
+      line('오늘 목표',seg('goal',[[0,'없음'],[3000,'3천'],[5000,'5천'],[10000,'1만']]),'오늘 이 폰에서 쓴 글자 수 (공백 빼고)'),
       UIP.ph?h('button',{class:'phrow phadd',onclick:()=>{delete UIP.ph;saveUIP();phApplyView();phMeta();draw()}},'처음 모양으로'):null,
       file].filter(Boolean));      // 조건에 안 맞는 줄(null)은 빼고
   };

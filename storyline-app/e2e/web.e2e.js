@@ -494,6 +494,9 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.keyboard.type('비가 온다');await p.keyboard.press('Enter');await p.keyboard.type('우산');
     assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산');
     assert.match(await p.locator('.phpos').innerText(),/· 7자\s*오늘 \+6$/,'공백 포함 (들여쓰기는 빼고) · 오늘 쓴 글자 수 (공백 빼고)');
+    await p.evaluate(()=>phSetView('goal',3000));
+    assert.match(await p.locator('.phpos').innerText(),/오늘 \+6 \/ 3,000$/,'오늘 목표');
+    await p.evaluate(()=>phSetView('goal',0));
     // 한 줄 띄우기로 바꾸고 '지금 카드 글에도' → 들여쓰기를 거두고 문단 사이에 빈 줄
     await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();
     await p.locator('.phsheet button',{hasText:'한 줄 띄우기'}).tap();
