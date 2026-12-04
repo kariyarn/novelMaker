@@ -131,7 +131,7 @@ function phBuildWrite(){
   ta.addEventListener('input',e=>{
     const rid=PHONE.rid;if(!rid||!cardById(rid))return;
     if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
-      if(v.slice(ls,p)==='---'&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV,ls,p,'end')}
+      if(/^\u3000?---$/.test(v.slice(ls,p))&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV+(phView().para==='indent'&&p===v.length?'\n'+PH_IND:''),ls,p,'end')}      // 들여쓰기 줄에서 쳐도 · 들여쓰기면 구분선 다음 줄도 한 칸
     if(e.inputType==='insertText'&&(e.data==='"'||e.data==="'")&&ta.selectionStart===ta.selectionEnd){      // 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것)
       const p=ta.selectionStart,prev=ta.value[p-2],open=p<2||PH_OPENER.test(prev);
       ta.setRangeText(e.data==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
@@ -261,9 +261,10 @@ function phSymBar(){
 }
 function phInsert(a,b){
   const ta=PHONE&&PHONE.ta;if(!ta)return;
-  const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value;
-  if(a==='---'){      // 구분선은 줄 하나를 차지: 앞뒤로 줄을 바꿔 넣고 그 아래에서 계속
-    const pre=s>0&&v[s-1]!=='\n'?'\n':'',post=v[e]==='\n'?'':'\n';
+  let s=ta.selectionStart;const e=ta.selectionEnd,v=ta.value;
+  if(a==='---'){
+    const ls=v.lastIndexOf('\n',s-1)+1;if(s===e&&v.slice(ls,s)===PH_IND)s=ls;      // 들여쓰기 한 칸만 있는 줄: 그 자리에 구분선      // 구분선은 줄 하나를 차지: 앞뒤로 줄을 바꿔 넣고 그 아래에서 계속
+    const pre=s>0&&v[s-1]!=='\n'?'\n':'',post=v[e]==='\n'?'':'\n'+(phView().para==='indent'?PH_IND:'');
     ta.setRangeText(pre+ZDIV+post,s,e,'end');
   }else{
     const mid=v.slice(s,e);ta.setRangeText(a+mid+b,s,e,'end');
