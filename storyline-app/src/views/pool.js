@@ -11,7 +11,11 @@ function poolPass(c){
   if(UI.pnew&&UI.pnew.has(c.id))return true;      // 방금 이 목록에서 만든 카드는 종류와 상관없이 보임
   const own=poolOwn(),o=cardOwners(c);return (own.char&&o.char)||(own.setting&&o.setting)||(own.none&&o.none)||false;
 }
-const poolMatch=c=>poolPass(c)&&(!UI.pchar||eff(c).includes(UI.pchar))&&(!UI.pq.trim()||c.text.toLowerCase().includes(UI.pq.trim().toLowerCase()));      // 사용 탭만 빼고 지금 목록 조건 전부
+/* ④ 구상 탭에서 인물 · 설정 보드를 보고 있으면 '이 인물만 / 전체' (기억함 · 기본은 전체) */
+const poolMineKey=()=>UI.mode==='story'&&!UI.folderView&&charById(UI.sel)?UI.sel:null;
+const poolMine=()=>!!UIP.pmine&&poolMineKey();
+const poolCharF=()=>poolMine()||UI.pchar;      // 지금 거르는 인물 (스위치가 켜져 있으면 그 인물)
+const poolMatch=c=>poolPass(c)&&(!poolCharF()||eff(c).includes(poolCharF())||(UI.pnew&&UI.pnew.has(c.id)))&&(!UI.pq.trim()||c.text.toLowerCase().includes(UI.pq.trim().toLowerCase()));      // 사용 탭만 빼고 지금 목록 조건 전부
 /* 분류 칩: [전체]가 켜진 상태에서 하나를 누르면 그 분류만 · 그다음부터는 누를 때마다 켜고 끄기 (다 끄면 전체로) */
 function kindChips(){
   const ks=UI.mode==='tl'?S.kinds.filter(k=>kindDest(k)==='draft'):S.kinds,cur=poolKinds(),all=!kindsOn().length;
@@ -66,8 +70,11 @@ document.addEventListener('click',e=>{
 },true);
 /* 오른쪽 목록 배치: 등록 순서대로 가장 짧은 열에 차례로 쌓음 (왼→오른쪽, 위→아래 · 아래 빈틈 최소) */
 function masonry(list){
-  list=list||document.querySelector('#pool .plist');if(!list||!list._cards)return;
-  const mrow=list.querySelector('.mrow'),cards=list._cards;if(!mrow)return;
+  list=list||document.querySelector('#pool .plist');if(!list||!list._groups)return;
+  list._groups.forEach(g=>masonry1(list,g.mrow,g.cards));
+}
+function masonry1(list,mrow,cards){
+  if(!mrow||!mrow.isConnected)return;
   const W=mrow.clientWidth;if(!W)return;
   const small=(UIP.ps||'m')==='s',gap=small?8:10,min={s:168,m:230,l:320,x:230}[UIP.ps||'m'];
   const n=Math.max(1,Math.floor((W+gap)/(min+gap)));
@@ -80,42 +87,99 @@ function masonry(list){
 }
 let masonT=0;const masonSoon=()=>{clearTimeout(masonT);masonT=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#pool')&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return;masonry()},160)};
 document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#pool .plist'))masonSoon()});
+/* ① 오른쪽 목록 나누기: 방금(⑤ 보드에 막 쓴 카드) → 별 붙인 카드 → 날짜(오늘 · 어제 · 이번 주 · 지난주 · 이번 달 · 달) 또는 ⑨ 인물별
+   날짜는 지금 정렬 기준(등록일 / 수정일)을 따름 · 순서는 정렬된 그대로 (묶음은 처음 나온 순서) */
+const DAYMS=864e5;
+function poolDay(t){
+  if(!t)return '날짜 모름';
+  const d0=new Date();d0.setHours(0,0,0,0);const t0=d0.getTime();
+  if(t>=t0)return t>Date.now()+DAYMS?'날짜 모름':'오늘';      // 기기 시계가 앞서 있던 카드는 '오늘'로 (아주 먼 미래면 모름)
+  if(t>=t0-DAYMS)return '어제';
+  const w0=t0-((d0.getDay()+6)%7)*DAYMS;      // 이번 주 월요일
+  if(t>=w0)return '이번 주';
+  if(t>=w0-7*DAYMS)return '지난주';
+  const d=new Date(t),n=new Date();
+  if(d.getFullYear()===n.getFullYear())return d.getMonth()===n.getMonth()?'이번 달':`${d.getMonth()+1}월`;
+  return `${d.getFullYear()}년 ${d.getMonth()+1}월`;
+}
+function poolCharKey(c){      // 인물별 묶기: 연결된 인물 중 목록 순서가 가장 앞인 인물 (인물이 없으면 설정 노트, 둘 다 없으면 '연결 없음')
+  const ids=eff(c).map(charById).filter(Boolean);if(!ids.length)return '';
+  const ix=e=>S.characters.indexOf(e)+(e.kind==='setting'?1e6:0);
+  return ids.sort((a,b)=>ix(a)-ix(b))[0].id;
+}
+function poolSections(items,pv){
+  const out=[],add=(key,label,cls)=>{let g=out.find(x=>x.key===key);if(!g){g={key,label,cls,cards:[]};out.push(g)}return g};
+  const just=UI.pjust&&items.find(c=>c.id===UI.pjust);
+  if(just)add('just','방금','just').cards.push(just);
+  const rest=items.filter(c=>c!==just);
+  if(UIP.pgroup==='char'&&!poolMine()){
+    rest.forEach(c=>{const k=poolCharKey(c),e=charById(k);add('c:'+k,e?e.name:'연결 없음').cards.push(c)});
+    const ix=g=>{const e=charById(g.key.slice(2));return e?S.characters.indexOf(e)+(e.kind==='setting'?1e6:0):2e6};
+    const top=out.filter(g=>g.cls),gs=out.filter(g=>!g.cls).sort((a,b)=>ix(a)-ix(b));gs.forEach(g=>g.n=g.cards.length);
+    return [...top,...gs];
+  }
+  rest.forEach(c=>{if(c.star)add('star','★ 별 붙인 카드').cards.push(c);else add('d:'+poolDay(pv(c)),poolDay(pv(c))).cards.push(c)});
+  return out;
+}
+/* ⑤ '방금': 구상 보드에서 새로 쓴 카드를 목록 맨 위에 잠깐 표시 — 다른 카드를 쓰거나, 그 카드가 아닌 곳을 누르면 사라짐 */
+function poolJust(id){UI.pjust=id||null}
+document.addEventListener('pointerdown',e=>{
+  if(!UI.pjust)return;const t=e.target.closest&&e.target.closest('[data-id]');
+  if(t&&t.dataset.id===UI.pjust)return;
+  if(e.target.closest&&e.target.closest('.pop,#pool .phead,#pool .pquick'))return;      // 메뉴 · 목록 머리를 만지는 건 그대로
+  UI.pjust=null;setTimeout(()=>{if(!UI.pjust)renderPool()},0);
+},true);
+document.addEventListener('input',e=>{      // 보드에서 쓰는 글이 '방금' 카드에도 바로 보이게 (같은 카드)
+  if(!UI.pjust||!e.target.closest)return;const b=e.target.closest('.kcard.board');if(!b||b.dataset.id!==UI.pjust)return;
+  const pc=document.querySelector(`#pool .kcard.pool[data-id="${UI.pjust}"]`);if(!pc)return;
+  const ta=pc.querySelector('.ktext'),mir=pc.querySelector('.kmir');if(!ta)return;ta.value=e.target.value;if(mir)hlFill(mir,ta.value);
+  clearTimeout(poolJust.t);poolJust.t=setTimeout(masonSoon,120);
+});
 function renderPool0(){
   idxClear();
   const p=$('pool');p.innerHTML='';p.dataset.ps=UIP.ps||'m';
   p.classList.toggle('cl',poolClosed()&&UI.peek!=='pool');
   if(poolClosed()&&UI.peek!=='pool'){p.append(h('button',{class:'ctab ctab-r',onmouseenter:()=>peekSoon('pool'),onfocus:()=>startPeek('pool',true),title:UI.mode==='wiki'?'정리할 메모 펴기':'장면 · 대사 목록 펴기',onclick:()=>togglePool()},icon('cards')));return}
   if(UI.mode==='wiki')return renderWikiPool(p);      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
-  const fOn=UI.pchar||!poolOwnAll();      // 필터 팝업 안의 조건(인물 · 연결)이 걸려 있으면 점 표시
+  const fOn=(UI.pchar&&!poolMine())||!poolOwnAll();      // 필터 팝업 안의 조건(인물 · 연결)이 걸려 있으면 점 표시
   const fb=h('button',{class:'cbtn pfbtn'+(fOn?' fon':''),'data-pop':'1',title:'필터 — 인물 · 연결',onclick:()=>
-    popMenu(fb,()=>[{title:'인물'},{node:sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,v=>{UI.pchar=v;renderPool()},'psel')},
+    popMenu(fb,()=>[{title:'인물'},poolMine()?{node:h('div',{class:'pnote'},`위쪽 스위치로 ${charById(poolMine()).name}만 보는 중`)}:{node:sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,v=>{UI.pchar=v;renderPool()},'psel')},
       'sep',{title:'연결된 노트'},...[['char','인물 노트'],['setting','설정 노트'],['none','연결 없음']].map(([k,n])=>({label:n,on:!!poolOwn()[k],keep:true,fn:()=>{UIP.pown=Object.assign(poolOwn(),{[k]:!poolOwn()[k]});saveUIP();renderPool()}})),
       ...(fOn?['sep',{label:'초기화',fn:()=>{UI.pchar='';delete UIP.pown;saveUIP();renderPool()}}]:[])])},icon('filter'),fOn?h('i',{class:'fdot'}):null);
-  const vb=h('button',{class:'cbtn pvbtn','data-pop':'1',title:'보기 — 정렬 · 노트 크기',onclick:()=>
-    popMenu(vb,()=>[{title:'모양'},...[[true,'작은 포스트잇 아이콘'],[false,'크게 (글까지)']].map(([v,n])=>({label:n,on:frIcons()===v,keep:true,fn:()=>{UIP.pico=v;saveUIP();renderPool()}})),'sep',{title:'정렬 (별 붙인 카드는 늘 위)'},...[['created','등록일'],['updated','수정일']].map(([k,n])=>({label:n,on:poolSort().by===k,keep:true,fn:()=>{UIP.psort=k;saveUIP();renderPool()}})),
-      ...[['desc','최신 순 ↓'],['asc','오래된 순 ↑']].map(([k,n])=>({label:n,on:poolSort().dir===k,keep:true,fn:()=>{UIP.pdir=k;saveUIP();renderPool()}})),
-      ...(frIcons()?[]:['sep',{title:'노트 크기'},...[['x','요약 (긴 글은 3줄까지)'],['s','소'],['m','중'],['l','대']].map(([k,n])=>({label:n,on:(UIP.ps||'m')===k,keep:true,fn:()=>{UIP.ps=k;saveUIP();renderPool()}}))]),      // 작은 아이콘일 때는 노트 크기가 상관없음
-      ...(!frIcons()&&(UIP.ps||'m')==='x'?['sep',{title:'요약 카드를 누르면'},...[['slide','그 자리에서 펼치기 (슬라이드)'],['pop','팝업으로 보기']].map(([k,n])=>({label:n,on:(UIP.xm||'slide')===k,keep:true,fn:()=>{UIP.xm=k;saveUIP();renderPool()}}))]:[])])},icon('sort'));
+  const sizeRow=()=>h('div',{class:'psize'},segOld([['i','아이콘'],['x','요약'],['s','소'],['m','중'],['l','대']],frIcons()?'i':(UIP.ps||'m'),k=>{if(k==='i')UIP.pico=true;else{UIP.pico=false;UIP.ps=k}saveUIP();closePop();renderPool()}));      // ⑥ 크기는 한 줄 (아이콘 → 요약 → 소 · 중 · 대)
+  const vb=h('button',{class:'cbtn pvbtn','data-pop':'1',title:'보기 — 크기 · 묶기 · 정렬',onclick:()=>
+    popMenu(vb,()=>[{title:'크기'},{node:sizeRow()},
+      ...(!frIcons()&&(UIP.ps||'m')==='x'?[{title:'요약 카드를 누르면'},...[['slide','그 자리에서 펼치기'],['pop','팝업으로 보기']].map(([k,n])=>({label:n,on:(UIP.xm||'slide')===k,keep:true,fn:()=>{UIP.xm=k;saveUIP();renderPool()}}))]:[]),
+      ...(poolMine()?[]:['sep',{title:'묶기'},{node:h('div',{class:'psize'},segOld([['','없음 (날짜)'],['char','인물별']],UIP.pgroup==='char'?'char':'',k=>{UIP.pgroup=k||undefined;if(!k)delete UIP.pgroup;saveUIP();closePop();renderPool()}))}]),      // ⑨ 인물별로 묶기 (이 인물만 볼 때는 필요 없음)
+      'sep',{title:'정렬 (별 붙인 카드는 늘 위)'},...[['created','등록일'],['updated','수정일']].map(([k,n])=>({label:n,on:poolSort().by===k,keep:true,fn:()=>{UIP.psort=k;saveUIP();renderPool()}})),
+      ...[['desc','최신 순 ↓'],['asc','오래된 순 ↑']].map(([k,n])=>({label:n,on:poolSort().dir===k,keep:true,fn:()=>{UIP.pdir=k;saveUIP();renderPool()}}))])},icon('sort'));
   const sb=h('button',{class:'cbtn psbtn'+(UI.pq?' fon':''),title:'이 목록에서 찾기 (전체 검색은 위쪽 돋보기 · ⌘F)',onclick:()=>{UI.psOpen=!UI.psOpen;if(!UI.psOpen)UI.pq='';renderPool();if(UI.psOpen)setTimeout(()=>{const i=document.querySelector('#pool .psearch');if(i)i.focus()})}},icon('search'));
   const left=S.cards.filter(c=>poolMatch(c)&&!episodeOf(c.id)).length;      // 지금 조건에서 아직 화 · 보관 칸에 안 넣은 장수 (미사용 탭에 붙임 · 줄어드는 만큼 정리된 것)
   p.append(h('div',{class:'phead'},h('b',{title:'쓰고 싶은 장면 · 대사'},'쓰고 싶은 장면'),h('span',{class:'sp'}),sb,vb,fb,ptog('pool')));
+  const mk=poolMineKey(),mine=mk?h('div',{class:'pmine'},segOld([['1',charById(mk).name],['','전체']],UIP.pmine?'1':'',k=>{UIP.pmine=!!k;saveUIP();renderPool()})):null;      // ④ 이 인물만 / 전체
   const qi=h('input',{placeholder:`한 줄 쓰고 Enter → ${kindOf(quickKind()).name}`,
     onkeydown:e=>{if(e.key!=='Enter'||e.isComposing)return;const v=qi.value.trim();if(!v)return;
-      act(()=>{const c=newCard(quickKind(),v);autoLinkCard(c);S.cards.unshift(c);(UI.pnew=UI.pnew||new Set()).add(c.id);ensureKindVisible(c.kind)});setTimeout(()=>{const i=document.querySelector('#pool .pquick input');if(i)i.focus()})}});
+      act(()=>{const c=newCard(quickKind(),v);autoLinkCard(c);const pm=poolMine();if(pm&&!eff(c).includes(pm)){c.chars.push(pm);c.offChars=(c.offChars||[]).filter(x=>x!==pm)}S.cards.unshift(c);(UI.pnew=UI.pnew||new Set()).add(c.id);ensureKindVisible(c.kind)});setTimeout(()=>{const i=document.querySelector('#pool .pquick input');if(i)i.focus()})}});
   qi.placeholder='한 줄 쓰고 Enter';qi.title=`Enter → ${kindOf(quickKind()).name}`;
   const si=UI.psOpen||UI.pq?h('input',{class:'psearch',placeholder:'이 목록에서 찾기 (Esc 닫기)',value:UI.pq,oninput:e=>{UI.pq=e.target.value;clearTimeout(renderPool.t);renderPool.t=setTimeout(()=>{const a=document.activeElement===e.target,s=e.target.selectionStart;renderPool();if(a){const i=document.querySelector('#pool .psearch');if(i){i.focus();i.setSelectionRange(s,s)}}},220)},
     onkeydown:e=>{if(e.key==='Escape'&&!e.isComposing){e.stopPropagation();UI.pq='';UI.psOpen=false;renderPool()}}}):null;
-  p.append(h('div',{class:'pquick'},qi,si,tabs([['unused',`미사용 ${left}`],['used','사용'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),kindChips()));
+  p.append(h('div',{class:'pquick'},qi,si,h('div',{class:'ptabrow'},tabs([['unused',`미사용 ${left}`],['used','사용'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),mine),kindChips()));
   const list=h('div',{class:'plist'});
-  const sig=`${poolKinds().join()}|${JSON.stringify(poolOwn())}|${poolSort().by}${poolSort().dir}|${UI.pchar}|${UI.pused}|${UI.pq}`;if(renderPool.sig!==sig){UI.poolLimit=POOL_FIRST;renderPool.sig=sig}      // 필터가 바뀌면 처음부터
+  const sig=`${poolKinds().join()}|${JSON.stringify(poolOwn())}|${poolSort().by}${poolSort().dir}|${poolCharF()}|${UIP.pgroup||''}|${UI.pused}|${UI.pq}`;if(renderPool.sig!==sig){UI.poolLimit=POOL_FIRST;renderPool.sig=sig}      // 필터가 바뀌면 처음부터
   const ICON=frIcons(),lim=ICON?Math.max(UI.poolLimit||POOL_FIRST,300):UI.poolLimit||POOL_FIRST;      // 새단장 아이콘은 가벼워서 한 번에 더 많이
   const ps=poolSort(),pv=c=>ps.by==='updated'?(c.updated||c.created||0):(c.created||0),pd=ps.dir==='asc'?1:-1;
   const cmp=(a,b)=>(b[0].star?1:0)-(a[0].star?1:0)||(pv(a[0])-pv(b[0]))*pd||(a[1]-b[1])*(ps.dir==='asc'?-1:1);      // 별(꼭 쓸 것) → 고른 기준
   const items=S.cards.filter(c=>{const u=!!episodeOf(c.id);return poolMatch(c)&&(UI.pused==='all'||(UI.pused==='used'?u:!u))})
     .map((c,i)=>[c,i]).sort(cmp).map(x=>x[0]);
-  if(ICON){list.classList.add('frics');items.slice(0,lim).forEach(c=>list.append(frIcon(c)))}      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
-  else{const mrow=h('div',{class:'mrow'});list._cards=items.slice(0,lim).map(c=>kcard(c,'pool'));      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)
-  if(list._cards.length)list.append(mrow)}
+  const secs=poolSections(items.slice(0,lim),pv,ps);list._groups=[];
+  if(ICON)list.classList.add('frics');      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
+  secs.forEach(sec=>{
+    if(sec.label&&sec.cls!=='just'&&secs.filter(x=>x.cls!=='just').length>1)list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
+    const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return el};
+    if(ICON){sec.cards.forEach(c=>list.append(mark(frIcon(c))));return}
+    const mrow=h('div',{class:'mrow'}),cards=sec.cards.map(c=>{const el=mark(kcard(c,'pool'));if(sec.cls==='just'){const b=el.querySelector('.khead');if(b)b.insertBefore(h('span',{class:'kjust',title:'방금 보드에 쓴 카드 — 보드와 같은 카드예요'},'방금'),b.children[1]||null)}return el});      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)
+    if(cards.length){list.append(mrow);list._groups.push({mrow,cards})}
+  });
   if(items.length>lim)list.append(poolMoreSoon(h('button',{class:'quiet morebtn',style:'width:100%;margin-top:10px',onclick:()=>{const st=$('pool').scrollTop;UI.poolLimit=lim+(ICON?300:80);renderPool();$('pool').scrollTop=st}},`＋ ${items.length-lim}장 더 보기`)));
   const tidy=UI.pused==='unused'&&S.cards.length&&!S.cards.some(c=>!c.discarded&&!shelfOf(c.id)&&!episodeOf(c.id));      // 필터 때문이 아니라 다 정리해서 빈 것
   if(!list.children.length)list.append(h('div',{class:'empty'},tidy?'다 정리했어요. 남은 카드를 모두 화나 보관 칸에 넣었어요.':S.cards.length?'조건에 맞는 카드가 없어요.':'쓰고 싶은 장면이나 대사를 위에 한 줄씩 적어 보세요.',

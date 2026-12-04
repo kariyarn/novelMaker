@@ -53,6 +53,8 @@ function migrate(st){
    (st.kinds||[]).forEach(k=>{if(k.key===undefined){const f=HOTKEYS.find(x=>x&&!used.has(x));k.key=f||'';if(f)used.add(f)}})}
   st.kinds=st.kinds&&st.kinds.length?st.kinds:defKinds();
   const nk=defKinds();st.kinds.forEach(k=>{if(OLD_KIND_COL[k.id]&&k.color===OLD_KIND_COL[k.id])k.color=nk.find(x=>x.id===k.id).color});
+  {const ks=new Set((st.kinds||[]).map(k=>k.id)),to=ks.has('scene')?'scene':((st.kinds||[])[0]||{}).id;      // 없는 분류의 카드(예: 예전 예시 작품의 '대사')는 장면 · 대사로 — 안 그러면 오른쪽 목록 · 필터에서 영영 안 보임
+    if(to){const fix=c=>{if(c&&!ks.has(c.kind))c.kind=to};(st.cards||[]).forEach(fix);(st.trash||[]).forEach(t=>{if(t.type==='card')fix(t.data)})}}
   st.characters=st.characters||[];st.cards=st.cards||[];st.episodes=st.episodes&&st.episodes.length?st.episodes:Array.from({length:10},newEp);
   st.noneBoard=st.noneBoard||{};st.trash=st.trash||[];st.z=st.z||1;
   st.shelves=Array.isArray(st.shelves)?st.shelves:[];      // 보관 칸: 아직 몇 화인지 모르는 장면을 화 번호 없이 모아 두는 곳

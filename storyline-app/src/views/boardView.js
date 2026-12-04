@@ -139,7 +139,7 @@ function addBoardCard(kindId,wx,wy){
   ensureKindVisible(kindId);
   const key=UI.sel,v=getView(key),{W,H}=viewSize(),w=noteW();
   let moveTo=null;
-  act(()=>{const card=newCard(kindId,'');if(key!=='none'&&key!=='all')card.chars.push(key);S.cards.unshift(card);
+  act(()=>{const card=newCard(kindId,'');if(key!=='none'&&key!=='all')card.chars.push(key);S.cards.unshift(card);poolJust(card.id);
     let x,y;
     if(wx!=null){x=wx-w/2;y=wy-20}        // 더블클릭한 자리
     else{      // 지금 보고 있는 화면 안의 빈자리(중앙에 가장 가까운 곳)에 만들고, 빈자리가 없으면 화면 밖 가까운 빈자리에 만든 뒤 화면을 그쪽으로 옮김

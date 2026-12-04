@@ -30,3 +30,25 @@
 
 /* 둘러보기: 장마다 붙은 큰 그림 문자(이모지)는 빼고 글만 */
 .tour .tic{display:none}
+
+/* ============ 대기실(오른쪽 목록) 다듬기 — 2026-12 고른 열 가지 ============
+   ① 날짜 구분 · ④ 이 인물만 · ⑤ 방금 · ⑥ 크기 한 줄 · ⑨ 인물별 묶기 */
+#pool .pdiv{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:var(--td-xs,12px);color:var(--sub);font-weight:600;letter-spacing:.02em}
+#pool .pdiv::after{content:"";flex:1;height:1px;background:var(--line)}
+#pool .pdiv small{font-weight:400;opacity:.8;order:2}
+#pool .pdiv::after{order:3}
+#pool .plist>.pdiv:first-child{margin-top:4px}
+#pool .plist .mrow{padding:0;border-bottom:0}
+#pool .plist.frics>.pdiv{grid-column:1/-1;margin:6px 0 0}
+#pool .ptabrow{display:flex;align-items:center;gap:8px}
+#pool .ptabrow>.tabs{flex:1;min-width:0}
+#pool .pmine{flex:none;max-width:48%}
+#pool .pmine .seg{display:flex}
+#pool .pmine .seg button{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;font-size:var(--td-xs,12px)}
+.pop .psize{padding:2px 8px 6px}
+.pop .psize .seg{display:flex}
+.pop .psize .seg button{flex:1;padding-left:8px;padding-right:8px;white-space:nowrap}
+.pop .pnote{padding:2px 12px 6px;font-size:var(--td-sm,13px);color:var(--sub);max-width:220px}
+.kcard.pool.pjust{box-shadow:0 0 0 1.5px var(--acc),var(--shadow)}
+.kjust{font-size:var(--td-xs,12px);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
+.frico.pjust{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
