@@ -513,6 +513,17 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     const z=await p.evaluate(()=>({fs:phView().fs,scale:visualViewport.scale,i:ZEN.i}));
     assert.ok(z.fs>22&&z.fs<=28,'벌린 뒤 글자 크기: '+z.fs);assert.equal(z.scale,1);assert.equal(z.i,i0);
+    // 창을 닫는 순간 끝나지 않은 저장은 localStorage 에 바로 적어 둠 → 다 끝나면 지움 → 남아 있으면 다음에 열 때 다시 넣음
+    const J='storyline-web-pending';
+    const k=await p.evaluate(J=>{dispatchEvent(new Event('pagehide'));phSetView('lh','l');saveUIPNow(true);dispatchEvent(new Event('pageshow'));
+      const j=JSON.parse(localStorage.getItem(J)||'[]'),e=j.find(([,v])=>typeof v==='string'&&v.includes('"lh":"l"'));return e&&e[0]},J);
+    assert.ok(k,'닫는 순간의 보기 설정이 적혀 있음');
+    await p.waitForFunction(J=>localStorage.getItem(J)===null,J,{timeout:3000});
+    const cut=await p.evaluate(k=>JSON.stringify([[k,JSON.stringify(Object.assign({},UIP,{ph:Object.assign({},UIP.ph,{lh:'s'})}))]]),k);      // 저장이 끊긴 것처럼: 다음에 열 때 앱보다 먼저 적어 둠
+    await P.ctx.addInitScript(([J,cut])=>{if(!sessionStorage.getItem('cut-done')){sessionStorage.setItem('cut-done','1');localStorage.setItem(J,cut)}},[J,cut]);
+    await p.reload();await p.locator('#phone .phtop').waitFor({timeout:20000});
+    assert.equal(await p.evaluate(()=>phView().lh),'s','다시 열 때 끊긴 저장을 넣음');
+    assert.equal(await p.evaluate(J=>new Promise(ok=>setTimeout(()=>ok(localStorage.getItem(J)),500)),J),null);
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
 });
