@@ -26,7 +26,7 @@ function footEl(card){
   const restOpts=Object.assign(()=>[['','＋ 인물'],...S.characters.filter(c=>!eff(card).includes(c.id)).map(c=>[c.id,c.name])],{first:['','＋ 인물']});
   const add=rest.length?lazySel(restOpts,'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
   if(add)add.setAttribute('aria-label','인물 연결하기');
-  return h('div',{class:'kfoot'},...chips,add);
+  return h('div',{class:'kfoot'},...chips,add,nearTag(card));
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
 async function delCard(id){

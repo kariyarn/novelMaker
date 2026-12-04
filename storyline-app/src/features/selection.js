@@ -34,7 +34,7 @@ function msMove(ids,target,after){      // target: {ep:index} | {newAfter:index}
     if(target.newEnd){ep=newEp();S.episodes.push(ep)}
     else if(target.newAfter!=null){ep=newEp();S.episodes.splice(target.newAfter+1,0,ep)}
     else ep=S.episodes[target.ep];
-    list.forEach(id=>ep.cardIds.push(id));
+    list.forEach(id=>{ep.cardIds.push(id);const c=cardById(id);if(c)delete c.near});      // 화에 넣으면 연필 자리는 지움
     if(scene.length)ep.seps=[...new Set([...(ep.seps||[]),...scene])];
     if(after)after();
     UI.scrollEp=S.episodes.indexOf(ep)});
@@ -53,6 +53,7 @@ async function msShelve(ids,shelfId,after){
 async function msMenu(btn,only){
   const ids=only||[...MSEL],E=S.episodes,here=[...new Set(ids.map(id=>{const e=episodeOf(id);return e?e.i:-1}).filter(i=>i>=0))].sort((a,b)=>a-b);
   const items=only?[{title:only.length>1?`${only.length}장을 보낼 화`:'이 카드를 보낼 화'}]:[];
+  {const nm=nearMenuItems(ids);if(nm.length)items.push(...nm,'sep')}      // 연필 자리: 화에 넣지 않고 '몇 화쯤'만 (features/near.js)
   {const wk=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));      // 위키로 가는 메모: 화 대신 위키로 (features/wiki.js)
    if(wk.length){const at={x:PTR.x,y:PTR.y};items.unshift({label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu(at,wk.map(c=>c.id)),0)},'sep');
      if(wk.length===ids.length)return popMenu(btn,items.slice(0,1))}}

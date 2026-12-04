@@ -107,11 +107,13 @@ function poolCharKey(c){      // 인물별 묶기: 연결된 인물 중 목록 �
   const ix=e=>S.characters.indexOf(e)+(e.kind==='setting'?1e6:0);
   return ids.sort((a,b)=>ix(a)-ix(b))[0].id;
 }
-function poolSections(items,pv){
+function poolSections(items,pv,nr){
   const out=[],add=(key,label,cls)=>{let g=out.find(x=>x.key===key);if(!g){g={key,label,cls,cards:[]};out.push(g)}return g};
   const just=UI.pjust&&items.find(c=>c.id===UI.pjust);
   if(just)add('just','방금','just').cards.push(just);
-  const rest=items.filter(c=>c!==just);
+  let rest=items.filter(c=>c!==just);
+  if(nr){const nc=rest.filter(c=>{const n=nearOf(c);return n>=nr[0]&&n<=nr[1]});      // ③ 정리하는 날: 보고 있는 화 근처에 연필로 둔 카드를 맨 위에 (화 번호 순)
+    if(nc.length){const g=add('near',`✎ 이 근처(${nr[0]}–${nr[1]}화)에 둔 카드`,'near');g.cards=nc;g.n=nc.length;rest=rest.filter(c=>!nc.includes(c))}}
   if(UIP.pgroup==='char'&&!poolMine()){
     rest.forEach(c=>{const k=poolCharKey(c),e=charById(k);add('c:'+k,e?e.name:'연결 없음').cards.push(c)});
     const ix=g=>{const e=charById(g.key.slice(2));return e?S.characters.indexOf(e)+(e.kind==='setting'?1e6:0):2e6};
@@ -171,10 +173,12 @@ function renderPool0(){
   const cmp=(a,b)=>(b[0].star?1:0)-(a[0].star?1:0)||(pv(a[0])-pv(b[0]))*pd||(a[1]-b[1])*(ps.dir==='asc'?-1:1);      // 별(꼭 쓸 것) → 고른 기준
   const items=S.cards.filter(c=>{const u=!!episodeOf(c.id);return poolMatch(c)&&(UI.pused==='all'||(UI.pused==='used'?u:!u))})
     .map((c,i)=>[c,i]).sort(cmp).map(x=>x[0]);
-  const secs=poolSections(items.slice(0,lim),pv,ps);list._groups=[];
+  const nr=UI.pused==='used'?null:nearRange();
+  if(nr){const inR=c=>{const n=nearOf(c);return n>=nr[0]&&n<=nr[1]};const nc=items.filter(inR).sort((a,b)=>nearOf(a)-nearOf(b));if(nc.length){const rest=items.filter(c=>!inR(c));items.length=0;items.push(...nc,...rest)}}      // 근처 카드는 '더 보기'에 묻히지 않게 맨 앞으로
+  const secs=poolSections(items.slice(0,lim),pv,nr);list._groups=[];
   if(ICON)list.classList.add('frics');      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
   secs.forEach(sec=>{
-    if(sec.label&&sec.cls!=='just'&&secs.filter(x=>x.cls!=='just').length>1)list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
+    if(sec.label&&sec.cls!=='just'&&(sec.cls==='near'||secs.filter(x=>x.cls!=='just').length>1))list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
     const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return el};
     if(ICON){sec.cards.forEach(c=>list.append(mark(frIcon(c))));return}
     const mrow=h('div',{class:'mrow'}),cards=sec.cards.map(c=>{const el=mark(kcard(c,'pool'));if(sec.cls==='just'){const b=el.querySelector('.khead');if(b)b.insertBefore(h('span',{class:'kjust',title:'방금 보드에 쓴 카드 — 보드와 같은 카드예요'},'방금'),b.children[1]||null)}return el});      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)

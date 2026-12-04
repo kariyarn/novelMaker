@@ -52,3 +52,16 @@
 .kcard.pool.pjust{box-shadow:0 0 0 1.5px var(--acc),var(--shadow)}
 .kjust{font-size:var(--td-xs,12px);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
 .frico.pjust{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+
+/* ============ 연필 자리 (features/near.js) — '대충 40화쯤' ============ */
+.knear{display:inline-flex;align-items:center;margin-left:auto;padding:0 6px;height:19px;border:1px dashed color-mix(in srgb,var(--sub) 55%,transparent);border-radius:5px;background:transparent;color:var(--sub);font-size:var(--td-xs,12px);line-height:1;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.knear:hover{color:var(--ink);border-color:var(--sub)}
+.kfoot{flex-wrap:wrap}
+.frico .frnear{position:absolute;right:4px;bottom:3px;font-style:normal;font-size:10px;line-height:1;color:color-mix(in srgb,var(--ink) 60%,transparent)}
+.tstrip{padding-top:12px}
+.tsnear{position:absolute;left:0;right:0;top:-11px;height:11px;pointer-events:none}
+.tsnear span{position:absolute;transform:translateX(-50%);font-size:9.5px;line-height:11px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tsbar.ndrop .tscells{outline:1.5px dashed var(--acc);outline-offset:3px;border-radius:3px}
+.tsdtip{position:absolute;top:34px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);font-size:var(--td-xs,12px);font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#pool .pdiv.near{color:var(--acc)}
+#pool .pdiv.near::after{background:color-mix(in srgb,var(--acc) 35%,transparent)}
