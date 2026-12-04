@@ -31,16 +31,19 @@ async function addFontFile(file){
   try{const l=(await idbGet('fonts'))||[];l.push(f);await idbSet('fonts',l)}catch(e){return notice('브라우저에 글꼴을 보관하지 못했어요')}
   setSetting('family','u:'+f.id);toast('글꼴을 적용했어요');
 }
-async function delFont(id){
-  if(!await askConfirm('이 글꼴을 목록에서 지울까요?'))return;
+async function delFont(id){      // 그만두면 false
+  if(!await askConfirm('이 글꼴을 목록에서 지울까요?'))return false;
   try{await idbSet('fonts',((await idbGet('fonts'))||[]).filter(f=>f.id!==id))}catch(e){logErr('글꼴 지우기',e)}
   const i=FONTS.findIndex(f=>f.id===id);if(i>=0){document.fonts.delete(FONTS[i].ff);FONTS.splice(i,1)}
-  if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();showSettings();
+  if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();      // 폰 화면에서 지울 때는 설정 창을 열지 않음
 }
 const THEME_ALIAS={emerald:'forest',sky:'light',mint:'cotori',peach:'rose',sepia:'cotori',graphite:'dark',ocean:'midnight',
   snow:'light',solarized:'cotori',moss:'cotori',plum:'midnight',olive:'forest',terminal:'forest',cyber:'midnight',hitel:'midnight'};      // 없어진 테마는 가장 비슷한 테마로 (2026-10 정리: 겹치거나 너무 튀는 테마를 뺌)
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
+const FONT_BASE='-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR","Batang","AppleMyungjo",serif',sans:'"Noto Sans KR","Nanum Gothic","Apple SD Gothic Neo",sans-serif'};
+const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f]||FONT_BASE);      // 글꼴 설정 값 → CSS (폰 화면 글꼴 고르기도 같은 것)
 function applySettings(){
   const s=S.settings,r=document.documentElement;
   document.body.classList.add('ui2','ui3');
@@ -57,9 +60,7 @@ function applySettings(){
   if(bb&&bb[0]){r.style.setProperty('--board',bb[2]);r.style.setProperty('--dot',bb[3]?'rgba(255,255,255,.14)':(bb[0]==='cork'?'rgba(120,80,20,.28)':'rgba(0,0,0,.16)'))}
   else{r.style.removeProperty('--board');r.style.removeProperty('--dot')}
   applyView();
-  const base='-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif',fam={'':base,serif:'"Noto Serif KR","Batang","AppleMyungjo",serif',sans:'"Noto Sans KR","Nanum Gothic","Apple SD Gothic Neo",sans-serif'};
-  const f=s.family||'';
-  r.style.setProperty('--ff',f.startsWith('u:')?`"UF_${f.slice(2)}",${base}`:(fam[f]||base));
+  r.style.setProperty('--ff',famCss(s.family||''));
 }
 function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor')renderAll()}
 const THEMES=[['auto','자동','linear-gradient(90deg,#f5f5f7 50%,#2e3440 50%)'],['light','밝게','#f5f5f7'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],

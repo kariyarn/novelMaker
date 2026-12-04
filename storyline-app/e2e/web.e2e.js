@@ -468,6 +468,39 @@ test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊�
   }finally{await browser.close();srv.close()}
 });
 
+test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한 줄 띄우기 · 공백 포함 글자 수 · 다시 열어도 그대로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const p=P.page;await login(p);await p.locator('#phone .phtop').waitFor({timeout:20000});
+    await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();
+    await p.locator('.phsheet .phst',{hasText:'글자 · 문단'}).waitFor();
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phsbg')).backgroundColor),'rgba(0, 0, 0, 0)','뒤의 글이 보이게 어둡게 덮지 않음');
+    for(let i=0;i<3;i++)await p.getByRole('button',{name:'크게'}).tap();
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phta')).fontSize),'22px');
+    await p.locator('.phsheet button',{hasText:'들여쓰기'}).tap();
+    await p.locator('.phsheet button',{hasText:'공백 포함'}).tap();
+    await p.locator('.phsbg').click({position:{x:5,y:5}});
+    // 새 카드: 들여쓰기면 첫 문단도 한 칸 · Enter 마다 다음 줄 앞에 한 칸
+    await p.getByRole('button',{name:'새 카드'}).first().tap();
+    await p.keyboard.type('비가 온다');await p.keyboard.press('Enter');await p.keyboard.type('우산');
+    assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산');
+    assert.match(await p.locator('.phpos').innerText(),/· 7자$/,'공백 포함 (들여쓰기는 빼고)');
+    // 한 줄 띄우기로 바꾸고 '지금 카드 글에도' → 들여쓰기를 거두고 문단 사이에 빈 줄
+    await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();
+    await p.locator('.phsheet button',{hasText:'한 줄 띄우기'}).tap();
+    await p.locator('.phsheet button',{hasText:'지금 카드 글에도 한 줄 띄우기'}).tap();
+    assert.equal(await p.evaluate(()=>cardById(PHONE.rid).text),'비가 온다\n\n우산');
+    // 다시 열어도 (이 폰에 저장)
+    await p.reload();await p.locator('#phone .phtop').waitFor({timeout:20000});
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phta')).fontSize),'22px');
+    assert.equal(await p.evaluate(()=>phView().para),'gap');
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
 test('창 1100px(앱 최소 크기)에서 구상 보드를 열면 맞춤이 너무 작게(15%) 잡히지 않음', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
