@@ -41,16 +41,22 @@ function phoneStart(){
   const el=h('div',{id:'phone'});document.body.append(el);
   if(UIP.ph){if(!PH_VIEW_LS.get())PH_VIEW_LS.set(UIP.ph);delete UIP.ph;saveUIP()}      // 예전(작품의 보기 파일에 두던 것)에서 옮김
   PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null};phApplyView();
-  phoneFitViewport();
+  phoneFitViewport();phNoFocusZoom(true);
   if(window.visualViewport){visualViewport.addEventListener('resize',phoneFitViewport);visualViewport.addEventListener('scroll',phoneFitViewport)}
   phoneZen(phoneDefaultKey(),{at:UIP.phoneAt});      // 다시 열면 마지막으로 쓰던 카드 (없어졌으면 맨 끝 카드)
+}
+/* iPhone 은 16px 보다 작은 글자의 쓰는 칸을 누르면 화면을 저절로 확대함 (글자 크기를 14 · 15로 고른 사람) — 폰 화면에서는 막음
+   (iPhone 은 이래도 두 손가락 확대는 됨 · 글자 크기는 Aa 와 쓰는 칸에서 두 손가락으로) */
+function phNoFocusZoom(on){
+  const m=document.querySelector('meta[name=viewport]');if(!m)return;
+  const base=m.content.replace(/,\s*maximum-scale=[\d.]+/,'');m.content=on?base+',maximum-scale=1':base;
 }
 function phoneStop(){      // PC 화면으로
   if(!PHONE)return;
   phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);ZEN=null;
   phSheetClose();PHONE.el.remove();PHONE=null;
   if(window.visualViewport){visualViewport.removeEventListener('resize',phoneFitViewport);visualViewport.removeEventListener('scroll',phoneFitViewport)}
-  document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');
+  document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');phNoFocusZoom(false);
   if(window.appShell&&appShell.web)phPref.set(phoneFits()?'off':null);
   idxClear();renderAll();
   if(phoneFits())phBackBtn();
