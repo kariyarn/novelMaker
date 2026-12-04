@@ -470,7 +470,7 @@ function phEnter(e,ta){
 function phViewSheet(){
   phSheet('글자 · 문단',[],'live');const rows=PHONE.sheet.querySelector('.phrows');      // live: 뒤를 어둡게 덮지 않고 낮게 (바꾸는 대로 위의 글에 보이게)
   const seg=(k,opts)=>h('div',{class:'phseg',role:'group'},...opts.map(([val,label,style])=>h('button',{class:phView()[k]===val?'on':'','aria-pressed':String(phView()[k]===val),style:style||'',onclick:()=>{phSetView(k,val);draw()}},label)));
-  const line=(label,ctrl,sub)=>h('div',{class:'phvrow'},h('div',{class:'phvl'},h('span',{},label),sub?h('small',{},sub):null),ctrl);
+  const line=(label,ctrl,sub)=>{ctrl.setAttribute('aria-label',label);return h('div',{class:'phvrow'},h('div',{class:'phvl'},h('span',{},label),sub?h('small',{},sub):null),ctrl)};      // 읽어 주기(VoiceOver)에서도 무엇을 고르는 줄인지
   const file=h('input',{type:'file',hidden:'',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await addFontFile(f);draw()}});      // 폰에서는 파일 종류를 거르지 않음 (iPhone 이 글꼴 파일을 회색으로 막는 일이 있어서) — 읽을 수 없으면 알려 줌
   const draw=()=>{
     const v=phView(),fam=S.settings.family||'';
