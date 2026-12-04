@@ -20,7 +20,7 @@ function renderBoard(m){
   const viewLabel=ufLabel+(on.length?` · ${on.map(id=>kindOf(id).name).join('·')}`:'');
   const dock=h('div',{class:'bdock'},
     RO||GR?null:dbtn('zen','집중','집중 모드 — 포스트잇 한 장씩 크게 (⌥Z)',()=>zenOpen(),'dk-zen'),
-    RO||GR?null:dbtn('plusc','새 포스트잇','새 포스트잇 (빈 곳 더블클릭 · ⌘N)',b=>pop(b,[{title:'새 포스트잇'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)})),'sep',{label:'이름표 글자 (상자 없이 글자만)',hint:'⇧ 더블클릭',fn:addLabelHere}]),'dk-new'),
+    RO||GR?null:dbtn('plusc','새 포스트잇','새 포스트잇 (빈 곳 더블클릭 · ⌘N)',b=>pop(b,[{title:'새 포스트잇'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)})),...(asList?[]:['sep',{label:'이름표 글자 (상자 없이 글자만)',hint:'⇧ 더블클릭',fn:addLabelHere}])]),'dk-new'),
     dbtn('eye',GR?(on.length?on.map(id=>kindOf(id).name).join('·'):'전체'):viewLabel,'보이는 포스트잇 고르기 (사용 여부 · 분류)',b=>pop(b,()=>[...(GR?[]:[{title:'보이는 포스트잇'},...[['all','전체','⌥1'],['unused','미사용 (타임라인에 안 쓴 것)','⌥2'],['used','사용','⌥3']].map(([k,n,hk2])=>({label:n,hint:hk2,on:useMode()===k,keep:true,fn:()=>setSetting('useFilter',k)}))]),
       ...(GR?[]:['sep']),{label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
       ...(GR?[]:['sep',{label:'핀 꽂은 카드는 사용했어도 계속 보이기',on:!!S.settings.pinAlways,keep:true,fn:()=>setSetting('pinAlways',!S.settings.pinAlways)}]),

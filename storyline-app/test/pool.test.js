@@ -39,9 +39,9 @@ test('목록 날짜 나누기: 오늘 · 어제 · 이번 주 · 지난주 · �
   assert.equal(day(now+3600e3),'오늘');
 });
 
-test('이름표 글자: 지운 인물의 것은 정리 · 미분류 보드 것은 남음 · 모르는 분류 카드는 장면으로', ()=>{
+test('이름표 글자: 지운 인물의 것 · 빈 것은 정리 · 미분류 보드 것은 남음 · 모르는 분류 카드는 장면으로', ()=>{
   const migrate=loadMigrate();
-  const st={characters:[{id:'c1',name:'하린'}],labels:[{id:'l1',key:'c1',x:1,y:2,t:'만남 쪽'},{id:'l2',key:'gone',x:0,y:0,t:'x'},{id:'l3',key:'none',x:0,y:0,t:'미분류'},null],
+  const st={characters:[{id:'c1',name:'하린'}],labels:[{id:'l1',key:'c1',x:1,y:2,t:'만남 쪽'},{id:'l2',key:'gone',x:0,y:0,t:'x'},{id:'l3',key:'none',x:0,y:0,t:'미분류'},{id:'l4',key:'c1',x:0,y:0,t:''},null],
     cards:[{id:'a',text:'대사',kind:'line',near:12}]};
   migrate(st);
   assert.deepEqual(st.labels.map(l=>l.id),['l1','l3']);

@@ -6,19 +6,20 @@ const labelsOf=key=>(S.labels||[]).filter(l=>l.key===key);
 function addLabel(key,x,y){
   if(UI.mode==='all'||key==='grave'||key==='all')return;
   const l={id:uid(),key,x:Math.round(x),y:Math.round(y),t:''};
-  act(()=>{S.labels=S.labels||[];S.labels.push(l)});
-  requestAnimationFrame(()=>{const el=document.querySelector(`.blabel[data-lid="${l.id}"]`);if(el)labelEdit(el,l)});
+  S.labels=S.labels||[];S.labels.push(l);renderAll();      // 글을 쓰기 전에는 되돌리기 기록에 남기지 않음 (다 쓰면 한 번에 기록 · 비우면 흔적 없이)
+  requestAnimationFrame(()=>{const el=document.querySelector(`.blabel[data-lid="${l.id}"]`);if(el)labelEdit(el,l,true);else{S.labels=S.labels.filter(x=>x!==l);commit();toast('보드가 보일 때 이름표를 둘 수 있어요')}});
 }
 function addLabelHere(){      // 메뉴에서: 지금 보이는 화면 가운데쯤
   const key=UI.sel,v=getView(key),{W,H}=viewSize();
   addLabel(key,(W/2-v.x)/v.k-60,(H/3-v.y)/v.k);
 }
-function labelEdit(el,l){
+function labelEdit(el,l,fresh){
   el.contentEditable='plaintext-only';if(el.contentEditable!=='plaintext-only')el.contentEditable='true';
   el.classList.add('editing');el.focus();
   const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);
   const done=()=>{el.removeEventListener('blur',done);el.contentEditable='false';el.classList.remove('editing');
     const t=(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);
+    if(fresh){S.labels=(S.labels||[]).filter(x=>x.id!==l.id);if(t)act(()=>S.labels.push({...l,t}));else commit();return}      // 새로 만든 것: 글이 있을 때만 기록
     if(!t)act(()=>{S.labels=(S.labels||[]).filter(x=>x.id!==l.id)});
     else if(t!==l.t)act(()=>{const x=(S.labels||[]).find(y=>y.id===l.id);if(x)x.t=t});
     else el.textContent=l.t};
