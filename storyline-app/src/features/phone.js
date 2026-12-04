@@ -15,6 +15,9 @@ const PH_SYMS=[['⋯'],['―'],['「','」'],['『','』'],['“','”','“ ”
 const PH_CLOSE='”’」』)';      // 이 기호 바로 앞에서 Enter → 기호 밖으로 나가며 줄바꿈
 const PH_OPENER=/[\s(\[{「『“‘―·⋯…]/;      // 이 뒤에 오는 " ' 는 여는 따옴표
 const phPref={get:()=>{try{return localStorage.getItem(PH_KEY)}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(PH_KEY):localStorage.setItem(PH_KEY,v)}catch(e){}}};
+/* 이 폰에만 두는 것 (작품마다 · 기기마다 맞추는 보기 파일이 아니라 브라우저에): 글자 · 문단 보기 · 오늘 쓴 글자 수 */
+const phLS=k=>({get:()=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:v=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}});
+const PH_VIEW_LS=phLS('sl-phview'),PH_DAY_LS=phLS('sl-phday');
 const isTablet=()=>matchMedia('(pointer: coarse)').matches&&Math.min(screen.width||0,screen.height||0)>=600;      // 아이패드 미니(744px)처럼 짧은 변이 600px 넘는 터치 기기: 폰 화면 대신 전체 화면 (양옆 목록은 서랍)
 const phoneFits=()=>!!(window.appShell&&appShell.web)&&!isTablet()&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
 function phoneMaybeStart(){
@@ -36,10 +39,11 @@ function phoneStart(){
   document.getElementById('tophone')?.remove();
   document.documentElement.classList.add('phone');
   const el=h('div',{id:'phone'});document.body.append(el);
+  if(UIP.ph){if(!PH_VIEW_LS.get())PH_VIEW_LS.set(UIP.ph);delete UIP.ph;saveUIP()}      // 예전(작품의 보기 파일에 두던 것)에서 옮김
   PHONE={el,view:'write',sheet:null,ta:null,w:null,rid:null};phApplyView();
   phoneFitViewport();
   if(window.visualViewport){visualViewport.addEventListener('resize',phoneFitViewport);visualViewport.addEventListener('scroll',phoneFitViewport)}
-  phoneZen(phoneDefaultKey());
+  phoneZen(phoneDefaultKey(),{at:UIP.phoneAt});      // 다시 열면 마지막으로 쓰던 카드 (없어졌으면 맨 끝 카드)
 }
 function phoneStop(){      // PC 화면으로
   if(!PHONE)return;
@@ -161,7 +165,7 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
   if(PHONE.rid!==c.id){ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
-  PHONE.rid=c.id;phIndentEmpty();PHONE.plen=phNs(ta.value);      // 오늘 쓴 글자 수의 기준 (불러온 글은 셈하지 않음)
+  PHONE.rid=c.id;if(UIP.phoneAt!==c.id){UIP.phoneAt=c.id;saveUIP()}phIndentEmpty();PHONE.plen=phNs(ta.value);      // 오늘 쓴 글자 수의 기준 (불러온 글은 셈하지 않음)
   const card=PHONE.w.card,k=kindOf(c.kind),kb=PHONE.w.kind;
   kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.setAttribute('aria-label','분류: '+k.name+' (바꾸기)');kb.title=k.name;
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
@@ -170,12 +174,12 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
 /* 오늘 쓴 글자 수 (이 폰에서 · 공백 빼고 · 지우면 줄어듦 · 날이 바뀌면 0부터) — 원고 앱의 '오늘 쓴 양'처럼 */
 const phNs=t=>String(t||'').replace(/\s/g,'').length;
 const phDayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const phToday=()=>{const t=UIP.phday;return t&&t.d===phDayKey()?t.n:0};
+const phToday=()=>{const t=PH_DAY_LS.get();return t&&t.d===phDayKey()?t.n:0};
 function phTally(){
   const cur=phNs(PHONE.ta.value),prev=PHONE.plen??cur;PHONE.plen=cur;if(cur===prev)return;
   const was=phToday(),g=phView().goal;
-  UIP.phday={d:phDayKey(),n:Math.max(0,was+cur-prev)};saveUIP();
-  if(g&&was<g&&UIP.phday.n>=g)toast(`오늘 목표 ${g.toLocaleString()}자를 채웠어요`);
+  const n=Math.max(0,was+cur-prev);PH_DAY_LS.set({d:phDayKey(),n});
+  if(g&&was<g&&n>=g)toast(`오늘 목표 ${g.toLocaleString()}자를 채웠어요`);
 }
 function phTodayEl(td){      // 오늘 쓴 양 (목표가 있으면 '+1,234 / 5,000' · 채우면 ✓)
   const g=phView().goal;if(!(td>0)&&!g)return '';
@@ -452,7 +456,7 @@ function phMenu(){
    글꼴은 PC 화면과 같은 설정 (내 글꼴 파일은 기기마다 올림) · 고르는 즉시 뒤의 글에 보임 (Bear · 킨들의 Aa 처럼) */
 const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:'',goal:0};
 const PH_LH={s:1.55,m:1.75,l:2.05},PH_LS={s:'-0.03em',m:'0',l:'0.04em'},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
-const phView=()=>Object.assign({},PH_VIEW_DEF,UIP.ph||{});
+const phView=()=>Object.assign({},PH_VIEW_DEF,PH_VIEW_LS.get()||{});
 function phApplyView(){
   if(!PHONE)return;const v=phView(),st=PHONE.el.style;
   st.setProperty('--phfs',v.fs+'px');st.setProperty('--phlh',PH_LH[v.lh]||PH_LH.m);st.setProperty('--phpad',(PH_PAD[v.pad]??PH_PAD.m)+'px');st.setProperty('--phls',PH_LS[v.ls]||'0');
@@ -460,8 +464,8 @@ function phApplyView(){
 }
 function phSetView(k,val){
   const v=Object.assign(phView(),{[k]:val});
-  UIP.ph=Object.fromEntries(Object.entries(v).filter(([x,y])=>PH_VIEW_DEF[x]!==y));if(!Object.keys(UIP.ph).length)delete UIP.ph;      // 기본값은 저장하지 않음
-  saveUIP();phApplyView();phTwOn(false);phMeta();
+  const o=Object.fromEntries(Object.entries(v).filter(([x,y])=>PH_VIEW_DEF[x]!==y));PH_VIEW_LS.set(Object.keys(o).length?o:null);      // 기본값은 저장하지 않음
+  phApplyView();phTwOn(false);phMeta();
 }
 const phFontName=()=>{const f=S.settings.family||'';return ({'':'기본',sans:'고딕',serif:'명조'})[f]||(FONTS.find(x=>'u:'+x.id===f)||{name:'내 글꼴'}).name};
 /* 빈 카드에 들여쓰기 한 칸 (들여쓰기를 고른 사람: 첫 문단도 한 칸 비우고 시작) — 아무것도 안 쓰고 떠나면 빈 카드 그대로 */
@@ -509,7 +513,7 @@ function phViewSheet(){
       line('쓰는 줄 가운데',seg('tw',[[true,'켜기'],[false,'끄기']]),'쓰는 줄이 늘 화면 가운데 (타자기처럼)'),
       line('글자 수',seg('cnt',[['','공백 빼고'],['all','공백 포함']]),'아래 줄의 글자 수'),
       line('오늘 목표',seg('goal',[[0,'없음'],[3000,'3천'],[5000,'5천'],[10000,'1만']]),'오늘 이 폰에서 쓴 글자 수 (공백 빼고)'),
-      UIP.ph?h('button',{class:'phrow phadd',onclick:()=>{delete UIP.ph;saveUIP();phApplyView();phMeta();draw()}},'처음 모양으로'):null,
+      PH_VIEW_LS.get()?h('button',{class:'phrow phadd',onclick:()=>{PH_VIEW_LS.set(null);phApplyView();phMeta();draw()}},'처음 모양으로'):null,
       file].filter(Boolean));      // 조건에 안 맞는 줄(null)은 빼고
   };
   draw();
