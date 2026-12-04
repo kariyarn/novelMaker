@@ -18,8 +18,8 @@ function migrate(st){
   st.cards.forEach(c=>{if(typeof c.text!=='string')c.text=c.text==null?'':String(c.text);['chars','autoChars','offChars'].forEach(k=>{if(c[k]!==undefined&&!Array.isArray(c[k]))c[k]=[]})});
   [...st.episodes,...st.shelves||[]].forEach(e=>{if(!Array.isArray(e.cardIds))e.cardIds=[]});
   st.settings=Object.assign({theme:'auto',font:null,family:'',showUsed:false,boardBg:'',boardPat:'dot',noteWk:'m',noteHk:'s',showStrings:true,stringStyle:'thread',stringW:'m',stringColor:'#c8412b'},st.settings||{});
-  if(!st.settings.hlTouched)st.settings.hlStyle='bubble';      // 기본은 말풍선 (직접 바꾼 적이 있으면 그 값을 존중)
-  else if(!st.settings.hlStyle)st.settings.hlStyle='bubble';
+  if(!st.settings.hlTouched)st.settings.hlStyle=DEF_HL;      // 기본은 표시 안 함 (취향 진단 2026-12 · 직접 바꾼 적이 있으면 그 값을 존중)
+  else if(!st.settings.hlStyle)st.settings.hlStyle=DEF_HL;
   if(!st.settings.bubbleLv)st.settings.bubbleLv='1';
   if(!st.settings.bubbleShape)st.settings.bubbleShape='plain';      // 모든 말을 같은 모양으로 (끝맺음별 모양은 선택)
   st.links=Array.isArray(st.links)?st.links:[];st.allBoard=st.allBoard||{};

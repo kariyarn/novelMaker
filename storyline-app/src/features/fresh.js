@@ -280,7 +280,7 @@ function frDefLayer(card){      // 보드 포스트잇 안에 넣어 두는 모�
 const frDefOn=()=>onBoard()&&!!UI.bdef&&!!document.querySelector('.bview');      // 보드를 다시 그려도 상태를 기억 (UI.bdef)
 function frBoardDef(view,k){      // applyView 에서 부름: 줄일 땐 기준에서, 키울 땐 12% 더 커져야 돌아옴 (경계에서 깜빡이지 않게)
   const T=frDefPx(),was=!!UI.bdef;
-  const px=(S.settings.font||14)*1.04*k,on=!!T&&(was?px<T*1.12:px<T);
+  const px=(S.settings.font||DEF_FONT)*1.04*k,on=!!T&&(was?px<T*1.12:px<T);
   UI.bdef=on;view.classList.toggle('bdef',on);if(was&&!on){frPeekHide();requestAnimationFrame(()=>hlLayoutAll(view))}      // 글이 다시 보이면 말 표시 위치를 맞춤
   if(FRFL)frFloatPlace();
 }

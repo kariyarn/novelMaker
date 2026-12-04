@@ -38,7 +38,7 @@ function renderBoard(m){
       {title:'배경 색'},...BOARDS.map(b=>({label:b[1],sw:b[2]||'var(--board)',on:(S.settings.boardBg||'')===b[0],fn:()=>setSetting('boardBg',b[0])})),
       'sep',{title:'배경 무늬'},...PATS.map(([k,n])=>({label:n,on:(S.settings.boardPat||'dot')===k,fn:()=>setSetting('boardPat',k)})),
       'sep',{label:'핀 줄 보이기',on:S.settings.showStrings!==false,fn:()=>setSetting('showStrings',S.settings.showStrings===false)},
-      'sep',{title:'말(따옴표 · 대괄호) 표시'},{label:'끄기',on:(S.settings.hlStyle||'bubble')==='off',fn:()=>setSetting('hlStyle','off')},{label:'음각 (안으로 눌린 느낌)',on:(S.settings.hlStyle||'bubble')==='inset',fn:()=>setSetting('hlStyle','inset')},{label:'양각 (튀어나온 느낌)',on:(S.settings.hlStyle||'bubble')==='raised',fn:()=>setSetting('hlStyle','raised')},{label:'말풍선',on:(S.settings.hlStyle||'bubble')==='bubble',fn:()=>setSetting('hlStyle','bubble')},
+      'sep',{title:'말(따옴표 · 대괄호) 표시'},{label:'끄기',on:(S.settings.hlStyle||DEF_HL)==='off',fn:()=>setSetting('hlStyle','off')},{label:'음각 (안으로 눌린 느낌)',on:(S.settings.hlStyle||DEF_HL)==='inset',fn:()=>setSetting('hlStyle','inset')},{label:'양각 (튀어나온 느낌)',on:(S.settings.hlStyle||DEF_HL)==='raised',fn:()=>setSetting('hlStyle','raised')},{label:'말풍선',on:(S.settings.hlStyle||DEF_HL)==='bubble',fn:()=>setSetting('hlStyle','bubble')},
       'sep',
       {label:'미니맵 항상 보기',on:!!UIP.mm,fn:()=>{UIP.mm=!UIP.mm;saveUIP();renderMid()}}])));
   for(let r=0;r<3;r++)[...dock.children].forEach(e=>{if(e.classList.contains('dk-sep')){const a=e.previousElementSibling,b=e.nextElementSibling;if(!a||!b||a.classList.contains('dk-sep')||b.classList.contains('dk-sep'))e.remove()}});      // 빈 구분선 정리

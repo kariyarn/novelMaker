@@ -1,5 +1,6 @@
 /* ============ 데이터 ============ */
 const KEY='storyline_v1',UKEY='storyline_ui_v1';
+const DEF_FONT=15,DEF_HL='off';      // 기본 글자 크기 · 말 표시 (취향 진단 2026-12: 14 → 15 · 말풍선 → 끄기). 직접 정한 값이 있으면 그 값
 const PAL=['#ff6b6b','#ff9f43','#34c759','#32ade6','#5e5ce6','#af52de','#a2845e'];
 // 카드 분류 색: 포스트잇 파스텔
 const KIND_PAL=['#d7c4ff','#bfe3ff','#ffd6a8','#ffc2d8','#d9d9de'];

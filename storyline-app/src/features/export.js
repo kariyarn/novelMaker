@@ -112,7 +112,7 @@ async function renderBoardCanvas(){
   const pat=S.settings.boardPat||'dot';
   if(pat==='dot'){g.fillStyle=dotc;for(let x=Math.ceil(x0/24)*24;x<x1;x+=24)for(let y=Math.ceil(y0/24)*24;y<y1;y+=24){g.beginPath();g.arc(x,y,1.3,0,Math.PI*2);g.fill()}}
   else if(pat==='grid'||pat==='dash'){g.strokeStyle=dotc;g.lineWidth=1;if(pat==='dash')g.setLineDash([6,6]);for(let x=Math.ceil(x0/24)*24;x<x1;x+=24){g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke()}for(let y=Math.ceil(y0/24)*24;y<y1;y+=24){g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke()}g.setLineDash([])}
-  const ff=getComputedStyle(document.body).fontFamily,fs=(S.settings.font||14)*1.04,lh=fs*1.55;
+  const ff=getComputedStyle(document.body).fontFamily,fs=(S.settings.font||DEF_FONT)*1.04,lh=fs*1.55;
   const wrap=(text,maxW)=>{const out=[];let idx=0;String(text).split('\n').forEach(par=>{let line='',ls=idx;for(const ch of par){if(g.measureText(line+ch).width>maxW&&line){out.push({t:line,s:ls});ls+=line.length;line=ch}else line+=ch}out.push({t:line,s:ls});idx+=par.length+1});return out};
   const pinImgs={};
   const getPinImg=async k=>{if(pinImgs[k])return pinImgs[k];const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pinStandalone(k));try{await im.decode()}catch(e){}return pinImgs[k]=im};
@@ -128,7 +128,7 @@ async function renderBoardCanvas(){
     if(used){g.strokeStyle='#e5484d';g.lineWidth=2;rr(1,1,p.w-2,h2-2,[3,3,16,3]);g.stroke()}
     g.fillStyle='#1d1d1f';g.font=`400 ${fs}px ${ff}`;g.textBaseline='top';
     const maxLines=Math.max(1,Math.floor((h2-38-36)/lh)),lines=wrap(c.text||'',p.w-28);
-    const txt=String(c.text||''),mask=new Uint8Array(txt.length+1),hs=S.settings.hlStyle||'bubble',vis=lines.slice(0,maxLines);
+    const txt=String(c.text||''),mask=new Uint8Array(txt.length+1),hs=S.settings.hlStyle||DEF_HL,vis=lines.slice(0,maxLines);
     if(hs!=='off')for(const m of txt.matchAll(HLRE))mask.fill(m[0][0]==='['?2:(m[0][0]==='`'?3:1),m.index,m.index+m[0].length);
     if(hs!=='off')vis.forEach((L,i)=>{      // 말 블록: 줄을 넘어 이어지면 한 덩어리로
       const y=40+i*lh;let j=0;
