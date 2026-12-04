@@ -258,11 +258,12 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.getByRole('button',{name:/^테마/}).tap();
     await p.getByRole('button',{name:'밤하늘'}).tap();
     assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'midnight');
-    // 글꼴: 목록 → 메뉴 → 글꼴
+    // 글꼴: 목록 → 메뉴 → 글자 · 문단 (쓰기 화면 위 줄의 Aa 와 같은 시트)
     await p.getByRole('button',{name:'메뉴'}).tap();
-    await p.getByRole('button',{name:/^글꼴/}).tap();
+    await p.getByRole('button',{name:/^글자 · 문단/}).tap();
     await p.getByRole('button',{name:'명조'}).tap();
     assert.match(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ff')),/Serif|Myungjo|Batang|serif/);
+    await p.locator('.phsbg').click({position:{x:5,y:5}});
     // 분류 칩: 쓰기 화면에서 눌러 바꾸기
     await p.locator('.phfabl').tap();
     await p.locator('.phkind').tap();
