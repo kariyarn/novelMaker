@@ -503,6 +503,9 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.reload();await p.locator('#phone .phtop').waitFor({timeout:20000});
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phta')).fontSize),'22px');
     assert.equal(await p.evaluate(()=>phView().para),'gap');
+    // 바꾸자마자(0.3초 안) 동기화가 이 작품을 다시 읽어도 방금 바꾼 설정이 그대로
+    assert.equal(await p.evaluate(()=>{phSetView('ls','l');onSyncResult({ok:true,pulled:['prefs.json'],merged:[],conflicts:[]});return phView().ls}),'l');
+    await p.evaluate(()=>phSetView('ls','m'));
     // 쓰는 화면에서 두 손가락으로 벌리면 글자가 커짐 (화면 전체는 확대되지 않음 · 카드도 안 넘어감)
     const i0=await p.evaluate(()=>ZEN.i),cdp=await P.ctx.newCDPSession(p),pts=d=>[{x:195-d/2,y:300,id:1},{x:195+d/2,y:300,id:2}];
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pts(100)});

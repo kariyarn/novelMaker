@@ -4,7 +4,7 @@ const workName=()=>curNovel().name;
 const fileBase=()=>(workName().replace(/[\\/:*?"<>|]/g,'_').trim()||'storyline');
 const shortDate=t=>{const d=new Date(t||Date.now());return `${d.getMonth()+1}/${d.getDate()}`};
 function afterWorkChange(){refreshLib();document.title=`${workName()} — 캐릭터 스토리라인`}
-function flushWork(){if(typeof wkFlushNow==='function')wkFlushNow();cancelPendingSave();if(UI.noSave)return;saveNow();saveUIPNow()}      // 작품을 바꾸기 전: 동기로 바로 저장
+function flushWork(){if(typeof wkFlushNow==='function')wkFlushNow();cancelPendingSave();if(UI.noSave)return;saveNow();saveUIPNow(true)}      // 작품을 바꾸기 전: 동기로 바로 저장
 function enterWork(opts){
   initWork(opts);if(graveTick())save();resetUI();resetHistory();
   afterWorkChange();renderAll();
@@ -32,7 +32,7 @@ function switchNovel(id,opts){
 async function newNovel(){
   const name=((await askText('새 작품 이름','새 작품'))||'').trim();if(!name)return;
   flushWork();const id=Repo.novels.create(name);if(!id)return toast('작품을 만들 수 없어요');
-  Repo.novels.open(id);closePop();closeModal();enterWork({blank:true});saveNow();saveUIPNow();toast(`‘${workName()}’ 작품을 만들었어요`);
+  Repo.novels.open(id);closePop();closeModal();enterWork({blank:true});saveNow();saveUIPNow(true);toast(`‘${workName()}’ 작품을 만들었어요`);
 }
 async function renameNovel(){
   const n=curNovel(),v=((await askText('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;
