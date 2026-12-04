@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구상 → 연결 구조 시안 — 네 가지 길</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 구조(디자인) 시안. 스타일은 A+B 융합안으로 고정하고, "인물 보드에서 마구 구상한 카드를 화 순서로 잇는 길"만 네 가지로 바꿈.
+   1 두 화면 + 오른쪽 목록 (지금 방식 다듬기) · 2 보드 아래 화 띠 · 3 인물 줄 타임라인 · 4 꼬리표 달기 */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#e4e2dd;color:#23201b}
+.page{max-width:1340px;margin:0 auto;padding:26px 24px 64px}
+.page>h1{font-size:21px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{margin:0 0 16px;color:#6f685d;font-size:13.5px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pick button{font:inherit;border:1px solid #cfc9bd;background:#fbfaf7;border-radius:999px;padding:6px 15px;cursor:pointer;color:inherit}
+.pick button b{margin-right:5px;font-variant-numeric:tabular-nums}
+.pick button.on{background:#23201b;color:#fff;border-color:#23201b}
+.stage{max-width:1280px;border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 20px 50px -24px rgba(0,0,0,.4)}
+.scaler{transform-origin:0 0;width:1280px}
+.view{display:none}.view.on{display:block}
+.info{display:none;grid-template-columns:1.25fr 1fr 1fr;gap:14px;margin-top:18px;max-width:1280px}
+.info.on{display:grid}
+.info>div{background:#fbfaf7;border:1px solid #d9d4c9;border-radius:8px;padding:16px 18px}
+.info h2{font-size:16px;margin:0 0 4px}
+.info h3{font-size:12px;color:#7a7266;margin:0 0 8px;font-weight:600}
+.info .one{color:#3f3a33;margin:0 0 10px}
+.info ol,.info ul{margin:0;padding-left:18px}.info li{margin:3px 0}
+.good{color:#1f6e47}.warn{color:#a24a1c}
+.info .fit{margin-top:10px;font-size:13px;color:#6f685d}
+.cmp{max-width:1280px;margin-top:18px;background:#fbfaf7;border:1px solid #d9d4c9;border-radius:8px;padding:16px 18px}
+.cmp h2{font-size:16px;margin:0 0 10px}
+.cmp table{border-collapse:collapse;width:100%;font-size:13px}
+.cmp th,.cmp td{text-align:left;padding:7px 10px;border-bottom:1px solid #e6e1d6;vertical-align:top}
+.cmp th{color:#7a7266;font-weight:600;font-size:12px}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+.cmp .q{margin-top:14px}
+.cmp .q li{margin:5px 0}
+
+/* ================= 앱 (A+B 융합 스타일 고정) ================= */
+.app{--bg:#f3efe6;--paper:#fbf9f4;--board:#eee9df;--ink:#23201b;--sub:#756d61;--faint:#aaa292;--line:#e2dccf;--line2:#cfc6b4;
+  --acc:#b5432a;--acc-soft:rgba(181,67,42,.09);--k-scene:#c29a3e;--k-dlg:#6f8fb0;--k-memo:#8a9a78;--c-do:#3f7aa6;--c-ha:#9a5a8c;--c-hoe:#7a6a4a;--c-set:#6b7f6a;
+  --ui:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;--serif:"Noto Serif KR","AppleMyungjo","Nanum Myeongjo",serif;
+  width:1280px;height:780px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.6 var(--ui);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;position:relative}
+.app svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);position:relative;flex:none}
+.work{font:600 15px/1 var(--ui)}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;height:100%}
+.tabs a{display:flex;align-items:center;padding:0 13px;color:var(--sub);border-bottom:1.5px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px}
+.cmd{display:flex;align-items:center;gap:8px;width:180px;height:28px;padding:0 9px;border:1px solid var(--line2);border-radius:6px;color:var(--faint)}
+.body{flex:1;display:flex;min-height:0}
+.side{width:200px;flex:none;border-right:1px solid var(--line);padding:12px 0}
+.cap{font-size:11px;letter-spacing:.12em;color:var(--sub);padding:0 16px 6px;display:flex;align-items:center;gap:6px}
+.cap .n{margin-left:auto;letter-spacing:0}
+.it{display:flex;align-items:center;gap:8px;height:30px;padding:0 16px;white-space:nowrap}
+.it .n{margin-left:auto;font-size:11px;color:var(--faint)}
+.it.on{background:var(--paper);box-shadow:inset 2px 0 0 var(--acc)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.sep{height:1px;background:var(--line);margin:8px 16px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.whohead{display:flex;align-items:baseline;gap:10px;padding:12px 22px 10px;border-bottom:1px solid var(--line);background:var(--paper);flex:none}
+.whohead h2{margin:0;font:600 19px/1.2 var(--serif);display:flex;align-items:center;gap:8px}
+.whohead .role{font-size:12px;color:var(--sub)}
+.whohead .r{margin-left:auto;font-size:12px;color:var(--faint)}
+/* 보드 · 포스트잇 */
+.board{position:relative;background:var(--board);background-image:radial-gradient(var(--line2) 1px,transparent 1.2px);background-size:22px 22px;overflow:hidden}
+.pi{position:absolute;width:196px;padding:10px 12px 8px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px;font:13.5px/1.65 var(--serif)}
+.pi::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--k)}
+.pi.scene{--k:var(--k-scene)}.pi.dlg{--k:var(--k-dlg)}.pi.memo{--k:var(--k-memo)}
+.pi .ft{display:flex;align-items:center;gap:8px;margin-top:6px;font:11px/1.4 var(--ui);color:var(--sub);flex-wrap:wrap}
+.pi .ft .pp{display:inline-flex;align-items:center;gap:4px;color:var(--c);white-space:nowrap}
+.pi .ft .pp::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c)}
+.pi .st{margin-left:auto;color:var(--acc)}
+.pi.placed{opacity:.62}
+.pi .ep{position:absolute;top:-9px;right:10px;font:600 10.5px/16px var(--ui);background:var(--paper);color:var(--acc);border:1px solid color-mix(in oklab,var(--acc) 45%,transparent);border-radius:3px;padding:0 5px}
+.pi.pin::after{content:"";position:absolute;top:-5px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--acc);box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.pi.sel{outline:1.5px solid var(--acc);outline-offset:2px}
+.strings{position:absolute;inset:0;pointer-events:none}
+.strings path{stroke:var(--acc);stroke-width:1.2;fill:none;opacity:.5;stroke-dasharray:0}
+/* 끌고 있는 카드 · 놓일 자리 */
+.ghost{position:absolute;z-index:5;width:196px;padding:9px 12px 8px 14px;background:var(--paper);border:1px solid var(--line2);border-radius:6px;font:13px/1.6 var(--serif);transform:rotate(-2deg);box-shadow:0 10px 24px -8px rgba(40,30,20,.35)}
+.ghost::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--k-scene)}
+.ghost .cur{position:absolute;right:-12px;bottom:-14px;width:18px;height:18px}
+.hot{outline:1.5px dashed var(--acc);outline-offset:-1px;background:var(--acc-soft)!important}
+.gap{height:44px;border:1.5px dashed var(--acc);border-radius:6px;background:var(--acc-soft)}
+.note{position:absolute;z-index:6;font:600 11.5px/1.4 var(--ui);color:#fff;background:#23201b;border-radius:5px;padding:4px 8px;white-space:nowrap}
+.note::after{content:"";position:absolute;width:8px;height:8px;background:#23201b;transform:rotate(45deg)}
+.note.dn::after{left:14px;bottom:-4px}.note.up::after{left:14px;top:-4px}.note.lf::after{left:-4px;top:9px}
+/* 칸반 · 화 칸 */
+.mini{padding:7px 9px 6px 11px;background:var(--paper);border:1px solid var(--line);border-radius:5px;font:12.5px/1.55 var(--serif);position:relative}
+.mini::before{content:"";position:absolute;left:-1px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--k)}
+.mini.scene{--k:var(--k-scene)}.mini.dlg{--k:var(--k-dlg)}.mini.memo{--k:var(--k-memo)}
+.mini .ft{display:flex;flex-wrap:wrap;gap:2px 6px;margin-top:3px;font:10.5px/1.3 var(--ui)}
+.mini .ft span{color:var(--c);display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.mini .ft span::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--c)}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eph{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.eph b{font:600 10.5px/1 var(--ui);color:var(--acc);letter-spacing:.06em}
+.eph h4{margin:0;font:600 14.5px/1.3 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eph h4.blank{color:var(--faint);font-weight:400}
+.eph .n{margin-left:auto;font-size:10.5px;color:var(--faint)}
+
+/* ---------- 1 · 두 화면 + 오른쪽 목록 ---------- */
+.v1 .kan{flex:1;display:flex;gap:0;overflow:hidden;background:var(--paper)}
+.v1 .kcol{width:232px;flex:none;border-right:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.v1 .pool{width:300px;flex:none;border-left:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.v1 .pool .gh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-top:6px}
+.v1 .pool .gh .n{margin-left:auto;font-weight:400;color:var(--faint);font-size:11px}
+.v1 .pool .gh .open{font-weight:400;color:var(--sub);font-size:11px;margin-left:8px}
+.v1 .pool .mini{margin-left:12px}
+.v1 .pool .mini.drag{opacity:.35;border-style:dashed}
+.v1 .from{font:10.5px/1.3 var(--ui);color:var(--faint);margin-top:2px}
+.v1 .mini .ft .back::before{display:none}
+.v1 .back{flex-basis:100%;display:inline-flex;align-items:center;gap:3px;color:var(--sub);font:10.5px/1.3 var(--ui);margin-left:auto}
+
+/* ---------- 2 · 보드 아래 화 띠 ---------- */
+.v2 .board{flex:1}
+.v2 .strip{height:236px;flex:none;border-top:1px solid var(--line2);background:var(--paper);display:flex;flex-direction:column}
+.v2 .sh{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub)}
+.v2 .sh b{color:var(--ink);font-weight:600}
+.v2 .sh .seg{display:flex;gap:2px;border:1px solid var(--line2);border-radius:5px;padding:1px}
+.v2 .sh .seg span{padding:0 8px;border-radius:4px}.v2 .sh .seg span.on{background:var(--ink);color:var(--paper)}
+.v2 .sh .rng{margin-left:auto;display:flex;align-items:center;gap:8px}
+.v2 .ticks{display:flex;gap:1px;width:200px;align-items:flex-end;height:10px}
+.v2 .ticks i{flex:1;height:4px;background:var(--line2)}.v2 .ticks i.h{height:8px;background:var(--sub)}.v2 .ticks i.w{background:var(--acc);height:10px}
+.v2 .slots{flex:1;display:flex;gap:10px;padding:10px 16px;overflow:hidden}
+.v2 .slot{width:168px;flex:none;border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:5px;background:var(--bg)}
+.v2 .slot .mini{font-size:12px;padding:5px 7px 5px 10px}
+.v2 .slot .other{font:10.5px/1.4 var(--ui);color:var(--faint);padding:0 2px}
+.v2 .slot.new{align-items:center;justify-content:center;color:var(--faint);border-style:dashed;font-size:12px}
+
+/* ---------- 3 · 인물 줄 타임라인 ---------- */
+.v3 .grid{flex:1;display:grid;grid-template-columns:150px 230px repeat(4,1fr);grid-auto-rows:min-content;overflow:hidden;background:var(--paper);align-content:start}
+.v3 .gh{padding:10px 12px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line);background:var(--paper);position:sticky;top:0}
+.v3 .gh.wait{background:var(--bg)}
+.v3 .gh small{display:block;font-size:10.5px;color:var(--faint)}
+.v3 .rowh{padding:12px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.v3 .rowh b{display:flex;align-items:center;gap:6px;font:600 14px/1.3 var(--serif)}
+.v3 .rowh small{font-size:11px;color:var(--faint)}
+.v3 .cell{padding:8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-height:92px}
+.v3 .cell.wait{background:var(--bg)}
+.v3 .cell .mini{font-size:12px}
+.v3 .cell .echo{border:1px dashed var(--line2);border-radius:5px;padding:4px 8px;font:11px/1.4 var(--ui);color:var(--faint);display:flex;gap:4px;align-items:center}
+.v3 .cell .echo::before{content:"↳"}
+.v3 .rowh.set b{font-family:var(--ui);font-size:13px;color:var(--sub)}
+
+/* ---------- 4 · 꼬리표 달기 ---------- */
+.v4 .board{flex:1}
+.v4 .rail{width:250px;flex:none;border-left:1px solid var(--line);background:var(--paper);padding:12px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.v4 .rail .row{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}
+.v4 .rail .row b{font:600 10.5px/1 var(--ui);color:var(--acc);width:30px;flex:none}
+.v4 .rail .row .t{font:12.5px/1.5 var(--serif)}
+.v4 .rail .row .t small{display:block;font:11px/1.4 var(--ui);color:var(--faint)}
+.v4 .rail .row.new{background:var(--acc-soft);margin:0 -6px;padding:5px 6px;border-radius:4px}
+.v4 .pop{position:absolute;z-index:6;width:262px;background:var(--paper);border:1px solid var(--line2);border-radius:8px;box-shadow:0 12px 30px -10px rgba(40,30,20,.35);padding:10px}
+.v4 .pop .in{display:flex;align-items:center;gap:8px;border:1px solid var(--acc);box-shadow:0 0 0 3px var(--acc-soft);border-radius:6px;padding:5px 8px;font-size:13px}
+.v4 .pop .in b{font-weight:600}
+.v4 .pop .in .caret{width:1px;height:15px;background:var(--ink)}
+.v4 .pop .in small{margin-left:auto;color:var(--faint);font-size:11px}
+.v4 .pop .lst{margin-top:8px;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.v4 .pop .lst div{display:flex;gap:8px;padding:4px 6px;border-radius:4px}
+.v4 .pop .lst div.on{background:var(--acc-soft)}
+.v4 .pop .lst b{width:34px;color:var(--acc);font-weight:600;font-size:11.5px}
+.v4 .pop .lst span{font-family:var(--serif)}
+.v4 .pop .lst small{margin-left:auto;color:var(--faint);font-size:11px}
+.v4 .pop .hint{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:11px;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>구상 → 연결 구조 시안 — 네 가지 길</h1>
+  <p class="lead">흐름은 그대로예요. <b>인물 보드에서 포스트잇으로 마구 구상하고, 그 카드들을 화 순서로 잇는다.</b> 바뀌는 건 ‘잇는 길’뿐이에요. 스타일은 A+B 융합안으로 고정했고, 아직 정한 값은 아니에요.</p>
+  <div class="pick" id="pick">
+    <button data-v="1" class="on"><b>1</b>두 화면 + 오른쪽 목록</button>
+    <button data-v="2"><b>2</b>보드 아래 화 띠</button>
+    <button data-v="3"><b>3</b>인물 줄 타임라인</button>
+    <button data-v="4"><b>4</b>꼬리표 달기</button>
+  </div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler">
+    <div class="view on" data-v="1" id="v1"></div><div class="view" data-v="2" id="v2"></div>
+    <div class="view" data-v="3" id="v3"></div><div class="view" data-v="4" id="v4"></div>
+  </div></div>
+
+  <div class="info on" data-v="1">
+    <div><h3>1 · 지금 방식 다듬기</h3><h2>두 화면 + 오른쪽 목록</h2>
+      <p class="one">구상은 구상 탭에서, 잇기는 타임라인 탭에서. 오른쪽 목록을 <b>인물별로 묶어</b> 보드에서 생각하던 덩어리가 그대로 보이게.</p>
+      <ol><li>구상 탭 · 인물 보드에서 포스트잇을 마구 붙임</li><li>타임라인 탭으로 감</li><li>오른쪽 목록의 ‘이도윤’ 묶음에서 카드를 화 칸으로 끌어 놓음</li><li>화에 놓인 카드엔 ‘도윤 보드에서 보기’ — 보드로 돌아가는 길</li></ol></div>
+    <div><h3>좋은 점</h3><ul class="good"><li>지금 앱과 가장 가까움 — 바꿀 게 적고 익숙함</li><li>구상할 땐 타임라인이 안 보여서 생각이 자유로움</li><li>잇는 화면이 넓어서 칸반 · 한 줄 · 등장표 다 씀</li></ul></div>
+    <div><h3>걸리는 점</h3><ul class="warn"><li>잇는 동안 보드의 ‘배치 · 줄 · 핀’이 안 보임 — 목록이 되면서 공간 기억이 사라짐</li><li>탭을 자주 오감</li></ul><p class="fit">이런 사람에게: 구상과 잇기를 <b>다른 날 · 다른 기분</b>으로 하는 사람</p></div>
+  </div>
+  <div class="info" data-v="2">
+    <div><h3>2 · 한 화면</h3><h2>보드 아래 화 띠</h2>
+      <p class="one">인물 보드 아래에 화 칸이 가로로 깔려 있어요. 보드에서 생각하다가 <b>바로 아래로 끌어 내리면</b> 연결 끝.</p>
+      <ol><li>인물 보드에서 포스트잇을 마구 붙임</li><li>‘이건 4화쯤’ 싶으면 아래 화 띠의 4화로 끌어 내림</li><li>보드의 카드엔 ‘4화’ 꼬리표가 붙고 살짝 흐려짐 — 아직 안 이은 카드가 또렷하게 남음</li><li>화 띠에는 다른 인물 카드도 ‘+ 하린 2장’처럼 보임</li></ol></div>
+    <div><h3>좋은 점</h3><ul class="good"><li>보드의 배치 · 줄 · 핀을 보면서 이음 — 공간 기억이 유지됨</li><li>탭 이동 없음. 구상 ↔ 연결이 한 동작</li><li>보드에서 ‘안 이은 카드’가 한눈에 보임</li></ul></div>
+    <div><h3>걸리는 점</h3><ul class="warn"><li>보드가 아래 띠만큼 좁아짐 (띠는 접을 수 있게)</li><li>300화에선 띠를 좌우로 많이 넘겨야 함 — 몇 화로 가기 필요</li><li>아이패드 세로에선 답답할 수 있음</li></ul><p class="fit">이런 사람에게: 구상하다가 <b>‘이거 몇 화쯤’이 바로 떠오르는</b> 사람</p></div>
+  </div>
+  <div class="info" data-v="3">
+    <div><h3>3 · 타임라인을 인물 기준으로</h3><h2>인물 줄 타임라인</h2>
+      <p class="one">타임라인을 <b>인물마다 한 줄</b>로. 줄 맨 앞 ‘대기’ 칸에 그 인물 보드의 안 이은 카드가 모여 있고, 오른쪽 화 칸으로 옮기면 연결.</p>
+      <ol><li>인물 보드에서 마구 구상 (구상 탭)</li><li>타임라인에서 ‘서하린’ 줄의 대기 칸 카드를 3화 칸으로 옮김</li><li>두 인물이 나오는 카드는 다른 줄에 ‘↳ 같은 카드’로 비침</li><li>가로로 읽으면 인물의 길, 세로로 읽으면 한 화의 장면</li></ol></div>
+    <div><h3>좋은 점</h3><ul class="good"><li>‘인물별 구상’이 타임라인까지 그대로 이어짐</li><li>인물이 몇 화 동안 안 나오는지 빈칸으로 바로 보임 (등장표와 칸반을 합친 셈)</li><li>인물마다 서사 흐름을 따로 점검하기 좋음</li></ul></div>
+    <div><h3>걸리는 점</h3><ul class="warn"><li>한 화 안의 장면 순서는 한 칸에 안 모여서 덜 보임 (‘한 줄’ 보기와 같이 써야)</li><li>인물이 많으면 줄이 길어짐 — 보이는 인물 고르기 필요</li><li>지금 구조에서 가장 많이 바뀜</li></ul><p class="fit">이런 사람에게: <b>인물마다 서사 궤적</b>을 따로 짜는 사람 (군상극 · 다중 시점)</p></div>
+  </div>
+  <div class="info" data-v="4">
+    <div><h3>4 · 끌지 않고 붙이기</h3><h2>꼬리표 달기</h2>
+      <p class="one">보드에서 카드를 고르고 <b>숫자만 치면</b> 그 화에 들어가요. 타임라인은 끌어 놓는 곳이 아니라 결과를 읽고 순서를 다듬는 곳.</p>
+      <ol><li>인물 보드에서 마구 구상</li><li>카드를 고르고 ‘4’ 입력 → Enter (또는 꾹 눌러 화 고르기)</li><li>오른쪽 ‘이 인물이 나오는 화’ 목록이 저절로 채워짐</li><li>타임라인에선 한 화 안의 순서만 다듬음</li></ol></div>
+    <div><h3>좋은 점</h3><ul class="good"><li>끌기가 없어서 아이패드 · 키보드 모두 빠름</li><li>300화여도 스크롤 없이 숫자 하나</li><li>보드를 떠나지 않음 — 공간 기억 유지</li></ul></div>
+    <div><h3>걸리는 점</h3><ul class="warn"><li>‘손으로 옮겨 놓는’ 맛이 없음</li><li>화 번호를 알고 있어야 함 — 화 제목으로도 찾게 해야</li><li>화 안의 순서는 결국 타임라인에서 따로</li></ul><p class="fit">이런 사람에게: 머릿속에 <b>화 번호가 먼저 있는</b> 사람 · 키보드파</p></div>
+  </div>
+
+  <div class="cmp">
+    <h2>한눈에 비교</h2>
+    <table>
+      <tr><th></th><th>1 두 화면 + 목록</th><th>2 보드 아래 화 띠</th><th>3 인물 줄</th><th>4 꼬리표</th></tr>
+      <tr><td>잇는 곳</td><td>타임라인 탭</td><td>구상 탭 (보드 아래)</td><td>타임라인 탭</td><td>구상 탭 (카드 위)</td></tr>
+      <tr><td>잇는 동작</td><td>목록 → 화 칸 끌기</td><td>보드 → 아래 화 칸 끌기</td><td>대기 칸 → 화 칸 끌기</td><td>숫자 입력</td></tr>
+      <tr><td>보드 배치가 보임</td><td>✕</td><td>○</td><td>✕ (인물 줄은 남음)</td><td>○</td></tr>
+      <tr><td>안 이은 카드 찾기</td><td>목록의 ‘안 쓴 카드’</td><td>보드에서 또렷한 카드</td><td>줄 맨 앞 대기 칸</td><td>꼬리표 없는 카드</td></tr>
+      <tr><td>300화</td><td>○ 몇 화로 가기</td><td>△ 띠 넘기기</td><td>○ 가로 스크롤</td><td>◎ 숫자</td></tr>
+      <tr><td>아이패드</td><td>○</td><td>△ 세로에서 좁음</td><td>△ 칸이 작음</td><td>◎</td></tr>
+      <tr><td>지금에서 바뀌는 양</td><td>적음</td><td>중간</td><td>많음</td><td>중간</td></tr>
+    </table>
+    <div class="q"><b>고를 때 스스로에게 물어볼 것</b>
+      <ul><li>구상하다가 ‘이건 몇 화’가 <b>바로</b> 떠오르나요, 아니면 한참 쌓아 둔 뒤에 정리하나요? → 바로면 2 · 4, 나중이면 1 · 3</li>
+        <li>잇는 동안 보드에서 카드를 <b>어디에 붙여 뒀는지</b>가 기억에 도움이 되나요? → 그렇다면 2 · 4</li>
+        <li>한 화를 짤 때 <b>인물마다</b> 생각하나요, <b>장면 순서</b>로 생각하나요? → 인물이면 3</li>
+        <li>둘을 섞어도 돼요. 예: 2(보드 아래 띠) + 4(숫자 꼬리표)를 같이</li></ul></div>
+  </div>
+</div>
+
+<script>
+const C={도:['이도윤','var(--c-do)'],하:['서하린','var(--c-ha)'],회:['서 회장','var(--c-hoe)']};
+const pp=w=>w.map(k=>`<span class="pp" style="--c:${C[k][1]}">${C[k][0]}</span>`).join('');
+const mpp=w=>w.map(k=>`<span style="--c:${C[k][1]}">${C[k][0]}</span>`).join('');
+const I={chev:'<svg viewBox="0 0 16 16" style="width:11px;height:11px"><path d="M4 6l4 4 4-4"/></svg>',search:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>',
+  hand:'<svg class="cur" viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#23201b;fill:#fff;stroke-width:1.3"><path d="M8 13V5.5a1.5 1.5 0 013 0V12m0-1.5v-2a1.5 1.5 0 013 0V12m0-1v-.5a1.5 1.5 0 013 0V13m0-1a1.5 1.5 0 013 0v3.5a6.5 6.5 0 01-6.5 6.5h-1.2a6 6 0 01-4.6-2.2L5.3 16a1.6 1.6 0 012.4-2.1L8 14.5"/></svg>',
+  out:'<svg viewBox="0 0 16 16" style="width:10px;height:10px"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>'};
+// 이도윤 보드 — 마구 붙인 포스트잇
+const BOARD=[
+  {id:'a',k:'scene',x:'새벽 배달 중 도윤이 하린의 차를 긁는다. 사과보다 보험부터 묻는다.',w:['도','하'],s:2,ep:1,X:30,Y:26,pin:1},
+  {id:'b',k:'dlg',x:'“저는 사과를 드릴 수 있고, 돈은 없습니다.”',w:['도'],ep:1,X:252,Y:60},
+  {id:'c',k:'memo',x:'도윤의 아비투스: 계산은 빠르고 감정은 늦게 온다.',w:['도'],X:486,Y:30},
+  {id:'d',k:'scene',x:'하린의 아버지가 봉투를 내민다. 도윤은 두께만 본다.',w:['도','하','회'],s:3,ep:3,X:44,Y:186},
+  {id:'e',k:'scene',x:'도윤이 처음으로 하린 앞에서 웃는다. 계산이 없는 웃음.',w:['도','하'],s:3,X:300,Y:206,pin:1},
+  {id:'f',k:'scene',x:'식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척.',w:['도'],X:560,Y:168},
+  {id:'g',k:'memo',x:'결말 후보: 도윤이 회사를 떠난다?',w:[],X:640,Y:290},
+  {id:'h',k:'dlg',x:'“빚은 갚는 거지, 사과하는 게 아니잖아요.”',w:['도'],X:150,Y:330}
+];
+function board(opts={}){
+  const show=opts.show||BOARD.map(c=>c.id);
+  return BOARD.filter(c=>show.includes(c.id)).map(c=>{
+    const placed=opts.tags&&c.ep;
+    return `<article class="pi ${c.k} ${c.pin?'pin':''} ${placed&&opts.fade?'placed':''} ${opts.sel===c.id?'sel':''}" style="left:${c.X}px;top:${c.Y}px">${placed?`<span class="ep">${c.ep}화</span>`:''}${opts.sel===c.id&&opts.selTag?`<span class="ep">${opts.selTag}</span>`:''}<p style="margin:0">${c.x}</p><div class="ft">${pp(c.w)}${c.s?`<span class="st">${'★'.repeat(c.s)}</span>`:''}</div></article>`}).join('')
+   +`<svg class="strings" width="100%" height="100%"><path d="M128 120 C 170 180, 250 200, 398 214"/></svg>`;
+}
+const side=(on='도')=>`<aside class="side"><div class="it">작품 노트</div><div class="sep"></div><div class="cap">인물<span class="n">3</span></div>
+  ${Object.entries(C).map(([k,[n,c]],i)=>`<div class="it ${k===on?'on':''}"><span class="dot" style="--c:${c}"></span>${n}<span class="n">${[8,6,3][i]}</span></div>`).join('')}
+  <div class="sep"></div><div class="cap">설정<span class="n">2</span></div><div class="it">반지하<span class="n">2</span></div><div class="it">하린의 회사<span class="n">1</span></div></aside>`;
+const topbar=tab=>`<header class="top"><div class="work">내 첫 작품</div><nav class="tabs">${['전체','구상','타임라인','관계망','위키'].map(t=>`<a class="${t===tab?'on':''}">${t}</a>`).join('')}</nav><div class="tools"><div class="cmd">${I.search}찾기</div>저장됨</div></header>`;
+const who=r=>`<div class="whohead"><h2><span class="dot" style="--c:var(--c-do)"></span>이도윤</h2><span class="role">주인공 · 반지하에서 자란 배달 라이더</span><span class="r">${r}</span></div>`;
+const mini=(k,x,w,extra='')=>`<div class="mini ${k}"><div class="clamp">${x}</div>${w&&w.length?`<div class="ft">${mpp(w)}${extra}</div>`:extra?`<div class="ft">${extra}</div>`:''}</div>`;
+
+/* 1 */
+document.getElementById('v1').innerHTML=`<div class="app v1">${topbar('타임라인')}<div class="body">
+  <main class="main"><div class="kan">
+    ${[[1,'새벽의 접촉사고',[['scene','새벽 배달 중 도윤이 하린의 차를 긁는다. 사과보다 보험부터 묻는다.',['도','하']],['dlg','“저는 사과를 드릴 수 있고, 돈은 없습니다.”',['도']]]],
+       [2,'반지하',[['scene','반지하에 비가 샌다. 하린이 처음으로 양동이를 든다.',['하']]]],
+       [3,'봉투',[['scene','하린의 아버지가 봉투를 내민다. 도윤은 두께만 본다.',['도','하','회']]]],
+       [4,'',[]],[5,'',[]]].map(([n,t,cs])=>`<section class="kcol"><div class="eph"><b>제 ${String(n).padStart(2,'0')} 화</b><h4 class="${t?'':'blank'}">${t||'제목 없음'}</h4><span class="n">${cs.length}장</span></div>
+        ${cs.map(c=>mini(c[0],c[1],c[2],n===3?`<span class="back" style="--c:var(--sub)">${I.out}도윤 보드</span>`:'')).join('')}
+        ${n===2?'<div class="gap"></div>':''}</section>`).join('')}
+  </div>
+  <div class="ghost" style="left:268px;top:262px">도윤이 처음으로 하린 앞에서 웃는다…${I.hand}</div>
+  <div class="note dn" style="left:250px;top:216px">끌어서 2화에 놓기</div>
+  </main>
+  <aside class="pool"><div class="cap" style="padding:0">쓰고 싶은 장면 · 인물별로 묶기</div>
+    <div class="gh"><span class="dot" style="--c:var(--c-do)"></span>이도윤<span class="open">${I.out}보드</span><span class="n">안 쓴 4</span></div>
+    <div class="mini scene drag"><div class="clamp">도윤이 처음으로 하린 앞에서 웃는다. 계산이 없는 웃음.</div></div>
+    ${mini('scene','식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척.',['도'])}
+    ${mini('dlg','“빚은 갚는 거지, 사과하는 게 아니잖아요.”',['도'])}
+    ${mini('memo','도윤의 아비투스: 계산은 빠르고 감정은 늦게 온다.',['도'])}
+    <div class="gh"><span class="dot" style="--c:var(--c-ha)"></span>서하린<span class="open">${I.out}보드</span><span class="n">안 쓴 2</span></div>
+    ${mini('dlg','“왜 죄송하다고 안 하죠? 다들 그러던데.”',['하'])}
+    ${mini('scene','하린이 우산을 거꾸로 접는다. 도윤은 그걸 다시 편다.',['하','도'])}
+    <div class="gh"><span class="dot" style="--c:var(--c-hoe)"></span>서 회장<span class="n">안 쓴 1</span></div>
+  </aside></div></div>`;
+
+/* 2 */
+const ticks=()=>{let s='';for(let i=1;i<=60;i++)s+=`<i class="${i<=6?'w':[8,15,22,31,47].includes(i)?'h':''}"></i>`;return s};
+document.getElementById('v2').innerHTML=`<div class="app v2">${topbar('구상')}<div class="body">${side()}
+  <main class="main">${who('카드 8장 · 이은 카드 3')}
+    <div class="board">${board({tags:1,fade:1})}</div>
+    <div class="strip">
+      <div class="sh"><b>화 띠</b><span class="seg"><span class="on">이 인물</span><span>모든 인물</span></span><span>보드에서 끌어 내리면 그 화에 들어가요</span>
+        <span class="rng"><span class="ticks">${ticks()}</span>1–6화 / 300화 <span style="border:1px solid var(--line2);border-radius:3px;padding:0 6px">몇 화로</span> ${I.chev}</span></div>
+      <div class="slots">
+        ${[[1,'새벽의 접촉사고',[['scene','새벽 배달 중 도윤이 하린의 차를 긁는다.'],['dlg','“저는 사과를 드릴 수 있고…”']],'+ 하린 1장'],
+           [2,'반지하',[],'+ 하린 1장'],[3,'봉투',[['scene','하린의 아버지가 봉투를 내민다.']],''],[4,'',[],''],[5,'',[],''],[6,'',[],'']]
+          .map(([n,t,cs,o])=>`<div class="slot ${n===4?'hot':''}"><div class="eph" style="margin:0"><b>${String(n).padStart(2,'0')}</b><h4 class="${t?'':'blank'}" style="font-size:13px">${t||'제목 없음'}</h4></div>${cs.map(c=>mini(c[0],c[1])).join('')}${o?`<div class="other">${o}</div>`:''}</div>`).join('')}
+      </div>
+    </div>
+    <div class="ghost" style="left:572px;top:680px">식당에서 포크 순서를 몰라…${I.hand}</div>
+    <div class="note dn" style="left:560px;top:644px">놓으면 4화로 · 보드 카드엔 ‘4화’ 꼬리표</div>
+  </main></div></div>`;
+
+/* 3 */
+const R3=[
+  {k:'도',sub:'주인공 · 대기 4',wait:[['scene','도윤이 처음으로 하린 앞에서 웃는다.'],['scene','식당에서 포크 순서를 몰라 당황.'],['dlg','“빚은 갚는 거지, 사과하는 게…”']],
+   eps:[[['scene','새벽 배달 중 하린의 차를 긁는다.'],['dlg','“저는 사과를 드릴 수 있고…”']],[],[['scene','봉투를 내민다. 두께만 본다.']],[]]},
+  {k:'하',sub:'대기 2',wait:[['dlg','“왜 죄송하다고 안 하죠?”'],['scene','하린이 우산을 거꾸로 접는다.']],
+   eps:[['echo'],[['scene','반지하에 비가 샌다. 양동이를 든다.']],['echo','hot'],[]]},
+  {k:'회',sub:'대기 1',wait:[['memo','서 회장은 사과를 돈으로 셈하는 사람.']],eps:[[],[],['echo'],[]]}
+];
+document.getElementById('v3').innerHTML=`<div class="app v3">${topbar('타임라인')}<div class="body">
+  <main class="main"><div class="grid">
+    <div class="gh">인물</div><div class="gh wait">대기<small>보드에서 안 이은 카드</small></div>
+    ${[[1,'새벽의 접촉사고'],[2,'반지하'],[3,'봉투'],[4,'']].map(([n,t])=>`<div class="gh"><div class="eph" style="margin:0"><b>${String(n).padStart(2,'0')}</b><h4 class="${t?'':'blank'}" style="font-size:13.5px">${t||'제목 없음'}</h4></div></div>`).join('')}
+    ${R3.map(r=>`<div class="rowh"><b><span class="dot" style="--c:${C[r.k][1]}"></span>${C[r.k][0]}</b><small>${r.sub}</small></div>
+      <div class="cell wait">${r.wait.map((c,i)=>r.k==='하'&&i===1?`<div class="mini scene" style="opacity:.35;border-style:dashed"><div class="clamp">${c[1]}</div></div>`:mini(c[0],c[1])).join('')}</div>
+      ${r.eps.map(e=>{if(e[0]==='echo')return `<div class="cell ${e[1]==='hot'?'hot':''}"><div class="echo">같은 카드 (도윤 줄)</div>${e[1]==='hot'?'':''}</div>`;return `<div class="cell">${e.map(c=>mini(c[0],c[1])).join('')}</div>`}).join('')}`).join('')}
+    <div class="rowh set"><b>설정 · 반지하</b><small>대기 0</small></div><div class="cell wait"></div><div class="cell"></div><div class="cell"><div class="echo">같은 카드 (하린 줄)</div></div><div class="cell"></div><div class="cell"></div>
+  </div>
+  <div class="ghost" style="left:792px;top:300px;width:180px">하린이 우산을 거꾸로 접는다…${I.hand}</div>
+  <div class="note lf" style="left:986px;top:308px">하린 줄의 3화로</div>
+  </main></div></div>`;
+
+/* 4 */
+document.getElementById('v4').innerHTML=`<div class="app v4">${topbar('구상')}<div class="body">${side()}
+  <main class="main">${who('카드 8장 · 꼬리표 4')}
+    <div class="board" style="flex:1">${board({tags:1,sel:'e',selTag:'4화 ←'})}</div>
+    <div class="pop" style="left:310px;top:390px">
+      <div class="in"><b>4</b><span class="caret"></span><span style="color:var(--sub)">화에 넣기</span><small>Enter</small></div>
+      <div class="lst"><div class="on"><b>04화</b><span style="color:var(--faint)">제목 없음</span><small>비어 있음</small></div><div><b>03화</b><span>봉투</span><small>1장</small></div><div><b>14화</b><span>첫 월급</span><small>2장</small></div><div><b>+</b><span style="font-family:var(--ui)">새 화 만들기</span></div></div>
+      <div class="hint">화 번호나 제목으로 찾기 · 카드 고르고 숫자만 쳐도 열림 · 패드는 꾹 눌러서</div>
+    </div>
+  </main>
+  <aside class="rail"><div class="cap" style="padding:0">이도윤이 나오는 화</div>
+    <div class="row"><b>01</b><div class="t">새벽의 접촉사고<small>장면 1 · 대사 1</small></div></div>
+    <div class="row"><b>03</b><div class="t">봉투<small>장면 1</small></div></div>
+    <div class="row new"><b>04</b><div class="t" style="color:var(--sub)">제목 없음<small>방금 넣음 · 장면 1</small></div></div>
+    <div class="cap" style="padding:10px 0 0">꼬리표 없는 카드 4</div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.7">보드에서 꼬리표가 없는 카드가 아직 안 이은 구상이에요. 타임라인에선 한 화 안의 순서만 다듬으면 돼요.</div>
+  </aside></div></div>`;
+
+const pick=document.getElementById('pick');
+pick.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
+  pick.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view,.info').forEach(x=>x.classList.toggle('on',x.dataset.v===v));fit()});
+const stage=document.getElementById('stage'),scaler=document.getElementById('scaler');
+function fit(){const s=Math.min(1,stage.clientWidth/1280);scaler.style.transform=`scale(${s})`;stage.style.height=780*s+'px'}
+addEventListener('resize',fit);fit();
+const q=new URLSearchParams(location.search).get('v');if(q){const b=pick.querySelector(`[data-v="${q}"]`);b&&b.click()}
+</script>
+</body>
+</html>
