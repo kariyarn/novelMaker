@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>취향 진단 — 지금 앱 그대로, 설정 하나씩</title>
+<style>
+/* 안경점 시력 검사처럼: 진짜 앱 화면에서 한 번에 '한 가지'만 바꿔 번갈아 보고 고름.
+   1부 본 검사 → 2부 다시 보기(망설인 문제만, 이름 가리고 다른 화면에서) → 3부 마지막 비교(지금 vs 내 것, 이름 가리고)
+   고를 때 걸린 시간 · 각 보기를 들여다본 시간도 같이 재서 '또렷 / 고민 / 흔들림'을 나눔 */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#e6e5e1;color:#222}
+.page{max-width:1340px;margin:0 auto;padding:22px 24px 60px}
+.head{display:flex;align-items:flex-end;gap:16px;margin-bottom:12px}
+.head h1{font-size:20px;margin:0;letter-spacing:-.02em}
+.head p{margin:2px 0 0;color:#666;font-size:13px}
+.prog{margin-left:auto;display:flex;gap:3px;flex-wrap:wrap;max-width:360px;justify-content:flex-end}
+.prog i{width:16px;height:4px;border-radius:2px;background:#cbc8c0}
+.prog i.done{background:#222}.prog i.cur{background:#2f5b86}.prog i.part{background:#8b8578}
+.q{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #d6d3cb;border-radius:10px;padding:11px 14px;margin-bottom:10px;min-height:58px}
+.q .no{font-size:12px;color:#888;font-variant-numeric:tabular-nums;white-space:nowrap}
+.q .title{font-weight:650;font-size:15px;white-space:nowrap}
+.q .hint{color:#777;font-size:12.5px;width:100%;margin-top:-4px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:inherit}
+.opts button,.act button,.scr button{border:1px solid #cfccc4;background:#fff;border-radius:8px;padding:5px 12px;cursor:pointer}
+.opts button .k{font-variant-numeric:tabular-nums;color:#999;margin-right:6px;font-size:12px}
+.opts button.on{border-color:#222;box-shadow:inset 0 0 0 1px #222;font-weight:600}
+.scr{display:flex;gap:0;margin-left:4px}
+.scr button{border-radius:0;padding:5px 10px;font-size:12.5px;color:#666}
+.scr button:first-child{border-radius:8px 0 0 8px}.scr button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.scr button.on{background:#222;color:#fff;border-color:#222}
+.act{margin-left:auto;display:flex;gap:6px;align-items:center}
+.act .pickit{background:#222;color:#fff;border-color:#222;font-weight:600}
+.act .soft{color:#666}
+.act small{color:#999;font-size:12px;margin-right:4px;white-space:nowrap}
+.stage{position:relative;max-width:1280px;border-radius:10px;overflow:hidden;background:#ccc;box-shadow:0 2px 6px rgba(0,0,0,.08),0 20px 50px -24px rgba(0,0,0,.4)}
+.scaler{transform-origin:0 0;width:1280px;height:800px}
+.scaler iframe{width:1280px;height:800px;border:0;display:block;background:#f5f5f7}
+.cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(230,229,225,.92);font-size:15px;color:#555;z-index:3}
+.cover.off{display:none}
+.flash{position:absolute;left:12px;bottom:12px;background:rgba(20,20,20,.78);color:#fff;font-size:13px;font-weight:600;border-radius:6px;padding:3px 10px;pointer-events:none;z-index:2}
+.intro,.result{background:#fff;border:1px solid #d6d3cb;border-radius:10px;padding:18px 22px;margin-bottom:12px}
+.intro h2,.result h2{font-size:17px;margin:0 0 8px}
+.intro ol{margin:6px 0 10px;padding-left:20px}
+.intro li{margin:3px 0}
+.intro .go{background:#222;color:#fff;border:0;border-radius:8px;padding:8px 18px;font-weight:600;cursor:pointer}
+.intro .muted,.result .muted{color:#777;font-size:12.5px}
+.result{display:none}.result.on{display:block}
+.result table{border-collapse:collapse;font-size:13.5px;width:100%;max-width:820px}
+.result td{padding:5px 14px 5px 0;border-bottom:1px solid #ece9e2;vertical-align:top}
+.result td:first-child{color:#777;width:130px;white-space:nowrap}
+.result td.cf{width:90px;white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;border-radius:5px;padding:0 6px;line-height:19px}
+.tag.clear{background:#e3efe4;color:#2d6a3a}.tag.think{background:#f4ecd9;color:#8a6516}.tag.shaky{background:#f6e0dc;color:#a03b2b}.tag.any{background:#eee;color:#777}
+.result textarea{width:100%;margin-top:12px;font:12.5px/1.5 ui-monospace,Menlo,monospace;border:1px solid #d6d3cb;border-radius:8px;padding:10px;background:#fafaf8;color:inherit;height:96px}
+.result .row{display:flex;gap:8px;margin-top:8px}
+.result .row button{border:1px solid #cfccc4;background:#fff;border-radius:8px;padding:6px 14px;cursor:pointer}
+.result .row button.on{background:#222;color:#fff;border-color:#222}
+.err{color:#a03b2b;font-size:12.5px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div><h1>취향 진단</h1>
+    <p>아래 화면은 <b>지금 앱 그대로</b>예요(진짜 앱이 들어 있어요). 문제마다 <b>한 가지만</b> 바뀌어요. 써 보던 화면이라 생각하고, 더 오래 켜 두고 싶은 쪽을 고르세요.</p></div>
+    <div class="prog" id="prog"></div>
+  </div>
+  <div class="intro" id="intro">
+    <h2>이렇게 진행돼요 · 10분쯤</h2>
+    <ol>
+      <li><b>본 검사</b> — 12문제 (몇 문제는 보기가 많아서 두세 판으로 나눠요). 숫자 키(1~5)나 ←→로 번갈아 보고 <b>Enter</b>(또는 ‘이걸로’). 정말 차이를 모르겠으면 ‘상관없음’.</li>
+      <li><b>다시 보기</b> — 고민했던 문제 몇 개를 <b>이름을 가리고 다른 화면</b>(타임라인)에서 한 번 더. 같은 걸 또 고르면 진짜 취향이에요.</li>
+      <li><b>마지막 비교</b> — ‘지금 앱’과 ‘고른 것 한 벌’을 이름 가리고 비교.</li>
+    </ol>
+    <p class="muted">· 고를 때 걸린 시간 · 각 보기를 들여다본 시간도 같이 재요(빨리 고르라는 뜻은 아니에요 — 망설인 곳을 찾으려는 것).<br>
+    · <b>T</b> 키나 ‘구상 / 타임라인’ 버튼으로 다른 화면에서도 볼 수 있어요. 화면 안을 눌러 봐도 돼요(저장되지 않아요).<br>
+    · 글꼴은 이 기기에 깔린 글꼴로 보여요. 실제로 쓰는 기기(맥 · 패드)에서 하는 게 가장 정확해요.<br>
+    · 중간에 닫아도 이어서 할 수 있어요.</p>
+    <button class="go" id="go">시작하기</button>
+  </div>
+  <div class="q" id="q" style="display:none"></div>
+  <div class="stage" id="stage"><div class="cover" id="cover">앱을 켜는 중…</div><div class="flash" id="flash" style="display:none"></div><div class="scaler" id="scaler"><iframe id="fr" title="앱 미리보기"></iframe></div></div>
+  <div class="result" id="result"></div>
+</div>
+<script>
+const APP_HTML=/*__APP__*/null;
+/* 지금 앱의 기본값 = 비교의 출발점 */
+const BASE={theme:'light',boardBg:'',boardPat:'dot',noteShape:'',pm:'base',family:'',font:14,hlStyle:'bubble',shadow:'base',line:'base',leftStyle:'text'};
+/* 문제: key 는 실제 설정 이름(앱 설정에 그대로 옮길 수 있게) · rounds 는 5개 넘는 보기를 나눠 보는 판(이긴 보기가 다음 판으로) */
+const QS=[
+  {key:'theme',title:'바탕 색',hint:'화면 전체의 종이 색. 오래 켜 둘 화면이라 눈이 편한 쪽으로.',scr:'story',
+    rounds:[[['light','맑은 회색'],['paper','종이'],['cotori','베이지'],['lavender','라벤더'],['rose','로즈']]]},
+  {key:'boardBg',title:'보드 바닥 색',hint:'포스트잇을 흩어 놓는 바닥만 바뀌어요.',scr:'story',
+    rounds:[[['','바탕과 같은 톤'],['paper','미색'],['white','흰색'],['cork','코르크']],[[null],['mint','민트'],['sky','하늘'],['lav','라벤더'],['pink','핑크']]]},
+  {key:'boardPat',title:'보드 무늬',hint:'바닥의 무늬.',scr:'story',
+    rounds:[[['dot','도트'],['grid','격자'],['dash','점선'],['paper','종이 질감'],['plain','민무늬']]]},
+  {key:'noteShape',title:'포스트잇 모양',hint:'카드를 어떤 물건처럼 느끼고 싶은지. 세 판에 나눠 봐요.',scr:'story',
+    rounds:[[['','포스트잇'],['index','인덱스 카드'],['round','둥근 카드'],['dogear','접힌 모서리']],[[null],['tape','테이프 메모'],['washi','마스킹 테이프'],['spiral','스프링 노트'],['polaroid','폴라로이드']],[[null],['bubble','말풍선'],['receipt','영수증']]]},
+  {key:'pm',title:'포스트잇 색의 세기',hint:'분류 색(노랑 · 초록 · 파랑…)이 얼마나 진하게 칠해질지.',scr:'story',
+    rounds:[[['base','또렷하게'],['soft','은은하게'],['pale','아주 옅게']]]},
+  {key:'family',title:'글꼴',hint:'앱 전체 글꼴. 앱에 글꼴 파일을 넣지 않고 기기 글꼴을 써요.',scr:'story',
+    rounds:[[['','시스템 고딕'],['sans','둥근 고딕'],['serif','명조']]]},
+  {key:'font',title:'글자 크기',hint:'포스트잇 · 목록 글자 크기.',scr:'story',
+    rounds:[[[13,'13'],[14,'14'],[15,'15'],[16,'16']]]},
+  {key:'hlStyle',title:'대사 표시',hint:'따옴표 속 대사를 카드 안에서 어떻게 드러낼지. 오른쪽 목록의 “…” 대사를 보세요.',scr:'story',
+    rounds:[[['bubble','말풍선'],['inset','음각'],['raised','양각'],['off','표시 안 함']]]},
+  {key:'shadow',title:'그림자',hint:'카드 · 창이 바닥에서 얼마나 떠 보일지.',scr:'story',
+    rounds:[[['base','살짝 떠 있게'],['flat','평평하게 (선만)'],['lift','더 떠 있게']]]},
+  {key:'line',title:'구분선',hint:'칸과 칸을 나누는 선의 진하기.',scr:'tl',
+    rounds:[[['base','보통'],['faint','연하게'],['strong','진하게']]]},
+  {key:'leftStyle',title:'왼쪽 이름 목록',hint:'인물 · 설정 이름을 어떻게 늘어놓을지.',scr:'story',
+    rounds:[[['text','글자'],['chip','이름표']]]},
+  {key:'dark',title:'밤에 켜면',hint:'지금까지 고른 값 그대로 어두운 화면이 되면(보드 바닥은 테마 기본). 밤에 잘 안 쓰면 ‘밤에도 밝게’.',scr:'story',
+    rounds:[[['dark','어둡게'],['ink','먹'],['mocha','모카'],['forest','숲']],[[null],['midnight','밤하늘'],['nord','노드'],['__light','밤에도 밝게']]]},
+];
+const QN=QS.reduce((n,q)=>n+q.rounds.length,0);
+const $=id=>document.getElementById(id);
+/* 상태 */
+let ST=null;
+const fresh=()=>({phase:'intro',qi:0,ri:0,P:{...BASE},dark:null,carry:{},log:{},checks:[],ci:0,final:null,ver:1});
+try{ST=JSON.parse(localStorage.getItem('취향진단')||'null')}catch(e){}
+if(!ST||ST.ver!==1)ST=fresh();
+const save=()=>{try{localStorage.setItem('취향진단',JSON.stringify(ST))}catch(e){}};
+let cur=0,scr='story',opts=[],tStart=0,tOpt=0,dwell={},flips=0,ready=false,pend=null;
+
+/* 앱 */
+const fr=$('fr');
+if(APP_HTML)fr.srcdoc=APP_HTML;else{$('cover').textContent='앱이 들어 있지 않아요 — design/도구/취향진단-만들기.js 로 만든 파일을 여세요'}
+addEventListener('message',e=>{const d=e.data||{};
+  if(d.tz==='ready'){ready=true;$('cover').classList.add('off');if(pend){send(pend);pend=null}}
+  else if(d.tz==='error'){$('flash').style.display='';$('flash').textContent='미리보기 오류: '+d.msg}
+  else if(d.tz==='key')onKey(d.key)});
+function send(cfg){if(!ready){pend=cfg;return}fr.contentWindow.postMessage({tz:'apply',cfg},'*')}
+function cfgFor(P,over,screen){const c={...P,...over,screen};if(c.dark&&c.dark!=='__light'){c.theme=c.dark;c.boardBg=''}delete c.dark;return c}      // 밤 화면에선 보드 바닥도 테마 기본(밝은 바닥 색이 어두운 화면에 얹히지 않게)
+
+/* 진행 표시 */
+function prog(){let n=0,h='';QS.forEach((q,i)=>q.rounds.forEach((r,j)=>{const done=ST.phase!=='q'&&ST.phase!=='intro'||i<ST.qi||(i===ST.qi&&j<ST.ri);const c=ST.phase==='q'&&i===ST.qi&&j===ST.ri;h+=`<i class="${c?'cur':done?'done':''}"></i>`;n++}));
+  const k=ST.checks.length||3;for(let i=0;i<k;i++)h+=`<i class="${ST.phase==='check'&&i===ST.ci?'cur':(ST.phase==='final'||ST.phase==='done'||(ST.phase==='check'&&i<ST.ci))?'done':'part'}"></i>`;
+  h+=`<i class="${ST.phase==='final'?'cur':ST.phase==='done'?'done':'part'}"></i>`;$('prog').innerHTML=h}
+
+/* 1부 본 검사 */
+function roundOpts(q,ri){return q.rounds[ri].map(o=>o[0]===null?ST.carry[q.key]:o).filter(Boolean)}
+function startTimer(){tStart=performance.now();tOpt=tStart;dwell={};flips=0}
+function tick(){const t=performance.now();const k=String(opts[cur]&&opts[cur][0]);dwell[k]=(dwell[k]||0)+(t-tOpt);tOpt=t}
+function renderQ(){
+  prog();$('intro').style.display='none';$('result').classList.remove('on');$('q').style.display='';
+  const q=QS[ST.qi];opts=roundOpts(q,ST.ri);
+  const pv=q.key==='dark'?ST.dark:ST.P[q.key];
+  cur=Math.max(0,opts.findIndex(o=>o[0]===(ST.ri?ST.carry[q.key][0]:pv)));
+  scr=q.scr||'story';
+  const rn=q.rounds.length>1?` <span class="no">(${ST.ri+1}/${q.rounds.length}판${ST.ri?' · 앞 판에서 고른 것 포함':''})</span>`:'';
+  $('q').innerHTML=`<span class="no">${ST.qi+1}/${QS.length}</span><span class="title">${q.title}</span>${rn}
+    <div class="opts">${opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span>${o[1]}</button>`).join('')}</div>
+    <div class="scr"><button data-s="story">구상</button><button data-s="tl">타임라인</button></div>
+    <div class="act"><small>숫자 · ←→ · T · Enter</small>${ST.qi||ST.ri?'<button class="soft" data-a="back">이전</button>':''}<button class="soft" data-a="skip">상관없음</button><button class="pickit" data-a="pick">이걸로</button></div>
+    <div class="hint">${q.hint}</div>`;
+  startTimer();preview();fit();
+}
+function preview(){
+  const q=QS[ST.qi],o=opts[cur];
+  const over=q.key==='dark'?{dark:o[0]==='__light'?null:o[0]}:{[q.key]:o[0]};
+  const P={...ST.P,dark:ST.dark};
+  send(cfgFor(P,over,scr));
+  $('q').querySelectorAll('.opts button').forEach((b,i)=>b.classList.toggle('on',i===cur));
+  $('q').querySelectorAll('.scr button').forEach(b=>b.classList.toggle('on',b.dataset.s===scr));
+  $('flash').style.display='';$('flash').textContent=`${cur+1} · ${o[1]}`;
+}
+function choose(skip){
+  tick();const q=QS[ST.qi];const o=opts[cur];const t=performance.now()-tStart;
+  const L=ST.log[q.key]=ST.log[q.key]||{rounds:[]};
+  L.rounds[ST.ri]={opts:opts.map(x=>x[0]),pick:skip?null:o[0],ms:Math.round(t),flips,dwell:Object.fromEntries(Object.entries(dwell).map(([k,v])=>[k,Math.round(v)]))};
+  if(skip&&ST.ri===0){L.skip=true;nextQ();return}
+  const win=skip?ST.carry[q.key]:o;      // 뒤 판에서 '상관없음' → 앞 판에서 고른 것 유지
+  ST.carry[q.key]=win;
+  if(ST.ri+1<q.rounds.length){ST.ri++;save();renderQ();return}
+  delete L.skip;L.pick=win[0];
+  if(q.key==='dark')ST.dark=win[0]==='__light'?null:win[0];else ST.P[q.key]=win[0];
+  nextQ();
+}
+function nextQ(){ST.ri=0;ST.qi++;if(ST.qi>=QS.length){planChecks();ST.phase=ST.checks.length?'check':'final';ST.ci=0}save();route()}
+function back(){if(ST.ri>0)ST.ri--;else if(ST.qi>0){ST.qi--;ST.ri=0}save();renderQ()}
+
+/* 2부 다시 보기: 가장 망설인 문제(오래 걸림 · 많이 번갈아 봄 · 고른 것을 들여다본 몫이 적음) 3~4개 */
+function hes(L){      // 망설임 점수: 보기 수만큼은 당연히 둘러보므로 그 몫은 빼고, 남는 시간 · 되돌아본 횟수 · 다른 보기를 더 오래 본 경우만 셈
+  const r=L.rounds[L.rounds.length-1];if(!r||!r.pick)return -1;const n=r.opts.length;
+  const pd=r.dwell[String(r.pick)]||0,od=Math.max(0,...Object.entries(r.dwell).filter(([k])=>k!==String(r.pick)).map(([,v])=>v));
+  return Math.max(0,r.ms/1000-4*n)+Math.max(0,r.flips-(n-1))*1.5+(pd<od?8:0)}
+function rival(key){const L=ST.log[key];let best=null,bv=-1;L.rounds.forEach(r=>{Object.entries(r.dwell).forEach(([k,v])=>{if(k!==String(L.pick)&&v>bv){bv=v;best=k}})});
+  if(best===null){const r=L.rounds[0];best=String(r.opts.find(x=>x!==L.pick))}
+  const all=QS.find(q=>q.key===key).rounds.flat().filter(o=>o[0]!==null);return all.find(o=>String(o[0])===best)}
+function planChecks(){
+  const c=QS.map(q=>q.key).filter(k=>ST.log[k]&&!ST.log[k].skip&&ST.log[k].pick!==undefined).sort((a,b)=>hes(ST.log[b])-hes(ST.log[a]));
+  const n=Math.min(4,Math.max(3,c.filter(k=>hes(ST.log[k])>8).length));
+  ST.checks=c.slice(0,n).map(k=>{const q=QS.find(x=>x.key===k);const p=q.rounds.flat().find(o=>o[0]===ST.log[k].pick);const r=rival(k);const ab=Math.random()<.5?[p,r]:[r,p];return {key:k,ab:ab.map(x=>x[0]),scr:q.scr==='tl'?'story':'tl',ans:null}});
+}
+function renderCheck(){
+  prog();$('intro').style.display='none';$('result').classList.remove('on');$('q').style.display='';
+  const c=ST.checks[ST.ci],q=QS.find(x=>x.key===c.key);
+  opts=c.ab.map((v,i)=>[v,'AB'[i]]);cur=0;scr=c.scr;
+  $('q').innerHTML=`<span class="no">다시 보기 ${ST.ci+1}/${ST.checks.length}</span><span class="title">${q.title} — 이름은 가렸어요</span>
+    <div class="opts">${opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span>${o[1]}</button>`).join('')}</div>
+    <div class="scr"><button data-s="story">구상</button><button data-s="tl">타임라인</button></div>
+    <div class="act"><small>숫자 · ←→ · T · Enter</small><button class="soft" data-a="skip">모르겠음</button><button class="pickit" data-a="pick">이걸로</button></div>
+    <div class="hint">아까와 다른 화면에서 보여 드려요. 앞에서 뭘 골랐는지는 떠올리지 말고, 지금 보이는 대로.</div>`;
+  startTimer();previewCheck();fit();
+}
+function previewCheck(){const c=ST.checks[ST.ci],o=opts[cur];
+  const over=c.key==='dark'?{dark:o[0]==='__light'?null:o[0]}:{[c.key]:o[0]};
+  send(cfgFor({...ST.P,dark:ST.dark},over,scr));
+  $('q').querySelectorAll('.opts button').forEach((b,i)=>b.classList.toggle('on',i===cur));
+  $('q').querySelectorAll('.scr button').forEach(b=>b.classList.toggle('on',b.dataset.s===scr));
+  $('flash').style.display='';$('flash').textContent=o[1]}
+function chooseCheck(skip){tick();const c=ST.checks[ST.ci];c.ans=skip?'?':opts[cur][0];c.ms=Math.round(performance.now()-tStart);c.dwell=dwell;
+  ST.ci++;if(ST.ci>=ST.checks.length)ST.phase='final';save();route()}
+
+/* 3부 마지막 비교 */
+function mine(){return {...ST.P,dark:ST.dark}}
+function renderFinal(){
+  prog();$('intro').style.display='none';$('result').classList.remove('on');$('q').style.display='';
+  if(!ST.finalAB)ST.finalAB=Math.random()<.5?['base','mine']:['mine','base'];
+  opts=ST.finalAB.map((v,i)=>[v,'AB'[i]]);cur=0;scr='story';
+  $('q').innerHTML=`<span class="no">마지막</span><span class="title">둘 중 어느 화면에서 일하고 싶어요?</span>
+    <div class="opts">${opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span>${o[1]}</button>`).join('')}</div>
+    <div class="scr"><button data-s="story">구상</button><button data-s="tl">타임라인</button></div>
+    <div class="act"><small>둘 다 꼭 타임라인에서도 보세요</small><button class="soft" data-a="skip">비슷함</button><button class="pickit" data-a="pick">이걸로</button></div>
+    <div class="hint">하나는 지금 앱, 하나는 지금까지 고른 것 한 벌이에요. 어느 쪽인지는 가렸어요. (밝은 화면 기준)</div>`;
+  startTimer();previewFinal();fit();
+}
+function previewFinal(){const o=opts[cur];send(cfgFor(o[0]==='base'?{...BASE}:{...ST.P},{},scr));
+  $('q').querySelectorAll('.opts button').forEach((b,i)=>b.classList.toggle('on',i===cur));
+  $('q').querySelectorAll('.scr button').forEach(b=>b.classList.toggle('on',b.dataset.s===scr));
+  $('flash').style.display='';$('flash').textContent=o[1]}
+function chooseFinal(skip){tick();ST.final={pick:skip?'same':opts[cur][0],ms:Math.round(performance.now()-tStart),dwell};ST.phase='done';save();route()}
+
+/* 결과 */
+const NAME=k=>{const q=QS.find(x=>x.key===k);return v=>{const o=q.rounds.flat().find(o=>o[0]===v);return o?o[1]:v}};
+function conf(k){const L=ST.log[k];if(!L||L.skip)return ['any','상관없음'];
+  const c=ST.checks.find(x=>x.key===k);if(c){if(c.ans==='?')return ['shaky','흔들림'];if(String(c.ans)!==String(L.pick))return ['shaky','흔들림'];return ['clear','또렷 (다시 봐도 같음)']}
+  return hes(L)>8?['think','고민']:['clear','또렷']}
+function finish(){
+  prog();$('q').style.display='';
+  $('q').innerHTML=`<span class="title">다 했어요</span><div class="scr"><button data-s="story">구상</button><button data-s="tl">타임라인</button></div>
+    <div class="act"><button class="soft" data-a="reset">처음부터</button></div>`;
+  scr=scr||'story';opts=[['mine','내 것']];cur=0;send(cfgFor(mine(),{},scr));$('flash').style.display='';$('flash').textContent='고른 것 한 벌';
+  $('q').querySelectorAll('.scr button').forEach(b=>b.classList.toggle('on',b.dataset.s===scr));
+  const rows=QS.map(q=>{const L=ST.log[q.key]||{};const [cls,tx]=conf(q.key);const base=q.key==='dark'?null:BASE[q.key];
+    const v=L.skip?`<span class="muted">지금대로 (${NAME(q.key)(q.key==='dark'?'dark':base)})</span>`:`<b>${NAME(q.key)(L.pick)}</b>${!L.skip&&L.pick===base?' <span class="muted">· 지금과 같음</span>':''}`;
+    return `<tr><td>${q.title}</td><td>${v}</td><td class="cf"><span class="tag ${cls}">${tx}</span></td></tr>`}).join('');
+  const fin=ST.final?{same:'비슷함',mine:'고른 것',base:'지금 앱'}[ST.final.pick]:'-';
+  const agree=ST.checks.filter(c=>String(c.ans)===String(ST.log[c.key].pick)).length;
+  const sec=Object.values(ST.log).reduce((a,L)=>a+L.rounds.reduce((b,r)=>b+(r?r.ms:0),0),0)/1000|0;
+  const line=`취향진단 v1 | `+QS.map(q=>{const L=ST.log[q.key]||{};return `${q.title}=${L.skip?'상관없음':NAME(q.key)(L.pick)}(${conf(q.key)[1].replace(/ \(.*\)/,'')})`}).join(' · ')+` | 다시보기 ${agree}/${ST.checks.length} 같음 | 마지막 비교: ${fin} | ${sec}초`;
+  const code=JSON.stringify({set:Object.fromEntries(QS.map(q=>[q.key,(ST.log[q.key]||{}).skip?'*':(ST.log[q.key]||{}).pick])),checks:ST.checks.map(c=>[c.key,c.ans,ST.log[c.key].pick]),final:ST.final&&ST.final.pick,
+    ms:Object.fromEntries(QS.map(q=>[q.key,((ST.log[q.key]||{}).rounds||[]).map(r=>r&&[r.ms,r.flips])]))});
+  $('result').innerHTML=`<h2>내 취향</h2>
+    <table>${rows}</table>
+    <p class="muted" style="margin-top:10px">다시 보기 ${agree}/${ST.checks.length} 같음 · 마지막 비교에서 고른 쪽: <b>${fin}</b> · 본 검사 ${sec}초<br>
+    또렷 = 바로 골랐고 들여다본 시간도 거의 그쪽 · 고민 = 오래 걸렸거나 자주 번갈아 봄 · 흔들림 = 다시 보기에서 다른 걸 고름 → 이건 지금대로 두는 게 안전해요</p>
+    <textarea readonly id="code">${line}\n${code}</textarea>
+    <div class="row"><button data-a="copy">복사</button><button data-a="cmp" class="">지금 앱과 번갈아 보기</button></div>
+    <p class="muted">이 두 줄을 그대로 Claude에게 보내 주세요. 며칠 뒤에 한 번 더 해 보면 진짜 취향이 더 또렷해져요(‘처음부터’).</p>`;
+  $('result').classList.add('on');fit();
+}
+
+/* 갈래 */
+function route(){
+  if(ST.phase==='intro'){$('intro').style.display='';$('q').style.display='none';prog();send(cfgFor(BASE,{},'story'));return}
+  if(ST.phase==='q')return renderQ();
+  if(ST.phase==='check')return renderCheck();
+  if(ST.phase==='final')return renderFinal();
+  return finish();
+}
+function pv(){ST.phase==='q'?preview():ST.phase==='check'?previewCheck():ST.phase==='final'?previewFinal():send(cfgFor(cmpBase?{...BASE}:mine(),{},scr))}
+let cmpBase=false;
+function setCur(i){if(i<0||i>=opts.length||i===cur)return;tick();cur=i;flips++;pv()}
+function onKey(k){
+  if(ST.phase==='intro'||ST.phase==='done'){if(k==='t'||k==='T'){scr=scr==='tl'?'story':'tl';pv();$('q').querySelectorAll('.scr button').forEach(b=>b.classList.toggle('on',b.dataset.s===scr))}return}
+  const n=opts.length;
+  if(/^[1-9]$/.test(k)&&+k<=n)setCur(+k-1);
+  else if(k==='ArrowRight')setCur((cur+1)%n);
+  else if(k==='ArrowLeft')setCur((cur-1+n)%n);
+  else if(k==='t'||k==='T'){tick();scr=scr==='tl'?'story':'tl';pv()}
+  else if(k==='Enter'){const b=document.querySelector('[data-a=pick]');if(b)b.click()}
+}
+document.addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(['1','2','3','4','5','t','T','Enter','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();onKey(e.key)}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='go'){ST.phase='q';ST.qi=0;ST.ri=0;save();route();return}
+  if(b.dataset.i!=null){setCur(+b.dataset.i);return}
+  if(b.dataset.s){tick();scr=b.dataset.s;pv();if(ST.phase==='done')$('q').querySelectorAll('.scr button').forEach(x=>x.classList.toggle('on',x.dataset.s===scr));return}
+  const a=b.dataset.a;
+  if(a==='pick'){if(ST.phase==='q')choose(false);else if(ST.phase==='check')chooseCheck(false);else if(ST.phase==='final')chooseFinal(false)}
+  if(a==='skip'){if(ST.phase==='q')choose(true);else if(ST.phase==='check')chooseCheck(true);else if(ST.phase==='final')chooseFinal(true)}
+  if(a==='back')back();
+  if(a==='reset'){ST=fresh();save();route()}
+  if(a==='copy'){const t=$('code');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}b.textContent='복사됨'}
+  if(a==='cmp'){cmpBase=!cmpBase;b.classList.toggle('on',cmpBase);b.textContent=cmpBase?'지금 앱 보는 중 — 다시 누르면 내 것':'지금 앱과 번갈아 보기';$('flash').textContent=cmpBase?'지금 앱':'고른 것 한 벌';pv()}
+});
+const stage=$('stage'),scaler=$('scaler');
+function fit(){const s=Math.min(1,stage.clientWidth/1280);scaler.style.transform=`scale(${s})`;stage.style.height=800*s+'px'}
+addEventListener('resize',fit);fit();
+route();
+</script>
+</body>
+</html>
