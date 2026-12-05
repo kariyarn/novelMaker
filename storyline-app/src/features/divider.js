@@ -10,7 +10,7 @@ function zenRandom(){
 function zenClose(){
   if(!ZEN||ZEN.phone)return;      // 폰 화면은 집중 모드 하나뿐이라 닫지 않음 (features/phone.js)
   clearInterval(ZEN.tm);zenTidy(ZEN.ids[ZEN.i]);const el=ZEN.el,cur=ZEN.ids[ZEN.i];ZEN=null;
-  el.classList.add('out');setTimeout(()=>el.remove(),160);
+  el.classList.add('out');el.inert=true;setTimeout(()=>el.remove(),160);      // 사라지는 0.16초 동안 버튼이 눌리지 않게 (ZEN 은 이미 비어 있어서 누르면 오류)
   idxClear();renderAll();
   if(cur&&cardById(cur))selectCard(cur);
 }
