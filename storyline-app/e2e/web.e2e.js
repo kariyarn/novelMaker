@@ -213,7 +213,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await p.evaluate(()=>ZEN.ids.length),3);
     // 타이프라이터: 줄이 많아져도 쓰는 줄은 칸 가운데
     await p.keyboard.type(Array.from({length:30},(_,i)=>'줄 '+i).join('\n'));
-    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));      // 가운데 맞추기는 다음 그림 때
+    await p.waitForFunction(()=>!PH_TWQ&&!PH_TWA);      // 가운데 맞추기는 다음 그림 때 · 가까우면 0.18초 동안 부드럽게 (끝날 때까지)
     const tw=await p.evaluate(()=>{const t=document.querySelector('.phta');return {off:phCaretTop(t)-t.scrollTop+phLineH(t)/2-t.clientHeight/2,line:phLineH(t),scroll:t.scrollTop,max:t.scrollHeight-t.clientHeight,pad:t.style.paddingTop,ch:t.clientHeight,caret:phCaretTop(t)}});
     assert.ok(tw.scroll>0&&Math.abs(tw.off)<=tw.line,'쓰는 줄이 가운데: '+JSON.stringify(tw));
     await p.keyboard.press('Control+A');await p.keyboard.press('Backspace');      // 다시 빈 카드로
