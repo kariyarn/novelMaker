@@ -36,13 +36,11 @@
 .kcard.board[data-shp=spiral] .kwrap{margin-top:8px}
 /* 둥근 카드: 애플식 둥근 모서리 + 부드러운 그림자 */
 .kcard.board[data-shp=round]{border-radius:18px;background-image:none;border:.5px solid rgba(0,0,0,.06)}
-.kcard.board[data-shp=round][data-stars="0"]{box-shadow:0 2px 6px rgba(0,0,0,.06),0 12px 28px -12px rgba(0,0,0,.28)}
 /* 폴라로이드: 흰 틀 안에 색 + 아래 넓은 여백 */
 .kcard.board[data-shp=polaroid]{border-radius:3px;background:linear-gradient(var(--kc),var(--kc)) 9px 9px/calc(100% - 18px) calc(100% - 46px) no-repeat,#fdfdfb;padding-bottom:6px}
 .kcard.board[data-shp=polaroid] .kfoot{padding-top:10px}
 /* 마스킹 테이프: 반투명 줄무늬 + 양끝 톱니 */
 .kcard.board[data-shp=washi]{border-radius:0;background:linear-gradient(135deg,var(--board) 4px,transparent 0) 0 0/8px 8px repeat-y,linear-gradient(45deg,var(--board) 4px,transparent 0) 0 0/8px 8px repeat-y,linear-gradient(-135deg,var(--board) 4px,transparent 0) 100% 0/8px 8px repeat-y,linear-gradient(-45deg,var(--board) 4px,transparent 0) 100% 0/8px 8px repeat-y,repeating-linear-gradient(-45deg,rgba(255,255,255,.3) 0 7px,transparent 7px 14px),color-mix(in srgb,var(--kc) 86%,transparent)}
-.kcard.board[data-shp=washi][data-stars="0"]{box-shadow:0 1px 2px rgba(0,0,0,.1)}
 .kcard.board[data-shp=washi] .kwrap,.kcard.board[data-shp=washi] .kfoot{margin:0 6px}
 /* 말풍선: 둥근 몸통 + 왼쪽 아래 꼬리 */
 .kcard.board[data-shp=bubble]{border-radius:22px;background-image:none}
