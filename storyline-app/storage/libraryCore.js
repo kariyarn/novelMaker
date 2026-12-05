@@ -10,7 +10,11 @@ function mergeLibs(list){
   list.forEach(l=>l.novels.forEach(n=>{
     if(!n||!n.id||gone.has(n.id))return;const o=seen.get(n.id);
     if(!o){const c={...n};seen.set(n.id,c);out.novels.push(c)}
-    else if((n.updated||0)>(o.updated||0))Object.assign(o,n);
+    else{
+      const used=!o.fresh||!n.fresh;      // '저절로 생긴 빈 작품' 표시는 풀리기만 함: 한쪽이라도 풀렸으면 풀린 것
+      if((n.updated||0)>(o.updated||0))Object.assign(o,n);      // (풀 때 수정 시각은 그대로일 수 있어서 시각만 보면 옛 표시가 이김)
+      if(used)delete o.fresh;
+    }
   }));
   if(gone.size)out.deleted=[...gone];
   return out;

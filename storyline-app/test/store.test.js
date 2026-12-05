@@ -162,3 +162,16 @@ test('저장: 화면이 읽은 뒤 다른 곳(동기화 · iCloud)에서 파일�
   const ids=JSON.parse(fs.readFileSync(f,'utf8')).cards.map(c=>c.id).sort();
   assert.ok(ids.includes('k9')&&ids.includes('k4'),ids.join());
 });
+
+test('목록 합치기: 한쪽에서 쓰기 시작한 빈 작품은 다른 쪽의 옛 표시(fresh)로 되돌아가지 않음', ()=>{
+  const {mergeLibs,createLibraryOps}=require('../storage/libraryCore');
+  const T=1000;
+  const old={novels:[{id:'a',name:'내 첫 작품',updated:T,fresh:true}]};      // 다른 기기가 전에 받아 둔 것
+  const now={novels:[{id:'a',name:'내 첫 작품',updated:T}]};      // 쓰기 시작함 (1분 안이라 수정 시각은 그대로)
+  for(const l of [[old,now],[now,old]])assert.equal(mergeLibs(l).novels[0].fresh,undefined);
+  // 받는 기기에 자기가 쓴 작품이 있어도 받은 작품을 '저절로 생긴 빈 작품'으로 여겨 빼지 않음
+  let lib={version:1,current:'b',novels:[old.novels[0],{id:'b',name:'B',updated:T}]};
+  const ops=createLibraryOps({getLib:()=>lib,setLib:l=>{lib=l},save:()=>{}});
+  ops.adopt(now,{merge:true});
+  assert.deepEqual(lib.novels.map(n=>n.id).sort(),['a','b']);
+});
