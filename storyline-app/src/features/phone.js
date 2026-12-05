@@ -169,7 +169,7 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   const ta=PHONE.ta,c=zenCards()[ZEN.i];
   if(!c){PHONE.rid=null;ta.value='';PHONE.w.kind.hidden=true;phMeta();return}
   const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
-  if(PHONE.rid!==c.id){ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
+  if(PHONE.rid!==c.id){phTwStop();ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
   PHONE.rid=c.id;if(UIP.phoneAt!==c.id){UIP.phoneAt=c.id;saveUIP()}phIndentEmpty();PHONE.plen=phNs(ta.value);      // 오늘 쓴 글자 수의 기준 (불러온 글은 셈하지 않음)
   const card=PHONE.w.card,k=kindOf(c.kind),kb=PHONE.w.kind;
@@ -237,7 +237,7 @@ function phTwOn(on){      // on: 여백을 지금 칸 높이에 맞춤 · off: �
   const ta=PHONE&&PHONE.ta;if(!ta)return;
   if(on&&!phView().tw)on=false;      // '쓰는 줄 가운데'를 끈 사람: 여백 없이 보통 글처럼
   if(on){const pad=Math.max(8,Math.round(ta.clientHeight/2-phLineH(ta)/2))+'px';if(ta.style.paddingTop!==pad)ta.style.paddingTop=ta.style.paddingBottom=pad;return}
-  const before=ta.scrollTop,old=parseFloat(ta.style.paddingTop)||8;
+  phTwStop();const before=ta.scrollTop,old=parseFloat(ta.style.paddingTop)||8;
   ta.style.paddingTop=ta.style.paddingBottom='';
   ta.scrollTop=Math.max(0,before-(old-8));      // 여백을 거둘 때 글이 튀지 않게
 }
@@ -259,8 +259,24 @@ function phTypewriter(){      // 다음 그림 때 한 번만
   PH_TWQ=requestAnimationFrame(()=>{PH_TWQ=0;
     const ta=PHONE&&PHONE.ta;if(!ta||document.activeElement!==ta||!phView().tw)return;
     phTwOn(true);      // 키보드가 올라오면 칸이 줄어서 여백도 다시
-    ta.scrollTop=Math.max(0,phCaretTop(ta)-ta.clientHeight/2+phLineH(ta)/2);
+    phScrollTo(ta,phCaretTop(ta)-ta.clientHeight/2+phLineH(ta)/2);
   });
+}
+/* 줄이 바뀌어 한두 줄 올라갈 때는 0.18초 동안 부드럽게 (한 번에 툭 올라가지 않게) · 멀리 가면(다른 데를 누름 · 카드를 바꿈) 바로
+   올라가는 중에 또 줄이 바뀌면 지금 자리에서 새 목표로 이어서 */
+let PH_TWA=null;
+const phTwStop=()=>{if(PH_TWA){cancelAnimationFrame(PH_TWA.raf);PH_TWA=null}};
+function phScrollTo(ta,y){
+  y=Math.max(0,Math.min(Math.round(y),ta.scrollHeight-ta.clientHeight));
+  const from=ta.scrollTop,d=y-from;
+  if(PH_TWA&&PH_TWA.y===y)return;
+  phTwStop();
+  if(Math.abs(d)<1)return;
+  if(Math.abs(d)>phLineH(ta)*2.5||matchMedia('(prefers-reduced-motion: reduce)').matches){ta.scrollTop=y;return}
+  const t0=performance.now(),dur=180,a={ta,y,raf:0};PH_TWA=a;
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);ta.scrollTop=from+d*e;
+    if(k<1&&PH_TWA===a)a.raf=requestAnimationFrame(step);else if(PH_TWA===a)PH_TWA=null};
+  a.raf=requestAnimationFrame(step);
 }
 document.addEventListener('selectionchange',()=>{if(PHONE&&PHONE.ta&&document.activeElement===PHONE.ta)phTypewriter()});
 /* 목록에서 왼쪽으로 밀면 휴지통으로 (되돌리기 · 휴지통에서 되살리기) */
