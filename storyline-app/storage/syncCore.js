@@ -27,7 +27,16 @@ class SyncError extends Error{constructor(msg,status){super(msg);this.status=sta
 
 function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=()=>false,wait=ms=>new Promise(r=>setTimeout(r,ms))}){
   let running=null;
-  const sha=t=>backend.sha(t);
+  // 지문은 같은 글이면 다시 계산하지 않음: 올리기는 고칠 때마다(5초 뒤) 모든 작품 파일의 지문을 보는데, 대부분은 그대로라서
+  //   (문자열을 열쇠로 찾는 건 글자를 한 번 훑는 것뿐이라 SHA-1 계산보다 훨씬 빠름) · 너무 많이 쌓이지 않게 오래된 것부터 버림
+  const shaMemo=new Map();
+  const sha=t=>{
+    let s=shaMemo.get(t);
+    if(s!==undefined){shaMemo.delete(t);shaMemo.set(t,s);return s}
+    s=backend.sha(t);shaMemo.set(t,s);
+    if(shaMemo.size>120)shaMemo.delete(shaMemo.keys().next().value);
+    return s;
+  };
 
   /* 한 바퀴: 이 기기에서 받기 · 합치기를 끝내고, 올릴 파일을 모아서 돌려줌 */
   async function pass(cfg,st,R,res,pushOnly,cache,texts){
