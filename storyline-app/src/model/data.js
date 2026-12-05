@@ -34,7 +34,7 @@ function defFields(){
 const newSetting=(name,color)=>({id:uid(),kind:'setting',name,aliases:[],summary:'',memo:'',role:'',color:color||'#8a8f98',fields:[],relations:[],board:{},folder:'f_setting'});
 const newChar=(name,color)=>({id:uid(),kind:'char',name,aliases:[],summary:'',role:'',longGoal:'',goals:[],color:color||PAL[0],fields:defFields(),relations:[],board:{}});
 // 포스트잇 색: 글자(#1d1d1f)가 잘 읽히는 밝은 색만 모아 둔 팔레트 (랜덤은 여기서만 고름)
-const CARD_PALETTE=['#fff1a6','#ffc9d6','#b9ecd2','#bfe3ff','#d7c4ff','#ffd6a8','#e6f5a8','#c8f0f2','#f7c9ee','#ffe3b0','#cfe0ff','#ffd0c2'];
+const CARD_PALETTE=['#fff1a6','#ffcfd9','#bdebd0','#c4e3fb','#dccffb','#ffd8b0','#e4f2ad','#c4ebed','#f5cdea','#ffe6b6','#d0defb','#ffd3c6'];      // 밝기를 고르게 맞춘 파스텔 열두 색 (2026-12 다듬기)
 let lastRandCol=null;
 const randomCardColor=()=>{let c;do{c=CARD_PALETTE[Math.floor(Math.random()*CARD_PALETTE.length)]}while(c===lastRandCol);lastRandCol=c;return c};
 const RANDOM_BG='conic-gradient(#fff1a6,#ffc9d6,#d7c4ff,#bfe3ff,#b9ecd2,#fff1a6)';

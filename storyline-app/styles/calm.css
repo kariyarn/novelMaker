@@ -9,9 +9,12 @@
 /* 색 · 글자 */
 .frnm small,.wkstat,.shhint,.muted{font-size:max(13px,1em)}
 
-/* 보드: 카드 그림자 얕게 (점 무늬는 base.css 의 --dot 을 옅게) */
-.ui3 .kcard.board{box-shadow:0 1px 1px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.06)!important}
-.ui3 .kcard.board:hover{box-shadow:0 1px 2px rgba(0,0,0,.07),0 6px 18px rgba(0,0,0,.09)!important}
+/* 보드: 카드 그림자 얕게 (점 무늬는 base.css 의 --dot 을 옅게)
+   포스트잇 (2026-12 다듬기): 위 끈끈이 띠 · 빛 받은 윗면 · 오른쪽 아래가 살짝 들린 그림자 (base.css 의 바탕과 짝) */
+.ui3 .kcard.board{box-shadow:0 .5px 1px rgba(0,0,0,.07),0 2px 5px -1px rgba(0,0,0,.06),6px 9px 12px -9px rgba(0,0,0,.3)!important}
+.ui3 .kcard.board:hover{box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 14px -4px rgba(0,0,0,.1),8px 14px 18px -10px rgba(0,0,0,.34)!important}
+.dk .ui3 .kcard.board{box-shadow:0 1px 2px rgba(0,0,0,.35),6px 10px 14px -8px rgba(0,0,0,.6)!important}
+.dk .ui3 .kcard.board:hover{box-shadow:0 2px 4px rgba(0,0,0,.4),8px 14px 20px -9px rgba(0,0,0,.7)!important}
 
 /* 대사 말풍선: 테두리 없이 아주 옅은 바탕만 (입력 칸처럼 보이지 않게) */
 .kbub,.bub-2 .kbub,.bub-3 .kbub{--bo:0;--bf:rgba(255,255,255,.34)}
