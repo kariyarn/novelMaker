@@ -39,6 +39,7 @@ async function delFont(id){      // 그만두면 false
 }
 const THEME_ALIAS={emerald:'forest',sky:'light',mint:'cotori',peach:'rose',sepia:'cotori',graphite:'dark',ocean:'midnight',
   snow:'light',solarized:'cotori',moss:'cotori',plum:'midnight',olive:'forest',terminal:'forest',cyber:'midnight',hitel:'midnight'};      // 없어진 테마는 가장 비슷한 테마로 (2026-10 정리: 겹치거나 너무 튀는 테마를 뺌)
+const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest']);      // 어두운 테마 (THEMES 의 뒤쪽 여섯)
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
 const FONT_BASE='-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
@@ -51,6 +52,9 @@ function applySettings(){
   if(THEME_ALIAS[s.theme]){s.theme=THEME_ALIAS[s.theme];save()}
   if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
   else r.setAttribute('data-theme',s.theme);
+  {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
+    let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
+    m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f5f5f7')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
   if(s.noteTheme)delete s.noteTheme;      // 예전 색 테마 설정은 정리
   r.style.setProperty('--fs',(s.font||DEF_FONT)+'px');
   const hs=s.hlStyle||DEF_HL;r.classList.toggle('hl-on',hs!=='off');r.classList.toggle('hl-inset',hs==='inset');r.classList.toggle('hl-raised',hs==='raised');r.classList.toggle('hl-bubble',hs==='bubble');

@@ -500,6 +500,11 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.evaluate(()=>PHONE.el.classList.add('kb'));assert.equal(await mask(),true,'쓰는 동안 위 글 흐리게');
     await p.evaluate(()=>phSetView('fade',false));assert.equal(await mask(),false,'끄면 없음');
     await p.evaluate(()=>{phSetView('fade',true);PHONE.el.classList.remove('kb')});
+    // 어두운 테마: 브라우저에도 어둡다고 알림 (iPhone 키보드 · 스크롤 막대) · 폰 브라우저 막대 색은 앱 바탕색
+    const cs=t=>p.evaluate(t=>{setSetting('theme',t);return [getComputedStyle(document.documentElement).colorScheme,document.querySelector('meta[name=theme-color]').content]},t);
+    assert.deepEqual(await cs('nord'),['dark','#2e3440']);
+    assert.equal((await cs('light'))[0],'light');
+    await cs('auto');
     await p.evaluate(()=>phSetView('goal',3000));
     assert.match(await p.locator('.phpos').innerText(),/오늘 \+6 \/ 3,000$/,'오늘 목표');
     await p.evaluate(()=>phSetView('goal',0));
