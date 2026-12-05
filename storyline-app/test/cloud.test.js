@@ -149,3 +149,16 @@ test('올린 글꼴: 다른 기기도 받음 · 확인만 해도 알려 줌 · �
   assert.deepEqual(B.store.fontList(),[]);assert.ok(!again.pulled.includes('fonts/f1.json'));
   assert.deepEqual((await B.sync.check()).fonts,[]);
 });
+
+test('글꼴 올리기가 서버에서 거절돼도 작품은 올라감 (글꼴은 따로 · 다음에 다시)', async()=>{
+  const sb=fakeSupabase(),A=await signed(sb,'회사 PC');await A.sync.sync();
+  const real=sb.fetch.bind(sb);
+  sb.fetch=async(u,o)=>{if(/sl_push/.test(u)&&o&&/fonts\//.test(o.body||''))return {ok:false,status:413,text:async()=>'{"message":"Payload Too Large"}'};return real(u,o)};
+  A.store.fontWrite('f1',JSON.stringify({name:'큰 글꼴',data:'QUJD'}));
+  A.store.save('storyline_v1',work([['k1','새 장면']]));
+  const r=await A.sync.push();
+  assert.equal(r.ok,true,r.error);
+  assert.ok(r.pushed.some(p=>p.endsWith('storyline.json')));assert.deepEqual(r.fontFailed,['fonts/f1.json']);
+  sb.fetch=real;
+  const r2=await A.sync.push();assert.equal(r2.ok,true,r2.error);assert.deepEqual(r2.pushed,['fonts/f1.json']);
+});

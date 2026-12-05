@@ -120,21 +120,28 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
     const b=begin();if(!b)return {...NOCFG};
     const {cfg,st}=b,res={ok:true,pulled:[],pushed:[],merged:[],conflicts:[],blocked:[],needUpdate:[]},cache=new Map(),texts=new Map();
     try{
+      let fontsOut={},Rlast=null;
       for(let i=0;;i++){
         const R=await backend.remote(cfg,st);
         if(R.empty){if(i>2||!backend.seed)throw new SyncError('빈 저장소에 처음 올리지 못했어요');await backend.seed(cfg,store.syncRead(LIB));continue}
         res.blocked=[];
         const out=await pass(cfg,st,R,res,pushOnly,cache,texts);
-        if(!Object.keys(out).length){backend.remember(st,R);break}
+        fontsOut={};for(const rel of Object.keys(out))if(rel.startsWith('fonts/')){fontsOut[rel]=out[rel];delete out[rel]}      // 글꼴은 따로 (아래)
+        if(!Object.keys(out).length){backend.remember(st,R);Rlast=R;break}
         try{
           const rels=Object.keys(out).sort((a,b)=>order(a)-order(b)),sorted={};for(const r of rels)sorted[r]=out[r];
           const N=await backend.commit(cfg,R,sorted);
           for(const r of N.rels)texts.set(N.files[r],out[r]);
-          backend.remember(st,R);backend.remember(st,N);for(const rel of N.rels)st.files[rel]=N.files[rel];res.pushed.push(...N.rels);break;
+          backend.remember(st,R);backend.remember(st,N);for(const rel of N.rels)st.files[rel]=N.files[rel];res.pushed.push(...N.rels);Rlast=N;break;
         }catch(e){
           if((e.status===409||e.status===422)&&i<4){await wait(300*(i+1));continue}      // 그사이 다른 기기가 올림: 처음부터 다시 (받은 · 합친 건 그대로 남아 있음)
           throw e;
         }
+      }
+      // 글꼴: 작품을 올린 뒤 하나씩 따로 올림 — 큰 글꼴 하나가 서버에서 거절돼도 작품 동기화는 막히지 않게 (실패한 글꼴은 다음에 다시)
+      for(const rel of Object.keys(fontsOut)){
+        try{const N=await backend.commit(cfg,Rlast,{[rel]:fontsOut[rel]});backend.remember(st,N);st.files[rel]=N.files[rel];res.pushed.push(rel);Rlast=N}
+        catch(e){log('동기화: 글꼴 올리기 '+rel,e);(res.fontFailed=res.fontFailed||[]).push(rel);if(e.status===409||e.status===422)break}      // 그사이 다른 기기가 올림: 나머지는 다음 바퀴에
       }
       st.last=Date.now();keepBases(st,texts);state.write(st);
     }catch(e){state.write(st);return {...res,ok:false,error:e.message||String(e),status:e.status}}
