@@ -17,29 +17,57 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 const mtitle=t=>h('h3',{style:'margin:0 0 8px;font-size:1.25em;font-weight:700;letter-spacing:-.02em'},t);
 const closeRow=(...x)=>h('div',{class:'row',style:'margin-top:14px'},...x,h('span',{class:'sp'}),h('button',{class:'on',onclick:closeModal},'완료'));
 
-/* 글꼴 업로드: 파일을 이 브라우저(IndexedDB)에 보관 */
+/* 올린 글꼴: 앱 · 웹 · 폰이 같이 씀 — 저장소(Repo.fonts)에 넣으면 동기화로 다른 기기에도 감 (storage/fonts.js · storeCore.js)
+   예전처럼 이 브라우저(IndexedDB)에만 있던 글꼴은 처음 켤 때 저장소로 옮김 · 저장소가 없으면(파일로 직접 연 화면) 예전처럼 IndexedDB */
 const FONTS=[];
+const FONT_SYNC_LIMIT=9*1024*1024;      // storeCore.js 의 FONT_SYNC_MAX (base64) 와 짝: 이보다 큰 파일은 이 기기에만
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('storyline',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbGet=async k=>{const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
 const idbSet=async(k,v)=>{const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})};
+const b64Of=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const bufOf=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
 async function registerFont(f){const ff=new FontFace('UF_'+f.id,f.data);await ff.load();document.fonts.add(ff);if(!FONTS.some(x=>x.id===f.id))FONTS.push({id:f.id,name:f.name,ff})}
-async function loadFonts(){try{for(const f of (await idbGet('fonts'))||[]){try{await registerFont(f)}catch(e){logErr('글꼴 불러오기 '+f.name,e)}}}catch(e){logErr('글꼴 목록 읽기',e)}applySettings();requestAnimationFrame(()=>{fitAll();hlLayoutAll()})}
+async function loadFonts(){
+  try{
+    if(Repo.fonts){
+      const old=(await idbGet('fonts').catch(()=>null))||[];      // 예전에 이 브라우저에만 넣어 둔 글꼴 → 저장소로 (한 번)
+      if(old.length){const have=new Set(Repo.fonts.list().map(x=>x.id));let moved=true;
+        for(const f of old)if(!have.has(f.id))try{if(!await Repo.fonts.add(f.id,JSON.stringify({name:f.name,data:b64Of(f.data)})))moved=false}catch(e){moved=false;logErr('글꼴 옮기기 '+f.name,e)}
+        if(moved)await idbSet('fonts',[]).catch(e=>logErr('글꼴 옮기기 정리',e))}
+      await syncFonts();
+    }else for(const f of (await idbGet('fonts'))||[]){try{await registerFont(f)}catch(e){logErr('글꼴 불러오기 '+f.name,e)}}
+  }catch(e){logErr('글꼴 목록 읽기',e)}
+  applySettings();requestAnimationFrame(()=>{fitAll();hlLayoutAll()});
+}
+/* 저장소에 있는데 아직 안 불러온 글꼴을 불러옴 (처음 켤 때 · 다른 기기에서 올린 글꼴을 받았을 때) */
+async function syncFonts(){
+  if(!Repo.fonts)return false;let added=false;
+  for(const x of Repo.fonts.list()){
+    if(FONTS.some(f=>f.id===x.id))continue;
+    try{const t=await Repo.fonts.read(x.id),o=t&&JSON.parse(t);if(o&&o.data){await registerFont({id:x.id,name:x.name,data:bufOf(o.data)});added=true}}
+    catch(e){logErr('글꼴 불러오기 '+x.name,e)}
+  }
+  return added;
+}
 async function addFontFile(file){
   if(!file)return;if(file.size>20*1024*1024)return notice('20MB 이하의 글꼴 파일만 올릴 수 있어요');
   const f={id:uid(),name:file.name.replace(/\.[^.]+$/,''),data:await file.arrayBuffer()};
   try{await registerFont(f)}catch(e){return notice('글꼴로 읽을 수 없는 파일이에요 (ttf / otf / woff / woff2)')}
-  try{const l=(await idbGet('fonts'))||[];l.push(f);await idbSet('fonts',l)}catch(e){return notice('브라우저에 글꼴을 보관하지 못했어요')}
-  setSetting('family','u:'+f.id);toast('글꼴을 적용했어요');
+  try{
+    if(Repo.fonts){if(!await Repo.fonts.add(f.id,JSON.stringify({name:f.name,data:b64Of(f.data)})))throw new Error('저장 실패')}
+    else{const l=(await idbGet('fonts'))||[];l.push(f);await idbSet('fonts',l)}
+  }catch(e){return notice('글꼴을 보관하지 못했어요')}
+  setSetting('family','u:'+f.id);
+  toast(Repo.fonts&&file.size<=FONT_SYNC_LIMIT?'글꼴을 적용했어요 · 다른 기기에도 같이 보여요':Repo.fonts?'글꼴을 적용했어요 · 파일이 커서(9MB 넘음) 이 기기에만 있어요':'글꼴을 적용했어요');
 }
 async function delFont(id){      // 그만두면 false
-  if(!await askConfirm('이 글꼴을 목록에서 지울까요?'))return false;
-  try{await idbSet('fonts',((await idbGet('fonts'))||[]).filter(f=>f.id!==id))}catch(e){logErr('글꼴 지우기',e)}
+  if(!await askConfirm('이 글꼴을 이 기기에서 지울까요? (다른 기기에 있는 건 그대로예요)'))return false;
+  try{if(Repo.fonts)Repo.fonts.remove(id);else await idbSet('fonts',((await idbGet('fonts'))||[]).filter(f=>f.id!==id))}catch(e){logErr('글꼴 지우기',e)}
   const i=FONTS.findIndex(f=>f.id===id);if(i>=0){document.fonts.delete(FONTS[i].ff);FONTS.splice(i,1)}
   if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();      // 폰 화면에서 지울 때는 설정 창을 열지 않음
 }
-const THEME_ALIAS={emerald:'forest',sky:'light',mint:'cotori',peach:'rose',sepia:'cotori',graphite:'dark',ocean:'midnight',
-  snow:'light',solarized:'cotori',moss:'cotori',plum:'midnight',olive:'forest',terminal:'forest',cyber:'midnight',hitel:'midnight'};      // 없어진 테마는 가장 비슷한 테마로 (2026-10 정리: 겹치거나 너무 튀는 테마를 뺌)
-const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest']);      // 어두운 테마 (THEMES 의 뒤쪽 여섯)
+const THEME_ALIAS={};      // 없어진 테마 → 가장 비슷한 테마 (2026-12: 2026-10 에 뺐던 테마를 다시 넣어서 지금은 없음)
+const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest','graphite','ocean','emerald','moss','plum','terminal','cyber','hitel']);      // 어두운 테마
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
 const FONT_BASE='-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
@@ -68,14 +96,16 @@ function applySettings(){
 }
 function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor')renderAll()}
 const THEMES=[['auto','자동','linear-gradient(90deg,#f5f5f7 50%,#2e3440 50%)'],['light','밝게','#f5f5f7'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
-    ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)']];      // [키, 이름, 견본 색] (설정 · 폰 화면이 같이 씀)
+    ['snow','눈','#f7f9fb'],['sky','하늘','linear-gradient(135deg,#eef5fb 55%,#1a6db5 55%)'],['mint','민트','#d6efe3'],['peach','복숭아','#f8d9c8'],['sepia','세피아','#e7d8bb'],['solarized','솔라','linear-gradient(135deg,#fdf6e3 55%,#1f74b0 55%)'],['olive','올리브','linear-gradient(135deg,#f2f2e6 55%,#6b7a24 55%)'],
+    ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)'],
+    ['graphite','흑연','#2e3034'],['ocean','바다','linear-gradient(135deg,#16293a 55%,#4fb3d9 55%)'],['emerald','에메랄드','linear-gradient(135deg,#162c25 55%,#3ecf98 55%)'],['moss','이끼','linear-gradient(135deg,#262c21 55%,#a9c46c 55%)'],['plum','자두','linear-gradient(135deg,#2b1f31 55%,#c98bdc 55%)'],['terminal','터미널','linear-gradient(135deg,#0b0f0b 55%,#39d353 55%)'],['cyber','사이버','linear-gradient(135deg,#1b1630 55%,#ff4fd8 55%)'],['hitel','하이텔','linear-gradient(135deg,#0a1a8c 55%,#ffd84a 55%)']];      // [키, 이름, 견본 색] (설정 · 폰 화면이 같이 씀)
 function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — 자주 쓰는 것만 보이고 나머지는 “더 보기”
   const s=S.settings,size=s.font||DEF_FONT,tab=UI.setTab||'look';
   const row=(label,note,...ctrl)=>{const r=h('div',{class:'srow'},h('div',{class:'sl'},label,note?h('span',{class:'muted'},note):null),h('div',{class:'sc'},...ctrl));
     r.querySelectorAll('select:not([aria-label])').forEach(x=>{const p=x.previousElementSibling,sub=p&&p.matches('span.muted')?' '+p.textContent:'';x.setAttribute('aria-label',label+sub)});      // 화면 읽기 프로그램이 무엇을 고르는 칸인지 읽게 (가로 · 세로처럼 앞에 작은 이름이 있으면 같이)
     return r};
   const SIMPLE=simpleOn(),TH=SIMPLE?THEMES.filter(t=>['auto','light','dark',s.theme||'auto'].includes(t[0])):THEMES;      // 간단하게: 자동 · 밝게 · 어둡게 (지금 쓰는 테마는 그대로 보임)
-  const DARK=new Set(['dark','ink','midnight','nord','mocha','forest']);
+  const DARK=DARK_THEMES;
   const cur=TH.find(t=>t[0]===(s.theme||'auto'))||TH[0];
   const dot=([k,n,bg])=>h('button',{class:'tsw'+((s.theme||'auto')===k?' sel':''),title:n,onclick:()=>setSetting('theme',k)},h('i',{style:`background:${bg}`}),h('span',{},n.replace(/\s*\(.*\)/,'')));
   const SHAPES=[['','포스트잇'],['index','인덱스 카드'],['tape','테이프 메모'],['spiral','스프링 노트'],['round','둥근 카드'],['polaroid','폴라로이드'],['washi','마스킹 테이프'],['bubble','말풍선'],['dogear','접힌 모서리'],['receipt','영수증']];
@@ -109,7 +139,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         row('핀',null,...PIN_COLORS.map(pc=>h('button',{class:'sw'+((s.pinColor||'black')===pc[0]?' on':''),style:`background:${pc[2]}`,title:pc[1],onclick:()=>setSetting('pinColor',pc[0])}))),
         row('핀 줄',null,seg([['1','보이기'],['0','숨기기']],s.showStrings===false?'0':'1',k=>setSetting('showStrings',k==='1')),seg([['thread','실'],['taut','팽팽'],['loose','느슨'],['dash','점선']],s.stringStyle||'thread',k=>setSetting('stringStyle',k)),seg([['s','가늘게'],['m','보통'],['l','굵게']],s.stringW||'m',k=>setSetting('stringW',k))),
         row('줄 색',null,...STRING_COLORS.map(([c,n])=>h('button',{class:'sw'+((s.stringColor||'#c8412b')===c?' on':''),style:`background:${c}`,title:n,onclick:()=>setSetting('stringColor',c)}))),
-        row('내 글꼴','ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...FONTS.map(f=>h('button',{onclick:()=>delFont(f.id)},f.name+' ✕')),
+        row('내 글꼴',Repo.fonts?'ttf · otf · woff · 올리면 다른 기기(앱 · 웹 · 폰)에도 같이 보여요':'ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...FONTS.map(f=>h('button',{onclick:()=>delFont(f.id)},f.name+' ✕')),
           h('input',{id:'fontfile',type:'file',accept:'.ttf,.otf,.woff,.woff2,font/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';addFontFile(f)}}))))].filter(Boolean),
     write:[
       row('말 표시','따옴표 · 괄호 속 대사',seg([['off','끄기'],['inset','음각'],['raised','양각'],['bubble','말풍선']],s.hlStyle||DEF_HL,k=>setSetting('hlStyle',k))),

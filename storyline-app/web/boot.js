@@ -181,9 +181,17 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   const guard=async fn=>{syncing=true;try{return await fn()}finally{syncing=false}};
 
   // 처음: 서버에서 받고 나서 화면을 띄움 (인터넷이 안 되면 이 브라우저에 남은 걸로)
+  //   전에 받아 둔 게 있으면 오래 기다리지 않음: 1.5초 안에 끝나면 받은 걸로 열고, 아니면 이 브라우저에 있는 걸로 먼저 열고 뒤에서 마저 받음
+  //   (느린 망 · 큰 작품에서 '작품을 받는 중…'에 오래 멈춰 있지 않게)
   splash('작품을 받는 중…');
+  let lateFirst=null;
   for(;;){
-    const r=await guard(()=>engine.sync());
+    const job=guard(()=>engine.sync());
+    let r;
+    if(engine.lastSync()){
+      r=await Promise.race([job,new Promise(ok=>setTimeout(()=>ok(null),1500))]);
+      if(!r){lateFirst=job;break}
+    }else r=await job;
     if(r.ok)break;
     if(r.status===401){await loginScreen(cloud,{again:true});if(cloud.user().id!==me){await kv.clear();kv.stop();location.reload();return}continue}
     if(engine.lastSync())break;      // 전에 받아 둔 게 있으면 그걸로 (다시 연결되면 맞춤)
@@ -217,7 +225,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
     lastCheck=Date.now();
     const r=await engine.check();
     if(r.status===401)return relogin();
-    if(r.ok&&r.pending&&r.pending.length&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
+    if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
     call('onSyncCheck',r);
     return r;
   }
@@ -265,6 +273,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   catch(e){log('화면 코드',e);return fatal('앱을 불러오지 못했어요. 새로고침해 주세요.',()=>location.reload())}
   hideGate();
   followThemeColor();
+  if(lateFirst)lateFirst.then(r=>{if(r.status===401)relogin();call('onSyncResult',r);pushSoon()});      // 뒤에서 마저 받은 것: 이 작품이 바뀌었으면 화면을 다시 그림
 
   setInterval(()=>{if(document.visibilityState==='visible')runCheck()},60*1000);
   document.addEventListener('visibilitychange',()=>{

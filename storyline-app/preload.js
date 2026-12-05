@@ -18,7 +18,11 @@ contextBridge.exposeInMainWorld('nativeStore',{
   deleteNovel:id=>ipcRenderer.sendSync('store:deleteNovel',id),
   loadPrefs:()=>ipcRenderer.sendSync('store:loadPrefs'),
   savePrefs:t=>ipcRenderer.sendSync('store:savePrefs',t),
-  savePrefsAsync:t=>ipcRenderer.invoke('store:savePrefsAsync',t)
+  savePrefsAsync:t=>ipcRenderer.invoke('store:savePrefsAsync',t),
+  fonts:()=>ipcRenderer.sendSync('store:fonts'),      // 올린 글꼴 목록 [{id, name, size}]
+  fontRead:id=>ipcRenderer.invoke('store:fontRead',id),      // → '{"name","data"(base64)}' 또는 null
+  fontAdd:(id,text)=>ipcRenderer.invoke('store:fontAdd',id,text),
+  fontRemove:id=>ipcRenderer.sendSync('store:fontRemove',id),
 });
 // 저장 말고 앱 쪽 기능: GitHub 동기화 · 포스트잇 창
 contextBridge.exposeInMainWorld('appShell',{

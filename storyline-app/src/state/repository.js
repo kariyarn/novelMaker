@@ -11,9 +11,10 @@ const Repo=NS?{
     duplicate:(id,n)=>NS.duplicateNovel(id,n),archive:id=>NS.archiveNovel(id),restore:id=>NS.restoreNovel(id),remove:id=>NS.deleteNovel(id)}:null,
   backups:NS.backups?{list:()=>NS.backups(),read:n=>NS.readBackup(n),force:t=>NS.forceBackup(t)}:null,
   openFolder:NS.openDir?w=>NS.openDir(w):null,      // 'data' · 'backups' · 'logs'
+  fonts:NS.fonts?{list:()=>NS.fonts(),read:id=>NS.fontRead(id),add:(id,t)=>NS.fontAdd(id,t),remove:id=>NS.fontRemove(id)}:null,      // 올린 글꼴 (동기화로 다른 기기와 같이 씀)
 }:{
   native:false,
   read:k=>({text:localStorage.getItem(k),fresh:false}),
   write:(k,t)=>{try{localStorage.setItem(k,t);return true}catch(e){logErr('저장 '+k,e);return false}},      // 앱이 아닐 때만 브라우저 저장소를 씀 (작품이 섞이지 않게)
-  writeAsync:null,prefs:null,novels:null,backups:null,openFolder:null,
+  writeAsync:null,prefs:null,novels:null,backups:null,openFolder:null,fonts:null,
 };

@@ -2,6 +2,7 @@
 //   library · works · backups · prefs 를 받아서 화면이 쓰는 저장 · 작품 관리 · 동기화 창구로 묶음
 //   sigOf(id): 작품 파일을 다른 쪽(동기화 · iCloud)이 건드렸는지 알아보는 표시 (웹은 없음)
 //   removeWork(id): 작품 파일 지우기
+//   fonts: 올린 글꼴 {list, read, write, remove, gone} (앱: storage/fonts.js · 웹: web/webStore.js) — 'fonts/<id>.json' 으로 동기화
 const {mergeWork}=require('./merge');
 const {tooNewData,dataVersionOf}=require('./dataVersion');
 const {newId}=require('./libraryCore');
@@ -9,7 +10,10 @@ const valid=t=>{try{const o=JSON.parse(t);return o&&typeof o==='object'?o:null}c
 const okState=o=>o&&Array.isArray(o.characters)&&Array.isArray(o.cards);
 const FILES={storyline_v1:'storyline.json',storyline_ui_v1:'storyline_ui.json'};
 
-function createStoreCore({library,works,backups,prefs,sigOf=()=>'',removeWork=()=>{}}){
+const FONT_SYNC_MAX=12*1024*1024;      // 이보다 큰 글꼴(base64 글자 수, 원래 파일 9MB쯤)은 이 기기에만: 서버 전송량 · 폰 저장 공간
+const NOFONTS={list:()=>[],read:()=>null,write:()=>false,remove:()=>false,gone:()=>false};
+const fontRel=id=>`fonts/${id}.json`,fontIdOf=rel=>{const m=/^fonts\/([\w-]{1,64})\.json$/.exec(rel);return m?m[1]:null};
+function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>'',removeWork=()=>{}}){
   const cur=library.current;
   /* ---------- 현재 작품 데이터 ---------- */
   // 화면이 마지막으로 읽은 작품 글: 그사이 동기화가 파일을 바꿨는데 화면이 예전 글로 저장하면, 덮어쓰지 않고 합침
@@ -53,17 +57,21 @@ function createStoreCore({library,works,backups,prefs,sigOf=()=>'',removeWork=()
   function syncPaths(){
     const out=['library.json','prefs.json'];
     for(const n of library.snapshot().novels)for(const f of Object.keys(SYNC_FILES))out.push(`works/${n.id}/${f}`);
+    for(const x of fonts.list())if(x.size<=FONT_SYNC_MAX)out.push(fontRel(x.id));
     return out;
   }
+  const syncIgnore=rel=>{const id=fontIdOf(rel);return !!id&&fonts.gone(id)};      // 이 기기에서 지운 글꼴: 서버에 있어도 받지 않음
   function syncRead(rel){
     if(rel==='library.json')return library.exportSync();
     if(rel==='prefs.json')return prefs.load();
+    const fid=fontIdOf(rel);if(fid)return fonts.read(fid);
     const w=workPath(rel);return w?works.loadOf(w.id,w.key).text:null;
   }
   function syncWrite(rel,text){
     const o=valid(text);if(!o)return false;
     if(rel==='library.json'){if(!Array.isArray(o.novels))return false;library.adopt(o,{merge:true});return true}
     if(rel==='prefs.json')return prefs.save(text);
+    const fid=fontIdOf(rel);if(fid)return fonts.gone(fid)?true:(typeof o.data==='string'&&fonts.write(fid,text));
     const w=workPath(rel);if(!w||(w.key==='storyline_v1'&&!okState(o)))return false;
     if(w.key==='storyline_v1'){delete wrote[w.id];const cur=works.loadOf(w.id,w.key).text;if(cur)backups.force(w.id,cur)}      // 덮어쓰기 전 이 기기 것을 백업
     return works.writeOf(w.id,w.key,text).ok;
@@ -82,7 +90,8 @@ function createStoreCore({library,works,backups,prefs,sigOf=()=>'',removeWork=()
 
   return {
     load,save,
-    syncPaths,syncRead,syncWrite,syncConflict,
+    syncPaths,syncRead,syncWrite,syncConflict,syncIgnore,
+    fontList:()=>fonts.list(),fontRead:id=>fonts.read(id),fontWrite:(id,text)=>fonts.write(id,text),fontRemove:id=>fonts.remove(id),
     library:library.snapshot,
     createNovel:library.create,openNovel:library.open,renameNovel:library.rename,duplicateNovel,
     archiveNovel:library.archive,restoreNovel:library.restore,deleteNovel,
@@ -91,4 +100,4 @@ function createStoreCore({library,works,backups,prefs,sigOf=()=>'',removeWork=()
   };
 }
 /* global module */
-if(typeof module!=='undefined')module.exports={createStoreCore,valid,okState,FILES};
+if(typeof module!=='undefined')module.exports={createStoreCore,valid,okState,FILES,FONT_SYNC_MAX};

@@ -519,7 +519,7 @@ function phViewSheet(){
     const missing=fam.startsWith('u:')&&!FONTS.some(f=>'u:'+f.id===fam);
     rows.replaceChildren(...[
       line('글꼴',h('div',{class:'phfonts'},...fonts.map(([k,n])=>h('button',{class:'phfont'+(fam===k?' on':''),style:`font-family:${famCss(k)}`,onclick:()=>{setSetting('family',k);draw()}},n)),
-        h('button',{class:'phfont phfadd',onclick:()=>file.click()},'＋ 내 글꼴')),missing?'다른 기기에서 올린 글꼴이에요 · 이 폰에도 올리면 보여요':null),
+        h('button',{class:'phfont phfadd',onclick:()=>file.click()},'＋ 내 글꼴')),missing?'다른 기기에서 올린 글꼴이에요 · 동기화되면 보여요 (9MB가 넘는 파일은 그 기기에만 있어요)':null),
       fam.startsWith('u:')&&!missing?h('button',{class:'phrow phadd phfdel',onclick:async()=>{const f=FONTS.find(x=>'u:'+x.id===fam);if(f&&await delFont(f.id)!==false)draw()}},`‘${phFontName()}’ 글꼴 이 폰에서 지우기`):null,
       line('글자 크기',h('div',{class:'phseg phsize'},
         h('button',{'aria-label':'작게',disabled:v.fs<=14,onclick:()=>{phSetView('fs',Math.max(14,v.fs-1));draw()}},'A−'),

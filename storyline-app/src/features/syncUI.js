@@ -33,7 +33,8 @@ function onSyncResult(r){
     if(saveT)flushWork();else if(uipT)saveUIPNow(true);      // 막 바꾼 보기 설정(0.3초 모아 저장)도 먼저 — 아니면 다시 읽을 때 옛 설정으로 돌아감
     const sel=UI.sel,mode=UI.mode;initWork();if(graveTick())save();resetHistory();UI.mode=mode;UI.sel=sel;fixSel();applySettings();
   }
-  if(touched||r.pulled.length||(r.merged||[]).length){afterWorkChange();renderAll();if(document.documentElement.classList.contains('phone'))phoneReload()}      // 받은 게 없으면 화면을 다시 그리지 않음 (쓰던 글 · 열린 칸이 닫히지 않게)
+  if(r.pulled.some(p=>p.startsWith('fonts/'))&&typeof syncFonts==='function')syncFonts().then(n=>{if(n){applySettings();requestAnimationFrame(()=>{fitAll();hlLayoutAll()})}}).catch(e=>logErr('받은 글꼴 불러오기',e));      // 다른 기기에서 올린 글꼴
+  if(touched||r.pulled.some(p=>!p.startsWith('fonts/'))||(r.merged||[]).length){afterWorkChange();renderAll();if(document.documentElement.classList.contains('phone'))phoneReload()}      // 받은 게 없으면 화면을 다시 그리지 않음 (쓰던 글 · 열린 칸이 닫히지 않게)
   syncBar(null);      // 받았으니 알림 띠는 닫음
   if((r.needUpdate||[]).length){      // 다른 기기의 더 새 앱이 고친 작품: 받지 않았음
     const names=r.needUpdate.map(p=>{const id=p.split('/')[1],n=LIB&&LIB.novels&&LIB.novels.find(x=>x.id===id);return n?`‘${n.name}’`:'작품'});

@@ -129,3 +129,23 @@ test('서버가 답하지 않으면: 오래 기다리지 않고 연결 오류로
   const r2=await c2.signIn('me@x.com','pw');
   assert.equal(r2.ok,false);assert.match(r2.error,/오래 답하지 않아요/);
 });
+
+test('올린 글꼴: 다른 기기도 받음 · 확인만 해도 알려 줌 · 이 기기에서 지운 건 다시 안 받음 · 큰 글꼴은 안 올림', async()=>{
+  const sb=fakeSupabase(),A=await signed(sb,'회사 PC'),B=await signed(sb,'집 맥');
+  await A.sync.sync();await B.sync.sync();
+  const font=JSON.stringify({name:'나눔손글씨',data:Buffer.from('가짜 글꼴').toString('base64')});
+  assert.equal(A.store.fontWrite('f1',font),true);
+  const big=JSON.stringify({name:'큰 글꼴',data:'A'.repeat(13*1024*1024)});
+  assert.equal(A.store.fontWrite('big',big),true);
+  const pa=await A.sync.push();assert.equal(pa.ok,true,pa.error);
+  assert.ok(pa.pushed.includes('fonts/f1.json'));assert.ok(!pa.pushed.includes('fonts/big.json'));
+  const c=await B.sync.check();assert.deepEqual(c.fonts,['fonts/f1.json']);
+  const rb=await B.sync.sync();assert.equal(rb.ok,true,rb.error);
+  assert.ok(rb.pulled.includes('fonts/f1.json'));
+  assert.deepEqual(B.store.fontList().map(x=>[x.id,x.name]),[['f1','나눔손글씨']]);
+  assert.equal(B.store.fontRead('f1'),font);
+  B.store.fontRemove('f1');
+  const again=await B.sync.sync();assert.equal(again.ok,true,again.error);
+  assert.deepEqual(B.store.fontList(),[]);assert.ok(!again.pulled.includes('fonts/f1.json'));
+  assert.deepEqual((await B.sync.check()).fonts,[]);
+});
