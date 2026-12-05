@@ -476,13 +476,13 @@ function phMenu(){
 
 /* ---------- 글자 · 문단 보기 (쓰기 화면 위 줄의 Aa): 이 폰에만 저장 (PC 화면의 글자 크기와 따로) ----------
    글꼴은 PC 화면과 같은 설정 (내 글꼴 파일은 기기마다 올림) · 고르는 즉시 뒤의 글에 보임 (Bear · 킨들의 Aa 처럼) */
-const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:'',goal:0};
+const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:'',goal:0,fade:true};
 const PH_LH={s:1.55,m:1.75,l:2.05},PH_LS={s:'-0.03em',m:'0',l:'0.04em'},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
 const phView=()=>Object.assign({},PH_VIEW_DEF,PH_VIEW_LS.get()||{});
 function phApplyView(){
   if(!PHONE)return;const v=phView(),st=PHONE.el.style;
   st.setProperty('--phfs',v.fs+'px');st.setProperty('--phlh',PH_LH[v.lh]||PH_LH.m);st.setProperty('--phpad',(PH_PAD[v.pad]??PH_PAD.m)+'px');st.setProperty('--phls',PH_LS[v.ls]||'0');
-  PHONE.el.classList.toggle('phjust',v.al==='just');PHONE.el.classList.toggle('phkeep',v.wb==='keep');
+  PHONE.el.classList.toggle('phjust',v.al==='just');PHONE.el.classList.toggle('phkeep',v.wb==='keep');PHONE.el.classList.toggle('phfade',!!(v.fade&&v.tw));      // 위 글 흐리게: 쓰는 줄이 가운데일 때만 (아니면 쓰는 줄이 흐린 데 걸릴 수 있어서)
 }
 function phSetView(k,val){
   const v=Object.assign(phView(),{[k]:val});
@@ -533,6 +533,7 @@ function phViewSheet(){
       line('자간',seg('ls',[['s','좁게'],['m','보통'],['l','넓게']])),
       line('정렬',seg('al',[['','왼쪽'],['just','양쪽']])),
       line('쓰는 줄 가운데',seg('tw',[[true,'켜기'],[false,'끄기']]),'쓰는 줄이 늘 화면 가운데 (타자기처럼)'),
+      v.tw?line('위 글 흐리게',seg('fade',[[true,'켜기'],[false,'끄기']]),'키보드가 올라와 있을 때 · 위로 올라간 글일수록 흐리게'):null,
       line('글자 수',seg('cnt',[['','공백 빼고'],['all','공백 포함']]),'아래 줄의 글자 수'),
       line('오늘 목표',seg('goal',[[0,'없음'],[3000,'3천'],[5000,'5천'],[10000,'1만']]),'오늘 이 폰에서 쓴 글자 수 (공백 빼고)'),
       PH_VIEW_LS.get()?h('button',{class:'phrow phadd',onclick:()=>{PH_VIEW_LS.set(null);phApplyView();phMeta();draw()}},'처음 모양으로'):null,

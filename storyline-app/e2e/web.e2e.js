@@ -494,6 +494,12 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.keyboard.type('비가 온다');await p.keyboard.press('Enter');await p.keyboard.type('우산');
     assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산');
     assert.match(await p.locator('.phpos').innerText(),/· 7자\s*오늘 \+6$/,'공백 포함 (들여쓰기는 빼고) · 오늘 쓴 글자 수 (공백 빼고)');
+    // 위 글 흐리게: 키보드가 올라와 있을 때만 · Aa 에서 끄면 없음
+    const mask=()=>p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.phta'));return (c.maskImage||c.webkitMaskImage||'none')!=='none'});
+    await p.evaluate(()=>PHONE.el.classList.remove('kb'));assert.equal(await mask(),false,'키보드가 없으면 그대로');
+    await p.evaluate(()=>PHONE.el.classList.add('kb'));assert.equal(await mask(),true,'쓰는 동안 위 글 흐리게');
+    await p.evaluate(()=>phSetView('fade',false));assert.equal(await mask(),false,'끄면 없음');
+    await p.evaluate(()=>{phSetView('fade',true);PHONE.el.classList.remove('kb')});
     await p.evaluate(()=>phSetView('goal',3000));
     assert.match(await p.locator('.phpos').innerText(),/오늘 \+6 \/ 3,000$/,'오늘 목표');
     await p.evaluate(()=>phSetView('goal',0));

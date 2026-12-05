@@ -154,3 +154,4 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 .phtop{transition:opacity .25s}
 #phone.kb .phtop{opacity:.42}      /* 쓰는 동안(키보드가 올라와 있을 때) 위 줄은 한발 물러나게 · 눌러지는 건 그대로 */
 #phone.kb .phtop:active,#phone.kb .phtop:focus-within{opacity:1}
+#phone.kb.phfade .phta{-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.18) 0%,rgba(0,0,0,.55) 22%,#000 46%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.18) 0%,rgba(0,0,0,.55) 22%,#000 46%)}      /* 위 글 흐리게: 쓰는 동안(키보드) 위로 올라간 글일수록 연하게 · 쓰는 줄(가운데)부터는 그대로 */
