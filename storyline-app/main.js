@@ -124,7 +124,7 @@ async function runCheck(){
   const r=await eng().check();
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
   // 클라우드: 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
-  if(cloudOn()&&r.ok&&r.pending&&r.pending.length&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
+  if(cloudOn()&&r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
 }
@@ -228,6 +228,11 @@ app.whenReady().then(()=>{
   ipcMain.on('store:loadPrefs',e=>{e.returnValue=store.loadPrefs()});
   ipcMain.on('store:savePrefs',(e,t)=>{e.returnValue=store.savePrefs(t)});
   ipcMain.handle('store:savePrefsAsync',(e,t)=>store.savePrefs(t));
+  // 올린 글꼴: 목록은 바로 · 파일은 크니까 기다리지 않게 (글꼴을 올리거나 지우면 다른 기기로 올림)
+  ipcMain.on('store:fonts',e=>{e.returnValue=store.fontList()});
+  ipcMain.handle('store:fontRead',(e,id)=>store.fontRead(String(id)));
+  ipcMain.handle('store:fontAdd',(e,id,text)=>{const ok=store.fontWrite(String(id),String(text));if(ok)syncSoon();return ok});
+  ipcMain.on('store:fontRemove',(e,id)=>{e.returnValue=store.fontRemove(String(id))});
   /* 동기화 */
   ipcMain.on('sync:getConfig',e=>{const c=syncConfig(),raw=readJson(CFG(),{});e.returnValue=c?{repo:c.repo,branch:c.branch,hasToken:!!c.token,plain:!!c.token&&!raw.enc,last:ghSync.lastSync(),secure:safeStorage.isEncryptionAvailable(),device:raw.device||'',host:os.hostname()}:null});
   ipcMain.on('sync:cloudInfo',e=>{const u=cloud.user();e.returnValue={user:u,last:u?cloudSync.lastSync():0,device:readJson(CLOUD_CFG(),{}).device||'',host:os.hostname(),secure:safeStorage.isEncryptionAvailable(),github:!!syncConfig()}});

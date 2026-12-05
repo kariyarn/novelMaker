@@ -225,7 +225,7 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
     lastCheck=Date.now();
     const r=await engine.check();
     if(r.status===401)return relogin();
-    if(r.ok&&r.pending&&r.pending.length&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
+    if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
     call('onSyncCheck',r);
     return r;
   }

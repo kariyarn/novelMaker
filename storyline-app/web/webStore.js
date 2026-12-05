@@ -27,7 +27,7 @@ function openKV(){      // → {mem: Map(전부), put, del, clear, stop, flush}
            그때 아직 안 끝난 것만 localStorage 에 바로(동기) 적어 두고, 다음에 열 때 다시 넣음 — 다 끝나면 지움 */
         const pending=new Map();let closing=false,stopped=false;
         const jWrite=()=>{
-          const all=[...pending].filter(([k])=>!String(k).startsWith('base/'));      // 동기화 기준 사본은 다시 만들 수 있으니 빼고
+          const all=[...pending].filter(([k])=>!/^(base|font)\//.test(String(k)));      // 동기화 기준 사본 · 글꼴 파일은 크고 다시 받을 수 있으니 빼고
           const tries=[all,all.filter(([,v])=>v==null||JSON.stringify(v).length<5e5)];
           for(const j of tries){try{if(!j.length){localStorage.removeItem(JK);return}localStorage.setItem(JK,JSON.stringify(j));return}catch(e){}}
           try{localStorage.removeItem(JK)}catch(e){}      // 너무 커서 못 적으면 옛 기록도 남기지 않음 (옛 글로 덮지 않게)
@@ -73,7 +73,21 @@ function createWebStore(kv,{now=Date.now,onChange=()=>{}}={}){
     load:()=>{const t=kv.mem.get('prefs');return t==null?null:t},
     save:text=>{if(!valid(text))return false;kv.put('prefs',text);onChange('prefs');return true},
   };
-  const core=createStoreCore({library,works,backups,prefs,removeWork});
+  /* 올린 글꼴: 'font/<id>' (글) · 'fonts-index' · 'fonts-gone' (storage/fonts.js 와 같은 일) */
+  const arr=k=>{const a=kv.mem.get(k);return Array.isArray(a)?a:[]};
+  const okId=id=>/^[\w-]{1,64}$/.test(String(id||''));
+  const fonts={
+    list:()=>arr('fonts-index').map(x=>({...x})),
+    read:id=>{const t=kv.mem.get('font/'+id);return typeof t==='string'?t:null},
+    write:(id,text)=>{const o=valid(text);if(!okId(id)||!o||typeof o.data!=='string')return false;
+      kv.put('font/'+id,text);kv.put('fonts-index',[...arr('fonts-index').filter(x=>x.id!==id),{id,name:String(o.name||'글꼴'),size:text.length}]);
+      if(arr('fonts-gone').includes(id))kv.put('fonts-gone',arr('fonts-gone').filter(x=>x!==id));
+      onChange('font');return true},
+    remove:id=>{if(!okId(id))return false;kv.del('font/'+id);kv.put('fonts-index',arr('fonts-index').filter(x=>x.id!==id));
+      if(!arr('fonts-gone').includes(id))kv.put('fonts-gone',[...arr('fonts-gone'),id]);return true},
+    gone:id=>arr('fonts-gone').includes(id),
+  };
+  const core=createStoreCore({library,works,backups,prefs,fonts,removeWork});
   // 화면 코드가 쓰는 창구 (preload.js 의 nativeStore 와 같은 모양)
   const nativeStore={
     load:k=>core.load(k),
@@ -91,6 +105,10 @@ function createWebStore(kv,{now=Date.now,onChange=()=>{}}={}){
     loadPrefs:()=>core.loadPrefs(),
     savePrefs:t=>core.savePrefs(t),
     savePrefsAsync:async t=>core.savePrefs(t),
+    fonts:()=>core.fontList(),
+    fontRead:async id=>core.fontRead(id),
+    fontAdd:async(id,text)=>core.fontWrite(id,text),
+    fontRemove:id=>core.fontRemove(id),
   };
   return {core,nativeStore,okState};
 }

@@ -84,7 +84,11 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
     for(const rel of [LIB,PREFS])await step(look(rel));
     const libBefore=store.syncRead(LIB);
     // 작품 파일: 필요한 것을 한꺼번에 받아 두고 차례로 맞춤
-    const ds=store.syncPaths().filter(rel=>rel.startsWith('works/')).map(look);
+    // 작품 파일 + 글꼴 (글꼴은 서버에만 있는 것도: 다른 기기에서 올린 글꼴을 받음 · 이 기기에서 지운 건 빼고)
+    const ign=rel=>!!(store.syncIgnore&&store.syncIgnore(rel));
+    const paths=new Set(store.syncPaths().filter(rel=>rel.startsWith('works/')||rel.startsWith('fonts/')));
+    for(const rel of Object.keys(remoteF))if(rel.startsWith('fonts/'))paths.add(rel);
+    const ds=[...paths].filter(rel=>!ign(rel)).map(look);
     if(!pushOnly){
       const need=[];
       for(const d of ds)if(d.Ls!==d.Rs&&d.remoteCh&&d.Rs){need.push([d.Rs,d.rel]);if(d.localCh&&d.L!=null&&d.B&&isWork(d.rel)&&!(bases&&bases.get(d.rel,d.B)!=null))need.push([d.B,d.rel])}
@@ -148,14 +152,15 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
         const Rs=R.files[rel];if(Rs===(st.files[rel]||null))return false;      // 이미 맞춘 버전
         const L=local.has(rel)?store.syncRead(rel):null;return !(L!=null&&sha(L)===Rs);      // 이미 같은 글
       }).sort();
+      const fonts=Object.keys(R.files).filter(rel=>rel.startsWith('fonts/')&&!local.has(rel)&&R.files[rel]!==(st.files[rel]||null)&&!(store.syncIgnore&&store.syncIgnore(rel)));      // 다른 기기에서 올린 글꼴 (클라우드는 바로 받음)
       backend.remember(st,R);      // 상대 목록을 기억해 둠: 그대로면 다음 확인은 요청 하나로 (맞춘 버전은 따로라 받기 전엔 계속 알림)
       st.checked=Date.now();state.write(st);
-      if(!pending.length)return {ok:true,pending:[]};
+      if(!pending.length)return {ok:true,pending:[],fonts};
       const sig=pending.map(r=>r+':'+R.files[r]).join('|');
       let at=null,from=null;
       try{({at,from}=await backend.lastEdit(cfg,pending[0],R)||{})}catch(e){}
       const ids=pending.map(r=>r.split('/')[1]);
-      return {ok:true,pending,ids,sig,at,from,dismissed:st.dismissed===sig};
+      return {ok:true,pending,ids,sig,at,from,dismissed:st.dismissed===sig,fonts};
     }catch(e){return {ok:false,error:e.message||String(e),status:e.status}}
   }
   const dismiss=sig=>{const st=state.read()||{};st.dismissed=sig;state.write(st)};      // '나중에': 같은 내용으로는 다시 묻지 않음
