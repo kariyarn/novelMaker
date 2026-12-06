@@ -28,6 +28,8 @@ document.addEventListener('keydown',e=>{
       e.preventDefault();const v=onBoard()&&UI.mode!=='all'?document.querySelector('.bview'):null;if(!v)return;
       const ids=[...v.querySelectorAll('.kcard.board[data-id]')].map(x=>x.dataset.id);if(!ids.length)return;
       ids.forEach(id=>MSEL.add(id));document.querySelectorAll('.kcard[data-id]').forEach(x=>x.classList.toggle('msel',MSEL.has(x.dataset.id)));msRender();return}
+    if(/^(Equal|Minus|Digit0|NumpadAdd|NumpadSubtract|Numpad0)$/.test(e.code||'')&&!typingNow&&onBoard()&&document.querySelector('.bview')&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg,.spot')){      // ⌘+ · ⌘− · ⌘0: 보드 확대 · 축소 · 100% (도구 막대의 − 100% + 와 같음)
+      e.preventDefault();const {W,H}=viewSize(),c=e.code;zoomAt(W/2,H/2,/Equal|Add/.test(c)?1/.78:/Minus|Subtract/.test(c)?.78:1/getView(UI.sel).k);return}
     if((e.key==='z'||e.key==='Z'||e.key==='y')&&typingNow){e.preventDefault();document.execCommand((e.key==='y'||e.shiftKey)?'redo':'undo');return}      // 글을 쓰는 중의 ⌘Z / ⌘⇧Z는 그 글(입력칸) 안에서만 되돌리기 · 다시 하기 — 노트 전체 되돌리기는 입력을 마친 뒤에
     if(e.key==='z'||e.key==='Z'){e.preventDefault();e.shiftKey?redo():undo()}
     else if(e.key==='y'){e.preventDefault();redo()}
