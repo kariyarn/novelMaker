@@ -25,16 +25,14 @@ contextBridge.exposeInMainWorld('nativeStore',{
   fontAdd:(id,text)=>ipcRenderer.invoke('store:fontAdd',id,text),
   fontRemove:id=>ipcRenderer.sendSync('store:fontRemove',id),
 });
-// 저장 말고 앱 쪽 기능: GitHub 동기화 · 포스트잇 창
+// 저장 말고 앱 쪽 기능: 동기화 · 포스트잇 창
 contextBridge.exposeInMainWorld('appShell',{
   sync:{
-    getConfig:()=>ipcRenderer.sendSync('sync:getConfig'),      // {repo, branch, hasToken, last, secure} 또는 null
-    setConfig:c=>ipcRenderer.sendSync('sync:setConfig',c),     // null 이면 연결 끊기
     now:()=>ipcRenderer.invoke('sync:now'),      // 받기 (+ 올리기)
     check:()=>ipcRenderer.invoke('sync:check'),      // 다른 기기에서 고친 게 있는지 확인만
     dismiss:sig=>ipcRenderer.sendSync('sync:dismiss',sig),      // '나중에'
-    cloud:{      // 클라우드 동기화 (로그인하면 GitHub 대신)
-      info:()=>ipcRenderer.sendSync('sync:cloudInfo'),      // {user:{id,email}|null, last, device, host, secure, github}
+    cloud:{      // 클라우드 동기화 (Supabase)
+      info:()=>ipcRenderer.sendSync('sync:cloudInfo'),      // {user:{id,email}|null, last, device, host, secure}
       signIn:(email,pw,device)=>ipcRenderer.invoke('sync:cloudSignIn',email,pw,device),      // 로그인하고 바로 한 번 맞춤
       signOut:()=>ipcRenderer.invoke('sync:cloudSignOut'),
       setDevice:d=>ipcRenderer.sendSync('sync:setDevice',d),

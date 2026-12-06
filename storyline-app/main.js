@@ -1,7 +1,6 @@
 const {app,BrowserWindow,shell,Menu,Tray,nativeImage,ipcMain,globalShortcut,safeStorage,screen,net,nativeTheme}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os');
 const {create}=require('./store');
-const {createSync}=require('./storage/sync');
 const {createSyncEngine,SyncError}=require('./storage/syncCore');
 const {createCloud}=require('./storage/cloud');
 const crypto=require('crypto');
@@ -14,7 +13,7 @@ const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
 const NOTE_KEY='CommandOrControl+Alt+N';      // 포스트잇 꺼내기 · 숨기기 (앱이 뒤에 있어도)
 const NOTE_ARG='--note';      // 작업 표시줄 우클릭 → 포스트잇 모드로 바로 열기
-let store,ghSync,cloud,cloudSync,updater,win=null,noteWin=null,tray=null,quitting=false;
+let store,cloud,cloudSync,updater,win=null,noteWin=null,tray=null,quitting=false;
 const userFile=n=>path.join(app.getPath('userData'),n);
 const readJson=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){return d}};
 const logErr=where=>e=>logError(where,e);      // .catch(logErr('어디서')) 로 실패를 오류 기록에 남김
@@ -53,27 +52,12 @@ function createWindow({hidden=false}={}){
   keepWindowState(win);
   win.loadFile(path.join(__dirname,'index.html'));
   win.webContents.once('did-finish-load',()=>{setTimeout(()=>runPush().then(()=>runCheck()),1500);global.appUpdate&&global.appUpdate.ok()});      // 화면이 떴으니 새 앱 코드는 정상 (launcher.js) · 지난번에 못 올린 것 올리고 새 내용 확인
-  win.on('focus',()=>{if(Date.now()-lastCheck>(cloudOn()?10*1000:60*1000))runCheck()});      // 다른 컴퓨터에서 쓰다 왔을 때: 확인 (GitHub 는 받기는 사용자가 · 클라우드는 바로 받음)
+  win.on('focus',()=>{if(Date.now()-lastCheck>10*1000)runCheck()});      // 다른 컴퓨터에서 쓰다 왔을 때: 확인하고 바로 받음
   win.webContents.on('render-process-gone',(e,d)=>logError('큰 창 화면이 멈춤',d&&d.reason));
   win.on('closed',()=>{win=null;app.quit()});      // 큰 창을 닫으면 끔 (숨은 포스트잇 창이 남아 있어도)
 }
 
-/* ---------- GitHub 동기화 ---------- */
-// 설정은 이 컴퓨터에만: 토큰은 OS 열쇠고리(맥 키체인 · Windows 자격 증명)로 암호화해서 보관
-const CFG=()=>userFile('sync-config.json');
-function syncConfig(){
-  const c=readJson(CFG(),null);if(!c||!c.repo)return null;
-  let token=null;try{token=c.enc?safeStorage.decryptString(Buffer.from(c.token,'base64')):c.token}catch(e){logError('동기화 토큰 풀기',e)}
-  return {repo:c.repo,branch:c.branch||'main',token,device:(c.device||'').trim()||os.hostname()};      // device: 커밋 메시지에 남겨 '어느 기기에서' 알려 줌
-}
-function setSyncConfig(c){
-  if(!c){try{fs.rmSync(CFG(),{force:true})}catch(e){logError('동기화 연결 끊기',e)}return {ok:true}}
-  const old=readJson(CFG(),{});let token=old.token,enc=old.enc;
-  if(c.token){enc=safeStorage.isEncryptionAvailable();token=enc?safeStorage.encryptString(c.token).toString('base64'):c.token}
-  if(!token)return {ok:false,error:'토큰을 넣어 주세요'};
-  writeJson(CFG(),{repo:c.repo,branch:c.branch||'main',token,enc,device:(c.device||'').trim()});return {ok:true};
-}
-/* ---------- 클라우드 동기화 (Supabase): 로그인하면 GitHub 대신 이쪽 ---------- */
+/* ---------- 클라우드 동기화 (Supabase) ---------- */
 // 로그인 정보는 OS 열쇠고리로 암호화해서 cloud-session.json 에 · 기기 이름은 cloud.json 에
 const CLOUD_SESS=()=>userFile('cloud-session.json'),CLOUD_CFG=()=>userFile('cloud.json');
 const cloudSession={
@@ -93,8 +77,8 @@ const cloudBases={
   set:(rel,s,text)=>{const b=readJson(baseFile(rel),null);if(!b||b.sha!==s)writeJson(baseFile(rel),{sha:s,text})},
 };
 const cloudOn=()=>!!(cloud&&cloud.user());
-const eng=()=>cloudOn()?cloudSync:ghSync;      // 지금 쓰는 동기화
-const syncOn=()=>cloudOn()||!!syncConfig();
+const eng=()=>cloudSync;
+const syncOn=cloudOn;
 let syncTimer=0;
 async function runSync({notify=true}={}){
   clearTimeout(syncTimer);syncTimer=0;
@@ -106,7 +90,7 @@ async function runSync({notify=true}={}){
   if(noteWin&&noteWin.isVisible())noteWin.webContents.send('note:shown');
   return r;
 }
-// 평소: 고친 걸 올리기만 자동 · 다른 기기에서 고친 건 확인만 하고 화면에 알림 (받기는 사용자가 눌러서 runSync)
+// 평소: 고친 걸 올리고, 다른 기기에서 고친 건 runCheck 가 확인해서 받음
 async function runPush(){
   clearTimeout(syncTimer);syncTimer=0;syncFirst=0;
   if(!syncOn())return {ok:false,skipped:true};
@@ -114,7 +98,7 @@ async function runPush(){
   const r=await eng().push();
   if(!r.ok&&!r.skipped)logError('동기화: 올리기',r.error);
   callMain(`typeof onSyncPush==="function"&&onSyncPush(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
-  if(r.ok&&r.blocked&&r.blocked.length)runCheck();      // 다른 기기가 먼저 고친 작품이 있어서 못 올림: 받기를 권함 (클라우드는 바로 받음)
+  if(r.ok&&r.blocked&&r.blocked.length)runCheck();      // 다른 기기가 먼저 고친 작품이 있어서 못 올림: 받아서 합침
   return r;
 }
 let lastCheck=0;
@@ -123,8 +107,8 @@ async function runCheck(){
   lastCheck=Date.now();
   const r=await eng().check();
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
-  // 클라우드: 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
-  if(cloudOn()&&r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
+  // 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
+  if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
 }
@@ -201,7 +185,7 @@ if(!isMac)app.setAppUserModelId('local.character.storyline');
 app.whenReady().then(()=>{
   setLogDir(userFile('logs'));
   store=create(app.getPath('userData'));
-  ghSync=createSync({store,fetch:(u,o)=>net.fetch(u,o),getConfig:syncConfig,statePath:userFile('sync-state.json')});      // net.fetch: 회사 프록시 설정을 따름
+  for(const f of ['sync-config.json','sync-state.json'])try{fs.rmSync(userFile(f),{force:true})}catch(e){}      // 없앤 GitHub 동기화가 남긴 설정 · 토큰 (2026-12)
   cloud=createCloud({...(process.env.STORYLINE_CLOUD_URL?{url:process.env.STORYLINE_CLOUD_URL}:{}),fetch:(u,o)=>net.fetch(u,o),session:cloudSession,device:cloudDevice,sha:sha1,SyncError});      // STORYLINE_CLOUD_URL: 테스트용 가짜 서버
   cloudSync=createSyncEngine({store,backend:cloud.backend,state:{read:()=>readJson(userFile('cloud-state.json'),{}),write:st=>writeJson(userFile('cloud-state.json'),st)},bases:cloudBases,log:logError,tooNewData});
   // 글이 정말 바뀐 저장만 올리기를 예약. 올리기 직전에 쓰던 걸 파일로 내리는 저장(flushForSync)은 같은 글이라 건너뜀
@@ -235,8 +219,7 @@ app.whenReady().then(()=>{
   ipcMain.handle('store:fontAdd',(e,id,text)=>{const ok=store.fontWrite(String(id),String(text));if(ok)syncSoon();return ok});
   ipcMain.on('store:fontRemove',(e,id)=>{e.returnValue=store.fontRemove(String(id))});
   /* 동기화 */
-  ipcMain.on('sync:getConfig',e=>{const c=syncConfig(),raw=readJson(CFG(),{});e.returnValue=c?{repo:c.repo,branch:c.branch,hasToken:!!c.token,plain:!!c.token&&!raw.enc,last:ghSync.lastSync(),secure:safeStorage.isEncryptionAvailable(),device:raw.device||'',host:os.hostname()}:null});
-  ipcMain.on('sync:cloudInfo',e=>{const u=cloud.user();e.returnValue={user:u,last:u?cloudSync.lastSync():0,device:readJson(CLOUD_CFG(),{}).device||'',host:os.hostname(),secure:safeStorage.isEncryptionAvailable(),github:!!syncConfig()}});
+  ipcMain.on('sync:cloudInfo',e=>{const u=cloud.user();e.returnValue={user:u,last:u?cloudSync.lastSync():0,device:readJson(CLOUD_CFG(),{}).device||'',host:os.hostname(),secure:safeStorage.isEncryptionAvailable()}});
   ipcMain.handle('sync:cloudSignIn',async(e,email,pw,device)=>{
     writeJson(CLOUD_CFG(),{device:String(device||'').trim()});
     const r=await cloud.signIn(email,pw);if(!r.ok)return r;
@@ -250,13 +233,11 @@ app.whenReady().then(()=>{
   ipcMain.handle('sync:backupRead',wrap((e,id)=>cloud.backups.read(id)));
   ipcMain.handle('sync:backupKeep',wrap((e,rel)=>cloud.backups.keep(rel)));
   ipcMain.on('sync:setDevice',(e,d)=>{writeJson(CLOUD_CFG(),{device:String(d||'').trim()});e.returnValue=true});
-  ipcMain.on('sync:setConfig',(e,c)=>{e.returnValue=setSyncConfig(c)});
   ipcMain.handle('sync:now',()=>runSync({notify:false}));      // 받기 (+ 올리기)
   ipcMain.handle('sync:check',()=>runCheck());
   ipcMain.on('sync:dismiss',(e,sig)=>{eng().dismiss(sig);e.returnValue=true});
   // 클라우드: 앱 창(큰 창 · 포스트잇)을 보고 있으면 1분마다, 안 보고 있으면 5분마다 (창으로 돌아오면 바로 확인)
   //   다른 기기에서 쓰는 동안 뒤에 켜 둔 앱이 1분마다 작품을 통째로 받으면 서버 전송량(무료 등급 한도)이 금방 쌓여서
-  // GitHub: 5분마다
   const appActive=()=>!!BrowserWindow.getFocusedWindow();
   setInterval(()=>{const gap=cloudOn()&&appActive()?0:5*60*1000-5000;if(Date.now()-lastCheck>gap)runCheck()},60*1000);
   /* 앱 업데이트 */

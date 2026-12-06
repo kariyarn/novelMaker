@@ -1,5 +1,5 @@
 // 동기화 엔진 (주고받는 상대와 상관없는 부분): 앱(Node)과 웹(브라우저)이 같이 씀
-//   상대(backend)는 둘: GitHub 저장소(storage/sync.js) · 클라우드 서버(storage/cloud.js, Supabase)
+//   상대(backend): 클라우드 서버(storage/cloud.js, Supabase) — 테스트는 가짜 서버(test/fakeSupabase.js)
 //   파일마다 '마지막으로 맞춘 버전(지문)'을 기억해 두고, 어느 쪽이 바뀌었는지 보고 정함
 //     한쪽만 바뀜 → 그쪽으로 맞춤
 //     둘 다 바뀜   → 작품 목록은 합침 · 취향과 보기 상태는 이 기기 것 · 작품 글은 카드 단위로 합침 (storage/merge.js, 같은 글을 둘 다 고친 곳만 사용자가 고름)
@@ -9,11 +9,10 @@
 //   config()            설정 (없으면 null → 꺼짐)
 //   key(cfg)            상대가 바뀌면 기억을 처음부터 (저장소 이름 · 계정)
 //   sha(text)           글의 지문
-//   remote(cfg,st)      → {head, files:{경로:지문}, empty?}   head 가 기억한 것과 같으면 바뀐 게 없음
+//   remote(cfg,st)      → {head, files:{경로:지문}}   head 가 기억한 것과 같으면 바뀐 게 없음
 //   remember(st,R)      맞춘 상태를 기억 (st.head · st.remote …)
 //   blob(cfg,sha,rel)   지문으로 글 받기
 //   commit(cfg,R,out)   모은 파일을 한 번에 올림 → {head, files, rels} · 그사이 다른 기기가 먼저 올렸으면 status 409/422 오류
-//   seed(cfg)           (GitHub) 빈 저장소에 첫 파일
 //   lastEdit(cfg,rel,R) → {at, from}  그 파일을 언제 · 어느 기기에서 고쳤는지 (알림용)
 // state:{read,write}    이 기기의 동기화 기억 (맞춘 지문 · 상대 목록 …)
 // bases:{get,set}       (있으면) 마지막으로 맞춘 작품 글 사본: 양쪽에서 고쳤을 때 합치기 기준 (상대가 예전 글을 안 가지고 있어도 되게)
@@ -106,7 +105,6 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
     if(!cfg)return null;
     let st=state.read()||{};
     const key=backend.key(cfg);
-    if(st.key==null&&backend.legacyKey&&backend.legacyKey(st)===key)st.key=key;      // 예전 앱이 남긴 기억 (key 가 생기기 전)
     if(st.key!==key)st={key,files:{}};      // 상대를 바꾸면 처음부터
     st.files=st.files||{};
     return {cfg,st};
@@ -123,7 +121,6 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
       let fontsOut={},Rlast=null;
       for(let i=0;;i++){
         const R=await backend.remote(cfg,st);
-        if(R.empty){if(i>2||!backend.seed)throw new SyncError('빈 저장소에 처음 올리지 못했어요');await backend.seed(cfg,store.syncRead(LIB));continue}
         res.blocked=[];
         const out=await pass(cfg,st,R,res,pushOnly,cache,texts);
         fontsOut={};for(const rel of Object.keys(out))if(rel.startsWith('fonts/')){fontsOut[rel]=out[rel];delete out[rel]}      // 글꼴은 따로 (아래)
@@ -153,7 +150,6 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
     const {cfg,st}=b;
     try{
       const R=await backend.remote(cfg,st),local=new Set(store.syncPaths());
-      if(R.empty)return {ok:true,pending:[]};
       const pending=Object.keys(R.files).filter(rel=>{
         if(!/^works\/[\w-]+\/storyline\.json$/.test(rel))return false;      // 작품 글만 (보기 상태 · 취향 · 목록 순서는 알릴 거리 아님)
         const Rs=R.files[rel];if(Rs===(st.files[rel]||null))return false;      // 이미 맞춘 버전

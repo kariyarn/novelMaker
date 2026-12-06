@@ -2,7 +2,6 @@
 const fs=require('fs'),path=require('path');
 const {atomicWrite,readJson,scan}=require('./files');
 const {LIBF,wdir}=require('./layout');
-const {hasLegacy,migrateLegacy}=require('./legacy');
 const {logError}=require('./log');
 
 const {newId,mergeLibs,syncText,createLibraryOps}=require('./libraryCore');
@@ -29,10 +28,7 @@ function createLibrary(dirs,now=Date.now){
   (function init(){
     const libs=readLibs();
     if(libs.length)lib=mergeLibs(libs);
-    else{
-      lib={version:1,current:null,novels:[]};
-      if(hasLegacy(dirs)){const id=newId();migrateLegacy(dirs,id);lib.novels.push({id,name:'내 첫 작품',created:now(),updated:now(),needsName:true});lib.current=id}
-    }
+    else lib={version:1,current:null,novels:[]};
     reconcile();      // 목록 파일이 없어도 디스크에 남은 작품은 되살림
     ops.settle();
     save();

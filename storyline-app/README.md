@@ -11,19 +11,9 @@
 - main 에 올리면 자동으로 만들어지고, Actions 탭의 **Run workflow** 로 직접 돌려도 돼요.
 - 서명이 없는 앱이라 처음 열 때 Windows 는 "Windows의 PC 보호" → **추가 정보 → 실행**, 맥은 우클릭 → **열기**.
 
-### 2. 클라우드 동기화 (권장)
+### 2. 클라우드 동기화
 - 앱 → 설정 → 데이터 → **클라우드 동기화 → 로그인**. 폰은 웹 버전(Vercel)으로.
 - 처음 설정은 [../docs/클라우드-동기화-설정.md](../docs/클라우드-동기화-설정.md)
-
-### 2-1. GitHub 동기화 (예전 방식)
-1. GitHub 에서 **비공개(Private)** 저장소를 하나 만들어요 (README 포함).
-2. Settings → Developer settings → **Fine-grained tokens** → 새 토큰
-   - Repository access: **그 저장소만** · Permissions: **Contents → Read and write** 하나만
-3. 앱 → 설정 → 데이터 → **GitHub 동기화 → 연결하기** 에 저장소(`아이디/이름`) 와 토큰을 넣어요. 두 컴퓨터 모두.
-- 올리기는 자동(고친 뒤 5초쯤 · 끌 때), 받기는 직접: 다른 기기에서 고친 게 있으면 위에 알림 띠가 뜨고 **받기**를 눌러야 받아요. (파일 메뉴 → 다른 기기 내용 받기)
-- 저장소의 `storyline/` 폴더에 작품 목록 · 앱 취향 · 작품 데이터가 올라가요. 자동 백업은 컴퓨터마다 따로.
-- 양쪽에서 같은 작품을 고쳤다면: 이 컴퓨터 것은 그대로 두고, 다른 컴퓨터 것은 **"작품 이름 (다른 기기 날짜)"** 사본 작품으로 남겨요. 지워지는 건 없어요.
-- 토큰은 그 컴퓨터 안에만 OS 열쇠고리(맥 키체인 · Windows 자격 증명)로 암호화해서 보관해요.
 
 ### 3. 포스트잇 모드 (조용히 쓰기)
 - **⌘⌥N** (Windows **Ctrl+Alt+N**): 큰 창을 치우고 화면 구석에 작은 포스트잇 창만 띄워요. 다시 누르면 숨김. 앱이 뒤에 있어도 돼요.
@@ -51,9 +41,8 @@
 | `src/` | 화면 동작 (JS). 아래 "화면 코드 구성" 참고 |
 | `main.js` | Electron 메인 프로세스, 메뉴, 저장소 연결 |
 | `store.js` | 파일 저장소 창구: `storage/` 모듈을 묶어 main.js 에 내놓음 |
-| `storage/` | 저장소 모듈: `layout`(폴더 구조) · `files`(원자적 쓰기) · `library`(작품 목록) · `legacy`(예전 구조 옮기기) · `works`(작품 데이터) · `backups`(압축 백업) · `prefs`(앱 전체 취향) · `log`(오류 기록) |
+| `storage/` | 저장소 모듈: `layout`(폴더 구조) · `files`(원자적 쓰기) · `library`(작품 목록) · `works`(작품 데이터) · `backups`(압축 백업) · `prefs`(앱 전체 취향) · `log`(오류 기록) |
 | `storage/syncCore.js` | 동기화 엔진: 언제 무엇을 받고 올릴지 (올리기 `push` · 확인 `check` · 받기 `sync` · 양쪽에서 고치면 카드 단위로 합침). 앱 · 웹이 같이 씀 |
-| `storage/sync.js` | GitHub 동기화: GitHub API 로 주고받기 (예전 방식) |
 | `storage/cloud.js` | 클라우드 동기화: Supabase 로그인 · 주고받기. 서버 쪽 표 · 함수는 `supabase/schema.sql` |
 | `storage/libraryCore.js` · `storage/storeCore.js` | 작품 목록 · 저장 창구에서 파일과 상관없는 부분 (앱 · 웹이 같이 씀) |
 | `src/features/phone.js` · `styles/phone.css` | 폰 화면 (웹 · 좁은 화면): 집중 모드 하나 · 작품 › 인물 표시줄 · 기호 줄 · 카드 목록 |
@@ -61,7 +50,7 @@
 | `tools/build-web.js` · `vercel.json` | 웹 버전 만들기 (`web-dist/`) · Vercel 설정. 웹 아이콘(`web/icon-180.png` · `web/icon-maskable.png`)은 아이콘을 바꿨을 때만 `node tools/make-web-icons.js` 로 다시 |
 | `note/` | 포스트잇 창 (작은 창 화면 · 다리) |
 | `build/icon.png` | Windows · 맥 앱 아이콘 (electron-builder) |
-| `test/` | 저장소 · 동기화(GitHub · 클라우드) · 오류 기록 · 카드 무덤 · 위키 규칙 테스트 (`npm test`) |
+| `test/` | 저장소 · 동기화(클라우드) · 오류 기록 · 카드 무덤 · 위키 규칙 테스트 (`npm test`) |
 | `preload.js` | 화면 ↔ 저장소 연결 다리 |
 | `build.sh` | 앱 조립 스크립트 |
 
@@ -80,7 +69,7 @@
 | `boot.js` | 시작 코드: 모든 파일을 불러온 뒤 맨 마지막에 실행 |
 
 - **새단장 화면**: 화면 디자인은 새단장 하나라 늘 켜져 있음 (`body.ui3`). 그리는 코드는 `features/fresh.js`, 모양은 `styles/fresh.css`(모두 `body.ui3` 아래).
-- **화면 다듬기**: `styles/tidy.css` 하나가 맨 마지막에 겹쳐 글자 · 버튼 · 모서리 · 그림자를 몇 단계(`--td-*`)로 맞춤. 전부 `body.tidy` 아래라 설정의 '예전 모양'(`settings.look='classic'`)이면 통째로 꺼지고, 이 파일과 `index.html` 의 한 줄만 지우면 완전히 되돌아감.
+- **화면 다듬기**: `styles/tidy.css` 하나가 맨 마지막에 겹쳐 글자 · 버튼 · 모서리 · 그림자를 몇 단계(`--td-*`)로 맞춤. 전부 `body.tidy` 아래 (항상 켜짐).
 - 모듈(`import`)이 아닌 일반 `<script>` 라서 파일끼리 전역 이름을 그대로 나눠 씀. **불러오는 순서가 중요**합니다.
 - 파일 맨 위에서 바로 실행되는 코드는 **앞쪽 파일에 있는 함수만** 부를 수 있어요. 함수 안에서 부르는 건 상관없음.
 - 새 파일을 만들면 `index.html` 의 `<script>` 목록에 넣어 주세요. (`build.sh` · `package.json` 은 폴더째 복사)

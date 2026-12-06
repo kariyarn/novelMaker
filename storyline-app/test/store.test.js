@@ -2,7 +2,7 @@
 // 실제 데이터를 건드리지 않도록 STORYLINE_DATA_DIR 로 임시 폴더를 씀
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib');
+const fs=require('fs'),path=require('path'),os=require('os');
 const {create}=require('../store');
 
 const tmp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'storyline-test-'));
@@ -121,22 +121,6 @@ test('작품 목록에 없지만 디스크에 남은 작품 폴더는 되살림'
   const s=open(d);
   const n=s.library().novels.find(x=>x.id==='wlost1234');
   assert.ok(n);assert.equal(n.name,'복구된 작품 1234');
-});
-
-test('예전 단일 파일 구조를 첫 작품으로 옮기고, 원본은 이전 버전 폴더에 보관', ()=>{
-  const d=tmp();
-  write(path.join(main(d),'storyline.json'),doc(5));
-  write(path.join(main(d),'storyline_ui.json'),'{"ui":1}');
-  write(path.join(main(d),'backups','storyline-20240101-000000.json.gz'),zlib.gzipSync(doc(5)));
-  const s=open(d),id=s.current();
-  const n=s.library().novels[0];
-  assert.equal(n.name,'내 첫 작품');assert.equal(n.needsName,true);
-  assert.equal(s.load('storyline_v1').text,doc(5));
-  assert.equal(s.load('storyline_ui_v1').text,'{"ui":1}');
-  assert.equal(s.listBackups().length,1);
-  assert.ok(fs.existsSync(path.join(main(d),'이전 버전','storyline.json')));
-  assert.equal(fs.existsSync(path.join(main(d),'storyline.json')),false);
-  assert.ok(fs.existsSync(path.join(main(d),'works',id,'storyline.json')));
 });
 
 test('앱 전체 취향: 저장 · 읽기, 잘못된 JSON 은 거부', ()=>{
