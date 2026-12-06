@@ -246,3 +246,32 @@ body.locked .pop{z-index:100001}
 html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
 /* 여러 장 선택 막대: 설정 창 · 대화상자 · 검색이 열려 있으면 숨김 (창 위에 떠서 뒤의 카드를 옮기지 않게) */
 body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
+/* 집중 모드의 보기 (features/zenView.js): 포스트잇 말고는 테마 바탕에 글씨만 */
+#zen[data-zv=rain] .zbk,#zen[data-zv=spiral] .zbk,#zen[data-zv=ripple] .zbk,#zen[data-zv=evap] .zbk{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+#zen[data-zv=rain] .zrow,#zen[data-zv=spiral] .zrow,#zen[data-zv=ripple] .zrow{opacity:0;pointer-events:none}      /* 편집창은 그 자리에 투명하게 두고 입력만 받음 (아주 작게 줄이면 한글 입력 커서가 맨 앞으로 튐) */
+.zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
+.zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zvert{position:absolute;inset:74px 56px 52px;writing-mode:vertical-rl;text-orientation:mixed;overflow:auto;scrollbar-width:none;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:.06em;background-image:repeating-linear-gradient(to left,transparent 0 calc(var(--zlh) - 1px),var(--line) calc(var(--zlh) - 1px) var(--zlh));background-attachment:local}
+.zvert::-webkit-scrollbar{display:none}
+.zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
+.zvtyping .zvhint{opacity:0}
+.zvc{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-.15em;margin:0 1px;animation:zvblink 1.06s steps(1) infinite}
+.zvert .zvc{width:1.05em;height:2px;vertical-align:baseline}
+.zvtyping .zvc{animation:none}
+@keyframes zvblink{50%{opacity:0}}
+#zen[data-zv=evap] .zside{display:none}
+#zen[data-zv=evap] .zmain{background:transparent;box-shadow:none;color:var(--ink)}
+#zen[data-zv=evap] .zhead,#zen[data-zv=evap] .zfoot{color:var(--sub);opacity:.6;transition:opacity .3s}
+#zen[data-zv=evap] .zhead:hover,#zen[data-zv=evap] .zfoot:hover{opacity:1}
+#zen.zvtyping[data-zv=evap] .zhead,#zen.zvtyping[data-zv=evap] .zfoot{opacity:.3}
+#zen[data-zv=evap] .zfoot{border-top-color:var(--line)}
+#zen[data-zv=evap] .zkind,#zen[data-zv=evap] .zch .uchip{background:var(--fill);color:var(--ink)}
+#zen[data-zv=evap] .zwrap .kmir,#zen[data-zv=evap] .zwrap .kblk{display:none}
+#zen[data-zv=evap] .zwrap .zta{position:absolute!important;inset:0;opacity:0;pointer-events:none}
+.zevap{height:min(46vh,520px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;cursor:text;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 38%);mask-image:linear-gradient(to bottom,transparent 0,#000 38%)}
+.zevt{font-family:var(--fr-story);font-size:var(--zfs,26px);line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding:10px 0}
+.zpeek{background:transparent;border:1px solid var(--line);border-radius:99px;padding:3px 12px;color:var(--sub);font-size:.95em;white-space:nowrap}
+.zpeek:hover{color:var(--ink)}
+.zvb{white-space:nowrap}
+.zvb b{font-weight:600;color:var(--acc)}
+@media (prefers-reduced-motion:reduce){.zvc{animation:none}}
