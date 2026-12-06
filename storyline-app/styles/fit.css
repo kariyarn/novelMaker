@@ -1,0 +1,38 @@
+/* 정돈: 창 · 패널 폭이나 글자 크기가 바뀌어도 짧은 이름표 · 버튼 글자는 한 줄로 (두 줄로 꺾이면 줄임표 · 다음 줄로 통째로 · 아이콘) */
+button,.pkchip,.seg button,label>.muted{white-space:nowrap}
+.pop button,.dlg button,.bempty button,.empty button,#lock button{white-space:normal}      /* 메뉴 · 대화상자 안의 긴 글은 그대로 */
+
+/* 오른쪽 목록: 미사용 · 사용 · 전체 탭은 한 줄, 자리가 모자라면 ‘이 인물 / 전체’ 스위치가 다음 줄로 */
+#pool .ptabrow{flex-wrap:wrap;row-gap:6px}
+#pool .pquick{grid-template-columns:minmax(0,1fr)}
+#pool .ptabrow>.tabs{flex:1 0 auto}
+#pool{container:pool/inline-size}
+#pool .phead>b{white-space:nowrap;flex:none}
+#pool .phead .pt-s{display:none}
+@container pool (max-width:310px){#pool .phead .pt-l{display:none}#pool .phead .pt-s{display:inline}}      /* 좁으면 제목을 짧게 (줄임표로 자르지 않고) */
+#pool .phead .cbtn,#pool .phead .ptog{flex:none}
+.pkchips{min-width:0}
+.pkchip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* 인물 시트: 묶음 머리 (이름은 줄임표 · 숫자와 ＋는 그대로) */
+.sgh>span:not(.ic):not(.sp){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgh>small,.sgh>button{flex:none}
+.sgh .gadd2{padding:0 4px;display:inline-flex;align-items:center;opacity:.7}.sgh .gadd2:hover{opacity:1}
+.sgh .gadd2 .ic svg{width:14px;height:14px}
+
+/* 인물 시트 위키 칸 머리 */
+.wksh{flex-wrap:wrap;row-gap:2px}
+.wksh>*{white-space:nowrap}
+.wksh>.muted{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* 설정: 보드 배경 · 포스트잇 모양 이름 */
+.swb{white-space:nowrap;min-width:0}
+.swb>:not(.tprev):not(.shp){max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* 태블릿 · 좁은 창(서랍 보기): 앱이 창 폭에 맞게 (PC 최소 폭 1100px 때문에 오른쪽이 잘리던 것) */
+body.drawer{min-width:0}
+@media (min-width:1100px){html:not(.phone){overflow-x:clip}}      /* PC 창: 그림자 · 장식이 몇 px 삐져나와 창이 옆으로 살짝 밀리지 않게 (폰의 ‘PC 화면으로 보기’는 넓게 그려 줄여 보여 줘야 해서 빼고) */
+
+/* 한글 설명 글: 낱말 가운데서 꺾이지 않게 (‘인/물’처럼) */
+:is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.wkcf,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
+.wkcf{display:flex;flex-wrap:wrap;column-gap:10px}.wkcfi{white-space:nowrap}

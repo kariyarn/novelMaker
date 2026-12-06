@@ -219,7 +219,7 @@ function wkCol(p,i){
   if(!kids.length&&(i||wikiRows().length))list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
   wkDropOn(list,{parent,end:true});
   col.append(list);
-  if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행 · ',h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서'));
+  if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'wkcfi'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행'),h('span',{class:'wkcfi'},h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서')));
   return col;
 }
 function wkRowEl(r,p,i){
@@ -581,7 +581,7 @@ function wkSheetBlock(c){
   const d=entRow(c.id),rows=d?rowKids(d.id):[],n=wkMemos(c.id).length;
   return h('div',{class:'sgrp wksheet'},
     h('div',{class:'wksh'},h('b',{},'위키'),h('span',{class:'muted'},d?`행 ${wkCount(c.id)}개${n?` · 정리할 메모 ${n}장`:''}`:(n?`정리할 메모 ${n}장`:'문서 없음')),h('span',{class:'sp'}),
-      h('button',{class:'quiet',onclick:()=>goWikiEnt(c.id)},d?'위키에서 열기 ›':'위키 문서 만들기 ›')),
+      h('button',{class:'quiet',title:d?'위키에서 열기':'위키 문서 만들기',onclick:()=>goWikiEnt(c.id)},d?'열기 ›':'만들기 ›')),
     rows.length?h('div',{class:'wkshl'},...rows.slice(0,8).map(r=>h('button',{class:'wkbl',onclick:()=>goWikiRow(r.id)},r.from?'✎ ':'',rowTitle(r))),rows.length>8?h('span',{class:'muted'},`외 ${rows.length-8}개`):null)
       :h('p',{class:'muted wkshe'},c.kind==='setting'?'세계관 · 장소 · 조직 · 규칙은 위키 탭에서 행으로 정리해요.':'설정 · 비밀 · 메모는 위키 탭에서 행으로 정리해요.'));
 }

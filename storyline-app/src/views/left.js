@@ -25,7 +25,7 @@ function pickIcon(anchor,cur,fn){      // 아이콘 고르기: 장르별 목록�
 const setEntIcon=(c,ic)=>act(()=>{if(ic)c.icon=ic;else delete c.icon});
 const setFolderIcon=(f,ic)=>act(()=>{if(ic)f.icon=ic;else delete f.icon});
 /* 인물 시트 열림/닫힘: 인물을 고를 때는 마지막으로 직접 접거나 편 상태를 그대로 (예전처럼 매번 펴지 않음) · 작품 노트는 펴고 설정은 접음 */
-function sheetFor(id){const c=charById(id);UIP.cl.sheet=id==='work'?false:(c&&c.kind!=='setting'?!!UIP.chCl:true)}
+function sheetFor(id){const c=charById(id);UIP.cl.sheet=id==='work'?false:(c&&c.kind!=='setting'?!!UIP.chCl:true);autoFitLeft()}      // 좁은 창에서 시트가 열리면 이름 목록을 대신 접음
 function setSel(id){UI.peek=(UI.peek==='left')?null:UI.peek;UI.folderView=null;UI.sel=id;sheetFor(id);saveUIP();renderAll()}
 let DRAGE=null,DRAGF=null;
 const dragOn=on=>$('left').classList.toggle('ldrag',on);
