@@ -74,28 +74,30 @@ function msRender(){
   let bar=document.getElementById('msel');
   if(!MSEL.size){if(bar)bar.remove();return}
   if(!bar){bar=h('div',{id:'msel'});document.body.append(bar)}
-  const allWiki=[...MSEL].every(id=>{const c=cardById(id);return c&&isWikiKind(c.kind)&&!c.filed}),key=MSEL.size+'|'+allWiki;
+  const allWiki=[...MSEL].every(id=>{const c=cardById(id);return c&&isWikiKind(c.kind)&&!c.filed}),dead=[...MSEL].filter(id=>{const c=cardById(id);return c&&c.discarded}),key=MSEL.size+'|'+allWiki+'|'+dead.length;
   if(bar._k===key&&bar.isConnected)return;bar._k=key;      // 바뀐 게 없으면 그대로 (떠 있는 편집 창이 닫히며 전체를 다시 그릴 때 누르던 버튼이 바뀌어 클릭이 사라지지 않게)
-  bar.replaceChildren(h('b',{},`${MSEL.size}장 선택`),
-    allWiki?(()=>{const b=h('button',{class:'on','data-pop':'1',title:'고른 메모를 행 하나로 정리',onclick:()=>wkPlaceMenu(b,[...MSEL])},'위키로 ▾');return b})()
+  bar.replaceChildren(...[h('b',{},`${MSEL.size}장 선택`),
+    dead.length?h('button',{class:'on',title:'무덤 카드를 오른쪽 목록으로 (타이머는 처음부터)',onclick:()=>{reviveCards([...MSEL]);msClear()}},dead.length<MSEL.size?`무덤 ${dead.length}장 되살리기`:'되살리기'):null,
+    dead.length===MSEL.size?null:allWiki?(()=>{const b=h('button',{class:'on','data-pop':'1',title:'고른 메모를 행 하나로 정리',onclick:()=>wkPlaceMenu(b,[...MSEL])},'위키로 ▾');return b})()
       :(()=>{const b=h('button',{class:'on','data-pop':'1',onclick:()=>msMenu(b)},'화로 보내기 ▾');return b})(),
-    (()=>{const b=h('button',{'data-pop':'1',title:'분류 · 별 · 인물 · 무덤을 고른 카드 모두에',onclick:()=>msBulkMenu(b)},'한꺼번에 ▾');return b})(),
-    h('button',{class:'quiet',onclick:msClear},'해제'));
+    (()=>{const b=h('button',{'data-pop':'1',title:'고른 카드 모두의 분류를 한 번에 바꾸기',onclick:()=>popMenu(b,()=>[{title:'분류 바꾸기'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:msCards().every(c=>c.kind===k.id),fn:()=>msKindTo(k)}))])},'분류 ▾');return b})(),
+    (()=>{const b=h('button',{'data-pop':'1',title:'별 · 인물 · 무덤을 고른 카드 모두에',onclick:()=>msBulkMenu(b)},'한꺼번에 ▾');return b})(),
+    h('button',{class:'quiet',onclick:msClear},'해제')].filter(Boolean));
 }
 /* 한꺼번에 ▾: 고른 카드 모두의 분류 · 별 · 인물을 한 번에 (한 번 되돌리기로 모두 돌아감) */
+const msCards=()=>[...MSEL].map(cardById).filter(Boolean);
+function msKindTo(k){const cs=msCards();act(()=>cs.forEach(c=>{stamp(c);c.kind=k.id;delete c.color;if(k.colorMode==='random')c.color=randomCardColor()}));ensureKindVisible(k.id);toast(`${cs.length}장을 ‘${k.name}’(으)로 바꿨어요`,{undo:true})}
 function msBulkMenu(btn){
-  const cs=()=>[...MSEL].map(cardById).filter(Boolean),all=f=>{const l=cs();return l.length&&l.every(f)};
-  const kindTo=k=>{act(()=>cs().forEach(c=>{c.kind=k.id;delete c.color;if(k.colorMode==='random')c.color=randomCardColor()}));ensureKindVisible(k.id);toast(`${cs().length}장을 ‘${k.name}’(으)로 바꿨어요`,{undo:true})};
+  const cs=msCards,all=f=>{const l=cs();return l.length&&l.every(f)};
   const charTg=ch=>{const on=all(c=>eff(c).includes(ch.id));act(()=>cs().forEach(c=>{stamp(c);
     if(on){c.chars=c.chars.filter(x=>x!==ch.id);c.autoChars=c.autoChars.filter(x=>x!==ch.id);if(!c.offChars.includes(ch.id))c.offChars.push(ch.id)}
     else{if(!c.chars.includes(ch.id))c.chars.push(ch.id);c.offChars=c.offChars.filter(x=>x!==ch.id)}}))};
   const chars=S.characters.filter(ch=>(ch.kind||'char')==='char').slice(0,14);
   popMenu(btn,()=>[
-    {title:'분류'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:all(c=>c.kind===k.id),fn:()=>kindTo(k)})),
-    'sep',all(c=>c.star)?{label:'별 떼기',fn:()=>act(()=>cs().forEach(c=>{delete c.star}))}:{label:'별 붙이기 (꼭 쓸 것 · 무덤에 안 가요)',fn:()=>act(()=>cs().forEach(c=>{c.star=true}))},
+    all(c=>c.star)?{label:'별 떼기',fn:()=>act(()=>cs().forEach(c=>{delete c.star}))}:{label:'별 붙이기 (꼭 쓸 것 · 무덤에 안 가요)',fn:()=>act(()=>cs().forEach(c=>{c.star=true}))},
     chars.length?'sep':null,chars.length?{title:'인물 (누르면 붙이기 · 다시 누르면 떼기)'}:null,
     ...chars.map(ch=>({label:ch.name,sw:ch.color,on:all(c=>eff(c).includes(ch.id)),keep:true,fn:()=>charTg(ch)})),
-    simpleOn()?null:'sep',simpleOn()?null:{label:'무덤으로 보내기',fn:()=>{const ids=[...MSEL];buryCards(ids);msClear();buryToast()}}]);
+    simpleOn()||all(c=>c.discarded)?null:'sep',simpleOn()||all(c=>c.discarded)?null:{label:'무덤으로 보내기',fn:()=>{const ids=[...MSEL];buryCards(ids);msClear();buryToast()}}]);
 }
 /* 화살표로 카드 옮겨 고르기 · ⇧+화살표로 여러 장 고르기 (글을 쓰는 중이 아닐 때) — 화면에서 그 방향으로 가장 가까운 카드 */
 function cardNear(el,key){

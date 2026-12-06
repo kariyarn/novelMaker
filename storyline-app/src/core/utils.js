@@ -101,4 +101,6 @@ const EM=(e,ic)=>{const i=icon(ic);i.classList.add('em');return i};      // 이�
 const nameKey=t=>String(t||'').replace(/\s+/g,'').toLowerCase();
 const p2=n=>String(n).padStart(2,'0');
 const fmtTime=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
-function toast(t,o){const e=$('toast');e.textContent=keyText(t);e.classList.toggle('act',!!(o&&o.undo));if(o&&o.undo)e.append(h('button',{class:'tundo',onclick:()=>{e.classList.remove('on','act');undo()}},'되돌리기'));e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on','act'),o&&o.undo?5000:1800)}
+function toastClose(){const e=$('toast');clearTimeout(toast.t);e.classList.remove('on','act')}      // 알림 바로 닫기 (알림을 누르거나 Esc)
+function toast(t,o){const e=$('toast');e.textContent=keyText(t);e.classList.toggle('act',!!(o&&o.undo));if(o&&o.undo)e.append(h('button',{class:'tundo',onclick:()=>{e.classList.remove('on','act');undo()}},'되돌리기'));e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on','act'),o&&o.undo?5000:1800);
+  if(!e._ck){e._ck=1;e.title='눌러서 닫기';e.addEventListener('click',ev=>{if(!ev.target.closest('.tundo'))toastClose()});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&e.classList.contains('on'))toastClose()},true)}}

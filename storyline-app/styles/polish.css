@@ -241,3 +241,6 @@ body.locked .pop{z-index:100001}
 .pwnote{white-space:pre-line;font-size:.88em;color:var(--sub);margin:-4px 0 4px}
 .pwerr{min-height:1.1em;color:#c8412b;font-size:.88em}
 .dlgbox .dlgin+.dlgin{margin-top:8px}
+/* 알림: 누르면 바로 닫힘 · 아래 막대(여러 장 선택 · 보드 도구)에 겹치지 않게 위로 */
+#toast.on{pointer-events:auto;cursor:pointer}
+html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
