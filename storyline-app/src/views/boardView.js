@@ -166,6 +166,7 @@ function addBoardCard(kindId,wx,wy){
   if(UI.mode==='all')return toast('전체 보기에서는 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');
   if(UI.sel==='grave')return toast('무덤에는 새로 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');
   ensureKindVisible(kindId);
+  if(S.settings.useFilter==='used'){S.settings.useFilter='all';toast('새 포스트잇이 보이게 보기를 “전체”로 바꿨어요')}      // 새 포스트잇은 아직 화에 안 쓴 것이라 '사용'만 보면 만들자마자 사라짐
   const key=UI.sel,v=getView(key),{W,H}=viewSize(),w=noteW();
   let moveTo=null;
   act(()=>{const card=newCard(kindId,'');if(key!=='none'&&key!=='all')card.chars.push(key);S.cards.unshift(card);poolJust(card.id);
