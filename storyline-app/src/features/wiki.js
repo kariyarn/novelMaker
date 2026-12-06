@@ -563,9 +563,13 @@ function renderWikiPool(p){
   all.sort((a,b)=>ord(a)-ord(b)||(b.star?1:0)-(a.star?1:0)||(b.created||0)-(a.created||0));      // 곧 무덤 갈 메모가 맨 위 → 별 → 최신
   const wk=S.kinds.filter(k=>kindDest(k)==='wiki'),qk=(wk.find(k=>k.id===UI.wqkind)||wk[0]);
   p.append(h('div',{class:'phead'},h('b',{title:'아직 위키에 넣지 않은 메모'},'정리할 메모'),h('small',{class:'wkpn'},`${all.length}장`),h('span',{class:'sp'}),ptog('pool')));
-  const qi=h('input',{placeholder:qk?`한 줄 쓰고 Enter → ${qk.name}`:'위키로 가는 분류가 없어요',disabled:!qk,
-    onkeydown:e=>{if(e.key!=='Enter'||e.isComposing||!qk)return;const v=qi.value.trim();if(!v)return;
-      act(()=>{const c=newCard(qk.id,v);autoLinkCard(c);if(own&&!eff(c).includes(own))c.chars.push(own);S.cards.unshift(c)});setTimeout(()=>{const i=document.querySelector('#pool .wkpq input');if(i)i.focus()})}});
+  // 메모 바로 쓰기: Enter 는 줄바꿈, ⌘Enter(Windows Ctrl+Enter)로 넣음 — 여러 줄 메모(첫 줄 = 위키 행 제목)도 한 번에
+  const qi=h('textarea',{class:'autofit',rows:1,'data-cmdenter':'1','aria-label':'정리할 메모 쓰기',placeholder:qk?keyText(`메모 쓰고 ⌘Enter → ${qk.name} · Enter 는 줄바꿈`):'위키로 가는 분류가 없어요',disabled:!qk,
+    oninput:()=>fitOne(qi),
+    onkeydown:e=>{if(e.key!=='Enter'||!modKey(e)||!qk)return;e.preventDefault();e.stopPropagation();
+      const go=()=>{const v=qi.value.replace(/\s+$/,'').replace(/^\s*\n/,'');if(!v.trim())return;
+        act(()=>{const c=newCard(qk.id,v);autoLinkCard(c);if(own&&!eff(c).includes(own))c.chars.push(own);S.cards.unshift(c)});setTimeout(()=>{const i=document.querySelector('#pool .wkpq textarea');if(i)i.focus()})};
+      if(e.isComposing||e.keyCode===229)setTimeout(go,0);else go()}});      // 한글 조합 중이어도 확정된 뒤 넣음
   p.append(h('div',{class:'pquick wkpq'},qi,
     wk.length>1?h('div',{class:'pkchips'},...wk.map(k=>h('button',{class:'pkchip'+(k===qk?' on':''),style:`--kd:${kdark(k.color)}`,onclick:()=>{UI.wqkind=k.id;renderPool()}},h('i'),k.name))):null,
     own?h('div',{class:'wkpf'},h('span',{},wkOwnerIc(own),`${wkOwnerName(own)}의 메모만`),h('button',{class:'cbtn',title:'모든 메모 보기',onclick:()=>{UI.wpOwner=null;renderPool();renderMid()}},'✕')):null));
@@ -574,6 +578,22 @@ function renderWikiPool(p){
   if(all.length>(UI.wpLimit||120))list.append(h('button',{class:'quiet morebtn',onclick:()=>{UI.wpLimit=(UI.wpLimit||120)+200;renderPool()}},`＋ ${all.length-(UI.wpLimit||120)}장 더 보기`));
   if(!all.length)list.append(h('div',{class:'empty'},own?'이 인물 · 설정의 메모는 다 정리했어요.':(S.cards.some(c=>isWikiKind(c.kind))?'메모를 다 정리했어요.':'위에 메모를 한 줄씩 적어 보세요. 구상 보드에서 붙인 메모도 여기 모여요.')));
   p.append(list,h('div',{class:'wkpfoot'},'보고 있는 문서나 왼쪽 열의 행에 끌어 놓으면 그 안으로 · ⌘ 클릭으로 여러 장 골라 한 행으로'));
+}
+/* 메모를 그 자리에서 고치기: 글 칸이 입력칸으로 바뀜 · Enter 줄바꿈 · ⌘Enter 나 바깥을 누르면 저장 · Esc 는 고치기 전으로 */
+function wkMemoEdit(el,c){
+  const tx=el.querySelector('.tx');if(!tx||el.classList.contains('editing'))return;
+  const ta=h('textarea',{class:'tx wkmed autofit',rows:1,'data-cmdenter':'1','aria-label':'메모 고치기'},c.text||'');
+  let done=false;
+  const end=save=>{if(done)return;done=true;el.classList.remove('editing');el.draggable=true;
+    const v=ta.value.replace(/\s+$/,'');
+    if(save&&v.trim()&&v!==c.text){act(()=>{c.text=v;stamp(c);autoLinkCard(c)})}
+    else renderPool()};
+  ta.addEventListener('keydown',e=>{e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();end(false)}
+    else if(e.key==='Enter'&&modKey(e)){e.preventDefault();if(e.isComposing||e.keyCode===229)setTimeout(()=>end(true),0);else end(true)}});
+  ta.addEventListener('blur',()=>setTimeout(()=>end(true),0));
+  ['pointerdown','click','dblclick','dragstart'].forEach(t=>ta.addEventListener(t,e=>e.stopPropagation()));
+  el.classList.add('editing');el.draggable=false;tx.replaceWith(ta);fitOne(ta);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
 function wkMemoEl(c){
   const d=graveLeft(c),cast=eff(c).map(charById).filter(Boolean);
@@ -584,7 +604,7 @@ function wkMemoEl(c){
     h('div',{class:'ft'},h('span',{class:'who'},...cast.slice(0,4).map(x=>h('i',{style:`--c:${x.color}`,title:x.name,'data-ent':x.id},frInitial(x.name)))),h('span',{class:'sp'}),
       h('button',{class:'wkto','data-pop':'1',title:'위키에 넣기 — 넣을 곳 고르기',onclick:e=>{e.stopPropagation();wkPlaceMenu(e.currentTarget,MSEL.has(c.id)&&MSEL.size>1?[...MSEL]:[c.id])}},'위키로 ▸')));
   el.addEventListener('click',e=>{if(e.target.closest('button')||e.metaKey||e.ctrlKey||e.shiftKey)return;selectCard(c.id)});
-  el.addEventListener('dblclick',e=>{if(!e.target.closest('button'))frOpen(c.id,'left')});
+  el.addEventListener('dblclick',e=>{if(!e.target.closest('button,textarea'))wkMemoEdit(el,c)});      // 그 메모 자리에서 바로 고치기
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();wkPlaceMenu(el.querySelector('.wkto'),[c.id])}});
   el.addEventListener('contextmenu',e=>{e.preventDefault();const ids=MSEL.has(c.id)&&MSEL.size>1?[...MSEL]:[c.id];
     popMenu(wkAnchor({x:e.clientX,y:e.clientY}),[{label:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu({x:e.clientX,y:e.clientY},ids),0)},{label:'고치기',fn:()=>frOpen(c.id,'left')},
