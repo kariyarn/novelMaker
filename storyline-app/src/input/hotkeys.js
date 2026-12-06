@@ -19,6 +19,7 @@ document.addEventListener('keydown',e=>{
     if((e.key==='Backspace'||e.key==='Delete')&&!e.shiftKey&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg')){      // ⌘⌫: 선택 · 편집 중인 포스트잇 삭제
       const a=document.activeElement,ed=a&&a.classList&&a.classList.contains('ktext')?a.closest('.kcard'):null;
       const typing=a&&(a.tagName==='INPUT'||(a.tagName==='TEXTAREA'&&!ed)||a.isContentEditable);
+      if(!ed&&!typing&&MSEL.size>1){e.preventDefault();deleteCardsKey([...MSEL]);return}      // 여러 장 고른 채: 고른 카드 모두
       const id=ed?ed.dataset.id:(SELCARD&&document.querySelector(`.kcard[data-id="${SELCARD}"]`)?SELCARD:null);
       if(id&&!typing){e.preventDefault();deleteCardKey(id);return}
     }
