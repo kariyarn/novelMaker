@@ -69,7 +69,9 @@ function goWikiEnt(ent,opt={}){      // 인물 · 설정 문서로 (없으면 �
   if(!d){if(opt.noCreate)return;act(()=>{d=wkEnsure(ent)})}
   goWikiRow(d.id);
 }
-const wkRowIc=r=>r.ent?wkOwnerIc(r.ent):(r.from?h('span',{class:'fm',title:'메모에서 만든 행'},'✎'):null);
+const wkAi=r=>!!(r&&(r.claude||r.id==='wg_claude'));      // Claude 가 제안해서 들어온 행 · 그 묶음 ‘✦ Claude 정리’ (propose_wiki · claudeBridge.js)
+const wkAiTag=(r,full)=>r&&r.claude?h('span',{class:'wkai',title:`Claude 가 제안한 문서${r.claude.at?` · ${wkDate(r.claude.at)}`:''}`},full?'✦ Claude 제안':'✦'):null;
+const wkRowIc=r=>r.ent?wkOwnerIc(r.ent):r.claude?wkAiTag(r):(r.from?h('span',{class:'fm',title:'메모에서 만든 행'},'✎'):null);
 
 /* ---------- 지금 연 자리: [맨 위 행, 하위 행, …] (비어 있으면 작품 첫 화면) ---------- */
 function wkPath(){
@@ -219,12 +221,12 @@ function wkCol(p,i){
   if(!kids.length&&(i||wikiRows().length))list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
   wkDropOn(list,{parent,end:true});
   col.append(list);
-  if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'wkcfi'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행'),h('span',{class:'wkcfi'},h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서')));
+  if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'wkcfi'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행'),h('span',{class:'wkcfi'},h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서'),wikiRows().some(wkAi)?h('span',{class:'wkcfi'},h('span',{class:'wkai'},'✦'),' Claude 제안'):null));
   return col;
 }
 function wkRowEl(r,p,i){
   const kids=rowKids(r.id).length,on=p[i]===r.id,isLast=on&&i===p.length-1,n=r.ent?wkMemos(r.ent).length:0;
-  const el=h('div',{class:'wkrow'+(r.ent?' ent':'')+(on?(isLast?' sel':' path'):''),'data-row':r.id,tabindex:on||(!p[i]&&i===p.length)?0:-1,draggable:true,role:'treeitem','aria-selected':on?'true':'false'},
+  const el=h('div',{class:'wkrow'+(r.ent?' ent':'')+(wkAi(r)?' byai':'')+(on?(isLast?' sel':' path'):''),'data-row':r.id,tabindex:on||(!p[i]&&i===p.length)?0:-1,draggable:true,role:'treeitem','aria-selected':on?'true':'false'},
     wkRowIc(r),
     h('span',{class:'t'+(r.title||r.ent?'':' none')},rowTitle(r)),
     n?h('button',{class:'wkmb'+(UI.wpOwner===r.ent?' on':''),title:`아직 정리 안 한 메모 ${n}장 — 눌러서 오른쪽 목록에 이 메모만 보기`,onclick:e=>{e.stopPropagation();UI.wpOwner=UI.wpOwner===r.ent?null:r.ent;renderPool();renderMid()}},n):null,
@@ -371,7 +373,7 @@ function wkReadView(ed,p){
     const b=h('div',{class:'wkrdb'});b.innerHTML=wkClean(r.body);wkLinksFix(b);
     const c=r.ent&&charById(r.ent),trail=rowChain(r).slice(0,-1).map(rowTitle).join(' › ');
     page.append(h('section',{class:'wkrds','data-rdi':i,'data-d':Math.min(d,3)},
-      h('div',{class:'wkrdh'},h('div',{class:'t'},num?h('span',{class:'no'},num):null,r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm',title:'메모에서 만든 행'},'✎ '):null,rowTitle(r)),
+      h('div',{class:'wkrdh'},h('div',{class:'t'},num?h('span',{class:'no'},num):null,r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm',title:'메모에서 만든 행'},'✎ '):null,rowTitle(r),wkAiTag(r,true)),
         h('button',{class:'quiet',title:'이 행을 편집기로 열어요',onclick:()=>wkSetPath(wkPathOf(r))},'고치기')),
       d&&trail?h('div',{class:'wkrdp'},trail):null,
       c&&c.summary?h('p',{class:'wkrdsum'},c.summary):null,b));
@@ -391,7 +393,7 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
       noDoc?h('span',{class:'muted'},`문서가 없는 인물 · 설정 ${noDoc}개`):null,h('span',{class:'wkacts'},plus,h('button',{class:'on',onclick:()=>wkNewRow(null)},'＋ 새 행'))));
   const grid=h('div',{class:'wkcards'});
   rows.forEach(r=>{const t=wkText(r.body),n=rowDesc(r.id).length;
-    grid.append(h('button',{class:'wkcard',onclick:()=>wkSetPath([r.id])},h('b',{},r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm'},'✎ '):null,rowTitle(r)),
+    grid.append(h('button',{class:'wkcard'+(wkAi(r)?' byai':''),onclick:()=>wkSetPath([r.id])},h('b',{},r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm'},'✎ '):null,rowTitle(r),wkAiTag(r,true)),
       t?h('span',{class:'s'},t.slice(0,90)):(n?h('span',{class:'s'},rowKids(r.id).slice(0,5).map(rowTitle).join(' · ')):h('span',{class:'s muted'},'비어 있음')),n?h('small',{},`하위 행 ${n}개`):null))});
   if(!rows.length)grid.append(h('div',{class:'wkempty big'},'아직 행이 없어요. ＋ 새 행으로 ‘세계관’ 같은 묶음을 만들거나, 오른쪽 메모의 ‘위키로 ▸’를 눌러요.'));
   doc.append(grid);ed.append(doc);
@@ -412,6 +414,7 @@ function wkEditor(ed,r,p){
     onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus();const s=getSelection();s.selectAllChildren(body);s.collapseToStart()}}},r.title);
   const n=r.ent?wkMemos(r.ent).length:0;
   const meta=h('div',{class:'wkmeta'},
+    r.claude?h('span',{class:'wkai big',title:'Claude 가 정리해서 제안한 문서예요 · 마음에 들면 원하는 묶음으로 끌어 옮기거나 고쳐 써요'},`✦ Claude 제안${r.claude.at?` · ${wkDate(r.claude.at)}`:''}`):null,
     cs.length?h('span',{class:'wkfrom',title:'이 행은 메모에서 만들었어요'},`✎ 메모에서${cs.length>1?` ${cs.length}장`:''} · ${wkDate(r.created)}`):null,
     cs.length?h('button',{class:'wkml',onclick:()=>frOpen(cs[0].id,'left')},'원본 메모 보기'):null,
     cs.length?h('button',{class:'wkml',onclick:()=>wkRevert(r.id)},'메모로 되돌리기'):null,

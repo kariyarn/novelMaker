@@ -35,9 +35,9 @@ function cardShape(card){const k=kindOf(card.kind),v=k&&k.shape;
   return (v===undefined||v===null||v==='global')?(S.settings.noteShape||''):v}
 function kcard(card,mode,opt={}){
   const pl=episodeOf(card.id),isB=mode==='board';
-  const el=h('div',{class:'kcard '+mode+(pl&&mode!=='tl'?' used':'')+(SELCARD===card.id?' selc':''),'data-id':card.id,'data-stars':card.star?1:0,'data-sl':card.star?'★':'',style:`--kc0:${cardColor(card)}`});
+  const el=h('div',{class:'kcard '+mode+(card.claude?' byai':'')+(pl&&mode!=='tl'?' used':'')+(SELCARD===card.id?' selc':''),'data-id':card.id,'data-stars':card.star?1:0,'data-sl':card.star?'★':'',style:`--kc0:${cardColor(card)}`});
   if(MSEL.has(card.id))el.classList.add('msel');
-  const bar=h('div',{class:isB?'kbar':'khead'},isB?null:h('span',{class:'grip',title:'카드 어디든 잡고 끌어서 옮길 수 있어요'},'⠿'),kindSelect(card),starsEl(card),isB?null:brBadge(card,opt),h('span',{class:'sp'}),
+  const bar=h('div',{class:isB?'kbar':'khead'},isB?null:h('span',{class:'grip',title:'카드 어디든 잡고 끌어서 옮길 수 있어요'},'⠿'),kindSelect(card),starsEl(card),card.claude?h('span',{class:'kai',title:`Claude 가 제안한 카드${card.claude.at?` · ${new Date(card.claude.at).getMonth()+1}월 ${new Date(card.claude.at).getDate()}일`:''} · 고르지 않으면 카드 무덤 규칙대로 사라져요`},'✦ Claude'):null,isB?null:brBadge(card,opt),h('span',{class:'sp'}),
     pl&&mode==='pool'?h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화 사용`):null,
     !pl&&mode==='pool'?ddayEl(card):null,
     mode==='tl'&&opt.epId&&!simpleOn()?h('button',{class:'cbtn brmk',title:'갈래 만들기 — 지금 글을 복사해서 다르게 써 보기',onclick:()=>brMake(card.id)},'⑂'):null,
