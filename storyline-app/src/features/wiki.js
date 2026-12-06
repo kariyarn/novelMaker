@@ -115,10 +115,10 @@ function wkMove(id,parent,before){
 }
 /* 메모 카드 → 행: 한 장이면 첫 줄 = 제목 · 나머지 = 본문, 여러 장이면 첫 장의 첫 줄이 제목이고 나머지 장은 본문 목록
    parent 가 '@ent:<id>' 면 그 인물 · 설정 문서 아래 (문서가 없으면 만듦) */
-function wkFile(ids,parent,before){
+function wkFile(ids,parent,before,opt={}){
   const cs=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));
   if(!cs.length){if(ids.length)toast('위키로 가는 분류의 카드만 넣을 수 있어요');return}
-  let r;act(()=>{r=wkMemoRow(cs,parent,before);UIP.wpath=wkPathOf(r)});
+  let r;act(()=>{r=wkMemoRow(cs,parent,before);if(!opt.stay)UIP.wpath=wkPathOf(r)});      // stay: 보고 있던 문서 그대로 (편집기에 끌어 놓을 때)
   saveUIP();MSEL.clear();msRender();
   toast(cs.length>1?`메모 ${cs.length}장을 행 하나로 정리했어요`:`‘${rowTitle(r).slice(0,20)}’ 행으로 정리했어요`,{undo:true});
 }
@@ -272,7 +272,7 @@ function wkRowMenu(at,r){
 /* ---------- 끌어다 놓기: 행 순서 · 층 바꾸기, 메모 카드 넣기 ---------- */
 function wkDropClear(){document.querySelectorAll('.wkdb,.wkda,.wkdi,.wkover').forEach(x=>x.classList.remove('wkdb','wkda','wkdi','wkover'))}
 function wkDropOn(el,t){
-  const zone=e=>{if(!t.row)return 'in';const r=el.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;return y<.28?'b':y>.72?'a':'in'};
+  const zone=e=>{if(!t.row||(DRAG&&!WDRAG))return 'in';const r=el.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;return y<.28?'b':y>.72?'a':'in'};
   el.addEventListener('dragover',e=>{
     if(!WDRAG&&!DRAG)return;
     if(WDRAG&&t.row&&(WDRAG===t.row.id||rowDesc(WDRAG).some(x=>x.id===t.row.id)))return;
@@ -295,7 +295,17 @@ function wkDropOn(el,t){
   });
 }
 
-document.addEventListener('dragend',()=>{setTimeout(()=>{WDRAG=null;wkDropClear()},0)},true);      // 끄는 중에 열이 다시 그려져 원래 행이 사라져도 정리되게
+/* 보고 있는 문서(편집기)에 메모를 끌어 놓으면 이 문서 바로 아래 행으로 — 화면은 그 문서에 그대로 */
+function wkDocDrop(ed,r){
+  const hint=h('div',{class:'wkdochint','aria-hidden':'true'},`놓으면 ‘${rowTitle(r)}’ 안에 넣어요`);ed.append(hint);
+  const off=()=>ed.classList.remove('wkdocover');
+  ed.addEventListener('dragover',e=>{if(!DRAG||WDRAG)return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';ed.classList.add('wkdocover')},true);
+  ed.addEventListener('dragleave',e=>{if(!ed.contains(e.relatedTarget))off()});
+  ed.addEventListener('drop',e=>{off();if(!DRAG||WDRAG)return;e.preventDefault();e.stopPropagation();      // 본문 칸에 글자로 들어가지 않게 (잡는 단계에서 먼저)
+    const id=DRAG.id;DRAG=null;const ids=MSEL.has(id)&&MSEL.size>1?[...MSEL]:[id];
+    wkFlushNow();wkFile(ids,r.id,null,{stay:true})},true);
+}
+document.addEventListener('dragend',()=>{setTimeout(()=>{WDRAG=null;wkDropClear();document.querySelectorAll('.wkdocover').forEach(x=>x.classList.remove('wkdocover'))},0)},true);      // 끄는 중에 열이 다시 그려져 원래 행이 사라져도 정리되게
 
 /* ---------- 키보드: 파인더처럼 ---------- */
 let WKTYPE='',WKTYPET=0;
@@ -426,7 +436,7 @@ function wkEditor(ed,r,p){
     n?h('button',{class:'wkmb'+(UI.wpOwner===r.ent?' on':''),onclick:()=>{UI.wpOwner=UI.wpOwner===r.ent?null:r.ent;renderPool();renderMid()}},`정리할 메모 ${n}장`):null,
     h('span',{class:'muted'},`고친 날 ${wkDate(r.updated)}`));
   const doc=h('div',{class:'wkdoc'},title,meta,body);
-  ed.append(tb,doc,wkBackEl(r));
+  ed.append(tb,doc,wkBackEl(r));wkDocDrop(ed,r);
   const flush=WKFLUSH=()=>{clearTimeout(WKSAVE);WKSAVE=0;const v=wkClean(body.innerHTML);if(v!==r.body)edit(()=>{r.body=v;r.updated=Date.now()})};
   body.addEventListener('input',e=>{body.classList.toggle('empty',wkEmpty(body));clearTimeout(WKSAVE);WKSAVE=setTimeout(flush,350);wkAcCheck(body,r)});
   body.addEventListener('blur',()=>{flush();setTimeout(()=>{if(document.activeElement!==body)wkAcClose()},120)});
@@ -563,7 +573,7 @@ function renderWikiPool(p){
   all.slice(0,UI.wpLimit||120).forEach(c=>list.append(wkMemoEl(c)));
   if(all.length>(UI.wpLimit||120))list.append(h('button',{class:'quiet morebtn',onclick:()=>{UI.wpLimit=(UI.wpLimit||120)+200;renderPool()}},`＋ ${all.length-(UI.wpLimit||120)}장 더 보기`));
   if(!all.length)list.append(h('div',{class:'empty'},own?'이 인물 · 설정의 메모는 다 정리했어요.':(S.cards.some(c=>isWikiKind(c.kind))?'메모를 다 정리했어요.':'위에 메모를 한 줄씩 적어 보세요. 구상 보드에서 붙인 메모도 여기 모여요.')));
-  p.append(list,h('div',{class:'wkpfoot'},'끌어서 왼쪽 열에 놓거나 ‘위키로 ▸’ · ⌘ 클릭으로 여러 장 골라 한 행으로'));
+  p.append(list,h('div',{class:'wkpfoot'},'보고 있는 문서나 왼쪽 열의 행에 끌어 놓으면 그 안으로 · ⌘ 클릭으로 여러 장 골라 한 행으로'));
 }
 function wkMemoEl(c){
   const d=graveLeft(c),cast=eff(c).map(charById).filter(Boolean);
