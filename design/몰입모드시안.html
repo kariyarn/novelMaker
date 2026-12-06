@@ -113,7 +113,7 @@ const HINT={
   rain:'<b>빗줄기</b> — 오른쪽 위에서 시작해 아래로 흘러내리고, 줄은 왼쪽으로 넘어가요. 원고지·세로쓰기 느낌.',
   spiral:'<b>소용돌이</b> — 가운데에서 시작해 시계 방향으로 감겨 나가요. <b>Enter</b>는 한 바퀴 바깥으로. 커지면 화면이 저절로 물러나요.',
   ripple:'<b>윤슬</b> — 문단마다 화면 어딘가에 새 소용돌이가 생겨요. <b>Enter</b>를 치면 다른 자리로. 지난 문단은 물빛처럼 반짝이며 옅어져요.',
-  evap:'<b>증발</b> — 포스트잇 자리 그대로, 종이 없이 테마 바탕에 써요. 쓴 글자는 잠시 뒤 위로 마르며 날아가요.'
+  evap:'<b>증발</b> — 포스트잇 자리 그대로, 종이 없이 테마 바탕에 써요. 쓴 글자는 잠시 뒤 그 자리에서 천천히 말라 사라져요.'
 };
 const SAMPLE='새벽 네 시, 수아는 창문을 반쯤 열어 두고 책상 앞에 앉았다. 강 쪽에서 올라온 바람이 종이 끝을 들었다 놓았다.\n쓰려던 문장은 아직 오지 않았다. 대신 오래전 할머니가 하던 말이 먼저 떠올랐다. 물은 제 갈 길을 안다고, 사람은 그걸 흉내 낼 뿐이라고.\n그녀는 펜을 들었다가 내려놓고, 다시 들었다. 첫 글자를 쓰는 순간 방 안의 공기가 조금 달라진 것 같았다.\n강물 위로 해가 비치기 시작했다. 잘게 부서진 빛이 수면 위에서 반짝였고, 수아는 그 반짝임을 하나씩 받아 적었다.';
 let mode='rain',text='',times=[],dirty=true,lastType=0;
@@ -281,7 +281,7 @@ function stepEvap(now){
     if(p===0){s.style.color=peek?`rgba(${inkRGB},.55)`:'';s.style.textShadow='';continue}
     const e=p*p*(3-2*p);
     s.style.color='transparent';
-    s.style.textShadow=p>=1?'none':`0 ${(-e*16).toFixed(1)}px ${(e*5).toFixed(1)}px rgba(${inkRGB},${(1-e).toFixed(3)})`;
+    s.style.textShadow=p>=1?'none':`0 0 ${(e*2.2).toFixed(1)}px rgba(${inkRGB},${(1-e).toFixed(3)})`;
   }
 }
 function setPeek(v){if(peek===v)return;peek=v;for(const s of spans)s._p=-1}
