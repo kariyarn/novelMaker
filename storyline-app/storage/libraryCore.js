@@ -3,8 +3,8 @@
 const newId=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const clean=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,80)||'새 작품';
 
-// 작품마다 사용자가 정하는 모양: 고정(pin) · 표지 색(cover) · 표지 그림(emoji) · 바꾼 시각(metaAt)
-const META=['pin','cover','emoji','metaAt'];
+// 작품마다 사용자가 정하는 모양: 고정(pin) · 표지 색(cover) · 바꾼 시각(metaAt)
+const META=['pin','cover','metaAt'];
 const pick=n=>{const o={};for(const k of META)if(n[k]!=null)o[k]=n[k];return o};
 // 작품 글에서 서재에 보여 줄 숫자: 인물 수 · 카드 수(무덤 빼고) · 글자 수(빈칸 빼고)
 function statsOf(o){
@@ -55,11 +55,10 @@ function createLibraryOps({getLib,setLib,save,now=Date.now}){
   function setStats(id,stats){      // 동기화로 받은 작품 · 처음 채우기: 바로 저장
     const n=nov(id);if(!n||!stats||sameStats(n.stats,stats))return false;n.stats=stats;save();return true;
   }
-  function setMeta(id,patch){      // 고정 · 표지 색 · 표지 그림 (빈 값이면 지움 → 자동)
+  function setMeta(id,patch){      // 고정 · 표지 색 (빈 값이면 지움 → 자동)
     const n=nov(id);if(!n||!patch||typeof patch!=='object')return false;
     if('pin' in patch){if(patch.pin)n.pin=true;else delete n.pin}
     if('cover' in patch){const c=String(patch.cover||'');if(/^#[0-9a-f]{6}$/i.test(c))n.cover=c;else delete n.cover}
-    if('emoji' in patch){const e=String(patch.emoji||'').trim().slice(0,8);if(e)n.emoji=e;else delete n.emoji}
     n.metaAt=Math.max(now(),(n.metaAt||0)+1);save();return true;
   }
   function add(id,name){getLib().novels.push({id,name:clean(name),created:now(),updated:now()});save();return id}

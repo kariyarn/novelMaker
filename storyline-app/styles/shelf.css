@@ -29,19 +29,16 @@
 .wcv::before,.wcv::after{content:'';position:absolute;border-radius:2px 2px 9px 2px;box-shadow:0 4px 8px -4px rgba(0,0,0,.25)}
 .wcv::before{left:14px;top:14px;width:52px;height:40px;background:color-mix(in srgb,var(--c) 55%,var(--card));transform:rotate(-4deg)}
 .wcv::after{left:44px;top:20px;width:48px;height:38px;background:color-mix(in srgb,var(--c) 38%,var(--card));transform:rotate(5deg)}
-.wem{position:absolute;right:12px;top:11px;font-size:20px;line-height:1}
 .wnow{font-size:10.5px;font-weight:600;padding:3px 7px;border-radius:20px;background:var(--acc);color:var(--onacc,#fff);white-space:nowrap}
 .wcv .wnow{position:absolute;left:10px;top:10px;z-index:1}
 .wmore{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0;border-radius:8px;display:grid;place-items:center;font-weight:700;background:var(--blur);color:var(--ink);backdrop-filter:blur(6px);opacity:0;transition:opacity .12s}
 .wt:hover .wmore,.wt:focus-within .wmore,.wmore:focus-visible{opacity:1}
-.wt:hover .wem,.wt:focus-within .wem{opacity:0}
 .wbd{display:flex;flex-direction:column;gap:6px;padding:11px 13px 12px}
 .wnm{font-weight:650;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wnm mark,.phwt mark,.qsw mark{background:none;color:var(--acc);font-weight:750}
 .wst{display:flex;gap:9px;font-size:11.5px;color:var(--sub);white-space:nowrap}
 .wst b{font-weight:600;color:var(--ink)}
 .wft{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--sub);white-space:nowrap}
-.wpin{font-size:12px;opacity:.6}
 /* 목록 보기 · 보관함 */
 .wsl{display:flex;flex-direction:column;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
 .wrow{position:relative;display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;outline:none}
@@ -49,25 +46,21 @@
 .wrow:hover,.wrow:focus-visible{background:var(--fill)}
 .wrow.cur{background:var(--acc-soft)}
 .wrow.arch{cursor:default}.wrow.arch:hover{background:none}
-.wico{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:17px;background:color-mix(in srgb,var(--c) 30%,var(--card))}
+.wico{flex:none;width:6px;height:30px;border-radius:3px;background:var(--c)}
 .wrow .wnm{flex:1;min-width:0}
 .wrow .wst{flex:none}
 .wrow .wft{flex:none;min-width:64px;justify-content:flex-end}
 .wrow .wmore{position:static;opacity:0;background:transparent;backdrop-filter:none}
 .wrow:hover .wmore,.wrow:focus-within .wmore{opacity:1}
 .wrow .danger{color:var(--warn)}
-/* 표지 고르기 (팝오버 · 폰 시트) */
-.cvpick{padding:4px 8px 8px;width:300px}
+/* 표지 색 고르기 (팝오버 · 폰 시트) */
+.phcv{gap:10px;padding:8px 6px 14px}.phcv .cvsw{width:38px;height:38px;border-radius:10px}.phcv .cvsw:not([style]){width:auto;height:38px}
+.cvpick{padding:4px 8px 8px;width:260px}
 .cvt{font-size:11.5px;font-weight:600;color:var(--sub);margin:6px 2px 6px}
 .cvrow{display:flex;flex-wrap:wrap;gap:6px;padding:2px}
 .cvsw{width:26px;height:26px;padding:0;border-radius:8px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 .cvsw:not([style]){width:auto;padding:0 8px;font-size:12px;background:var(--fill);color:var(--sub)}
 .cvsw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
-.cvgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:2px}
-.cvem{height:34px;padding:0;border-radius:8px;font-size:18px;background:transparent}
-.cvem:first-child{font-size:11.5px;color:var(--sub);background:var(--fill)}
-.cvem:hover{background:var(--fill)}
-.cvem.on{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 /* ⌘O 빠른 전환 */
 .qsw .sr{padding:10px 14px}
 .qsf{display:flex;align-items:center;gap:14px;padding:8px 18px;font-size:11.5px;color:var(--sub);border-top:1px solid var(--line);background:var(--side)}
@@ -83,7 +76,7 @@
 .phwr{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .phwr:last-child{border-bottom:0}
 .phwo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
-.phwc{flex:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--c) 30%,var(--card))}
+.phwc{flex:none;width:6px;height:38px;border-radius:3px;background:var(--c)}
 .phwt{flex:1;min-width:0;display:flex;flex-direction:column}
 .phwt b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phwt small{font-size:12.5px;color:var(--sub)}

@@ -20,7 +20,7 @@ function workItems(){      // 짧게: 고정한 작품 + 최근 5개 → 나머�
   const act=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)),arch=LIB.novels.filter(n=>n.archived).length;
   const pins=act.filter(n=>n.pin),recent=act.filter(n=>!n.pin).slice(0,5);
   const row=n=>({label:n.name,hint:agoStr(n.updated),sw:coverOf(n),on:n.id===LIB.current,fn:()=>switchNovel(n.id)});
-  return [pins.length?{title:'📌 고정'}:null,...pins.map(row),{title:pins.length?'최근':'작품'},...recent.map(row),
+  return [pins.length?{title:'고정'}:null,...pins.map(row),{title:pins.length?'최근':'작품'},...recent.map(row),
     {label:`모든 작품 보기 (${act.length})…`,hint:IS_MAC?'⌘O':'Ctrl O',fn:()=>showShelf()},'sep',
     {label:'새 작품 만들기…',fn:newNovel},{label:'이 작품 이름 바꾸기…',fn:renameNovel},{label:'이 작품 복제',fn:dupNovel},'sep',
     {label:'보관함'+(arch?` (${arch})`:'')+'…',fn:showArchive},{label:'이 작품을 보관함으로…',fn:archiveCurrent}];

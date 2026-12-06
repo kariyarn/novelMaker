@@ -189,9 +189,9 @@ test('서재 숫자: 저장할 때 인물 · 카드 · 글자 수를 목록에 �
 
 test('고정 · 표지: 저장되고, 목록을 합칠 때는 글 수정 시각과 상관없이 마지막으로 바꾼 쪽', ()=>{
   const d=tmp(),s=open(d),id=s.current();
-  assert.equal(s.setNovelMeta(id,{pin:true,cover:'#d1617a',emoji:'🌙'}),true);
-  let n=s.library().novels[0];assert.equal(n.pin,true);assert.equal(n.cover,'#d1617a');assert.equal(n.emoji,'🌙');
-  s.setNovelMeta(id,{cover:'red',emoji:''});n=s.library().novels[0];assert.equal(n.cover,undefined);assert.equal(n.emoji,undefined);assert.equal(n.pin,true);
+  assert.equal(s.setNovelMeta(id,{pin:true,cover:'#d1617a'}),true);
+  let n=s.library().novels[0];assert.equal(n.pin,true);assert.equal(n.cover,'#d1617a');
+  s.setNovelMeta(id,{cover:'red'});n=s.library().novels[0];assert.equal(n.cover,undefined);assert.equal(n.pin,true);
   const {mergeLibs}=require('../storage/libraryCore');
   const a={novels:[{id:'x',name:'글',updated:500,pin:true,metaAt:900}]};      // 고정은 이쪽이 나중
   const b={novels:[{id:'x',name:'고친 글',updated:800,metaAt:100}]};      // 글은 이쪽이 나중

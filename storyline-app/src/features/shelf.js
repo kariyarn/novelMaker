@@ -1,11 +1,9 @@
 /* ---------- 작품 서재: 작품이 많아도 찾기 쉽게 (PC: 서재 창 · ⌘O 빠른 전환 · 폰: 작품 시트) ----------
-   작품마다 표지(색 + 그림)와 숫자(인물 · 카드 · 글자)를 보여 줌
+   작품마다 표지 색과 숫자(인물 · 카드 · 글자)를 보여 줌
    숫자는 저장할 때 작품 목록에 같이 적어 둔 것만 읽음 (storage/libraryCore.js statsOf) → 작품이 많아도 작품 파일을 열지 않음 */
 const COVERS=['#e8a33d','#d1617a','#5b8fd6','#4aa37c','#9b72cf','#d9774a','#3fa3b0','#b39a3a','#7a8794'];
-const COVER_EMOJI=['📖','✒️','🌙','⭐','🌿','🔥','🌊','🗝️','🎭','🕯️','☕','🌸','🍂','❄️','🏙️','🚪','🦋','🐈','🗡️','👑','💌','🎻','🧭','🪐'];
 const workHash=id=>{let x=0;for(const ch of String(id))x=(x*31+ch.charCodeAt(0))>>>0;return x};
 const coverOf=n=>n.cover||COVERS[workHash(n.id)%COVERS.length];
-const emojiOf=n=>n.emoji||COVER_EMOJI[(workHash(n.id)>>>3)%COVER_EMOJI.length];
 function fmtLen(n){      // 글자 수: 820 · 9천 · 3만 2천
   n=n||0;if(n<1000)return String(n);
   if(n<10000)return Math.floor(n/1000)+'천';
@@ -66,19 +64,17 @@ async function purgeWork(n){
   Repo.novels.remove(n.id);shelfAfter();toast('영구 삭제했어요');
 }
 function setCover(n,patch){Repo.novels.meta(n.id,patch);shelfAfter()}
-function coverPicker(n){      // 표지 색 · 그림 고르기 (팝오버 안에 넣는 칸)
+function coverPicker(n){      // 표지 색 고르기 (팝오버 안에 넣는 칸)
   const sw=(c,label)=>h('button',{class:'cvsw'+((n.cover||'')===c?' on':''),style:c?`--c:${c}`:null,title:label||'',
     'aria-label':label||'표지 색',onclick:()=>{closePop();setCover(n,{cover:c})}},c?null:'자동');
-  const em=e=>h('button',{class:'cvem'+((n.emoji||'')===e?' on':''),onclick:()=>{closePop();setCover(n,{emoji:e})}},e||'자동');
-  return h('div',{class:'cvpick'},h('div',{class:'cvt'},'표지 색'),h('div',{class:'cvrow'},sw('','자동'),...COVERS.map(c=>sw(c))),
-    h('div',{class:'cvt'},'표지 그림'),h('div',{class:'cvgrid'},em(''),...COVER_EMOJI.map(em)));
+  return h('div',{class:'cvpick'},h('div',{class:'cvt'},'표지 색'),h('div',{class:'cvrow'},sw('','자동'),...COVERS.map(c=>sw(c))));
 }
 function workMenu(btn,n){
   const cur=n.id===LIB.current;
   popMenu(btn,[{title:n.name},
     cur?null:{label:'열기',fn:()=>{closeShelf();switchNovel(n.id)}},
     {label:n.pin?'고정 풀기':'고정',fn:()=>togglePin(n)},
-    {label:'표지 바꾸기…',fn:()=>setTimeout(()=>popMenu(btn,[{node:coverPicker(n)}]),0)},
+    {label:'표지 색 바꾸기…',fn:()=>setTimeout(()=>popMenu(btn,[{node:coverPicker(n)}]),0)},
     {label:'이름 바꾸기…',fn:()=>renameWork(n)},{label:'복제',fn:()=>dupWork(n)},'sep',
     {label:'보관함으로…',fn:()=>archiveWork(n)}]);
 }
@@ -113,13 +109,13 @@ function showShelf(tab){
     const open=()=>{if(cur)return closeShelf();closeShelf();switchNovel(n.id)};
     const s=n.stats;
     if((UIP.shView||'grid')==='list')return h('div',{class:'wrow'+(cur?' cur':''),role:'button',tabindex:'0',style:`--c:${coverOf(n)}`,onclick:open},
-      h('span',{class:'wico'},emojiOf(n)),h('span',{class:'wnm'},markName(n.name,hit)),cur?h('span',{class:'wnow'},'지금 연 작품'):null,
-      h('span',{class:'wst'},s?`인물 ${s.p} · 카드 ${s.c} · ${fmtLen(s.n)}자`:''),h('span',{class:'wft'},agoStr(n.updated)),n.pin?h('span',{class:'wpin',title:'고정'},'📌'):null,more);
+      h('span',{class:'wico'}),h('span',{class:'wnm'},markName(n.name,hit)),cur?h('span',{class:'wnow'},'지금 연 작품'):null,
+      h('span',{class:'wst'},s?`인물 ${s.p} · 카드 ${s.c} · ${fmtLen(s.n)}자`:''),h('span',{class:'wft'},agoStr(n.updated)),more);
     return h('div',{class:'wt'+(cur?' cur':''),role:'button',tabindex:'0',style:`--c:${coverOf(n)}`,onclick:open,'aria-label':n.name+(cur?' (지금 연 작품)':'')},
-      h('div',{class:'wcv'},cur?h('span',{class:'wnow'},'지금 연 작품'):null,h('span',{class:'wem'},emojiOf(n))),more,
+      h('div',{class:'wcv'},cur?h('span',{class:'wnow'},'지금 연 작품'):null),more,
       h('div',{class:'wbd'},h('div',{class:'wnm'},markName(n.name,hit)),
         h('div',{class:'wst'},s?[h('span',{},'인물 ',h('b',{},s.p)),h('span',{},'카드 ',h('b',{},s.c)),h('span',{},h('b',{},fmtLen(s.n)),'자')]:h('span',{},n.fresh?'빈 작품':'열면 숫자가 보여요')),
-        h('div',{class:'wft'},h('span',{},agoStr(n.updated)+' 고침'),n.pin?h('span',{class:'wpin',title:'고정'},'📌'):null)));
+        h('div',{class:'wft'},agoStr(n.updated)+' 고침')));
   }
   function drawBody(){
     const list=UIP.shView==='list'?'wsl':'wsg';body.textContent='';
@@ -127,7 +123,7 @@ function showShelf(tab){
       const arch=LIB.novels.filter(n=>n.archived).sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0));
       body.append(h('p',{class:'wsnote'},'보관한 작품은 지워지지 않고 여기에 있어요. 복구하면 다시 작품 목록에 나타나요.'));
       if(!arch.length)return body.append(h('p',{class:'wsempty'},'보관한 작품이 없어요.'));
-      body.append(h('div',{class:'wsl'},...arch.map(n=>h('div',{class:'wrow arch',style:`--c:${coverOf(n)}`},h('span',{class:'wico'},emojiOf(n)),h('span',{class:'wnm'},n.name),
+      body.append(h('div',{class:'wsl'},...arch.map(n=>h('div',{class:'wrow arch',style:`--c:${coverOf(n)}`},h('span',{class:'wico'}),h('span',{class:'wnm'},n.name),
         h('span',{class:'wft'},`보관한 날 ${fmtFull(n.archivedAt||n.updated)}`),
         h('button',{onclick:()=>restoreWork(n)},'복구'),h('button',{class:'quiet danger',title:'디스크에서도 완전히 지워요',onclick:()=>purgeWork(n)},'영구 삭제')))));
       return;
@@ -137,7 +133,7 @@ function showShelf(tab){
     if(!all.length)return body.append(h('p',{class:'wsempty'},st.q.trim()?`‘${st.q.trim()}’에 맞는 작품이 없어요.`:'작품이 없어요.'));
     const pins=st.q.trim()?[]:all.filter(n=>n.pin),rest=st.q.trim()?all:all.filter(n=>!n.pin);
     const sec=(t,arr)=>arr.length?[h('div',{class:'wssec'},t,h('small',{},arr.length)),h('div',{class:list},...arr.map(n=>tile(n,hits.get(n.id))))]:[];
-    body.append(...sec('📌 고정',pins),...sec(st.q.trim()?'찾은 작품':pins.length?'모든 작품':'작품',rest));
+    body.append(...sec('고정',pins),...sec(st.q.trim()?'찾은 작품':pins.length?'모든 작품':'작품',rest));
   }
   const key=e=>{
     if(e.key==='Escape'&&!document.querySelector('.dlg')){if(POP){closePop();e.stopPropagation();return}e.preventDefault();e.stopPropagation();closeShelf();return}
@@ -170,8 +166,8 @@ function openWorkSwitch(){
     if(!res.length){list.append(h('div',{class:'sempty'},'맞는 작품이 없어요.'));return}
     res.forEach(({n,hit},i)=>list.append(h('div',{class:'sr'+(i===cur?' on':''),onmousemove:()=>{if(cur===i)return;cur=i;draw()},onclick:()=>go(i)},
       h('i',{class:'sdot',style:`--c:${coverOf(n)};background:${coverOf(n)}`}),
-      h('span',{class:'sbody'},h('span',{class:'stitle'},markName(n.name,hit),n.pin?' 📌':'')),
-      h('span',{class:'swhere no'},(n.id===LIB.current?'지금 연 작품 · ':'')+agoStr(n.updated)+(n.stats?' · 인물 '+n.stats.p:'')))));
+      h('span',{class:'sbody'},h('span',{class:'stitle'},markName(n.name,hit))),
+      h('span',{class:'swhere no'},(n.id===LIB.current?'지금 연 작품 · ':n.pin?'고정 · ':'')+agoStr(n.updated)+(n.stats?' · 인물 '+n.stats.p:'')))));
   };
   const go=i=>{const r=res[i];if(!r)return;closeSearch();if(r.n.id!==LIB.current)switchNovel(r.n.id)};
   inp.addEventListener('input',()=>{cur=0;draw()});
