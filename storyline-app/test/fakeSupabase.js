@@ -5,7 +5,8 @@ const {sha1}=require('../storage/sha1');
 function fakeSupabase({key='key'}={}){
   const users={'me@x.com':{id:'u1',pw:'pw'},'you@x.com':{id:'u2',pw:'pw'}};
   const tokens=new Map(),refreshes=new Map(),data=new Map(),count={};let n=0,expired=false;
-  const db=uid=>{if(!data.has(uid))data.set(uid,{rev:0,files:new Map(),versions:[]});return data.get(uid)};
+  const db=uid=>{if(!data.has(uid))data.set(uid,{rev:0,files:new Map(),versions:[],inbox:[]});return data.get(uid)};
+  let iid=0;
   let vid=0,clock=0;      // clock: 시간을 앞으로 돌려 보기 (1시간 간격 흉내)
   const now=()=>Date.now()+clock;
   function keep(D,p,force){      // supabase/schema.sql 의 sl_keep 과 같은 규칙 (1시간에 하나 · 같은 글은 한 번)
@@ -48,9 +49,15 @@ function fakeSupabase({key='key'}={}){
       const path=(u.searchParams.get('path')||'').replace(/^eq\./,''),sha=(u.searchParams.get('sha')||'').replace(/^eq\./,''),f=D.files.get(path);
       return json(200,f&&(!sha||f.sha===sha)?[{content:f.content,device:f.device,updated_at:f.at}]:[]);
     }
+    if(p==='/rest/v1/rpc/sl_inbox_take'){const out=D.inbox.filter(r=>!b.w||r.work===b.w);D.inbox=D.inbox.filter(r=>!out.includes(r));return json(200,out)}
+    if(p==='/rest/v1/sl_inbox'){      // Claude 제안함 (mcp/remote.js 가 넣고 · 앱 · 웹이 받고 지움)
+      if(method==='POST'){(Array.isArray(b)?b:[b]).forEach(x=>D.inbox.push({id:++iid,work:x.work,reason:x.reason||'',items:x.items,created_at:new Date().toISOString()}));return json(201,null)}
+      if(method==='DELETE'){const m=(u.searchParams.get('id')||'').match(/^in\.\((.*)\)$/),ids=(m?m[1]:'').split(',').map(Number);D.inbox=D.inbox.filter(r=>!ids.includes(r.id));return json(204,null)}
+      const w=(u.searchParams.get('work')||'').replace(/^eq\./,'');return json(200,D.inbox.filter(r=>!w||r.work===w));
+    }
     return json(404,{message:'not found'});
   }
-  return {fetch,count,db,del(uid,path){const D=db(uid);D.files.delete(path);D.rev++},expire(){expired=true},later(ms){clock+=ms},
+  return {fetch,count,db,inbox(uid,work,items,reason=''){db(uid).inbox.push({id:++iid,work,reason,items,created_at:new Date().toISOString()})},del(uid,path){const D=db(uid);D.files.delete(path);D.rev++},expire(){expired=true},later(ms){clock+=ms},
     setFile(uid,path,text,device='다른 기기'){const D=db(uid);D.files.set(path,{sha:sha1(text),content:text,device,at:new Date().toISOString()});D.rev++}};
 }
 module.exports={fakeSupabase};

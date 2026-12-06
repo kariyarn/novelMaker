@@ -225,9 +225,22 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
     lastCheck=Date.now();
     const r=await engine.check();
     if(r.status===401)return relogin();
+    if(r.ok)takeClaude();
     if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
     call('onSyncCheck',r);
     return r;
+  }
+  // claude.ai 커넥터가 넣은 제안 (서버 제안함): 지금 연 작품 것만 받아 'Claude 제안'으로 넣고 서버에서 지움 (다른 작품 것은 그 작품을 열 때)
+  let claudeTaking=false;
+  async function takeClaude(){
+    const work=call('claudeWorkId');if(claudeTaking||!work)return;claudeTaking=true;
+    try{
+      if(call('claudeReady',work)!==true)return;      // 지금 넣을 수 있을 때만 받음 (쓰는 중 · 잠김 · 읽기 전용이면 서버에 둠)
+      const rows=await cloud.inbox.take(work);if(!rows.length)return;
+      const r=call('claudeIngestRows',work,rows);
+      if(!(r&&r.ok))await cloud.inbox.put(rows);      // 그사이 못 넣게 됐으면 돌려놓음
+    }catch(e){log('Claude 제안 받기',e)}
+    finally{claudeTaking=false}
   }
   function pushSoon(){
     if(tabAsleep)return;      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)

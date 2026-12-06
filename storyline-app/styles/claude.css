@@ -1,0 +1,5 @@
+/* Claude 연결 (src/features/claudeBridge.js): 물어보기 창 */
+.claude-asks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.claude-ask{display:flex;align-items:baseline;gap:6px;text-align:left}
+.claude-ask small{opacity:.55;font-size:11px}
+.claude-q{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}

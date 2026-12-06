@@ -8,12 +8,13 @@ const sha1=t=>crypto.createHash('sha1').update(String(t),'utf8').digest('hex'); 
 const {tooNewData}=require('./storage/dataVersion');
 const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
+const {createClaudeLink}=require('./claudeLink');
 const {setLogDir,logDir,logError}=require('./storage/log');
 const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
 const NOTE_KEY='CommandOrControl+Alt+N';      // 포스트잇 꺼내기 · 숨기기 (앱이 뒤에 있어도)
 const NOTE_ARG='--note';      // 작업 표시줄 우클릭 → 포스트잇 모드로 바로 열기
-let store,cloud,cloudSync,updater,win=null,noteWin=null,tray=null,quitting=false;
+let store,cloud,cloudSync,updater,claude,win=null,noteWin=null,tray=null,quitting=false;
 const userFile=n=>path.join(app.getPath('userData'),n);
 const readJson=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){return d}};
 const logErr=where=>e=>logError(where,e);      // .catch(logErr('어디서')) 로 실패를 오류 기록에 남김
@@ -107,11 +108,20 @@ async function runCheck(){
   if(!syncOn())return {ok:false,skipped:true};
   lastCheck=Date.now();
   const r=await eng().check();
+  if(r.ok)takeClaudeInbox();      // 확인이 된 뒤에 (로그인이 풀렸으면 확인 쪽이 먼저 알림)
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
   // 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
   if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
+}
+// claude.ai 커넥터로 들어온 제안(서버 제안함)을 받아(서버에서는 지워짐) 이 기기 제안함 파일로 → claudeLink.js 가 화면에 넣음 (넣을 때까지 파일에 남음)
+let claudeTaking=false;
+async function takeClaudeInbox(){
+  if(claudeTaking||!claude||!cloud||!cloud.user())return;claudeTaking=true;
+  try{const cur=store.library().current;if(cur)claude.addRemote(await cloud.inbox.take(cur))}      // 지금 연 작품 것만 (다른 작품 것은 서버에 두면 그 작품을 여는 기기가 받음)
+  catch(e){logError('Claude 제안 받기 (서버)',e)}
+  finally{claudeTaking=false}
 }
 let syncFirst=0;
 const syncSoon=()=>{if(!syncOn())return;clearTimeout(syncTimer);if(!syncFirst)syncFirst=Date.now();      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)
@@ -241,6 +251,14 @@ app.whenReady().then(()=>{
   //   다른 기기에서 쓰는 동안 뒤에 켜 둔 앱이 1분마다 작품을 통째로 받으면 서버 전송량(무료 등급 한도)이 금방 쌓여서
   const appActive=()=>!!BrowserWindow.getFocusedWindow();
   setInterval(()=>{const gap=cloudOn()&&appActive()?0:5*60*1000-5000;if(Date.now()-lastCheck>gap)runCheck()},60*1000);
+  /* Claude 연결: Claude 데스크톱 등록 · 제안함 (claudeLink.js · mcp/) */
+  claude=createClaudeLink({app,store,callMain,logError,isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
+  claude.start();
+  ipcMain.on('claude:status',e=>{e.returnValue=claude.status()});
+  ipcMain.handle('claude:connect',()=>claude.connect());
+  ipcMain.handle('claude:disconnect',()=>claude.disconnect());
+  ipcMain.handle('claude:codeCommand',()=>{try{return {ok:true,value:claude.codeCommand()}}catch(e){return {ok:false,error:e.message}}});
+  ipcMain.handle('claude:openClaude',()=>shell.openExternal('claude://').then(()=>true,()=>false));      // Claude 데스크톱 앱 열기 (없으면 false)
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});

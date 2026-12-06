@@ -165,8 +165,8 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       row('정리',null,h('button',{onclick:showTrash},`휴지통 (${S.trash.length})`),S.demo?h('button',{onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지울까요?')){closeModal();clearDemo()}}},'예시 지우고 시작'):null),
       ...(Repo.openFolder?more('data',row('폴더',null,h('button',{onclick:()=>Repo.openFolder('data')},'저장 폴더 열기'),h('button',{onclick:()=>Repo.openFolder('backups')},'백업 폴더 열기'),h('button',{title:'저장 · 백업 · 동기화가 실패하면 여기에 기록돼요',onclick:()=>Repo.openFolder('logs')},'오류 기록 폴더 열기'))):[])]};
   openModal(h('h3',{class:'mtitle'},'설정'),
-    h('div',{class:'stabs'},tabs([['look','겉모습'],['write','글쓰기'],['data','데이터']],tab,k=>{UI.setTab=k;showSettings()})),
-    ...T[tab],
+    h('div',{class:'stabs'},tabs([['look','겉모습'],['write','글쓰기'],['data','데이터'],['claude','Claude']],tab,k=>{UI.setTab=k;showSettings()})),
+    ...(tab==='claude'?claudeRows(row):T[tab]),
     closeRow());
 }
 function showTrash(){

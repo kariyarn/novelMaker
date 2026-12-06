@@ -48,9 +48,10 @@
 | `src/features/phone.js` · `styles/phone.css` | 폰 화면 (웹 · 좁은 화면): 집중 모드 하나 · 작품 › 인물 표시줄 · 기호 줄 · 카드 목록 |
 | `web/` | 웹 버전: `boot.js`(로그인 → 작품 받기 → 화면 코드 불러오기) · `webStore.js`(브라우저 IndexedDB 저장소) · `sw.js`(서비스 워커: 인터넷 없이도 열리게 · 빌드가 파일 목록을 채움) |
 | `tools/build-web.js` · `vercel.json` | 웹 버전 만들기 (`web-dist/`) · Vercel 설정. 웹 아이콘(`web/icon-180.png` · `web/icon-maskable.png`)은 아이콘을 바꿨을 때만 `node tools/make-web-icons.js` 로 다시 |
+| `mcp/` · `claudeLink.js` · `api/` | Claude 연결: `mcp/digest.js`(작품 → Claude 가 읽을 글) · `mcp/server.js`(MCP 도구) · `mcp/local.js`(내 컴퓨터 서버) · `claudeLink.js`(Claude 데스크톱 등록 · 제안함) · `api/`(claude.ai 원격 커넥터 · 로그인). [../docs/Claude-연결.md](../docs/Claude-연결.md) |
 | `note/` | 포스트잇 창 (작은 창 화면 · 다리) |
 | `build/icon.png` | Windows · 맥 앱 아이콘 (electron-builder) |
-| `test/` | 저장소 · 동기화(클라우드) · 오류 기록 · 카드 무덤 · 위키 규칙 테스트 (`npm test`) |
+| `test/` | 저장소 · 동기화(클라우드) · 오류 기록 · 카드 무덤 · 위키 규칙 · Claude 연결 테스트 (`npm test`) |
 | `preload.js` | 화면 ↔ 저장소 연결 다리 |
 | `build.sh` | 앱 조립 스크립트 |
 
