@@ -57,9 +57,21 @@ test('Claude 연결: 연결하기 · 제안 받기 · 되돌리기 · 설정대�
     assert.match(rs.find(r=>r.id===2).result.content[0].text,/Claude 가 낸 장면/);
 
     // 물어보기 창 · 정리본
-    await win.evaluate(()=>{closeModal();showClaudeAsk()});
-    await win.getByRole('button',{name:/설정 모순 찾기/}).click();
-    assert.match(await win.locator('.claude-q').inputValue(),/get_overview/);
+    await win.evaluate(()=>{closeModal();window.__sent=[];window.claudeSend=t=>{window.__sent.push(t)}});      // 진짜로 Claude 를 열지 않게
+    await win.locator('.claude-top').click();      // 위쪽 바 ✦ 버튼
+    await win.getByRole('button',{name:/설정 모순 찾기/}).click();      // 누르면 바로 보냄
+    assert.match((await win.evaluate(()=>window.__sent))[0],/get_overview/);
+    assert.equal(await win.evaluate(()=>$('modal').classList.contains('on')),false);
+    await win.keyboard.press('ControlOrMeta+j');      // ⌘J → 직접 적고 ⌘Enter
+    await win.locator('.claude-q').fill('하린 말투가 일정한지 봐 줘');
+    await win.locator('.claude-q').press('ControlOrMeta+Enter');
+    assert.match((await win.evaluate(()=>window.__sent))[1],/노벨메이커의 .+하린 말투/);
+    // 인물 · 포스트잇 우클릭 메뉴
+    const cid=await win.evaluate(()=>S.cards.find(c=>!c.discarded).id);
+    const items=await win.evaluate(id=>{const a=claudeMenuItems(S.characters[0]).map(x=>x.label||x.title),b=claudeMenuItems(null,[id]);b[1].fn();return {a,b:b.map(x=>x.label||x.title)}},cid);
+    assert.ok(items.a.includes('이 인물 정리')||items.a.includes('설정 모순 찾기'));
+    assert.ok(items.b.includes('이어질 장면'));
+    assert.match((await win.evaluate(()=>window.__sent))[2],new RegExp(cid));
     assert.match(await win.evaluate(()=>claudeDigest.fullMarkdown(S,workName())),/# 타임라인/);
     await win.evaluate(()=>closeModal());
 

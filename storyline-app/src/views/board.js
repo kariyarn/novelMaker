@@ -262,6 +262,7 @@ function boardInteract(el,card,ta,key){
 document.addEventListener('keydown',e=>{
   if(!(e.metaKey||e.ctrlKey)||(e.key!=='Enter'&&e.code!=='Enter'&&e.code!=='NumpadEnter'))return;
   const t=e.target;if(!t||!t.matches||!t.matches('textarea,input:not([type=checkbox]):not([type=radio]),[contenteditable=true]'))return;
+  if(t.dataset&&t.dataset.cmdenter)return;      // ⌘Enter 를 스스로 쓰는 입력칸 (Claude 에게 보내기)
   e.preventDefault();e.stopPropagation();
   if(e.isComposing||e.keyCode===229)setTimeout(()=>t.blur(),0);else t.blur();
 },true);

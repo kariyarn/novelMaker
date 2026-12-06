@@ -84,7 +84,7 @@ function topMenuItems(){
       'sep',{label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},
       'sep',{label:'백업 파일 만들기',fn:exportJson},...(Repo.backups?[{label:'자동 백업에서 복구…',fn:showRestore}]:[]),...(cloudBk()?[{label:'서버 백업에서 복구…',fn:showCloudRestore}]:[]),{label:'불러오기 (.json)…',fn:()=>$('imp').click()},
       {label:'내보내기…',fn:()=>{UI.setTab='data';showSettings()}},
-      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'Claude에게 물어보기…',fn:showClaudeAsk},{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
+      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'Claude에게 물어보기…',hint:'⌘J',fn:()=>showClaudeAsk()},{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
   // 하는 일 기준 3묶음 (편집 · 데이터 · 앱)
   const [u,r,,tr,,bk,...rest]=items,i=rest.indexOf('sep');
   return [{title:'편집'},u,r,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];
@@ -95,6 +95,7 @@ function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자�
     h('span',{class:'sp'}),
     h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
     Shell&&Shell.note?h('button',{class:'cbtn topic',title:'포스트잇 모드 (⌘⌥N) — 작은 포스트잇 창만 띄우기',onclick:()=>Shell.note.show()},icon('sticky')):null,
+    h('button',{class:'cbtn topic claude-top',title:'Claude에게 물어보기 (⌘J) — 지금 보는 인물 · 작품으로',onclick:()=>showClaudeAsk()},icon('sparkle')),
     h('button',{class:'cbtn topic',title:'전체 검색 (⌘F)',onclick:openSearch},icon('search')),
     (()=>{const b=h('button',{class:'cbtn topic','data-pop':'1',title:'메뉴',onclick:()=>popMenu(b,topMenuItems())},icon('more'));return b})(),
     h('input',{id:'imp',type:'file',accept:'.json',style:'display:none',onchange:importJson})].filter(Boolean));

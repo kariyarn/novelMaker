@@ -77,6 +77,7 @@ function kcard(card,mode,opt={}){
         ...(card.discarded?[]:nearMenuItems(ids)),
         ...(ids.length===1&&!card.discarded?[card.star?{label:'별 떼기',fn:()=>act(()=>{stamp(card);delete card.star})}:{label:'별 붙이기 (무덤에 안 가요)',fn:()=>act(()=>{stamp(card);card.star=true})}]:[]),
         {label:ids.some(episodeOf)?(ids.length>1?`${ids.length}장을 다른 화로…`:'다른 화로 옮기기…'):(ids.length>1?`${ids.length}장을 화에 넣기…`:'화에 넣기…'),fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,ids);b.remove()},0)},
+        'sep',...claudeMenuItems(null,ids),
         ...(simpleOn()&&!card.discarded?[]:['sep']),card.discarded?{label:ids.length>1?`${ids.length}장 되살리기`:'되살리기',fn:()=>reviveCards(ids)}:simpleOn()?null:{label:'무덤으로 보내기',fn:()=>ids.length>1?(buryCards(ids),toast(`${ids.length}장을 무덤으로 보냈어요`,{undo:true})):discardCard(card.id)}]);a.remove();
     });
   }else{

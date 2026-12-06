@@ -97,18 +97,27 @@ function claudeReady(work){return !claudeBusy(work)}
 function claudeWorkId(){return typeof LIB!=='undefined'&&LIB?LIB.current:null}
 function claudeIngestRows(work,rows){return claudeBridge.ingest(work,rows.map(r=>({id:'r'+r.id,at:Date.parse(r.created_at)||Date.now(),via:'remote',reason:r.reason||'',items:Array.isArray(r.items)?r.items:[]})))}
 
-/* ---------- Claude에게 물어보기: 요청 글을 만들어 복사하고 Claude 를 엶 ---------- */
-function claudeContext(){
-  const w=workName(),sel=UI.sel&&charById(UI.sel);
-  return {w,who:sel?sel.name:'',isSet:sel&&sel.kind==='setting'};
+/* ---------- Claude에게 물어보기: 요청 글을 만들어 복사하고 Claude 를 엶 ----------
+   부르는 곳: 위쪽 바 ✦ 버튼 · ⌘J · 인물/설정 우클릭 · 포스트잇 우클릭 · 메뉴(⋯)
+   정해 둔 요청은 누르면 바로 보냄 (한 번에) */
+function claudeContext(ent,cards){
+  const w=workName(),sel=ent||(UI.sel&&charById(UI.sel));
+  const cs=(cards||[]).map(id=>typeof id==='string'?cardById(id):id).filter(Boolean);
+  const one=t=>String(t||'').replace(/\s+/g,' ').trim();
+  const cut=t=>{t=one(t);return t.length>160?t.slice(0,160)+'…':t};
+  return {w,who:sel&&sel.name?sel.name:'',isSet:!!sel&&sel.kind==='setting',
+    cards:cs.length?cs.map(c=>`[${c.id}] ${cut(c.text)||'(빈 카드)'}`).join('\n'):''};
 }
 const CLAUDE_ASKS=[
-  ['정리','이 인물 정리',c=>c.who?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’을(를) get_entity 와 search 로 모두 읽고, 성격 · 말씨 · 목표 · 관계 변화 · 아직 안 쓴 장면을 한 문서로 정리해 줘. 빈 곳도 짚어 줘. 정리본은 propose_wiki 로 남겨 줘.`:null],
-  ['점검','설정 모순 찾기',c=>`노벨메이커의 ‘${c.w}’ 작품을 get_overview 로 보고${c.who?` ‘${c.who}’ 중심으로`:''} get_entity · get_wiki · get_timeline 을 읽어서 설정끼리, 설정과 장면이 어긋나는 곳을 근거(카드 id · 위키 행)와 함께 찾아 줘. 고치는 방법은 두 가지씩.`],
-  ['아이디어','다음 화 아이디어',c=>`노벨메이커의 ‘${c.w}’ 작품의 타임라인(get_timeline)과 아직 안 쓴 카드(get_cards) · ★꼭 쓸 카드를 읽고, 다음 화 전개를 세 갈래로 제안해 줘. 인물 목표 · 관계 단계를 근거로. 내가 고르면 propose_cards 로 장면 카드를 넣어 줘.`],
-  ['아이디어','이 인물 장면 아이디어',c=>c.who?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’의 시트 · 관계 · 쓴 장면을 읽고, 아직 안 나온 면을 보여 줄 장면 아이디어 5개를 propose_cards 로 넣어 줘 (characters 에 ‘${c.who}’).`:null],
-  ['정리','무덤 살리기',c=>`노벨메이커의 ‘${c.w}’ 작품의 무덤 카드(get_cards filter=grave)를 지금 타임라인과 비교해서, 다시 살릴 만한 카드 5장을 이유 · 들어갈 화와 함께 골라 줘.`],
-  ['정리','위키 정리',c=>`노벨메이커의 ‘${c.w}’ 작품의 위키 목차(get_wiki)와 메모 카드를 보고, 겹치거나 흩어진 내용을 묶음별로 다시 정리하는 안을 보여 줘. 좋다고 하면 propose_wiki 로 넣어 줘.`],
+  ['정리','이 인물 정리',c=>c.who&&!c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’을(를) get_entity 와 search 로 모두 읽고, 성격 · 말씨 · 목표 · 관계 변화 · 아직 안 쓴 장면을 한 문서로 정리해 줘. 빈 곳도 짚어 줘. 정리본은 propose_wiki 로 남겨 줘.`:null],
+  ['점검','설정 모순 찾기',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품을 get_overview 로 보고${c.who?` ‘${c.who}’ 중심으로`:''} get_entity · get_wiki · get_timeline 을 읽어서 설정끼리, 설정과 장면이 어긋나는 곳을 근거(카드 id · 위키 행)와 함께 찾아 줘. 고치는 방법은 두 가지씩.`],
+  ['아이디어','다음 화 아이디어',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 타임라인(get_timeline)과 아직 안 쓴 카드(get_cards) · ★꼭 쓸 카드를 읽고, 다음 화 전개를 세 갈래로 제안해 줘. 인물 목표 · 관계 단계를 근거로. 내가 고르면 propose_cards 로 장면 카드를 넣어 줘.`],
+  ['아이디어','이 인물 장면 아이디어',c=>c.who&&!c.isSet&&!c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’의 시트 · 관계 · 쓴 장면을 읽고, 아직 안 나온 면을 보여 줄 장면 아이디어 5개를 propose_cards 로 넣어 줘 (characters 에 ‘${c.who}’).`:null],
+  ['정리','무덤 살리기',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 무덤 카드(get_cards filter=grave)를 지금 타임라인과 비교해서, 다시 살릴 만한 카드 5장을 이유 · 들어갈 화와 함께 골라 줘.`],
+  ['정리','위키 정리',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 위키 목차(get_wiki)와 메모 카드를 보고, 겹치거나 흩어진 내용을 묶음별로 다시 정리하는 안을 보여 줘. 좋다고 하면 propose_wiki 로 넣어 줘.`],
+  ['점검','이 카드 점검',c=>c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 아래 카드를 search · get_entity 로 관련 설정 · 앞뒤 화와 함께 읽고, 설정과 어긋나거나 어색한 곳, 더 살릴 점을 짚어 줘.\n${c.cards}`:null],
+  ['아이디어','이어질 장면',c=>c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 아래 카드를 앞뒤 화 · 나오는 인물 설정과 함께 읽고, 이 뒤에 이어질 장면 아이디어 3개를 propose_cards 로 넣어 줘.\n${c.cards}`:null],
+  ['아이디어','다른 갈래로',c=>c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 아래 카드를 읽고, 같은 사건을 다르게 풀어 보는 갈래 3개를 propose_cards 로 넣어 줘 (인물 설정은 지키면서).\n${c.cards}`:null],
 ];
 async function claudeCopy(t){
   try{await navigator.clipboard.writeText(t)}catch(e){const ta=h('textarea',{style:'position:fixed;left:-999px;top:0'},t);document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}
@@ -120,18 +129,31 @@ async function claudeSend(text){
   window.open('https://claude.ai/new?q='+encodeURIComponent(text),'_blank','noopener');
   toast('claude.ai 를 열었어요 · 노벨메이커 커넥터가 켜져 있어야 작품을 읽어요');
 }
-function showClaudeAsk(){
-  const c=claudeContext();
-  const ta=h('textarea',{class:'claude-q',rows:5,placeholder:'직접 물어보기 — 예: 하린이 도윤에게 마음을 여는 계기가 너무 갑작스러운지 봐 줘','aria-label':'Claude 에게 보낼 요청'});
-  const items=CLAUDE_ASKS.map(([g,label,f])=>{const t=f(c);return t?h('button',{class:'claude-ask',title:t,'aria-label':label,onclick:()=>{ta.value=t;ta.focus()}},h('small',{},g),label):null}).filter(Boolean);
+const claudeAsksFor=c=>CLAUDE_ASKS.map(([g,label,f])=>{const t=f(c);return t?{g,label,t}:null}).filter(Boolean);
+// 직접 적은 요청: 어떤 작품 · 인물 · 카드 얘기인지 앞에 붙임
+function claudeWrap(t,c){
+  if(/노벨메이커/.test(t))return t;
+  return `노벨메이커의 ‘${c.w}’ 작품${c.who&&!c.cards?`(특히 ‘${c.who}’)`:''}을 읽고 답해 줘: ${t}${c.cards?`\n대상 카드:\n${c.cards}`:''}`;
+}
+// 우클릭 메뉴에 넣는 항목 (인물 · 설정 / 포스트잇)
+function claudeMenuItems(ent,cards){
+  const c=claudeContext(ent,cards);
+  return [{title:'✦ Claude 에게'},...claudeAsksFor(c).map(a=>({label:a.label,fn:()=>claudeSend(a.t)})),{label:'직접 물어보기…',fn:()=>setTimeout(()=>showClaudeAsk(ent,cards),0)}];
+}
+function showClaudeAsk(ent,cards){
+  if(ent&&ent.target)ent=null;      // 버튼 onclick 에서 이벤트가 넘어온 경우
+  const c=claudeContext(ent,cards);
+  const send=t=>{t=String(t||'').trim();if(!t)return toast('요청을 고르거나 적어 주세요');try{localStorage.removeItem('claudeDraft')}catch(e){}closeModal();claudeSend(t)};
+  const ta=h('textarea',{class:'claude-q','data-cmdenter':'1',rows:4,placeholder:'직접 물어보기 — 예: 하린이 도윤에게 마음을 여는 계기가 너무 갑작스러운지 봐 줘  (⌘Enter 로 보내기)','aria-label':'Claude 에게 보낼 요청'});
+  try{ta.value=localStorage.getItem('claudeDraft')||''}catch(e){}
+  ta.addEventListener('input',()=>{try{localStorage.setItem('claudeDraft',ta.value)}catch(e){}});      // 닫았다 열어도 적던 글이 남게
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();e.stopPropagation();const go=()=>{const t=ta.value.trim();if(!t)return toast('요청을 적어 주세요');send(claudeWrap(t,c))};if(e.isComposing||e.keyCode===229)setTimeout(go,0);else go()}});      // 한글 조합 중이어도 (확정된 뒤 보냄)
+  const items=claudeAsksFor(c).map(a=>h('button',{class:'claude-ask',title:a.t,'aria-label':a.label,onclick:()=>send(a.t)},h('small',{},a.g),a.label));
+  const what=c.cards?(cards.length>1?`포스트잇 ${cards.length}장`:'이 포스트잇'):c.who;
   openModal(mtitle('Claude에게 물어보기'),
-    h('p',{class:'muted'},`‘${c.w}’${c.who?` · ${c.who}`:''} — 요청 글을 고르거나 적고 보내면 복사해서 Claude 를 열어요. Claude 는 노벨메이커 연결로 작품을 직접 읽고, 제안은 ‘Claude 제안’ 포스트잇으로 들어와요.`),
+    h('p',{class:'muted'},`‘${c.w}’${what?` · ${what}`:''} — 아래 요청을 누르면 바로 Claude 로 보내요. 제안은 ‘Claude 제안’ 포스트잇으로 들어와요.`),
     h('div',{class:'claude-asks'},...items),ta,
-    h('div',{class:'dlgrow'},h('button',{onclick:()=>{UI.setTab='claude';showSettings()}},'연결 설정…'),h('button',{class:'on',onclick:()=>{
-      let t=ta.value.trim();if(!t)return toast('요청을 고르거나 적어 주세요');
-      if(!/노벨메이커/.test(t))t=`노벨메이커의 ‘${c.w}’ 작품${c.who?`(특히 ‘${c.who}’)`:''}을 읽고 답해 줘: `+t;
-      closeModal();claudeSend(t);
-    }},'Claude 로 보내기')));
+    h('div',{class:'dlgrow'},h('button',{onclick:()=>{UI.setTab='claude';showSettings()}},'연결 설정…'),h('button',{class:'on',onclick:()=>{const t=ta.value.trim();if(!t)return toast('요청을 고르거나 적어 주세요');send(claudeWrap(t,c))}},'Claude 로 보내기 ⌘↵')));
   setTimeout(()=>ta.focus(),30);
 }
 

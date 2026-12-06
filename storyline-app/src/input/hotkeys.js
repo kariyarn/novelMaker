@@ -38,7 +38,9 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='s'||e.key==='S'){e.preventDefault();saveNow();toast('저장했어요')}
     else if(e.code==='KeyN'&&!e.shiftKey){e.preventDefault();newNoteShortcut()}
     else if((e.code==='KeyF'||e.code==='KeyK')&&!e.shiftKey){e.preventDefault();openSearch()}      // ⌘K: 다른 앱에서 익숙한 검색 단축키도
-    else if(e.code==='KeyO'&&!e.shiftKey){e.preventDefault();openWorkSwitch()}      // 작품 빠른 전환
+    else if(e.code==='KeyO'&&!e.shiftKey){e.preventDefault();openWorkSwitch()}
+    else if(e.code==='KeyJ'&&!e.shiftKey){e.preventDefault();if($('modal').classList.contains('on')||document.querySelector('.dlg'))return;const a=document.activeElement,ed=a&&a.closest&&a.closest('.kcard[data-id]');
+      const ids=MSEL.size>1?[...MSEL]:ed?[ed.dataset.id]:SELCARD&&cardById(SELCARD)?[SELCARD]:null;showClaudeAsk(null,ids)}      // Claude 에게 물어보기 (지금 고른 포스트잇이 있으면 그 카드로)      // 작품 빠른 전환
     else if(e.code==='Slash'){e.preventDefault();showShortcuts()}
     else if(e.code==='KeyF'&&e.shiftKey){e.preventDefault();setFull(!document.body.classList.contains('full'))}
     return;
