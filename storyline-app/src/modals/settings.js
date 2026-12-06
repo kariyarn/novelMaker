@@ -66,7 +66,6 @@ async function delFont(id){      // 그만두면 false
   const i=FONTS.findIndex(f=>f.id===id);if(i>=0){document.fonts.delete(FONTS[i].ff);FONTS.splice(i,1)}
   if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();      // 폰 화면에서 지울 때는 설정 창을 열지 않음
 }
-const THEME_ALIAS={};      // 없어진 테마 → 가장 비슷한 테마 (2026-12: 2026-10 에 뺐던 테마를 다시 넣어서 지금은 없음)
 const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest','graphite','ocean','emerald','moss','plum','terminal','cyber','hitel']);      // 어두운 테마
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
@@ -75,15 +74,13 @@ const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR","Batang","AppleMyungjo",seri
 const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f]||FONT_BASE);      // 글꼴 설정 값 → CSS (폰 화면 글꼴 고르기도 같은 것)
 function applySettings(){
   const s=S.settings,r=document.documentElement;
-  document.body.classList.add('ui2','ui3');
-  document.body.classList.toggle('tidy',s.look!=='classic');      // 화면 다듬기 (styles/tidy.css): 글자 · 버튼 · 모서리 · 그림자를 몇 단계로 맞춤. '예전 모양'을 고르면 이 파일 전체가 꺼짐      // 화면 디자인은 새단장 하나 (예전 CSS가 ui2 · ui3 아래에 있음)
-  if(THEME_ALIAS[s.theme]){s.theme=THEME_ALIAS[s.theme];save()}
+  document.body.classList.add('tidy');      // 화면 다듬기 (styles/tidy.css): 글자 · 버튼 · 모서리 · 그림자를 몇 단계로 맞춤
+  if(s.look)delete s.look;      // 없앤 '예전 모양' 설정 (2026-12)
   if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
   else r.setAttribute('data-theme',s.theme);
   {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
     m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f5f5f7')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
-  if(s.noteTheme)delete s.noteTheme;      // 예전 색 테마 설정은 정리
   r.style.setProperty('--fs',(s.font||DEF_FONT)+'px');
   const hs=s.hlStyle||DEF_HL;r.classList.toggle('hl-on',hs!=='off');r.classList.toggle('hl-inset',hs==='inset');r.classList.toggle('hl-raised',hs==='raised');r.classList.toggle('hl-bubble',hs==='bubble');
   ['1','2','3'].forEach(n=>r.classList.toggle('bub-'+n,(s.bubbleLv||'1')===n));
@@ -126,7 +123,6 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
   const T={
     look:[
       row('간단하게',SIMPLE?'쓰고 → 잇는 데 필요한 것만 보여요 · 끄면 모두 돌아와요':'무덤 · 보관 칸 · 갈래 · 관계망 · 전체 보기 · 등장표 · 꾸미기 설정을 숨겨요 · 카드와 글은 그대로',segOld([['0','끄기'],['1','켜기']],SIMPLE?'1':'0',k=>{setSetting('simple',k==='1');renderAll();toast(k==='1'?'간단하게 켰어요 · 설정 → 겉모습에서 언제든 끌 수 있어요':'모든 기능을 다시 보여요')})),
-      SIMPLE?null:row('화면 다듬기','글자 · 버튼 · 간격을 가지런히 맞춘 모양',segOld([['tidy','다듬은 모양'],['classic','예전 모양']],s.look==='classic'?'classic':'tidy',k=>{setSetting('look',k);renderAll()})),
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
       row('화면 색',cur[1],h('div',{class:'tdots'},h('span',{class:'tlab'},'자동'),dot(TH[0]),h('span',{class:'tlab tlab2'},'라이트'),...TH.filter(t=>t[0]!=='auto'&&!DARK.has(t[0])).map(dot)),h('div',{class:'tdots'},h('span',{class:'tlab'},'다크'),...TH.filter(t=>DARK.has(t[0])).map(dot))),

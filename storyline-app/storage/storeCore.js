@@ -51,7 +51,7 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     removeWork(id);return library.remove(id);
   }
 
-  /* ---------- 동기화 (storage/sync.js 가 씀): 'library.json' · 'prefs.json' · 'works/<id>/storyline.json' 같은 상대 경로로 ---------- */
+  /* ---------- 동기화 (storage/syncCore.js 가 씀): 'library.json' · 'prefs.json' · 'works/<id>/storyline.json' 같은 상대 경로로 ---------- */
   const SYNC_FILES={'storyline.json':'storyline_v1','storyline_ui.json':'storyline_ui_v1'};
   const workPath=rel=>{const m=/^works\/([\w-]+)\/(storyline(?:_ui)?\.json)$/.exec(rel);return m?{id:m[1],key:SYNC_FILES[m[2]]}:null};
   function syncPaths(){
@@ -79,7 +79,7 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     return ok;
   }
   function syncConflict(rel,text,baseText){      // 양쪽에서 고친 작품: 카드 · 인물 단위로 합침 (같은 글을 둘 다 고친 곳은 작품 안에 남겨 두고 사용자가 고름)
-    const w=workPath(rel),theirs=valid(text);if(!w||!okState(theirs)||tooNewData(theirs))return null;      // 더 새 앱의 글은 합치지 않음 (sync.js 가 먼저 거름)
+    const w=workPath(rel),theirs=valid(text);if(!w||!okState(theirs)||tooNewData(theirs))return null;      // 더 새 앱의 글은 합치지 않음 (syncCore.js 가 먼저 거름)
     const curText=works.loadOf(w.id,w.key).text,mine=valid(curText);
     if(!okState(mine)){syncWrite(rel,text);return {asks:0}}
     const {merged,conflicts}=mergeWork(valid(baseText),mine,theirs,newId);

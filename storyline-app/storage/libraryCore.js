@@ -64,7 +64,7 @@ function createLibraryOps({getLib,setLib,save,now=Date.now}){
   function add(id,name){getLib().novels.push({id,name:clean(name),created:now(),updated:now()});save();return id}
   const create=name=>add(newId(),name);
   function open(id){const n=nov(id);if(!n||n.archived)return false;getLib().current=id;n.updated=now();save();return true}
-  function rename(id,name){const n=nov(id);if(!n)return false;n.name=clean(name);delete n.needsName;save();return true}
+  function rename(id,name){const n=nov(id);if(!n)return false;n.name=clean(name);save();return true}
   function archive(id){      // 지우지 않고 보관함으로: 복구할 수 있음
     const n=nov(id);if(!n||n.archived)return false;
     if(!getLib().novels.some(x=>!x.archived&&x.id!==id))return false;      // 마지막 작품은 보관 불가

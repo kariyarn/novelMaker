@@ -253,13 +253,11 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   window.appShell={
     web:true,
     sync:{
-      getConfig:()=>null,      // GitHub 동기화는 웹에 없음
-      setConfig:()=>({ok:false,error:'웹에서는 쓸 수 없어요'}),
       now:()=>runSync({notify:false}),
       check:()=>runCheck(),
       dismiss:sig=>engine.dismiss(sig),
       cloud:{
-        info:()=>({user:cloud.user(),last:engine.lastSync(),device:ls.get(DEVICE_KEY)||'',host:guessDevice(),secure:true,github:false,web:true}),
+        info:()=>({user:cloud.user(),last:engine.lastSync(),device:ls.get(DEVICE_KEY)||'',host:guessDevice(),secure:true,web:true}),
         signIn:async()=>({ok:false,error:'이미 로그인돼 있어요'}),
         signOut,
         setDevice:d=>{ls.set(DEVICE_KEY,String(d||'').trim()||null);return true},

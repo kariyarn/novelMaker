@@ -81,7 +81,7 @@ test('웹: 로그인 → 올리기 → 다른 기기에서 그대로 · 고친 �
     await B.page.evaluate(()=>{window.syncIdle=()=>true;return appShell.sync.check()});
     await B.page.waitForFunction(()=>S.characters.some(c=>c.name==='두번째'),null,{timeout:5000});
 
-    // 설정 → 데이터: 클라우드 줄 (GitHub 줄은 웹에 없음)
+    // 설정 → 데이터: 클라우드 줄
     await B.page.evaluate(()=>{UI.setTab='data';showSettings()});
     const box=await B.page.locator('#mbox').innerText();
     assert.match(box,/클라우드 동기화/);assert.match(box,/me@x\.com/);assert.doesNotMatch(box,/GitHub/);

@@ -54,11 +54,6 @@ async function archiveCurrent(){
   closePop();enterWork();toast(`‘${n.name}’을(를) 보관함으로 보냈어요`);
 }
 function showArchive(){showShelf('archive')}
-async function promptFirstName(){      // 예전 단일 파일에서 옮겨 온 첫 작품에 이름 붙이기
-  const n=curNovel();if(!Repo.novels||!LIB||!n||!n.needsName)return;
-  const name=((await askText('예전 데이터가 첫 작품으로 옮겨졌어요. 작품 이름을 정해 주세요','내 첫 작품'))||'').trim();
-  Repo.novels.rename(n.id,name||'내 첫 작품');afterWorkChange();renderTop();
-}
 function dlBlob(name,blob){const a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove()}
 const fmtFull=t=>{const d=new Date(t);return `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
 const todayStr=()=>new Date().toISOString().slice(0,10);

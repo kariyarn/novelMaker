@@ -39,7 +39,7 @@
 :root[data-theme=rose]{--sub:#6f5359}
 :root[data-theme=forest]{--sub:#aab5ac}
 :root[data-theme=ink]{--sub:#96948e}
-.ui2 .saved{font-size:var(--t-small);opacity:1}
+.saved{font-size:var(--t-small);opacity:1}
 .phead b{opacity:.85}
 .sgh{opacity:.85}
 .fold{opacity:.9}
@@ -89,7 +89,7 @@
 .ltext .lchip.emp .cn{opacity:.55}
 .ltext .lsub{border-left-color:color-mix(in srgb,var(--line) 70%,transparent)}
 @media (prefers-reduced-motion:reduce){.ltext .lchip:hover .cn{transform:none}.ltext .lchip .cn,.ltext .lchip .cn::after{transition:none}}
-.ui2 .gcnt{font-size:.9em}
+.gcnt{font-size:.9em}
 .sgh .quiet{font-size:.9em!important}
 button.quiet[style*="--warn"]{color:color-mix(in srgb,var(--warn) 78%,var(--ink))!important}
 /* 카드 글: 입력 칸이 글자처럼 줄 위에 얹히면(inline-block) 아래에 몇 px 여백이 생겨, 보이는 글자 층(.kmir)이 그만큼 커짐
@@ -201,9 +201,9 @@ body.drawer #sheet:not(.cl){z-index:29}
 /* 터치 화면(아이패드 등): 손가락으로 누르기 쉽게 버튼을 조금 크게 · 마우스를 올려야 보이던 버튼은 늘 흐리게 보이게 */
 @media (hover:none) and (pointer:coarse){
   :root{--td-hs:32px;--td-hm:36px;--td-hl:40px}
-  .lbh .cbtn,.lsh .cbtn,.lboard>.lbh .cbtn.mk,.panel>.phead .cbtn,.panel>.phead .quiet,.ui2 .kcard:not(.board) .kpill,.ui2 .kcard:not(.board) .grip,
+  .lbh .cbtn,.lsh .cbtn,.lboard>.lbh .cbtn.mk,.panel>.phead .cbtn,.panel>.phead .quiet,.kcard:not(.board) .kpill,.kcard:not(.board) .grip,
   .sgh .gdel,.fold .fmenu,.crow .emenu,.epg .epeye,.gl .gdrop,.gl .gback,.fold .ftb,.ftab tr.trow .emenu,.ftab tr.grp .gadd,.uhead .ugo,.wkrdh .quiet,
-  .ginfo .gil .grtag0,.ui3 .bview .bfull,.frsheet>.freg{opacity:.6}
+  .ginfo .gil .grtag0,.bview .bfull,.frsheet>.freg{opacity:.6}
   .tlhead:focus-within :is(.epmenu,.tlcopy){opacity:.85}      /* 화 머리: 제목을 누르면 복사 · 메뉴 버튼 (글자 수와 겹치지 않게 그때만) */
   .kcard.board:is(.selc,.editing) .kbar,.kcard.board:is(.selc,.editing) :is(.rz,.rzc){opacity:1}      /* 보드 카드: 고른 카드에만 위 막대 · 크기 손잡이 */
   .rz{width:18px}

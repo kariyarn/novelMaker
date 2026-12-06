@@ -70,9 +70,9 @@
 .blabel.editing:empty::before{content:"이름표 글자";color:var(--sub);font-weight:500}
 
 /* ============ ⑩ 인물 시트: 입력칸 상자 → 밑줄 글 (읽히는 글처럼 · 고칠 때만 밑줄이 진해짐) ============ */
-body.ui3 #app #sheet :is(input:not([type]):not(.nm):not(.flabel),input[type=text]:not(.nm):not(.flabel),textarea){background:transparent;border:0;border-radius:0;box-shadow:inset 0 -1px 0 var(--line);padding-left:0;padding-right:0}      /* 이름 · 칸 이름은 제목이라 밑줄 없음 */
-body.ui3 #app #sheet :is(input:not([type]):not(.nm):not(.flabel),input[type=text]:not(.nm):not(.flabel),textarea):hover{background:transparent;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--sub) 45%,transparent)}
-body.ui3 #app #sheet :is(input:not([type]),input[type=text],textarea):focus{background:transparent;box-shadow:inset 0 -1.5px 0 var(--acc);outline:none}
+body #app #sheet :is(input:not([type]):not(.nm):not(.flabel),input[type=text]:not(.nm):not(.flabel),textarea){background:transparent;border:0;border-radius:0;box-shadow:inset 0 -1px 0 var(--line);padding-left:0;padding-right:0}      /* 이름 · 칸 이름은 제목이라 밑줄 없음 */
+body #app #sheet :is(input:not([type]):not(.nm):not(.flabel),input[type=text]:not(.nm):not(.flabel),textarea):hover{background:transparent;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--sub) 45%,transparent)}
+body #app #sheet :is(input:not([type]),input[type=text],textarea):focus{background:transparent;box-shadow:inset 0 -1.5px 0 var(--acc);outline:none}
 .bcnt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
 .bcnt .useg{margin-left:8px}
 .bcnt .useg .seg button{padding:1px 8px;font-size:var(--td-xs,12px)}

@@ -25,8 +25,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
 /* 패널 위 버튼은 패널에 마우스를 올렸을 때만 */
 .panel>.phead .cbtn,.panel>.phead .quiet{opacity:0;transition:opacity .18s}
 .panel:hover>.phead .cbtn,.panel:hover>.phead .quiet,.panel>.phead .cbtn:focus-visible,.panel>.phead .pfbtn.fon,.peekbox>.phead .cbtn,.peekbox>.phead .quiet{opacity:1}
-/* 인물 시트: 칸 이름 옆 설명은 숨김 (빈 칸에는 칸 안의 흐린 안내가 보여요) */
-#sheet .fl .muted{display:none}
 /* 오른쪽 목록 필터 버튼 */
 .pfbtn{position:relative}
 .pfbtn.fon{color:var(--acc)}
