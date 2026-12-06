@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('appShell',{
       },
     },
   },
+  onHide:cb=>ipcRenderer.on('win:hidden',()=>cb()),      // 큰 창을 최소화 · 숨김 → 잠긴 작품이면 잠금 화면 (src/features/lock.js)
   note:{show:()=>ipcRenderer.sendSync('shell:showNote')},
   log:(where,msg)=>ipcRenderer.send('app:log',where,msg),      // 오류 기록 (logs/app.log)
   update:{

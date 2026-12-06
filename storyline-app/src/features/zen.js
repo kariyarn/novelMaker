@@ -64,6 +64,6 @@ function zenNew(){
   if(!ZEN)return;const key=ZEN.key;
   const curU=zUnit(ZEN.ids[ZEN.i]);if(curU.length&&curU.every(c=>!(c.text||'').trim())){toast('빈 카드가 이미 있어요 — 먼저 적어 주세요');const t=ZEN.el.querySelector('.zta');if(t)t.focus();return}
   zenTidy(ZEN.ids[ZEN.i]);
-  const ent=charById(key),kid=(S.kinds.find(k=>k.id===((ent&&ent.kind!=='setting')?'scene':'memo'))||S.kinds[0]).id;
+  const kid=defKindFor(key);
   snap();const card=zenCreate('',kid);save();ZEN.ids.push(card.id);ZEN.i=ZEN.ids.length-1;ZEN.dir=1;zenDraw();
 }
