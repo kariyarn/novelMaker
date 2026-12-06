@@ -118,15 +118,19 @@ function wkMove(id,parent,before){
 function wkFile(ids,parent,before){
   const cs=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));
   if(!cs.length){if(ids.length)toast('위키로 가는 분류의 카드만 넣을 수 있어요');return}
+  let r;act(()=>{r=wkMemoRow(cs,parent,before);UIP.wpath=wkPathOf(r)});
+  saveUIP();MSEL.clear();msRender();
+  toast(cs.length>1?`메모 ${cs.length}장을 행 하나로 정리했어요`:`‘${rowTitle(r).slice(0,20)}’ 행으로 정리했어요`,{undo:true});
+}
+function wkMemoRow(cs,parent,before){      // act 안에서: 메모 카드들 → 새 행 하나 (wkFile · Claude 정리안 적용이 같이 씀)
   const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const first=lines(cs[0].text),title=(first[0]||'메모').slice(0,200);
   let body=textToHtml(first.slice(1).join('\n'));
   if(cs.length>1)body+='<ul>'+cs.slice(1).map(c=>`<li>${lines(c.text).map(escHtml).join('<br>')}</li>`).join('')+'</ul>';
   const r=newWikiRow(null,title,body);r.from=cs[0].id;if(cs.length>1)r.froms=cs.map(c=>c.id);
-  act(()=>{r.parent=typeof parent==='string'&&parent.startsWith('@ent:')?wkEnsure(parent.slice(5)).id:(parent||null);
-    wkInsert(r,before);cs.forEach(c=>{c.filed=r.id;delete c.clock;delete c.discarded;delete c.graveAt});UIP.wpath=wkPathOf(r)});
-  saveUIP();MSEL.clear();msRender();
-  toast(cs.length>1?`메모 ${cs.length}장을 행 하나로 정리했어요`:`‘${title.slice(0,20)}’ 행으로 정리했어요`,{undo:true});
+  r.parent=typeof parent==='string'&&parent.startsWith('@ent:')?wkEnsure(parent.slice(5)).id:(parent||null);
+  wkInsert(r,before);cs.forEach(c=>{c.filed=r.id;delete c.clock;delete c.discarded;delete c.graveAt});
+  return r;
 }
 const wkFrom=r=>(r.froms||[r.from]).filter(Boolean).map(cardById).filter(Boolean);
 function wkUnfile(cards){cards.forEach(c=>{delete c.filed;c.clock=Date.now()})}      // 오른쪽 목록으로 (무덤 타이머는 처음부터)
@@ -352,7 +356,7 @@ function wkCrumb(p,extra){
   p.forEach((id,j)=>{const r=rowById(id);segs.push(h('i',{},'›'),h('button',{class:'wkcb',onclick:()=>wkSetPath(p.slice(0,j+1))},rowTitle(r)))});
   const key=wkKey(p),on=UI.wkRead===key;
   const rb=h('button',{class:'wkrdbtn'+(on?' on':''),'aria-pressed':on?'true':'false',title:p.length?'이 행과 하위 행 전부를 한 화면에 이어서 읽기':'위키 전체를 한 화면에 이어서 읽기',onclick:()=>{wkFlushNow();UI.wkRead=on?null:key;renderMid()}},icon('book'),'몰아 보기');
-  return h('div',{class:'wkcrumb'},h('div',{class:'wkcbs'},...segs),h('span',{class:'sp'}),rb,...(extra||[]));
+  return h('div',{class:'wkcrumb'},h('div',{class:'wkcbs'},...segs),h('span',{class:'sp'}),p.length?wkPlanBtn():null,rb,...(extra||[]));
 }
 /* 몰아 보기: 이 행과 하위 행 전부(작품 첫 화면에서는 위키 전체)를 한 화면에 이어서 읽음 — 읽기 전용
    위에 목차(누르면 그 행으로 스크롤) · 행마다 번호(1.2.3) · 경로 · '고치기'(그 행 편집기로). 연결은 그대로 눌림 */
@@ -391,6 +395,7 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
     h('p',{class:'wksum'},'작품 하나가 뿌리예요. ‘세계관’ · ‘인물’ · ‘세력’ · ‘연표’처럼 묶음을 자유롭게 만들고, 인물 · 설정 문서도 그 안 어디에든 둬요.'),
     h('div',{class:'wkstat'},h('span',{},`행 ${wikiRows().length}개`),memos.length?h('span',{class:'wkmb on'},`정리할 메모 ${memos.length}장`):h('span',{class:'muted'},'정리할 메모 없음'),
       noDoc?h('span',{class:'muted'},`문서가 없는 인물 · 설정 ${noDoc}개`):null,h('span',{class:'wkacts'},plus,h('button',{class:'on',onclick:()=>wkNewRow(null)},'＋ 새 행'))));
+  {const pb=wkPlanBar();if(pb)doc.append(pb)}      // Claude 위키 정리안 (features/wikiPlan.js)
   const grid=h('div',{class:'wkcards'});
   rows.forEach(r=>{const t=wkText(r.body),n=rowDesc(r.id).length;
     grid.append(h('button',{class:'wkcard'+(wkAi(r)?' byai':''),onclick:()=>wkSetPath([r.id])},h('b',{},r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm'},'✎ '):null,rowTitle(r),wkAiTag(r,true)),

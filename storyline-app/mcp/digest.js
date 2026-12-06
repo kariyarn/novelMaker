@@ -120,13 +120,22 @@ function timeline(st,{from,to,full,budget=BUDGET}={}){
   return L.join('\n');
 }
 
+/* 정리할 메모: 위키로 가는 분류인데 아직 위키 · 화 · 보관 칸에 안 넣은 카드 (앱의 wkLive 와 같음) */
+const kindDest=k=>k&&k.dest?k.dest:(k&&k.id==='memo'?'wiki':'draft');
+function wikiMemos(X){
+  const wk=new Set(X.kinds.filter(k=>kindDest(k)==='wiki').map(k=>k.id));
+  return X.cards.filter(c=>live(c)&&!c.filed&&!X.where.has(c.id)&&wk.has(c.kind));
+}
 /* 위키: query 가 없으면 나무 전체(제목만), 있으면 맞는 행의 본문 */
 function wiki(st,{query}={}){
   const X=index(st);
   if(!X.wiki.length)return '(위키가 비어 있어요)';
   if(!one(query)){
-    const L=['# 위키 목차',''],walk=(p,d)=>X.wiki.filter(r=>(r.parent||null)===p).forEach(r=>{L.push(`${'  '.repeat(d)}- ${rowTitle(X,r)}${strip(r.body)?` (${strip(r.body).length}자)`:''}`);if(d<8)walk(r.id,d+1)});
-    walk(null,0);L.push('','> 본문은 get_wiki(query=제목)');return L.join('\n');
+    const L=['# 위키 목차',''],walk=(p,d)=>X.wiki.filter(r=>(r.parent||null)===p).forEach(r=>{L.push(`${'  '.repeat(d)}- ${rowTitle(X,r)}${strip(r.body)?` (${strip(r.body).length}자)`:''}  ⟨id:${s(r.id)}⟩`);if(d<8)walk(r.id,d+1)});
+    walk(null,0);
+    const ms=wikiMemos(X);
+    if(ms.length){L.push('',`## 정리할 메모 (${ms.length}) — 아직 위키에 안 넣은 메모`);ms.slice(0,200).forEach(c=>L.push(cardLine(X,c,{place:false,full:true})))}
+    L.push('','> 본문은 get_wiki(query=제목) · 옮기기 정리안은 propose_wiki_moves (⟨id⟩ 로 가리킴)');return L.join('\n');
   }
   const k=norm(query),hit=X.wiki.filter(r=>norm(rowTitle(X,r)).includes(k)||norm(rowPath(X,r)).includes(k));
   const rows=hit.length?hit:X.wiki.filter(r=>norm(strip(r.body)).includes(k));
@@ -183,7 +192,7 @@ function fullMarkdown(st,name){
   return L.join('\n');
 }
 
-const api={BUDGET,index,overview,findEntity,entity,timeline,wiki,cards,search,fullMarkdown,strip};
+const api={BUDGET,index,wikiMemos,rowPath,rowTitle,overview,findEntity,entity,timeline,wiki,cards,search,fullMarkdown,strip};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else if(typeof window!=='undefined')window.claudeDigest=api;
 })();
