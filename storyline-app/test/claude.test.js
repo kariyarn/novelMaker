@@ -42,7 +42,7 @@ test('정리: 개요 · 인물 · 타임라인 · 위키 · 카드 · 찾기', (
   assert.match(D.timeline(st,{from:2,to:2}),/아직 넣은 카드가 없어요/);
   const w=D.wiki(st,{query:'하린'});
   assert.match(w,/인물 › 하린 메모/);assert.match(w,/돈 & 얘기/);assert.match(w,/- 가격/);assert.doesNotMatch(w,/<|script/);
-  assert.match(D.wiki(st),/- 인물\n  - 하린 메모/);
+  assert.match(D.wiki(st),/- 인물\n {2}- 하린 메모/);
   assert.match(D.cards(st),/포크 순서/);assert.doesNotMatch(D.cards(st),/차를 긁는다|보관한 장면/);      // unused: 화 · 보관 칸에 든 건 빼고
   assert.match(D.cards(st,{filter:'grave'}),/버린 장면/);
   assert.match(D.cards(st,{filter:'star'}),/차를 긁는다/);
