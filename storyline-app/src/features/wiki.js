@@ -347,7 +347,7 @@ function wkGoLink(a){
   const k=a.dataset.k,ref=a.dataset.ref;if(!wkLinkName(k,ref))return toast('연결된 곳이 사라졌어요');
   if(k==='ent')goWikiEnt(ref);
   else if(k==='row')goWikiRow(ref);
-  else{const i=S.episodes.findIndex(e=>e.id===ref);UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}
+  else{if(!modeOn('tl'))return toast('이 작품에서는 타임라인을 숨겨 두었어요 · 설정 → 겉모습에서 켜요');const i=S.episodes.findIndex(e=>e.id===ref);UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}
 }
 function wkEpisodesOf(o){      // 이 인물 · 설정이 나온 화
   if(!o)return [];const set=new Set();cardsOf(o).forEach(c=>{const e=episodeOf(c.id);if(e)set.add(e.i)});return [...set].sort((a,b)=>a-b);
@@ -359,7 +359,7 @@ function wkBackEl(row){
   const rowLink=r=>h('button',{class:'wkbl',onclick:()=>goWikiRow(r.id)},wkTrail(r));
   return h('div',{class:'wkback'},
     h('div',{},h('b',{},ent?'이 인물 · 설정을 가리키는 행':'이 행을 가리키는 행'),back.length?h('div',{class:'wkbls'},...back.slice(0,12).map(rowLink)):h('span',{class:'muted'},'아직 없어요 · 다른 행에서 [[ 로 연결해요')),
-    ent?h('div',{},h('b',{},`${wkOwnerName(ent)}이(가) 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
+    ent&&modeOn('tl')?h('div',{},h('b',{},`${wkOwnerName(ent)}이(가) 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
 }
 function wkCrumb(p,extra){
   const segs=[h('button',{class:'wkcb',onclick:()=>wkSetPath([])},wkWorkName())];
