@@ -37,7 +37,7 @@ function createLibrary(dirs,now=Date.now){
     ops.settle();
     save();
   })();
-  const {nov,current,touch,add,create,open,rename,archive,restore,remove,snapshot,exportSync,adopt}=ops;
-  return {nov,current,touch,add,create,open,rename,archive,restore,remove,snapshot,exportSync,adopt};
+  const {nov,current,touch,setStats,setMeta,add,create,open,rename,archive,restore,remove,snapshot,exportSync,adopt}=ops;
+  return {nov,current,touch,setStats,setMeta,add,create,open,rename,archive,restore,remove,snapshot,exportSync,adopt};
 }
 module.exports={createLibrary,newId,mergeLibs,syncText};

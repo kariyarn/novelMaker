@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('nativeStore',{
   renameNovel:(id,n)=>ipcRenderer.sendSync('store:renameNovel',id,n),
   duplicateNovel:(id,n)=>ipcRenderer.sendSync('store:duplicateNovel',id,n),
   archiveNovel:id=>ipcRenderer.sendSync('store:archiveNovel',id),
+  setNovelMeta:(id,patch)=>ipcRenderer.sendSync('store:setNovelMeta',id,patch),
   restoreNovel:id=>ipcRenderer.sendSync('store:restoreNovel',id),
   deleteNovel:id=>ipcRenderer.sendSync('store:deleteNovel',id),
   loadPrefs:()=>ipcRenderer.sendSync('store:loadPrefs'),

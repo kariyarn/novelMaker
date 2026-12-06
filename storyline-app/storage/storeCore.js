@@ -5,7 +5,7 @@
 //   fonts: 올린 글꼴 {list, read, write, remove, gone} (앱: storage/fonts.js · 웹: web/webStore.js) — 'fonts/<id>.json' 으로 동기화
 const {mergeWork}=require('./merge');
 const {tooNewData,dataVersionOf}=require('./dataVersion');
-const {newId}=require('./libraryCore');
+const {newId,statsOf}=require('./libraryCore');
 const valid=t=>{try{const o=JSON.parse(t);return o&&typeof o==='object'?o:null}catch(e){return null}};
 const okState=o=>o&&Array.isArray(o.characters)&&Array.isArray(o.cards);
 const FILES={storyline_v1:'storyline.json',storyline_ui_v1:'storyline_ui.json'};
@@ -36,7 +36,7 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     }
     const r=works.writeOf(id,key,text);if(merged)r.merged=true;
     if(key==='storyline_v1'){if(r.ok)wrote[id]={text,sig:sigOf(id)};else delete wrote[id]}
-    if(key==='storyline_v1'){backups.backup(id,text);library.touch(id)}
+    if(key==='storyline_v1'){backups.backup(id,text);library.touch(id,r.ok?statsOf(merged?valid(text):o):null)}
     return r;
   }
 
@@ -74,7 +74,9 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     const fid=fontIdOf(rel);if(fid)return fonts.gone(fid)?true:(typeof o.data==='string'&&fonts.write(fid,text));
     const w=workPath(rel);if(!w||(w.key==='storyline_v1'&&!okState(o)))return false;
     if(w.key==='storyline_v1'){delete wrote[w.id];const cur=works.loadOf(w.id,w.key).text;if(cur)backups.force(w.id,cur)}      // 덮어쓰기 전 이 기기 것을 백업
-    return works.writeOf(w.id,w.key,text).ok;
+    const ok=works.writeOf(w.id,w.key,text).ok;
+    if(ok&&w.key==='storyline_v1')library.setStats(w.id,statsOf(o));
+    return ok;
   }
   function syncConflict(rel,text,baseText){      // 양쪽에서 고친 작품: 카드 · 인물 단위로 합침 (같은 글을 둘 다 고친 곳은 작품 안에 남겨 두고 사용자가 고름)
     const w=workPath(rel),theirs=valid(text);if(!w||!okState(theirs)||tooNewData(theirs))return null;      // 더 새 앱의 글은 합치지 않음 (sync.js 가 먼저 거름)
@@ -83,16 +85,27 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     const {merged,conflicts}=mergeWork(valid(baseText),mine,theirs,newId);
     merged.version=Math.max(dataVersionOf(mine),dataVersionOf(theirs));      // 데이터 버전은 높은 쪽 (낮추면 옛 앱이 덮어쓸 수 있음)
     delete wrote[w.id];backups.force(w.id,curText);      // 합치기 전 이 기기 것을 백업
-    works.writeOf(w.id,w.key,JSON.stringify(merged));library.touch(w.id);
+    works.writeOf(w.id,w.key,JSON.stringify(merged));library.touch(w.id,statsOf(merged));
     const src=library.nov(w.id);
     return {name:src?src.name:'작품',asks:conflicts.length};
   }
+
+  /* 서재: 숫자가 아직 없는 작품(이 기능 전에 만든 작품)은 한 번만 읽어서 채움 */
+  const statTried=new Set();
+  function libraryView(){
+    for(const n of library.snapshot().novels){
+      if(n.stats||statTried.has(n.id))continue;statTried.add(n.id);
+      const t=works.loadOf(n.id,'storyline_v1').text,st=t?statsOf(valid(t)):null;if(st)library.setStats(n.id,st);
+    }
+    return library.snapshot();
+  }
+  const setNovelMeta=(id,patch)=>library.setMeta(id,patch);
 
   return {
     load,save,
     syncPaths,syncRead,syncWrite,syncConflict,syncIgnore,
     fontList:()=>fonts.list(),fontRead:id=>fonts.read(id),fontWrite:(id,text)=>fonts.write(id,text),fontRemove:id=>fonts.remove(id),
-    library:library.snapshot,
+    library:libraryView,setNovelMeta,
     createNovel:library.create,openNovel:library.open,renameNovel:library.rename,duplicateNovel,
     archiveNovel:library.archive,restoreNovel:library.restore,deleteNovel,
     loadPrefs:prefs.load,savePrefs:prefs.save,

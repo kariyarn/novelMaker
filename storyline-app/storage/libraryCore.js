@@ -3,6 +3,16 @@
 const newId=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const clean=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,80)||'새 작품';
 
+// 작품마다 사용자가 정하는 모양: 고정(pin) · 표지 색(cover) · 표지 그림(emoji) · 바꾼 시각(metaAt)
+const META=['pin','cover','emoji','metaAt'];
+const pick=n=>{const o={};for(const k of META)if(n[k]!=null)o[k]=n[k];return o};
+// 작품 글에서 서재에 보여 줄 숫자: 인물 수 · 카드 수(무덤 빼고) · 글자 수(빈칸 빼고)
+function statsOf(o){
+  if(!o||!Array.isArray(o.characters)||!Array.isArray(o.cards))return null;
+  const cards=o.cards.filter(c=>c&&!c.discarded);
+  return {p:o.characters.filter(c=>c&&c.kind!=='setting').length,c:cards.length,n:cards.reduce((a,c)=>a+String(c.text||'').replace(/\s+/g,'').length,0)};
+}
+const sameStats=(a,b)=>!!a&&!!b&&a.p===b.p&&a.c===b.c&&a.n===b.n;
 // 여러 목록을 하나로: 같은 작품은 더 최근에 고친 쪽, 영구 삭제한 작품(deleted)은 어느 쪽에서든 빠짐
 function mergeLibs(list){
   const out={version:1,current:(list[0]&&list[0].current)||null,novels:[]},seen=new Map(),gone=new Set();
@@ -12,8 +22,10 @@ function mergeLibs(list){
     if(!o){const c={...n};seen.set(n.id,c);out.novels.push(c)}
     else{
       const used=!o.fresh||!n.fresh;      // '저절로 생긴 빈 작품' 표시는 풀리기만 함: 한쪽이라도 풀렸으면 풀린 것
+      const look=(n.metaAt||0)>(o.metaAt||0)?pick(n):pick(o);      // 고정 · 표지는 글 수정 시각과 따로: 마지막으로 바꾼 쪽
       if((n.updated||0)>(o.updated||0))Object.assign(o,n);      // (풀 때 수정 시각은 그대로일 수 있어서 시각만 보면 옛 표시가 이김)
       if(used)delete o.fresh;
+      for(const k of META)delete o[k];Object.assign(o,look);
     }
   }));
   if(gone.size)out.deleted=[...gone];
@@ -33,11 +45,22 @@ function createLibraryOps({getLib,setLib,save,now=Date.now}){
   }
   const nov=id=>getLib().novels.find(n=>n.id===id);
   const current=()=>getLib().current;
-  function touch(id){      // 작품 내용을 저장했을 때: 처음 표시를 풀고, 1분에 한 번만 수정 시각 갱신
+  function touch(id,stats){      // 작품 내용을 저장했을 때: 처음 표시를 풀고, 1분에 한 번만 수정 시각 갱신
     const n=nov(id);if(!n)return;let dirty=false;
     if(n.fresh){delete n.fresh;dirty=true}
     if(now()-(n.updated||0)>60000){n.updated=now();dirty=true}
+    if(stats&&!sameStats(n.stats,stats)){if(!n.stats)dirty=true;n.stats=stats}      // 숫자만 바뀐 건 다음 목록 저장 때 같이 (글자 하나마다 목록을 쓰지 않게)
     if(dirty)save();
+  }
+  function setStats(id,stats){      // 동기화로 받은 작품 · 처음 채우기: 바로 저장
+    const n=nov(id);if(!n||!stats||sameStats(n.stats,stats))return false;n.stats=stats;save();return true;
+  }
+  function setMeta(id,patch){      // 고정 · 표지 색 · 표지 그림 (빈 값이면 지움 → 자동)
+    const n=nov(id);if(!n||!patch||typeof patch!=='object')return false;
+    if('pin' in patch){if(patch.pin)n.pin=true;else delete n.pin}
+    if('cover' in patch){const c=String(patch.cover||'');if(/^#[0-9a-f]{6}$/i.test(c))n.cover=c;else delete n.cover}
+    if('emoji' in patch){const e=String(patch.emoji||'').trim().slice(0,8);if(e)n.emoji=e;else delete n.emoji}
+    n.metaAt=Math.max(now(),(n.metaAt||0)+1);save();return true;
   }
   function add(id,name){getLib().novels.push({id,name:clean(name),created:now(),updated:now()});save();return id}
   const create=name=>add(newId(),name);
@@ -64,7 +87,7 @@ function createLibraryOps({getLib,setLib,save,now=Date.now}){
     next.current=cur;setLib(next);settle();
     save();
   }
-  return {nov,current,touch,add,create,open,rename,archive,restore,remove,snapshot,exportSync,adopt,settle,latestOpen,addFresh};
+  return {nov,current,touch,setStats,setMeta,add,create,open,rename,archive,restore,remove,snapshot,exportSync,adopt,settle,latestOpen,addFresh};
 }
 /* global module */
-if(typeof module!=='undefined')module.exports={newId,clean,mergeLibs,syncText,createLibraryOps};
+if(typeof module!=='undefined')module.exports={newId,clean,mergeLibs,statsOf,syncText,createLibraryOps};

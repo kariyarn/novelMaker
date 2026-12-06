@@ -558,3 +558,77 @@ test('창 1100px(앱 최소 크기)에서 구상 보드를 열면 맞춤이 너�
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('작품 서재: 새 작품 · 초성으로 찾기 · 고정 · 표지 · ⌘O 빠른 전환 · 다른 기기에도 고정과 숫자', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    const make=async name=>{await p.evaluate(()=>showShelf());await p.locator('.wsnew').click();await p.locator('.dlgin').fill(name);await p.keyboard.press('Enter');
+      await p.waitForFunction(n=>workName()===n,name)};
+    await make('붉은 실');await make('소금의 왕');
+    await p.evaluate(()=>{act(()=>{S.characters.push(newChar('하린'))});saveNow()});      // 숫자는 저장할 때 목록에 적힘
+    await p.evaluate(()=>showShelf());
+    assert.equal(await p.locator('.wt.cur .wnm').textContent(),'소금의 왕');
+    // 초성 찾기 → Enter 로 열기
+    await p.locator('.wsq').fill('ㅂㅇㅅ');
+    assert.deepEqual(await p.locator('.wt .wnm').allTextContents(),['붉은 실']);
+    assert.equal(await p.locator('.wt .wnm mark').count(),3);
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>workName()==='붉은 실'&&!document.querySelector('.wshelf'));
+    // ⋯ → 고정 · 표지
+    await p.evaluate(()=>showShelf());
+    const tile=p.locator('.wt',{has:p.locator('.wnm',{hasText:'소금의 왕'})});
+    await tile.hover();await tile.locator('.wmore').click();
+    await p.locator('.pop .pi',{hasText:/^고정$/}).click();
+    assert.equal(await p.locator('.wssec').first().textContent(),'📌 고정1');
+    await tile.hover();await tile.locator('.wmore').click();await p.locator('.pop .pi',{hasText:'표지 바꾸기'}).click();
+    await p.locator('.cvem',{hasText:'👑'}).click();
+    assert.equal(await tile.locator('.wem').textContent(),'👑');
+    assert.match(await tile.locator('.wst').textContent(),/인물 \d+카드 \d+/);
+    await p.keyboard.press('Escape');assert.equal(await p.locator('.wshelf').count(),0);
+    // 작품 메뉴: 고정한 작품이 맨 위 · 모든 작품 보기
+    await p.locator('.workbtn').click();
+    assert.equal(await p.locator('.pop .ptitle').first().textContent(),'📌 고정');
+    await p.keyboard.press('Escape');
+    // ⌘O 빠른 전환: 초성 + Enter
+    await p.keyboard.press('Control+o');await p.keyboard.type('ㅅㄱ');
+    assert.equal(await p.locator('.qsw .sr').count(),1);
+    await p.keyboard.press('Enter');await p.waitForFunction(()=>workName()==='소금의 왕');
+    await p.evaluate(()=>appShell.sync.now());
+    // 다른 기기: 고정 · 표지 · 숫자가 그대로
+    const B=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(B.page);await appReady(B.page);await skipTour(B.page);
+    const n=await B.page.evaluate(()=>{refreshLib();return LIB.novels.find(x=>x.name==='소금의 왕')});
+    assert.equal(n.pin,true);assert.equal(n.emoji,'👑');assert.ok(n.stats&&n.stats.p===1,'숫자: '+JSON.stringify(n.stats));
+    assert.deepEqual(A.problems,[]);assert.deepEqual(B.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('폰: 작품 시트 — 찾기 · 고정 · 작품 바꾸기', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const p=P.page;
+    await login(p);await appReady(p);await p.locator('#phone .phtop').waitFor();
+    await p.evaluate(()=>{const id=Repo.novels.create('검은 우산');Repo.novels.meta(id,{pin:true});refreshLib()});
+    await p.locator('.phwork').tap();
+    assert.equal(await p.locator('.phshelf .phsec').first().textContent(),'📌 고정');
+    await p.locator('.phwq').fill('ㄱㅇ');
+    assert.deepEqual(await p.locator('.phwr .phwt b').allTextContents(),['검은 우산']);
+    await p.locator('.phwr .phwo').first().tap();
+    await p.waitForFunction(()=>workName()==='검은 우산'&&!document.querySelector('.phshelf'));
+    await p.locator('.phwork').tap();await p.locator('.phwq').fill('');
+    const row=p.locator('.phwr',{has:p.locator('b',{hasText:'검은 우산'})});
+    await row.locator('.phwm').tap();await p.locator('.phrow',{hasText:'고정 풀기'}).tap();
+    assert.equal(await p.evaluate(()=>{refreshLib();return !!LIB.novels.find(n=>n.name==='검은 우산').pin}),false);
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

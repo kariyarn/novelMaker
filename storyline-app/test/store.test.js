@@ -175,3 +175,27 @@ test('목록 합치기: 한쪽에서 쓰기 시작한 빈 작품은 다른 쪽�
   ops.adopt(now,{merge:true});
   assert.deepEqual(lib.novels.map(n=>n.id).sort(),['a','b']);
 });
+
+test('서재 숫자: 저장할 때 인물 · 카드 · 글자 수를 목록에 적고, 없던 작품은 처음 볼 때 한 번 채움', ()=>{
+  const d=tmp(),s=open(d),id=s.current();
+  const w={characters:[{id:'a'},{id:'b'},{id:'s',kind:'setting'}],cards:[{id:'k1',text:'가 나 다'},{id:'k2',text:'라마',discarded:true}],episodes:[]};
+  s.save('storyline_v1',JSON.stringify(w));
+  assert.deepEqual(s.library().novels.find(n=>n.id===id).stats,{p:2,c:1,n:3});
+  // 숫자가 없는 옛 목록: 다시 열면 작품 파일을 읽어서 채움
+  const lf=path.join(main(d),'library.json'),lib=JSON.parse(fs.readFileSync(lf,'utf8'));lib.novels.forEach(n=>delete n.stats);
+  fs.writeFileSync(lf,JSON.stringify(lib));fs.writeFileSync(path.join(mirror(d),'library.json'),JSON.stringify(lib));
+  assert.deepEqual(open(d).library().novels.find(n=>n.id===id).stats,{p:2,c:1,n:3});
+});
+
+test('고정 · 표지: 저장되고, 목록을 합칠 때는 글 수정 시각과 상관없이 마지막으로 바꾼 쪽', ()=>{
+  const d=tmp(),s=open(d),id=s.current();
+  assert.equal(s.setNovelMeta(id,{pin:true,cover:'#d1617a',emoji:'🌙'}),true);
+  let n=s.library().novels[0];assert.equal(n.pin,true);assert.equal(n.cover,'#d1617a');assert.equal(n.emoji,'🌙');
+  s.setNovelMeta(id,{cover:'red',emoji:''});n=s.library().novels[0];assert.equal(n.cover,undefined);assert.equal(n.emoji,undefined);assert.equal(n.pin,true);
+  const {mergeLibs}=require('../storage/libraryCore');
+  const a={novels:[{id:'x',name:'글',updated:500,pin:true,metaAt:900}]};      // 고정은 이쪽이 나중
+  const b={novels:[{id:'x',name:'고친 글',updated:800,metaAt:100}]};      // 글은 이쪽이 나중
+  for(const l of [[a,b],[b,a]]){const m=mergeLibs(l).novels[0];assert.equal(m.name,'고친 글');assert.equal(m.pin,true);assert.equal(m.metaAt,900)}
+  const c={novels:[{id:'x',name:'글',updated:500,metaAt:1000}]};      // 나중에 고정을 풂
+  assert.equal(mergeLibs([a,c]).novels[0].pin,undefined);
+});
