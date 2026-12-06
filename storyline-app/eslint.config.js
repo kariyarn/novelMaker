@@ -54,14 +54,18 @@ module.exports=[
   {rules:shared},
   {      // 큰 창 화면 코드
     files:mainFiles,
-    languageOptions:{...ES,globals:{...globals.browser,...topNames(mainFiles),nativeStore:'readonly',appShell:'readonly'}},
+    languageOptions:{...ES,globals:{...globals.browser,...topNames(mainFiles),nativeStore:'readonly',appShell:'readonly',claudeDigest:'readonly'}},
+  },
+  {      // Claude 연결 정리 엔진: 화면(<script>) · Node(mcp · api) 둘 다에서 씀
+    files:['mcp/digest.js'],
+    languageOptions:{globals:{module:'writable'}},
   },
   {      // 포스트잇 창 화면 코드
     files:noteFiles,
     languageOptions:{...ES,globals:{...globals.browser,...topNames(noteFiles),noteApi:'readonly'}},
   },
   {      // Electron 메인 · 저장소 · 도구 · 테스트 (Node)
-    files:['*.js','storage/**/*.js','tools/**/*.js','test/**/*.js','note/preload.js'],
+    files:['*.js','storage/**/*.js','tools/**/*.js','test/**/*.js','note/preload.js','mcp/**/*.js','api/**/*.js'],
     ignores:[...mainFiles,...sharedStorage],
     languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node}},
   },
@@ -83,6 +87,6 @@ module.exports=[
   },
   {      // E2E: Node 에서 돌지만 win.evaluate(() => …) 안은 화면에서 돌아서 화면 이름도 씀
     files:['e2e/**/*.js'],
-    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node,...globals.browser,...topNames(mainFiles),appShell:'readonly',nativeStore:'readonly'}},
+    languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node,...globals.browser,...topNames(mainFiles),appShell:'readonly',nativeStore:'readonly',claudeDigest:'readonly'}},
   },
 ];

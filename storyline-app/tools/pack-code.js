@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const root=path.join(__dirname,'..');
 const pkg=require(path.join(root,'package.json'));
-const LIST=['main.js','updater.js','store.js','preload.js','index.html','package.json','storage','styles','src','note','build/icon.png'];      // launcher.js 는 설치본 것만 씀
+const LIST=['main.js','updater.js','claudeLink.js','mcp','store.js','preload.js','index.html','package.json','storage','styles','src','note','build/icon.png'];      // launcher.js 는 설치본 것만 씀
 const files={};
 const add=rel=>{const p=path.join(root,rel);if(!fs.existsSync(p))throw new Error('없는 파일: '+rel);
   if(fs.statSync(p).isDirectory()){for(const n of fs.readdirSync(p))add(path.posix.join(rel,n));return}

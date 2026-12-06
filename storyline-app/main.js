@@ -8,12 +8,13 @@ const sha1=t=>crypto.createHash('sha1').update(String(t),'utf8').digest('hex'); 
 const {tooNewData}=require('./storage/dataVersion');
 const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
+const {createClaudeLink}=require('./claudeLink');
 const {setLogDir,logDir,logError}=require('./storage/log');
 const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
 const NOTE_KEY='CommandOrControl+Alt+N';      // 포스트잇 꺼내기 · 숨기기 (앱이 뒤에 있어도)
 const NOTE_ARG='--note';      // 작업 표시줄 우클릭 → 포스트잇 모드로 바로 열기
-let store,cloud,cloudSync,updater,win=null,noteWin=null,tray=null,quitting=false;
+let store,cloud,cloudSync,updater,claude,win=null,noteWin=null,tray=null,quitting=false;
 const userFile=n=>path.join(app.getPath('userData'),n);
 const readJson=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){return d}};
 const logErr=where=>e=>logError(where,e);      // .catch(logErr('어디서')) 로 실패를 오류 기록에 남김
@@ -241,6 +242,15 @@ app.whenReady().then(()=>{
   //   다른 기기에서 쓰는 동안 뒤에 켜 둔 앱이 1분마다 작품을 통째로 받으면 서버 전송량(무료 등급 한도)이 금방 쌓여서
   const appActive=()=>!!BrowserWindow.getFocusedWindow();
   setInterval(()=>{const gap=cloudOn()&&appActive()?0:5*60*1000-5000;if(Date.now()-lastCheck>gap)runCheck()},60*1000);
+  /* Claude 연결: Claude 데스크톱 등록 · 제안함 (claudeLink.js · mcp/) */
+  claude=createClaudeLink({app,store,callMain,logError,isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
+  claude.start();
+  ipcMain.on('claude:status',e=>{e.returnValue=claude.status()});
+  ipcMain.handle('claude:connect',()=>claude.connect());
+  ipcMain.handle('claude:disconnect',()=>claude.disconnect());
+  ipcMain.handle('claude:codeCommand',()=>{try{return {ok:true,value:claude.codeCommand()}}catch(e){return {ok:false,error:e.message}}});
+  ipcMain.on('claude:pump',e=>{claude.pump();e.returnValue=true});
+  ipcMain.handle('claude:openClaude',()=>shell.openExternal('claude://').then(()=>true,()=>false));      // Claude 데스크톱 앱 열기 (없으면 false)
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});

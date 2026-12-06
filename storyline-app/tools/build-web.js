@@ -57,8 +57,8 @@ function build(){
   fs.writeFileSync(path.join(OUT,'index.html'),html);
   // 화면 코드 · 모양 · 아이콘
   const dirs=new Set(scripts.map(s=>s.split('/')[0]));
-  for(const d of dirs)if(d!=='storage')copy(d);
-  for(const s of scripts)if(s.startsWith('storage/'))copy(s);
+  for(const d of dirs)if(d!=='storage'&&d!=='mcp')copy(d);
+  for(const s of scripts)if(s.startsWith('storage/')||s.startsWith('mcp/'))copy(s);      // storage/ · mcp/ 는 화면이 쓰는 파일만 (나머지는 앱 · 서버 전용)
   copy('styles');copy('icon.svg');copy('build/icon.png','icon.png');
   copy('web/web.css');copy('web/icon-180.png');copy('web/icon-maskable.png');      // 웹 아이콘: tools/make-web-icons.js 로 만들어 둔 것
   fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
