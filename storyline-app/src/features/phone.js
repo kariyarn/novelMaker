@@ -394,14 +394,49 @@ function phSheetDrag(sh){
 const phRow=({label,sub,dot,on,fn,cls})=>h('button',{class:'phrow'+(on?' sel':'')+(cls?' '+cls:''),onclick:()=>{phSheetClose();fn()}},
   dot?h('i',{style:`background:${dot}`}):null,h('span',{class:'phl'},label),sub!=null?h('small',{},sub):null,on?h('b',{},'✓'):null);
 const phSec=t=>h('div',{class:'phsec'},t);
-// 작품만
+// 작품 (서재): 찾기 · 정렬 칩 · 고정 / 모든 작품 · 줄마다 ⋯ (고정 · 표지 색 · 이름 · 보관)
+let PH_SHELF={q:'',sort:'recent'};
 function phWorkSheet(){
   if(!Repo.novels||!LIB)return;
-  const works=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0));
   const reopen=()=>{ZEN=null;PHONE.rid=null;PHONE.view='write';phoneZen(phoneDefaultKey())};
-  phSheet('작품',[...works.map(n=>phRow({label:n.name,sub:shortDate(n.updated),on:n.id===LIB.current,fn:()=>{if(n.id===LIB.current)return;phCommit();switchNovel(n.id);reopen()}})),
-    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();phCommit();const before=LIB.current;await newNovel();refreshLib();if(LIB.current!==before)reopen()}},'＋ 새 작품'),      // 폰에서도 새 작품 · 이름 바꾸기 (PC 화면 왼쪽 위 작품 메뉴와 같음)
-    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();await renameNovel();PHONE.w=null;phoneDraw()}},'이 작품 이름 바꾸기')]);
+  const open=n=>{phSheetClose();if(n.id===LIB.current)return;phCommit();switchNovel(n.id);reopen()};
+  const rows=h('div',{class:'phshb'});
+  const draw=()=>{
+    let all=sortWorks(openWorks(),PH_SHELF.sort);const q=PH_SHELF.q.trim(),hits=new Map();
+    if(q)all=all.filter(n=>{const m=nameMatch(n.name,q);if(m)hits.set(n.id,m);return !!m});
+    const row=n=>h('div',{class:'phwr'+(n.id===LIB.current?' cur':''),style:`--c:${coverOf(n)}`},
+      h('button',{class:'phwo',onclick:()=>open(n)},h('span',{class:'phwc'}),
+        h('span',{class:'phwt'},h('b',{},markName(n.name,hits.get(n.id))),h('small',{},statLine(n))),h('span',{class:'phwa'},agoStr(n.updated))),
+      h('button',{class:'phwm','aria-label':`‘${n.name}’ 더 보기`,onclick:()=>phWorkMenu(n)},'⋯'));
+    const pins=q?[]:all.filter(n=>n.pin),rest=q?all:all.filter(n=>!n.pin);
+    rows.replaceChildren(...(pins.length?[phSec('고정'),h('div',{class:'phwg'},...pins.map(row))]:[]),
+      ...(rest.length?[phSec(q?'찾은 작품':pins.length?'모든 작품':'작품'),h('div',{class:'phwg'},...rest.map(row))]:[h('p',{class:'phwe'},q?`‘${q}’에 맞는 작품이 없어요.`:'작품이 없어요.')]));
+  };
+  const q=h('input',{class:'phwq',type:'search',placeholder:'찾기 (초성도 돼요)',value:PH_SHELF.q,'aria-label':'작품 찾기',oninput:()=>{PH_SHELF.q=q.value;draw()}});
+  const chips=h('div',{class:'phwch'},...SHELF_SORTS.map(([k,l])=>h('button',{class:PH_SHELF.sort===k?'on':'',onclick:e=>{PH_SHELF.sort=k;[...chips.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));draw()}},l.replace(' 고친 순','').replace('순',' 순'))),
+    h('button',{onclick:()=>phArchiveSheet()},'보관함'));
+  draw();
+  phSheet('작품',[q,chips,rows,
+    h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();phCommit();const before=LIB.current;await newNovel();refreshLib();if(LIB.current!==before)reopen()}},'＋ 새 작품')],'phshelf');
+}
+function phWorkMenu(n){
+  const back=()=>phWorkSheet();
+  phSheet(n.name,[
+    phRow({label:n.pin?'고정 풀기':'고정',fn:()=>{togglePin(n);back()}}),
+    phRow({label:'표지 색 바꾸기',fn:()=>phCoverSheet(n)}),
+    phRow({label:'이름 바꾸기',fn:async()=>{await renameWork(n);PHONE.w=null;phoneDraw();back()}}),
+    phRow({label:'보관함으로',fn:async()=>{const cur=n.id===LIB.current;await archiveWork(n);if(cur){PHONE.w=null;ZEN=null;PHONE.rid=null;phoneZen(phoneDefaultKey())}back()}})]);
+}
+function phCoverSheet(n){
+  const pick=c=>{Repo.novels.meta(n.id,{cover:c});refreshLib();phCoverSheet(LIB.novels.find(x=>x.id===n.id)||n)};
+  phSheet('표지 색',[h('div',{class:'cvrow phcv'},h('button',{class:'cvsw'+(n.cover?'':' on'),onclick:()=>pick('')},'자동'),...COVERS.map(c=>h('button',{class:'cvsw'+(n.cover===c?' on':''),style:`--c:${c}`,'aria-label':'표지 색',onclick:()=>pick(c)}))),
+    h('button',{class:'phrow phadd',onclick:()=>phWorkSheet()},'다 됐어요')]);
+}
+function phArchiveSheet(){
+  refreshLib();const arch=LIB.novels.filter(n=>n.archived).sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0));
+  phSheet('보관함',[arch.length?null:h('p',{class:'phwe'},'보관한 작품이 없어요.'),
+    ...arch.map(n=>phRow({label:n.name,sub:'복구',fn:()=>{restoreWork(n);phArchiveSheet()}})),
+    h('button',{class:'phrow phadd',onclick:()=>phWorkSheet()},'← 작품으로')].filter(Boolean));
 }
 // 인물 · 설정만 (새로 만들기도)
 function phEntSheet(){

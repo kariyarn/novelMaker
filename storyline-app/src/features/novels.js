@@ -12,13 +12,16 @@ function enterWork(opts){
 }
 function brandEl(){
   if(!Repo.novels||!LIB)return h('b',{class:'brand'},'캐릭터 스토리라인');
-  const b=h('button',{class:'brand workbtn','data-pop':'1',title:'작품 바꾸기 · 새 작품 · 복제 · 보관함',onclick:()=>popMenu(b,workItems)},curNovel().name,icon('chevD'));
+  const b=h('button',{class:'brand workbtn','data-pop':'1',title:'작품 바꾸기 · 서재 · 새 작품 · 보관함',onclick:()=>popMenu(b,workItems)},curNovel().name,icon('chevD'));
   return b;
 }
-function workItems(){
+function workItems(){      // 짧게: 고정한 작품 + 최근 5개 → 나머지는 서재(⌘O)
   refreshLib();
   const act=LIB.novels.filter(n=>!n.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)),arch=LIB.novels.filter(n=>n.archived).length;
-  return [{title:'작품'},...act.map(n=>({label:n.name,hint:shortDate(n.updated),on:n.id===LIB.current,fn:()=>switchNovel(n.id)})),'sep',
+  const pins=act.filter(n=>n.pin),recent=act.filter(n=>!n.pin).slice(0,5);
+  const row=n=>({label:n.name,hint:agoStr(n.updated),sw:coverOf(n),on:n.id===LIB.current,fn:()=>switchNovel(n.id)});
+  return [pins.length?{title:'고정'}:null,...pins.map(row),{title:pins.length?'최근':'작품'},...recent.map(row),
+    {label:`모든 작품 보기 (${act.length})…`,hint:IS_MAC?'⌘O':'Ctrl O',fn:()=>showShelf()},'sep',
     {label:'새 작품 만들기…',fn:newNovel},{label:'이 작품 이름 바꾸기…',fn:renameNovel},{label:'이 작품 복제',fn:dupNovel},'sep',
     {label:'보관함'+(arch?` (${arch})`:'')+'…',fn:showArchive},{label:'이 작품을 보관함으로…',fn:archiveCurrent}];
 }
@@ -50,20 +53,7 @@ async function archiveCurrent(){
   flushWork();if(!Repo.novels.archive(n.id))return toast('보관하지 못했어요');
   closePop();enterWork();toast(`‘${n.name}’을(를) 보관함으로 보냈어요`);
 }
-function showArchive(){
-  refreshLib();const arch=LIB.novels.filter(n=>n.archived).sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0));
-  openModal(mtitle('작품 보관함'),
-    h('p',{class:'muted'},'보관한 작품은 지워지지 않고 여기에 있어요. 복구하면 다시 작품 목록에 나타나요.'),
-    !arch.length?h('p',{class:'muted'},'보관한 작품이 없어요.'):null,
-    ...arch.map(n=>h('div',{class:'mrow'},
-      h('span',{class:'l'},h('b',{},n.name),h('div',{class:'muted'},`보관한 날 ${fmtFull(n.archivedAt||n.updated)}`)),
-      h('button',{onclick:()=>{Repo.novels.restore(n.id);refreshLib();renderTop();showArchive();toast(`‘${n.name}’을(를) 복구했어요`)}},'복구'),
-      h('button',{class:'quiet',style:'color:var(--warn)',title:'디스크에서도 완전히 지워요',onclick:async()=>{
-        if(!await askConfirm(`‘${n.name}’을(를) 영구 삭제할까요?\n파일까지 완전히 지워져서 되돌릴 수 없어요.`))return;
-        if(!await askConfirm('정말 영구 삭제할까요? 이 작품의 노트와 백업이 모두 사라져요.',{ok:'영구 삭제',danger:true}))return;
-        Repo.novels.remove(n.id);refreshLib();showArchive();toast('영구 삭제했어요')}},'영구 삭제'))),
-    closeRow(Repo.openFolder?h('button',{onclick:()=>Repo.openFolder('data')},'저장 폴더 열기'):null));
-}
+function showArchive(){showShelf('archive')}
 async function promptFirstName(){      // 예전 단일 파일에서 옮겨 온 첫 작품에 이름 붙이기
   const n=curNovel();if(!Repo.novels||!LIB||!n||!n.needsName)return;
   const name=((await askText('예전 데이터가 첫 작품으로 옮겨졌어요. 작품 이름을 정해 주세요','내 첫 작품'))||'').trim();

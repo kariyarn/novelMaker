@@ -222,6 +222,7 @@ app.whenReady().then(()=>{
   ipcMain.on('store:openNovel',(e,id)=>{e.returnValue=store.openNovel(id)});
   ipcMain.on('store:renameNovel',(e,id,n)=>{e.returnValue=store.renameNovel(id,n);syncSoon()});
   ipcMain.on('store:duplicateNovel',(e,id,n)=>{e.returnValue=store.duplicateNovel(id,n);syncSoon()});
+  ipcMain.on('store:setNovelMeta',(e,id,patch)=>{e.returnValue=store.setNovelMeta(id,patch);syncSoon()});
   ipcMain.on('store:archiveNovel',(e,id)=>{e.returnValue=store.archiveNovel(id);syncSoon()});
   ipcMain.on('store:restoreNovel',(e,id)=>{e.returnValue=store.restoreNovel(id);syncSoon()});
   ipcMain.on('store:deleteNovel',(e,id)=>{e.returnValue=store.deleteNovel(id);syncSoon()});
@@ -287,7 +288,7 @@ app.whenReady().then(()=>{
   const openLogs={label:'오류 기록 폴더 열기',click:()=>{fs.mkdirSync(logDir(),{recursive:true});shell.openPath(logDir())}};
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(isMac?[{role:'appMenu'}]:[]),
-    {label:'파일',submenu:[openData,openBak,openLogs,{type:'separator'},{label:'다른 기기 내용 받기',click:()=>runSync()},{type:'separator'},isMac?{role:'close'}:{role:'quit',label:'끝내기'}]},
+    {label:'파일',submenu:[{label:'작품 바꾸기…',accelerator:'CmdOrCtrl+O',registerAccelerator:false,click:()=>run('openWorkSwitch()')},{label:'작품 서재',click:()=>run('showShelf()')},{type:'separator'},openData,openBak,openLogs,{type:'separator'},{label:'다른 기기 내용 받기',click:()=>runSync()},{type:'separator'},isMac?{role:'close'}:{role:'quit',label:'끝내기'}]},
     {label:'편집',submenu:[
       {label:'되돌리기',accelerator:'CmdOrCtrl+Z',registerAccelerator:false,click:()=>run('undo()')},     // 메뉴 기본 동작이 앱의 되돌리기를 가로채지 않게 직접 연결
       {label:'다시 하기',accelerator:'Shift+CmdOrCtrl+Z',registerAccelerator:false,click:()=>run('redo()')},

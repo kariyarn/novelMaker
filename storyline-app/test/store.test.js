@@ -162,3 +162,40 @@ test('저장: 화면이 읽은 뒤 다른 곳(동기화 · iCloud)에서 파일�
   const ids=JSON.parse(fs.readFileSync(f,'utf8')).cards.map(c=>c.id).sort();
   assert.ok(ids.includes('k9')&&ids.includes('k4'),ids.join());
 });
+
+test('목록 합치기: 한쪽에서 쓰기 시작한 빈 작품은 다른 쪽의 옛 표시(fresh)로 되돌아가지 않음', ()=>{
+  const {mergeLibs,createLibraryOps}=require('../storage/libraryCore');
+  const T=1000;
+  const old={novels:[{id:'a',name:'내 첫 작품',updated:T,fresh:true}]};      // 다른 기기가 전에 받아 둔 것
+  const now={novels:[{id:'a',name:'내 첫 작품',updated:T}]};      // 쓰기 시작함 (1분 안이라 수정 시각은 그대로)
+  for(const l of [[old,now],[now,old]])assert.equal(mergeLibs(l).novels[0].fresh,undefined);
+  // 받는 기기에 자기가 쓴 작품이 있어도 받은 작품을 '저절로 생긴 빈 작품'으로 여겨 빼지 않음
+  let lib={version:1,current:'b',novels:[old.novels[0],{id:'b',name:'B',updated:T}]};
+  const ops=createLibraryOps({getLib:()=>lib,setLib:l=>{lib=l},save:()=>{}});
+  ops.adopt(now,{merge:true});
+  assert.deepEqual(lib.novels.map(n=>n.id).sort(),['a','b']);
+});
+
+test('서재 숫자: 저장할 때 인물 · 카드 · 글자 수를 목록에 적고, 없던 작품은 처음 볼 때 한 번 채움', ()=>{
+  const d=tmp(),s=open(d),id=s.current();
+  const w={characters:[{id:'a'},{id:'b'},{id:'s',kind:'setting'}],cards:[{id:'k1',text:'가 나 다'},{id:'k2',text:'라마',discarded:true}],episodes:[]};
+  s.save('storyline_v1',JSON.stringify(w));
+  assert.deepEqual(s.library().novels.find(n=>n.id===id).stats,{p:2,c:1,n:3});
+  // 숫자가 없는 옛 목록: 다시 열면 작품 파일을 읽어서 채움
+  const lf=path.join(main(d),'library.json'),lib=JSON.parse(fs.readFileSync(lf,'utf8'));lib.novels.forEach(n=>delete n.stats);
+  fs.writeFileSync(lf,JSON.stringify(lib));fs.writeFileSync(path.join(mirror(d),'library.json'),JSON.stringify(lib));
+  assert.deepEqual(open(d).library().novels.find(n=>n.id===id).stats,{p:2,c:1,n:3});
+});
+
+test('고정 · 표지: 저장되고, 목록을 합칠 때는 글 수정 시각과 상관없이 마지막으로 바꾼 쪽', ()=>{
+  const d=tmp(),s=open(d),id=s.current();
+  assert.equal(s.setNovelMeta(id,{pin:true,cover:'#d1617a'}),true);
+  let n=s.library().novels[0];assert.equal(n.pin,true);assert.equal(n.cover,'#d1617a');
+  s.setNovelMeta(id,{cover:'red'});n=s.library().novels[0];assert.equal(n.cover,undefined);assert.equal(n.pin,true);
+  const {mergeLibs}=require('../storage/libraryCore');
+  const a={novels:[{id:'x',name:'글',updated:500,pin:true,metaAt:900}]};      // 고정은 이쪽이 나중
+  const b={novels:[{id:'x',name:'고친 글',updated:800,metaAt:100}]};      // 글은 이쪽이 나중
+  for(const l of [[a,b],[b,a]]){const m=mergeLibs(l).novels[0];assert.equal(m.name,'고친 글');assert.equal(m.pin,true);assert.equal(m.metaAt,900)}
+  const c={novels:[{id:'x',name:'글',updated:500,metaAt:1000}]};      // 나중에 고정을 풂
+  assert.equal(mergeLibs([a,c]).novels[0].pin,undefined);
+});

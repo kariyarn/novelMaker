@@ -29,7 +29,6 @@
 :root[data-theme=contrast] .seg button{box-shadow:none}
 :root[data-theme=contrast] .tbtn.on{box-shadow:0 0 0 2px var(--acc)}
 :root[data-theme=contrast] .kcard.pool,:root[data-theme=contrast] .kcard.tl,:root[data-theme=contrast] .tlcol{border:1.5px solid #000}
-:root[data-theme=contrast] .kcard.board{box-shadow:0 0 0 1.5px #000}
 :root[data-theme=contrast] .ktext::placeholder{color:rgba(0,0,0,.65)}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#1c1c1e;--panel:#2c2c2e;--side:#242426;--ink:#f5f5f7;--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--acc:#8fb4dc;--acc-soft:rgba(143,180,220,.18);--onacc:#0f2238;--seg:rgba(255,255,255,.1);--segon:#636366;--board:#19191b;--dot:rgba(255,255,255,.13);--card:#2c2c2e;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--blur:rgba(28,28,30,.78)}}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--fill2) transparent}
@@ -204,10 +203,16 @@ button.quiet:hover{background:var(--acc-soft)}
 .dghost.off{height:0;opacity:0;margin-bottom:0;border-width:0}
 .bghost{position:absolute;box-sizing:border-box;border:2px dashed var(--acc);background:var(--acc-soft);border-radius:6px 6px 16px 6px;pointer-events:none;z-index:50;color:var(--acc);padding:10px 14px;font-size:.88em;font-weight:600;opacity:.92;transition:left .07s,top .07s}
 /* 코르크보드 카드: 포스트잇 */
-.kcard.board{position:absolute;color:#1d1d1f;background:var(--kc);background-image:linear-gradient(180deg,rgba(0,0,0,.022),rgba(0,0,0,.022) 24px,transparent 30px),linear-gradient(168deg,rgba(255,255,255,.42),rgba(255,255,255,0) 42%),linear-gradient(to top left,rgba(0,0,0,.055),rgba(0,0,0,0) 26%);border-radius:2px 2px 14px 2px;box-shadow:0 1px 1px rgba(0,0,0,.06),0 10px 18px -10px rgba(0,0,0,.35);cursor:grab;overflow:visible;padding-top:38px;transform:rotate(var(--rot,0deg));transition:box-shadow .18s,transform .18s}
-.kcard.board:hover{box-shadow:0 1px 1px rgba(0,0,0,.06),0 14px 24px -10px rgba(0,0,0,.4)}
+.kcard.board{position:absolute;color:#1d1d1f;background:var(--kc);background-image:linear-gradient(180deg,rgba(0,0,0,.022),rgba(0,0,0,.022) 24px,transparent 30px),linear-gradient(168deg,rgba(255,255,255,.42),rgba(255,255,255,0) 42%),linear-gradient(to top left,rgba(0,0,0,.055),rgba(0,0,0,0) 26%);border-radius:2px 2px 12px 2px;cursor:grab;overflow:visible;padding-top:38px;transform:rotate(var(--rot,0deg));transition:box-shadow .18s,transform .18s}
+/* 포스트잇 그림자: 여기 한 곳에서만 (상태가 겹치면 아래쪽이 이김 — :where 로 무게를 같게 맞춤)
+   평소 · 올렸을 때: 오른쪽 아래가 살짝 들린 그림자 (2026-12 다듬기) · 어두운 테마는 더 깊게 · 끄는 중 · 쓰는 중(파란 테두리) · 고대비 */
+.kcard.board{box-shadow:0 .5px 1px rgba(0,0,0,.07),0 2px 5px -1px rgba(0,0,0,.06),6px 9px 12px -9px rgba(0,0,0,.3)}
+.kcard.board:where(:hover){box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 14px -4px rgba(0,0,0,.1),8px 14px 18px -10px rgba(0,0,0,.34)}
+:where(.dk) .kcard.board{box-shadow:0 1px 2px rgba(0,0,0,.35),6px 10px 14px -8px rgba(0,0,0,.6)}
+:where(.dk) .kcard.board:where(:hover){box-shadow:0 2px 4px rgba(0,0,0,.4),8px 14px 20px -9px rgba(0,0,0,.7)}
+:where([data-theme=contrast]) .kcard.board{box-shadow:0 0 0 1.5px #000}
 .kcard.board.lift{cursor:grabbing;transform:rotate(calc(var(--rot,0deg) - .7deg)) scale(1.025);box-shadow:0 24px 34px -12px rgba(0,0,0,.45);transition:box-shadow .18s,transform .18s}
-.kcard.board.editing{cursor:default;transform:none;box-shadow:0 0 0 3px rgba(0,113,227,.55),0 14px 24px -10px rgba(0,0,0,.4)}
+.kcard.board.editing{cursor:default;transform:none;box-shadow:0 0 0 2px var(--acc),0 14px 24px -10px rgba(0,0,0,.4)}
 .kcard.board .kbar{position:absolute;left:0;right:0;top:6px;display:flex;align-items:center;gap:6px;padding:6px 8px;opacity:0;transition:opacity .15s;z-index:2}
 .kcard.board:hover .kbar,.kcard.board.editing .kbar{opacity:1}
 .kcard.board .kpill{background:rgba(255,255,255,.62)}

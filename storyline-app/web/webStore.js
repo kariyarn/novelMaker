@@ -100,6 +100,7 @@ function createWebStore(kv,{now=Date.now,onChange=()=>{}}={}){
     renameNovel:(id,n)=>core.renameNovel(id,n),
     duplicateNovel:(id,n)=>core.duplicateNovel(id,n),
     archiveNovel:id=>core.archiveNovel(id),
+    setNovelMeta:(id,patch)=>core.setNovelMeta(id,patch),
     restoreNovel:id=>core.restoreNovel(id),
     deleteNovel:id=>core.deleteNovel(id),
     loadPrefs:()=>core.loadPrefs(),

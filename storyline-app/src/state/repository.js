@@ -8,7 +8,7 @@ const Repo=NS?{
   writeAsync:NS.saveAsync?(k,t)=>NS.saveAsync(k,t).then(r=>!!(r&&r.ok)):null,      // 화면을 멈추지 않는 저장 (순서는 그대로 지켜짐)
   prefs:NS.savePrefs?{load:()=>NS.loadPrefs(),save:t=>NS.savePrefs(t),saveAsync:NS.savePrefsAsync?t=>NS.savePrefsAsync(t):null}:null,
   novels:NS.library?{list:()=>NS.library(),create:n=>NS.createNovel(n),open:id=>NS.openNovel(id),rename:(id,n)=>NS.renameNovel(id,n),
-    duplicate:(id,n)=>NS.duplicateNovel(id,n),archive:id=>NS.archiveNovel(id),restore:id=>NS.restoreNovel(id),remove:id=>NS.deleteNovel(id)}:null,
+    duplicate:(id,n)=>NS.duplicateNovel(id,n),archive:id=>NS.archiveNovel(id),meta:(id,patch)=>NS.setNovelMeta?NS.setNovelMeta(id,patch):false,restore:id=>NS.restoreNovel(id),remove:id=>NS.deleteNovel(id)}:null,
   backups:NS.backups?{list:()=>NS.backups(),read:n=>NS.readBackup(n),force:t=>NS.forceBackup(t)}:null,
   openFolder:NS.openDir?w=>NS.openDir(w):null,      // 'data' · 'backups' · 'logs'
   fonts:NS.fonts?{list:()=>NS.fonts(),read:id=>NS.fontRead(id),add:(id,t)=>NS.fontAdd(id,t),remove:id=>NS.fontRemove(id)}:null,      // 올린 글꼴 (동기화로 다른 기기와 같이 씀)

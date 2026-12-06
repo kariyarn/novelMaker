@@ -244,10 +244,6 @@
 /* 보드 포스트잇: 바탕체 글씨 · 두꺼운 별 테두리와 굵은 글씨 대신 종이 그림자 (별은 오른쪽 위 ★ 로) */
 .ui3 .kcard.board :is(.ktext,.kmir){font-family:var(--fr-story);font-size:calc(var(--fs,14px)*1.07);line-height:1.75}
 .ui3 .kcard.board[data-stars] :is(.ktext,.kmir){font-weight:400}
-.ui3 .kcard.board:not([data-shp]){background-image:none;border-radius:2px 2px 10px 2px}
-.ui3 .kcard.board[data-stars]{box-shadow:0 1px 0 rgba(120,95,0,.15),0 10px 18px -10px rgba(60,40,0,.45)}
-.ui3 .kcard.board[data-stars].selc{box-shadow:0 0 0 2px var(--acc),0 10px 18px -10px rgba(60,40,0,.45)}
-.ui3 .kcard.board[data-stars].editing{box-shadow:0 0 0 2px var(--acc),0 14px 26px -10px rgba(60,40,0,.5)}
 /* 인물 시트: 회색 입력 상자 대신 이름표 + 바탕체 글 */
 .ui3 #sheet .shead .nm{font:700 24px/1.3 var(--fr-story)}
 .ui3 #sheet .fl{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--sub);opacity:.8}

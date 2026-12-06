@@ -31,6 +31,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='s'||e.key==='S'){e.preventDefault();saveNow();toast('저장했어요')}
     else if(e.code==='KeyN'&&!e.shiftKey){e.preventDefault();newNoteShortcut()}
     else if((e.code==='KeyF'||e.code==='KeyK')&&!e.shiftKey){e.preventDefault();openSearch()}      // ⌘K: 다른 앱에서 익숙한 검색 단축키도
+    else if(e.code==='KeyO'&&!e.shiftKey){e.preventDefault();openWorkSwitch()}      // 작품 빠른 전환
     else if(e.code==='Slash'){e.preventDefault();showShortcuts()}
     else if(e.code==='KeyF'&&e.shiftKey){e.preventDefault();setFull(!document.body.classList.contains('full'))}
     return;
