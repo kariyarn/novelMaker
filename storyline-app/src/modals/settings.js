@@ -143,6 +143,8 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       row('보드에 보일 포스트잇',null,seg([['all','전체'],['unused','미사용'],['used','사용']],useMode(),k=>setSetting('useFilter',k))),
       SIMPLE?null:row('카드 무덤','화나 보관 칸에 안 넣은 카드는 이 기간이 지나면 무덤으로 가요 · 3일 전부터 D-3 표시 · 별 붙인 카드는 안 가요',seg([['3','3일'],['7','7일'],['14','14일'],['30','30일'],['0','끄기']],String(graveDays()),k=>{setSetting('graveDays',+k);if(graveTick())save();renderAll()})),
       row('화마다 분량','타임라인 화 머리 아래에 목표까지 얼마나 썼는지 얇은 막대로 · 공백 빼고 글자 수 · 이 작품에만',seg([['0','끄기'],['3000','3천 자'],['5000','5천 자'],['7000','7천 자'],['10000','1만 자']],String(+s.epGoal||0),k=>{setSetting('epGoal',+k);renderAll()})),
+      row('새 포스트잇 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),
+        sel(S.kinds.map(k=>[k.id,k.name]),defKindPick(p),v=>{setNewKind(p,v);showSettings()})))),
       row('새 포스트잇 크기',null,h('span',{class:'muted'},'가로'),seg([['s','소'],['m','중'],['l','대']],s.noteWk||'m',k=>setSetting('noteWk',k)),h('span',{class:'muted'},'세로'),seg([['s','소'],['m','중'],['l','대']],s.noteHk||'s',k=>setSetting('noteHk',k))),
       ...more('write',
         h('div',{class:'srow'},h('div',{class:'sl'},'카드 분류 · 색 · 단축키',h('span',{class:'muted'},'⌘ + 키로 그 분류의 포스트잇을 바로 만들어요')),

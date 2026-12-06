@@ -223,3 +223,8 @@ kbd{font:inherit;font-size:.74em;opacity:.55;margin-left:7px;letter-spacing:0}
 .empty{font-size:.95em}
 .kpill{max-width:10.5em}
 .kpill select{max-width:9em}
+/* 설정 → 새 포스트잇 분류: 인물 · 설정 · 미분류 */
+.nkind{display:inline-flex;align-items:center;gap:6px;margin-right:6px}.nkind select{padding:3px 6px}
+/* 보드에서 ⇧(또는 ⌘) + 빈 곳 끌기: 네모 안 포스트잇 여러 장 고르기 */
+.marq{position:absolute;z-index:50;pointer-events:none;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:4px}
+.kcard.mpre{outline:2.5px dashed var(--acc);outline-offset:1px}

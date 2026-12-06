@@ -216,7 +216,9 @@ function boardInteract(el,card,ta,key){
       run(e,(o,dx,dy)=>{cl();pos.x=o.x+dx;pos.y=o.y+dy;el.style.left=pos.x+'px';el.style.top=pos.y+'px';drawStringsSoon()},true);
       return;
     }
-    run(e,(o,dx,dy)=>{pos.x=o.x+dx;pos.y=o.y+dy;el.style.left=pos.x+'px';el.style.top=pos.y+'px';drawStringsSoon()},true);
+    const grp=MSEL.has(card.id)&&MSEL.size>1?[...MSEL].filter(id=>id!==card.id).map(id=>({p:boardMap(key)[id],el:document.querySelector(`.bview .kcard.board[data-id="${id}"]`)})).filter(g=>g.p&&g.el).map(g=>({...g,x:g.p.x,y:g.p.y})):[];      // 고른 카드 여러 장: 같이 옮김
+    run(e,(o,dx,dy)=>{pos.x=o.x+dx;pos.y=o.y+dy;el.style.left=pos.x+'px';el.style.top=pos.y+'px';
+      grp.forEach(g=>{g.p.x=Math.round(g.x+dx);g.p.y=Math.round(g.y+dy);g.el.style.left=g.p.x+'px';g.el.style.top=g.p.y+'px'});drawStringsSoon()},true);
   });
   el.addEventListener('dblclick',e=>{if(e.target.closest('select,button,label,.stars,.rz'))return;
     if(UI.mode==='all'){const to=eff(card)[0]||'none';UI.mode='story';UI.focusCard=null;setSel(to);setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x){selectCard(card.id);flashEl(x)}},120);return}      // 전체 보기: 그 카드의 인물 보드로

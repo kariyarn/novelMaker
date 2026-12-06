@@ -17,4 +17,14 @@ function kindFilterBtn(){
     on.length?`분류 ${on.length}/${S.kinds.length}`:'분류',h('span',{class:'caret'},'▾'));
   return b;
 }
+/* 보드마다 새 포스트잇 기본 분류: 인물 · 설정 · 미분류 보드에서 더블클릭 · ⌘N · 집중 모드로 만들 때 (설정 → 글쓰기 · 이 작품에만) */
+const NEWKIND_DEF={char:'scene',setting:'memo',none:'memo'};
+const placeOf=key=>{const e=charById(key);return e?(e.kind==='setting'?'setting':'char'):'none'};
+function defKindFor(key){
+  const p=placeOf(key),want=((S.settings.newKind||{})[p])||NEWKIND_DEF[p],k=S.kinds.find(x=>x.id===want);
+  if(!k)return quickKind();      // 지운 분류를 골라 뒀으면 평소대로
+  const on=kindsOn();return on.length&&!on.includes(k.id)?quickKind():k.id;      // 분류 필터로 숨긴 분류면 지금 보이는 분류로
+}
+function defKindPick(p){const want=((S.settings.newKind||{})[p])||NEWKIND_DEF[p];return S.kinds.some(k=>k.id===want)?want:(S.kinds[0]||{}).id}      // 설정 창에 보일 값
+function setNewKind(p,id){S.settings.newKind={...(S.settings.newKind||{}),[p]:id};saveNow()}
 const hk=k=>k?(IS_WEB()?'⌘⌥':'⌘')+k:'';

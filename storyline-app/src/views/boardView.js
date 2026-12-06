@@ -67,6 +67,7 @@ function renderBoard(m){
   // 빈 곳을 끌면 화면 이동(무한 패닝), 휠/트랙패드 스크롤도 이동, Ctrl(⌘)+휠은 확대·축소
   view.addEventListener('pointerdown',e=>{
     if(e.target!==view&&e.target!==world)return;if(e.button!==0&&e.button!==1)return;
+    if(e.button===0&&e.pointerType!=='touch'&&(e.shiftKey||modKey(e)))return marquee(view,e);      // ⇧ · ⌘ + 끌기: 네모로 여러 장 고르기
     document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());clearPinFocus();selectCard(null);
     const v=getView(key),sx=e.clientX,sy=e.clientY,ox=v.x,oy=v.y;view.classList.add('panning');view.setPointerCapture(e.pointerId);
     view._pan={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -92,7 +93,7 @@ function renderBoard(m){
     if(UI.mode==='all'||key==='grave')return;      // 전체 보기는 보기 전용 · 무덤에는 새로 만들지 않음
     const r=view.getBoundingClientRect(),v=getView(key);
     if(e.shiftKey)return addLabel(key,(e.clientX-r.left-v.x)/v.k-20,(e.clientY-r.top-v.y)/v.k-12);      // ⇧ + 더블클릭: 이름표 글자
-    addBoardCard(kindOf(quickKind()).id,(e.clientX-r.left-v.x)/v.k,(e.clientY-r.top-v.y)/v.k);
+    addBoardCard(defKindFor(key),(e.clientX-r.left-v.x)/v.k,(e.clientY-r.top-v.y)/v.k);
   });
   view.addEventListener('wheel',e=>{
     e.preventDefault();const r=view.getBoundingClientRect();
@@ -141,6 +142,24 @@ function boardCount(key,shown,hidden){
   const all=cardsOf(key).filter(c=>kindOk(c)&&!c.discarded&&!c.filed),us=all.filter(c=>episodeOf(c.id)||shelfOf(c.id)).length,un=all.length-us,m=useMode();
   return h('span',{class:'cnt bcnt'},h('span',{},`안 쓴 카드 ${un}`),us?h('span',{},` · 쓴 카드 ${us}`):null,
     us&&m!=='used'?h('span',{class:'useg',title:'화나 보관 칸에 넣은 카드를 보드에서 숨기거나 보이기'},segOld([['unused','쓴 카드 숨기기'],['all','보기']],m,k=>setSetting('useFilter',k))):null);
+}
+/* 네모 끌기로 여러 장 고르기: 네모에 걸친 포스트잇을 고른 카드(MSEL)에 더함 → 아래 막대에서 한꺼번에 · 고른 카드 중 하나를 끌면 같이 움직임 */
+function marquee(view,e){
+  e.preventDefault();document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());selectCard(null);
+  const r0=view.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,box=h('div',{class:'marq'});view.append(box);view.setPointerCapture(e.pointerId);
+  const els=[...view.querySelectorAll('.kcard.board[data-id]')].map(el=>({el,r:el.getBoundingClientRect()}));
+  let hit=[];
+  const mv=ev=>{if(ev.pointerId!==e.pointerId)return;
+    const x0=Math.min(sx,ev.clientX),x1=Math.max(sx,ev.clientX),y0=Math.min(sy,ev.clientY),y1=Math.max(sy,ev.clientY);
+    Object.assign(box.style,{left:x0-r0.left+'px',top:y0-r0.top+'px',width:x1-x0+'px',height:y1-y0+'px'});
+    hit=x1-x0<4&&y1-y0<4?[]:els.filter(({r})=>r.left<x1&&r.right>x0&&r.top<y1&&r.bottom>y0).map(o=>o.el);
+    els.forEach(({el})=>el.classList.toggle('mpre',hit.includes(el)))};
+  const up=ev=>{if(ev.pointerId!==e.pointerId)return;view.removeEventListener('pointermove',mv);view.removeEventListener('pointerup',up);view.removeEventListener('pointercancel',up);
+    box.remove();els.forEach(({el})=>el.classList.remove('mpre'));
+    if(ev.type==='pointercancel'||!hit.length)return;
+    hit.forEach(el=>MSEL.add(el.dataset.id));
+    document.querySelectorAll('.kcard[data-id]').forEach(x=>x.classList.toggle('msel',MSEL.has(x.dataset.id)));msRender()};
+  view.addEventListener('pointermove',mv);view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 }
 function addBoardCard(kindId,wx,wy){
   if(UI.mode==='all')return toast('전체 보기에서는 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');

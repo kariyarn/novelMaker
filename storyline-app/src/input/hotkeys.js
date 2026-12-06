@@ -59,10 +59,7 @@ function newNoteShortcut(kindId){
   if(UI.mode==='story'&&UI.folderView){const i=document.querySelector('.tadd input');if(i)i.focus();return}      // 표 보기에서는 새 항목 입력칸으로
   let kid;
   if(kindId)kid=kindOf(kindId).id;
-  else{      // 캐릭터를 보고 있으면 장면 · 대사, 그 밖(설정 노트 · 미분류 · 전체 · 타임라인)이면 메모
-    const e=onBoard()?charById(UI.sel):null,want=(e&&e.kind!=='setting')?'scene':'memo';
-    kid=(S.kinds.find(k=>k.id===want)||S.kinds[want==='memo'?S.kinds.length-1:0]).id;
-  }
+  else kid=defKindFor(onBoard()?UI.sel:'none');      // 보드마다 정한 기본 분류 (설정 → 글쓰기 · 처음엔 인물 = 장면 · 대사, 설정 · 미분류 = 메모) · 전체 · 타임라인은 미분류 기준
   if(onBoard()){if(document.querySelector('.bview'))addBoardCard(kid)}      // 화면 중앙 근처 임의 위치에 생성
   else act(()=>{const c=newCard(kid,'');S.cards.unshift(c);UI.focusCard=c.id;(UI.pnew=UI.pnew||new Set()).add(c.id);ensureKindVisible(kid);});
 }
