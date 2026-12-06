@@ -109,10 +109,12 @@ function createCloud({url=CLOUD.url,key=CLOUD.key,fetch,session,device=()=>'',sh
     keep:rel=>api('POST','/rest/v1/rpc/sl_keep',{p:rel,force:true}),      // 지금 서버에 있는 글을 바로 백업으로 (복구 직전에)
   };
   /* ---------- Claude 제안함 (supabase/schema.sql 의 sl_inbox · mcp/remote.js 가 넣음) ---------- */
+  let noInbox=false;      // 표가 아직 없는 서버(schema.sql 을 다시 안 돌림): 이번 실행 동안은 다시 묻지 않음
   const inbox={
-    async list(work){      // → [{id, work, reason, items, created_at}] 오래된 것부터 · 표가 아직 없으면 [] (schema.sql 을 다시 안 돌린 서버)
+    async list(work){      // → [{id, work, reason, items, created_at}] 오래된 것부터 · 표가 없으면 []
+      if(noInbox)return [];
       try{const rows=await api('GET',`/rest/v1/sl_inbox?select=id,work,reason,items,created_at&order=id.asc&limit=200${work?'&work=eq.'+encodeURIComponent(work):''}`);return Array.isArray(rows)?rows:[]}
-      catch(e){if(e.status===404)return [];throw e}
+      catch(e){if(e.status===404){noInbox=true;return []}throw e}
     },
     async remove(ids){ids=(ids||[]).filter(x=>Number.isInteger(+x)).map(Number);if(ids.length)await api('DELETE',`/rest/v1/sl_inbox?id=in.(${ids.join(',')})`)},
   };

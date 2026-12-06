@@ -237,3 +237,23 @@ test('앱 쪽: 화면 코드 목록에 정리 엔진 · 설치본 · 업데이�
   assert.match(fs.readFileSync(path.join(APP,'tools','pack-code.js'),'utf8'),/'claudeLink.js','mcp'/);
   const {createClaudeLink}=require('../claudeLink');assert.equal(typeof createClaudeLink,'function');
 });
+
+test('클라우드 제안함: 받기 · 작품별로 · 지우기 · 표가 없는 서버면 조용히 []', async()=>{
+  const {createCloud}=require('../storage/cloud');
+  const {SyncError}=require('../storage/syncCore');
+  const {fakeSupabase}=require('./fakeSupabase');
+  const sb=fakeSupabase({key:'key'});let sess=null;
+  const cloud=createCloud({url:'https://sb.test',key:'key',fetch:(u,o)=>sb.fetch(u,o),session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
+  assert.equal((await cloud.signIn('me@x.com','pw')).ok,true);
+  sb.inbox('u1','w1',[{type:'card',text:'하나'}],'이유');sb.inbox('u1','w2',[{type:'card',text:'둘'}]);sb.inbox('u2','w1',[{type:'card',text:'남의 것'}]);
+  const all=await cloud.inbox.list();assert.deepEqual(all.map(r=>r.items[0].text),['하나','둘']);      // 내 계정 것만
+  const w1=await cloud.inbox.list('w1');assert.equal(w1.length,1);assert.equal(w1[0].reason,'이유');
+  await cloud.inbox.remove(w1.map(r=>r.id));
+  assert.deepEqual((await cloud.inbox.list()).map(r=>r.work),['w2']);
+  await cloud.inbox.remove(['x',null]);      // 이상한 id 는 무시
+  // 제안함 표가 없는 옛 서버
+  const old=createCloud({url:'https://sb.test',key:'key',fetch:async(u,o)=>u.includes('sl_inbox')?{ok:false,status:404,text:async()=>'{}'}:sb.fetch(u,o),session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
+  let n=0;const counting=createCloud({url:'https://sb.test',key:'key',fetch:async(u,o)=>{if(u.includes('sl_inbox')){n++;return {ok:false,status:404,text:async()=>'{}'}}return sb.fetch(u,o)},session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
+  assert.deepEqual(await old.inbox.list(),[]);
+  await counting.inbox.list();await counting.inbox.list();assert.equal(n,1);      // 한 번 404 면 다시 묻지 않음
+});

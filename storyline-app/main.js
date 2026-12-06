@@ -107,8 +107,8 @@ let lastCheck=0;
 async function runCheck(){
   if(!syncOn())return {ok:false,skipped:true};
   lastCheck=Date.now();
-  takeClaudeInbox();
   const r=await eng().check();
+  if(r.ok)takeClaudeInbox();      // 확인이 된 뒤에 (로그인이 풀렸으면 확인 쪽이 먼저 알림)
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
   // 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
   if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();

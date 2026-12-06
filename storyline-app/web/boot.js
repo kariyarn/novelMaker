@@ -223,9 +223,9 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   async function runCheck(){
     if(tabAsleep)return {ok:false,skipped:true,error:'다른 탭에서 쓰는 중'};
     lastCheck=Date.now();
-    takeClaude();
     const r=await engine.check();
     if(r.status===401)return relogin();
+    if(r.ok)takeClaude();
     if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
     call('onSyncCheck',r);
     return r;
