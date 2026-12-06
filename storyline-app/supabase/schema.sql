@@ -140,3 +140,22 @@ revoke all on function public.sl_keep(text, boolean) from public, anon;
 revoke all on function public.sl_versions_list(text) from public, anon;
 grant execute on function public.sl_keep(text, boolean) to authenticated;
 grant execute on function public.sl_versions_list(text) to authenticated;
+
+-- Claude 제안함: claude.ai 커넥터(api/mcp.js)가 넣은 제안을 앱 · 웹이 받아 'Claude 제안' 포스트잇으로 넣고 지움
+--   work: 작품 id · items: [{type:'card', text, characters, episode} | {type:'wiki', title, body, about}]
+create table if not exists public.sl_inbox(
+  id         bigserial   primary key,
+  user_id    uuid        not null default auth.uid() references auth.users(id) on delete cascade,
+  work       text        not null check (work ~ '^[A-Za-z0-9_-]{1,64}$'),
+  reason     text,
+  items      jsonb       not null check (jsonb_typeof(items) = 'array' and octet_length(items::text) < 200000),
+  created_at timestamptz not null default now()
+);
+create index if not exists sl_inbox_by_user on public.sl_inbox(user_id, id);
+alter table public.sl_inbox enable row level security;
+drop policy if exists "sl_inbox: 내 것만" on public.sl_inbox;
+create policy "sl_inbox: 내 것만" on public.sl_inbox for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, delete on public.sl_inbox to authenticated;
+grant usage on sequence public.sl_inbox_id_seq to authenticated;
+revoke all on public.sl_inbox from anon;

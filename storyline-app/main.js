@@ -107,12 +107,21 @@ let lastCheck=0;
 async function runCheck(){
   if(!syncOn())return {ok:false,skipped:true};
   lastCheck=Date.now();
+  takeClaudeInbox();
   const r=await eng().check();
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
   // 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
   if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
+}
+// claude.ai 커넥터로 들어온 제안(서버 제안함)을 이 기기 제안함으로 옮기고 서버에서 지움 (claudeLink.js 가 지금 작품에 넣음)
+let claudeTaking=false;
+async function takeClaudeInbox(){
+  if(claudeTaking||!claude||!cloud||!cloud.user())return;claudeTaking=true;
+  try{const rows=await cloud.inbox.list();if(rows.length){claude.addRemote(rows);await cloud.inbox.remove(rows.map(r=>r.id))}}
+  catch(e){logError('Claude 제안 받기 (서버)',e)}
+  finally{claudeTaking=false}
 }
 let syncFirst=0;
 const syncSoon=()=>{if(!syncOn())return;clearTimeout(syncTimer);if(!syncFirst)syncFirst=Date.now();      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)

@@ -32,6 +32,7 @@ async function fromNet(req){
 self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url);
   if(req.method!=='GET'||u.origin!==self.location.origin)return;
+  if(/^\/(api|oauth|\.well-known)\//.test(u.pathname))return;      // Claude 연결(원격 커넥터 · 로그인): 담아 두지 않고 늘 서버로
   if(req.mode==='navigate'){
     e.respondWith((async()=>{
       try{const r=await fromNet(req);offlineClients.delete(e.resultingClientId);return r}

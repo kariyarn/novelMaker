@@ -8,11 +8,54 @@
     {
       "source": "/(.*)",
       "headers": [
-        {"key": "X-Content-Type-Options", "value": "nosniff"},
-        {"key": "Referrer-Policy", "value": "no-referrer"},
-        {"key": "X-Frame-Options", "value": "DENY"},
-        {"key": "Cache-Control", "value": "no-cache"}
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/oauth?r=prm"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/:rest*",
+      "destination": "/api/oauth?r=prm"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "/api/oauth?r=asm"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server/:rest*",
+      "destination": "/api/oauth?r=asm"
+    },
+    {
+      "source": "/oauth/:r",
+      "destination": "/api/oauth?r=:r"
     }
   ]
 }

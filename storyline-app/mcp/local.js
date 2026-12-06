@@ -56,18 +56,20 @@ const mcp=createMcp({source,version:'1.0.0'});
 module.exports={source,library,workFile,mcp};
 
 if(require.main===module){
-  let buf='';
+  let buf='',chain=Promise.resolve();      // 받은 순서대로 하나씩 (끝나기 전에 꺼지지 않게 사슬로 이음)
   const send=o=>{if(o)process.stdout.write(JSON.stringify(o)+'\n')};
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data',async chunk=>{
-    buf+=chunk;let i;
-    while((i=buf.indexOf('\n'))>=0){
-      const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
-      let msg;try{msg=JSON.parse(line)}catch(e){send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}});continue}
+  async function one(line){
+    let msg;try{msg=JSON.parse(line)}catch(e){return send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}})}
+    try{
       if(Array.isArray(msg)){const rs=(await Promise.all(msg.map(m=>mcp.handle(m)))).filter(Boolean);if(rs.length)send(rs)}
       else send(await mcp.handle(msg));
-    }
+    }catch(e){process.stderr.write(String(e&&e.stack||e)+'\n')}
+  }
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data',chunk=>{
+    buf+=chunk;let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line)chain=chain.then(()=>one(line))}
   });
-  process.stdin.on('end',()=>process.exit(0));
+  process.stdin.on('end',()=>{const rest=buf.trim();if(rest)chain=chain.then(()=>one(rest));chain.then(()=>process.exit(0))});
   process.stderr.write(`노벨메이커 Claude 연결: ${MAIN}\n`);
 }

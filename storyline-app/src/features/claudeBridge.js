@@ -66,6 +66,10 @@ const claudeBridge={
   },
 };
 
+/* 웹(web/boot.js): 서버 제안함 줄 → ingest */
+function claudeWorkId(){return typeof LIB!=='undefined'&&LIB?LIB.current:null}
+function claudeIngestRows(work,rows){return claudeBridge.ingest(work,rows.map(r=>({id:'r'+r.id,at:Date.parse(r.created_at)||Date.now(),via:'remote',reason:r.reason||'',items:Array.isArray(r.items)?r.items:[]})))}
+
 /* ---------- Claude에게 물어보기: 요청 글을 만들어 복사하고 Claude 를 엶 ---------- */
 function claudeContext(){
   const w=workName(),sel=UI.sel&&charById(UI.sel);
@@ -92,7 +96,7 @@ async function claudeSend(text){
 function showClaudeAsk(){
   const c=claudeContext();
   const ta=h('textarea',{class:'claude-q',rows:5,placeholder:'직접 물어보기 — 예: 하린이 도윤에게 마음을 여는 계기가 너무 갑작스러운지 봐 줘','aria-label':'Claude 에게 보낼 요청'});
-  const items=CLAUDE_ASKS.map(([g,label,f])=>{const t=f(c);return t?h('button',{class:'claude-ask',title:t,onclick:()=>{ta.value=t;ta.focus()}},h('small',{},g),label):null}).filter(Boolean);
+  const items=CLAUDE_ASKS.map(([g,label,f])=>{const t=f(c);return t?h('button',{class:'claude-ask',title:t,'aria-label':label,onclick:()=>{ta.value=t;ta.focus()}},h('small',{},g),label):null}).filter(Boolean);
   openModal(mtitle('Claude에게 물어보기'),
     h('p',{class:'muted'},`‘${c.w}’${c.who?` · ${c.who}`:''} — 요청 글을 고르거나 적고 보내면 복사해서 Claude 를 열어요. Claude 는 노벨메이커 연결로 작품을 직접 읽고, 제안은 ‘Claude 제안’ 포스트잇으로 들어와요.`),
     h('div',{class:'claude-asks'},...items),ta,
