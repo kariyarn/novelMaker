@@ -74,7 +74,6 @@ const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR","Batang","AppleMyungjo",seri
 const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f]||FONT_BASE);      // 글꼴 설정 값 → CSS (폰 화면 글꼴 고르기도 같은 것)
 function applySettings(){
   const s=S.settings,r=document.documentElement;
-  document.body.classList.add('ui2','ui3');
   document.body.classList.add('tidy');      // 화면 다듬기 (styles/tidy.css): 글자 · 버튼 · 모서리 · 그림자를 몇 단계로 맞춤
   if(s.look)delete s.look;      // 없앤 '예전 모양' 설정 (2026-12)
   if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본

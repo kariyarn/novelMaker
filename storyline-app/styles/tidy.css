@@ -78,12 +78,12 @@ body.tidy .phead{gap:8px}
 body.tidy .srow{padding-top:16px!important;padding-bottom:16px!important}
 
 /* ---------- 5. 바탕색 하나 ---------- */
-body.tidy.ui3 #app.m-tl2 #mid{background:var(--bg)}
+body.tidy #app.m-tl2 #mid{background:var(--bg)}
 
 /* ---------- 6. 자잘한 마감 ---------- */
 /* 한글 꼬리표의 넓은 자간을 좁힘 */
-body.tidy.ui3 #sheet .fl,body.tidy.ui3 #left .lbh>b,body.tidy .frch .tlhead b.frno,body.tidy .frlb{letter-spacing:.02em!important;opacity:1!important}
-body.tidy.ui3 #sheet .fl{font-size:var(--td-xs)!important;font-weight:500!important;margin-top:8px}
+body.tidy #sheet .fl,body.tidy #left .lbh>b,body.tidy .frch .tlhead b.frno,body.tidy .frlb{letter-spacing:.02em!important;opacity:1!important}
+body.tidy #sheet .fl{font-size:var(--td-xs)!important;font-weight:500!important;margin-top:8px}
 /* 시트의 글 칸이 '쓸 수 있는 곳'으로 보이게 */
 body.tidy #sheet :is(textarea.fval,textarea.box,input.role){background:transparent!important;border-radius:0!important;padding:6px 0!important;min-height:32px}      /* 입력칸 상자 대신 밑줄 글 (2026-12 · 밑줄은 calm.css) */
 body.tidy #sheet :is(textarea.fval,textarea.box,input.role):focus{background:transparent!important}
@@ -107,6 +107,6 @@ body.tidy .frcast i{font-size:11.5px}
 /* 작품 노트의 아이디어 머리: 좁아지면 버튼이 잘리지 않고 아랫줄로 내려감 */
 body.tidy .wbhead{flex-wrap:wrap;row-gap:8px}
 /* 카드 도구 막대의 분류 이름이 잘리지 않게 */
-body.tidy.ui3 .kcard.tl.fr .khead .kpill select{max-width:9em}
+body.tidy .kcard.tl.fr .khead .kpill select{max-width:9em}
 /* 빈 화의 '제목' 안내는 진짜 제목과 헷갈리지 않게 흐리고 가늘게 */
 body.tidy .tlhead input::placeholder{opacity:.45;font-weight:400}

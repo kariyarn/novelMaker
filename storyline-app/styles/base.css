@@ -53,11 +53,11 @@ select{cursor:pointer}
 .seg button.on{background:var(--segon);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
 button.ico{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;background:transparent}
 button.ico:hover{background:var(--fill)}
-button.quiet{background:transparent;color:var(--acc)}
+button.quiet{background:transparent}
 button.quiet:hover{background:var(--acc-soft)}
 /* 상단 */
 #top{display:flex;align-items:center;background:var(--blur);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);position:relative;z-index:5}
-.brand{font-weight:650;letter-spacing:-.02em}
+.brand{letter-spacing:-.02em}
 #banner{display:none;align-items:center;justify-content:center;gap:12px;padding:6px 16px;background:var(--acc-soft);font-size:.9em}
 #banner.on{display:flex}
 /* 레이아웃 */
@@ -112,7 +112,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .sw{width:20px;height:20px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 .sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
 .sgrp{padding:2px 20px 10px}
-.sgh{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;user-select:none}
+.sgh{cursor:pointer;font-weight:600;user-select:none}
 .sgh:hover{color:var(--ink)}
 .frow{margin:6px 0 10px}
 .fhead{display:flex;align-items:center}
@@ -126,7 +126,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .rel input{grid-column:1/3;background:var(--panel)}
 .stage{padding:0 9px;font-size:.8em;font-weight:600}
 /* 보드 */
-.mbar{display:flex;align-items:center;border-bottom:.5px solid var(--line);-webkit-backdrop-filter:blur(14px);flex-wrap:wrap;position:relative;z-index:4}
+.mbar{display:flex;align-items:center;-webkit-backdrop-filter:blur(14px);flex-wrap:wrap;position:relative;z-index:4}
 .mbar b{font-size:1.05em;font-weight:650;letter-spacing:-.02em}
 .kchipbtn{border-radius:99px;font-size:.88em;font-weight:500}
 .kchipbtn i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--kc);margin-right:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
@@ -237,15 +237,14 @@ button.quiet:hover{background:var(--acc-soft)}
 .pfilt select,.pfilt input{font-size:.88em;padding:2px 8px}
 .chip{border-radius:99px;cursor:pointer;background:var(--fill);user-select:none;font-weight:500;transition:background .12s}
 .chip:hover{background:var(--fill2)}
-.chip.on{background:var(--acc);color:var(--onacc,#fff)}
 .plist{flex:1}
 .plist.over{box-shadow:inset 0 0 0 3px var(--acc);border-radius:12px}
 /* 타임라인 */
-.tlcols{flex:1;display:flex;gap:14px;overflow:auto;padding:18px;align-items:flex-start;cursor:grab}
+.tlcols{flex:1;display:flex;overflow:auto;align-items:flex-start;cursor:grab}
 .tlcols.panning,.tlline.panning{cursor:grabbing}
 .tlline{cursor:grab}
 .tlcols.panning *,.tlline.panning *{cursor:grabbing!important}
-.tlcol{flex:0 0 var(--tlw,250px);background:var(--panel);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:100%;border:.5px solid var(--line)}
+.tlcol{flex:0 0 var(--tlw,250px);display:flex;flex-direction:column;max-height:100%}
 .tlhead{display:flex;align-items:center;gap:6px;padding:10px 12px 2px}
 .tlcopy{opacity:0;transition:opacity .15s;padding:2px 6px;color:var(--sub)}.tlcopy .ic svg{width:16px;height:16px}.tlcol:hover .tlcopy,.tlbox:hover .tlcopy,.tlcopy:focus-visible{opacity:.85}.tlcopy:hover{opacity:1;color:var(--acc)}
 .tlhead b{background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:0 10px;white-space:nowrap;font-weight:650}
@@ -260,7 +259,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .tlbody.mu{-webkit-mask-image:linear-gradient(to top,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to top,#000 calc(100% - 34px),transparent)}
 .tlbody.mu.md{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
 .tlbody.over{background:var(--acc-soft);border-radius:10px}
-.tlhint{color:var(--sub);font-size:.85em;text-align:center;padding:18px 0}
+.tlhint{color:var(--sub);text-align:center}
 .addcol{flex:0 0 130px;border:1.5px dashed var(--fill2);border-radius:16px;padding:16px;text-align:center;color:var(--sub);cursor:pointer;background:transparent;transition:.15s}
 .addcol:hover{background:var(--fill);color:var(--acc);border-color:var(--acc)}
 /* 모달 / 알림 */

@@ -239,7 +239,7 @@ function renderTimeline(m){
    },{passive:false});
    cols.addEventListener('pointerdown',()=>{tgt=null});}
   // 화가 많으면 화면 가까운 칸만 채우고 나머지는 같은 폭의 빈 틀 (밀어서 가까워지면 채움) — 큰 작품에서 무엇을 바꿔도 300칸을 다 그리고 재느라 느리던 것
-  const VIRT=hi-lo>24,cw=(UIP.tlw||250)+(document.body.classList.contains('ui3')?26:14),x0=((RMKEEP.tlcols||[0])[0])||0;
+  const VIRT=hi-lo>24,cw=(UIP.tlw||250)+26,x0=((RMKEEP.tlcols||[0])[0])||0;
   const a=lo+Math.floor(x0/cw)-3,b=a+Math.ceil(innerWidth/cw)+6;
   if(TLCIO)TLCIO.disconnect();TLCIO=VIRT?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){TLCIO.unobserve(en.target);tlFillCol(en.target,true)}}),{rootMargin:'0px 1200px'}):null;
   E.slice(lo,hi).forEach((ep,j)=>{if(!shown(lo+j))return;const i=lo+j,col=h('div',{class:'tlcol','data-ep':i});

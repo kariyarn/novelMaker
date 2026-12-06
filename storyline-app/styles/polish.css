@@ -2,8 +2,6 @@
 :root{--r:12px;--ease:cubic-bezier(.2,.7,.2,1)}
 body{letter-spacing:-.011em}
 button{padding:5px 12px;font-weight:500}
-#top{padding:10px 20px;gap:12px}
-.brand{font-size:1.08em;margin-right:14px}
 .phead{padding:16px 16px 8px}
 .phead b{letter-spacing:.04em;text-transform:none}
 .panel{scrollbar-gutter:stable}
@@ -12,7 +10,6 @@ button{padding:5px 12px;font-weight:500}
 .mbar .seg{padding:2px}
 .mbar .seg button{padding:2px 11px;font-size:.88em}
 .vsep{width:1px;height:18px;background:var(--line);margin:0 2px}
-.menubtn{background:var(--fill)}
 .menubtn .caret{font-size:.7em;opacity:.55;margin-left:5px}
 .kchipbtn{background:var(--fill);padding:3px 11px 3px 9px}
 .glab{font-size:.8em;font-weight:650;color:var(--sub);margin-right:2px;white-space:nowrap}
@@ -114,7 +111,6 @@ input[type=range]{accent-color:var(--acc)}
 .dk-b .ic svg{width:17px;height:17px}
 .dk-b.dk-new{background:var(--acc);color:var(--onacc,#fff)}
 .dk-b.dk-new:hover{filter:brightness(1.08);background:var(--acc)}
-.dk-b.dk-on{color:var(--acc);background:var(--acc-soft)}
 .dk-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .dk-zoom{display:inline-flex;align-items:center}
 .dk-zoom .ico{padding:5px 8px}
@@ -123,7 +119,6 @@ input[type=range]{accent-color:var(--acc)}
 .minimap{bottom:76px}
 .topic{color:var(--ink)!important;min-width:32px!important;min-height:30px!important}
 .topic .ic svg{width:18px;height:18px}
-.demotag{font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:99px;padding:1px 9px;margin-left:-4px}
 .bfull{position:absolute;top:10px;right:12px;z-index:7;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--blur);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow),0 0 0 .5px var(--line);color:var(--ink)}
 .bfull:hover{background:var(--panel);color:var(--acc)}
 .bfull .ic svg{width:17px;height:17px}
@@ -203,7 +198,6 @@ kbd{font:inherit;font-size:.74em;opacity:.55;margin-left:7px;letter-spacing:0}
 .sc .val{min-width:3.4em;text-align:center}
 .sizes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%}
-.stabs{margin:4px 0 6px}
 .tdots{display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:wrap;width:100%}
 .tlab{text-align:left;flex:none}
 .tdots+.tdots{margin-top:8px}
