@@ -1,4 +1,4 @@
-// Claude 연결 · 원격 MCP 서버 (claude.ai → 설정 → 커넥터 → 사용자 지정 커넥터 → https://<웹 주소>/api/mcp)
+// Claude 연결 · 원격 MCP 서버 (claude.ai/customize/connectors → ＋ 추가 → 사용자 지정 커넥터 추가 → https://<웹 주소>/api/mcp)
 //   Streamable HTTP: POST 로 JSON-RPC 를 받아 JSON 으로 답함 (세션 · 스트림 없음). 로그인은 api/oauth.js
 const {mcpFor,sb}=require('../mcp/remote');
 
