@@ -54,6 +54,7 @@ function createWindow({hidden=false}={}){
   win.webContents.once('did-finish-load',()=>{setTimeout(()=>runPush().then(()=>runCheck()),1500);global.appUpdate&&global.appUpdate.ok()});      // 화면이 떴으니 새 앱 코드는 정상 (launcher.js) · 지난번에 못 올린 것 올리고 새 내용 확인
   win.on('focus',()=>{if(Date.now()-lastCheck>10*1000)runCheck()});      // 다른 컴퓨터에서 쓰다 왔을 때: 확인하고 바로 받음
   win.webContents.on('render-process-gone',(e,d)=>logError('큰 창 화면이 멈춤',d&&d.reason));
+  for(const ev of ['minimize','hide'])win.on(ev,()=>{if(win&&!win.isDestroyed())win.webContents.send('win:hidden')});      // 잠긴 작품: 최소화했다 돌아오면 암호 (src/features/lock.js)
   win.on('closed',()=>{win=null;app.quit()});      // 큰 창을 닫으면 끔 (숨은 포스트잇 창이 남아 있어도)
 }
 

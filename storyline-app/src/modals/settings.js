@@ -160,6 +160,8 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       ...syncRows(row),
       ...appUpdRows(row),
       row('내보내기',null,h('button',{onclick:()=>showManuscriptExport([0,S.episodes.length])},'원고 .txt'),h('button',{onclick:exportTimelineMd},'타임라인 .md'),h('button',{onclick:()=>exportWikiMd()},'위키 .md'),h('button',{onclick:exportSheetsMd},'인물 · 설정 .md'),h('button',{onclick:exportBoardPng},'코르크보드 .png')),
+      row('작품 암호',lockOn()?'걸려 있어요 · 이 작품을 열 때 · 앱을 다시 켤 때 · 최소화했다 돌아올 때 물어요':'이 작품에만 · 다른 기기에서도 같은 암호',
+        ...(lockOn()?[h('button',{onclick:()=>{closeModal();lockNow()}},'지금 잠그기'),h('button',{onclick:lockChange},'암호 바꾸기…'),h('button',{onclick:lockRemove},'암호 풀기…')]:[h('button',{onclick:lockSetup},'암호 걸기…')])),
       row('정리',null,h('button',{onclick:showTrash},`휴지통 (${S.trash.length})`),S.demo?h('button',{onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지울까요?')){closeModal();clearDemo()}}},'예시 지우고 시작'):null),
       ...(Repo.openFolder?more('data',row('폴더',null,h('button',{onclick:()=>Repo.openFolder('data')},'저장 폴더 열기'),h('button',{onclick:()=>Repo.openFolder('backups')},'백업 폴더 열기'),h('button',{title:'저장 · 백업 · 동기화가 실패하면 여기에 기록돼요',onclick:()=>Repo.openFolder('logs')},'오류 기록 폴더 열기'))):[])]};
   openModal(h('h3',{class:'mtitle'},'설정'),

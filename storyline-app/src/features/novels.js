@@ -7,7 +7,7 @@ function afterWorkChange(){refreshLib();document.title=`${workName()} — 캐릭
 function flushWork(){if(typeof wkFlushNow==='function')wkFlushNow();cancelPendingSave();if(UI.noSave)return;saveNow();saveUIPNow(true)}      // 작품을 바꾸기 전: 동기로 바로 저장
 function enterWork(opts){
   initWork(opts);if(graveTick())save();resetUI();resetHistory();
-  afterWorkChange();renderAll();
+  afterWorkChange();renderAll();lockCheck();      // 잠긴 작품이면 암호부터
   if(pendingConflicts().length)setTimeout(showSyncConflicts,300);      // 다른 기기와 다르게 고친 글이 남아 있으면 고르게
 }
 function brandEl(){
