@@ -28,6 +28,13 @@ function claudeMdHtml(md){
   });
   return out.map(x=>typeof x==='string'?x:`<${x.tag}>${x.items.map(i=>`<li>${i}</li>`).join('')}</${x.tag}>`).join('');
 }
+/* 이미 넣은 제안 묶음 id: 카드 · 위키 행 · 휴지통(지운 카드 · 위키 행)에 남은 표시 */
+function claudeHad(){
+  const had=new Set(),mark=o=>{if(o&&o.claude&&o.claude.rid)had.add(o.claude.rid)};
+  S.cards.forEach(mark);wikiRows().forEach(mark);
+  (S.trash||[]).forEach(x=>{const d=x&&x.data;if(!d)return;mark(d);if(Array.isArray(d.rows))d.rows.forEach(mark)});
+  return had;
+}
 const claudeFind=name=>{const k=nameKey(name);return k?S.characters.find(c=>nameKey(c.name)===k||(c.aliases||[]).some(a=>nameKey(a)===k)):null};
 
 const claudeBridge={
@@ -35,7 +42,10 @@ const claudeBridge={
   ingest(workId,recs){
     if(typeof LIB!=='undefined'&&LIB&&workId&&LIB.current!==workId)return {ok:false,why:'다른 작품'};
     if(UI.noSave)return {ok:false,why:'읽기 전용'};
-    recs=(Array.isArray(recs)?recs:[]).filter(r=>r&&Array.isArray(r.items)&&!claudeSeen.has(r.id));
+    if(typeof LOCKED!=='undefined'&&LOCKED)return {ok:false,why:'잠김'};      // 잠금 화면 위에 알림(제안 내용)이 뜨지 않게: 풀면 들어옴
+    if(typeof syncIdle==='function'&&!syncIdle())return {ok:false,why:'쓰는 중'};      // 글을 쓰거나 대화상자가 열려 있으면 잠시 뒤에 (동기화 받기와 같은 규칙)
+    const had=claudeHad();
+    recs=(Array.isArray(recs)?recs:[]).filter(r=>r&&Array.isArray(r.items)&&!claudeSeen.has(r.id)&&!had.has(r.id));      // 같은 제안은 한 번만 (앱을 다시 켠 뒤에도)
     if(!recs.length)return {ok:true,cards:0,wiki:0};
     let nc=0,nw=0;const reasons=[];
     act(()=>{
@@ -46,7 +56,7 @@ const claudeBridge={
           if(it&&it.type==='card'&&String(it.text||'').trim()){
             let t=String(it.text).trim().slice(0,4000);
             if(Number.isInteger(it.episode)&&it.episode>0)t=`(${it.episode}화 제안) `+t;
-            const c=newCard(kind.id,t);c.claude={at:r.at||Date.now(),via:r.via||'local'};
+            const c=newCard(kind.id,t);c.claude={at:r.at||Date.now(),via:r.via||'local',rid:String(r.id||'')};
             autoLinkCard(c);
             (it.characters||[]).forEach(n=>{const e=claudeFind(n);if(e&&!c.chars.includes(e.id)){c.chars.push(e.id);c.offChars=(c.offChars||[]).filter(x=>x!==e.id)}});
             S.cards.unshift(c);nc++;
@@ -55,7 +65,7 @@ const claudeBridge={
             let top=rowById(CLAUDE_WIKI);if(!top){top=newWikiRow(null,'✦ Claude 정리','<p>Claude 가 정리해서 제안한 문서예요. 마음에 들면 원하는 묶음으로 끌어 옮겨요.</p>');top.id=CLAUDE_WIKI;rows.push(top)}
             const e=it.about?claudeFind(it.about):null;
             const row=newWikiRow(top.id,String(it.title).trim().slice(0,200),wkClean(claudeMdHtml(it.body)+(e?`<p><i>대상: ${escHtml(e.name)}</i></p>`:'')));
-            row.claude={at:r.at||Date.now()};rows.push(row);nw++;
+            row.claude={at:r.at||Date.now(),rid:String(r.id||'')};rows.push(row);nw++;
           }
         });
       });

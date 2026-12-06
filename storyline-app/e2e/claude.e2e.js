@@ -24,6 +24,7 @@ test('Claude 연결: 연결하기 · 제안 받기 · 되돌리기 · 설정대�
     const entry=JSON.parse(fs.readFileSync(cfgFile,'utf8')).mcpServers.novelmaker;
     assert.equal(entry.env.ELECTRON_RUN_AS_NODE,'1');assert.ok(fs.existsSync(entry.args[0]),'서버 파일을 앱 데이터 폴더에 복사');
     await win.getByRole('button',{name:'다시 연결'}).waitFor();
+    await win.evaluate(()=>closeModal());      // 대화상자가 열려 있거나 글을 쓰는 중이면 제안은 기다렸다 들어옴 (마지막 입력 15초 뒤)
 
     // 제안함에 제안을 넣으면 몇 초 안에 들어옴
     const id=await win.evaluate(()=>LIB.current);
@@ -32,7 +33,8 @@ test('Claude 연결: 연결하기 · 제안 받기 · 되돌리기 · 설정대�
     fs.writeFileSync(file,JSON.stringify({id:'t1',at:Date.now(),via:'local',reason:'시험 제안',items:[
       {type:'card',text:'Claude 가 낸 장면',characters:[first],episode:2},
       {type:'wiki',title:'설정 점검',body:'## 어긋난 곳\n- **하나**: 둘\n- 셋\n\n문단'}]})+'\n');
-    await win.waitForFunction(()=>S.cards.some(c=>c.kind==='claude'),null,{timeout:10000});
+    assert.equal(await win.evaluate(()=>S.cards.some(c=>c.kind==='claude')),false);      // 방금 눌렀으니 아직
+    await win.waitForFunction(()=>S.cards.some(c=>c.kind==='claude'),null,{timeout:40000});
     const got=await win.evaluate(()=>{const c=S.cards.find(c=>c.kind==='claude');const r=S.wiki.find(r=>r.title==='설정 점검');
       return {text:c.text,chars:eff(c).map(id=>charById(id).name),kind:S.kinds.find(k=>k.id==='claude').name,parent:r&&r.parent,body:r&&r.body,top:S.wiki.some(r=>r.id==='wg_claude')}});
     assert.equal(got.text,'(2화 제안) Claude 가 낸 장면');assert.ok(got.chars.includes(first));assert.equal(got.kind,'Claude 제안');

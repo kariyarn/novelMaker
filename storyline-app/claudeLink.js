@@ -12,6 +12,7 @@ function createClaudeLink({app,store,callMain,logError,isReady=()=>true}){
   const inboxDir=path.join(userData,'claude-inbox');
   const cfgPath=()=>path.join(app.getPath('appData'),'Claude','claude_desktop_config.json');
   const readCfg=()=>{try{return JSON.parse(fs.readFileSync(cfgPath(),'utf8'))}catch(e){return null}};
+  const writeCfg=c=>{const tmp=cfgPath()+'.tmp';fs.writeFileSync(tmp,JSON.stringify(c,null,2));fs.renameSync(tmp,cfgPath())};      // 반쯤 쓴 설정 파일이 남지 않게
   function installServer(){
     fs.mkdirSync(serverDir,{recursive:true});
     for(const f of MCP_FILES)fs.writeFileSync(path.join(serverDir,f),fs.readFileSync(path.join(__dirname,'mcp',f)));      // asar 안에서도 읽힘
@@ -32,16 +33,16 @@ function createClaudeLink({app,store,callMain,logError,isReady=()=>true}){
       if(c===null&&fs.existsSync(cfgPath()))return {ok:false,error:'Claude 설정 파일을 읽지 못했어요 (손으로 고친 내용이 깨졌을 수 있어요): '+cfgPath()};
       c=c||{};c.mcpServers=c.mcpServers&&typeof c.mcpServers==='object'?c.mcpServers:{};
       c.mcpServers[KEY]=entry();
-      const tmp=cfgPath()+'.tmp';fs.writeFileSync(tmp,JSON.stringify(c,null,2));fs.renameSync(tmp,cfgPath());
+      writeCfg(c);
       return {ok:true,...status()};
     }catch(e){logError('Claude 연결',e);return {ok:false,error:e.message||String(e)}}
   }
   function disconnect(){
-    try{const c=readCfg();if(c&&c.mcpServers&&c.mcpServers[KEY]){delete c.mcpServers[KEY];fs.writeFileSync(cfgPath(),JSON.stringify(c,null,2))}return {ok:true,...status()}}
+    try{const c=readCfg();if(c&&c.mcpServers&&c.mcpServers[KEY]){delete c.mcpServers[KEY];writeCfg(c)}return {ok:true,...status()}}
     catch(e){logError('Claude 연결 끊기',e);return {ok:false,error:e.message||String(e)}}
   }
   // Claude Code 에 붙이는 명령 (터미널에 붙여넣기)
-  const q=s=>/^[\w./:@=-]+$/.test(s)?s:JSON.stringify(s);
+  const q=s=>/^[\w./:@=-]+$/.test(s)?s:'"'+String(s).replace(/"/g,'\\"')+'"';      // 빈칸 · 한글 경로는 큰따옴표로 (Windows 경로의 \ 는 그대로: 터미널 · PowerShell 둘 다)
   function codeCommand(){installServer();return `claude mcp add ${KEY} --scope user -e ELECTRON_RUN_AS_NODE=1 -- ${[process.execPath,...args()].map(q).join(' ')}`}
 
   /* ---------- 제안함: 지금 연 작품의 제안을 화면에 넘김 ---------- */

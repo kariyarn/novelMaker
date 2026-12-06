@@ -645,8 +645,8 @@ test('웹: claude.ai 커넥터가 서버 제안함에 넣은 제안이 지금 �
     const work=await A.page.evaluate(()=>LIB.current);
     sb.inbox('u1','다른작품',[{type:'card',text:'다른 작품 제안'}]);
     sb.inbox('u1',work,[{type:'card',text:'원격 제안 장면'},{type:'wiki',title:'원격 정리',body:'- 하나'}],'폰에서');
-    await A.page.evaluate(()=>appShell.sync.check());
-    await A.page.waitForFunction(()=>S.cards.some(c=>c.kind==='claude'&&c.text==='원격 제안 장면')&&S.wiki.some(r=>r.title==='원격 정리'),null,{timeout:10000});
+    // 1분마다 확인하는 걸 당겨서 · 방금 입력(로그인 · 둘러보기 건너뛰기)했으면 15초 쉬고 들어옴 (글 쓰는 중에 화면이 바뀌지 않게)
+    await A.page.waitForFunction(()=>{if(S.cards.some(c=>c.kind==='claude'&&c.text==='원격 제안 장면')&&S.wiki.some(r=>r.title==='원격 정리'))return true;appShell.sync.check();return false},null,{timeout:40000,polling:2000});
     await new Promise(r=>setTimeout(r,500));      // 지우기 요청이 끝날 때까지
     assert.deepEqual(sb.db('u1').inbox.map(r=>r.work),['다른작품']);      // 지금 작품 것만 받아서 지움 · 다른 작품 것은 남김
     assert.equal(await A.page.evaluate(()=>S.cards.some(c=>c.text==='다른 작품 제안')),false);
