@@ -319,3 +319,15 @@ test('원격: 진짜 HTTP 로 처음부터 끝까지 (401 → 메타데이터 �
     const out=JSON.parse(r.body);assert.equal(out.length,2);assert.match(out[1].result.content[0].text,/반지하 로맨스 · 개요/);
   }finally{srv.close()}
 }));
+
+test('아주 큰 작품: 타임라인은 화 단위로 끊고 이어 읽는 법을 알려 줌 · 도구 출력은 상한 · 정리본 파일은 자르지 않음', async()=>{
+  const cards=Array.from({length:3000},(_,i)=>({id:'k'+i,kind:'scene',text:'장면 내용 '.repeat(40),chars:[],autoChars:[]}));
+  const st={characters:[],cards,episodes:Array.from({length:300},(_,i)=>({id:'e'+i,title:'화'+i,cardIds:cards.slice(i*10,i*10+10).map(c=>c.id)}))};
+  const tl=D.timeline(st);const m=tl.match(/이어서: get_timeline\(from=(\d+)\)/);
+  assert.ok(m&&tl.length<D.BUDGET*1.2);
+  assert.match(D.timeline(st,{from:+m[1]}),new RegExp(`## ${m[1]}화`));      // 이어 읽기
+  assert.ok(D.fullMarkdown(st,'x').includes('## 300화'));      // 정리본 파일은 끝까지
+  const mcp=createMcp({source:{works:async()=>[{id:'w',name:'n'}],load:async()=>st,propose:async()=>({ok:true})}});
+  const out=(await mcp.callTool('get_full_text',{})).content[0].text;
+  assert.ok(out.length<160000);assert.match(out,/너무 길어서 여기까지만/);
+});

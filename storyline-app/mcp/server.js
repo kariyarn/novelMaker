@@ -10,7 +10,7 @@ const TOOLS=[
   {name:'list_works',title:'작품 목록',description:'노벨메이커(캐릭터 스토리라인)의 작품 목록. 잠긴 작품 · 보관한 작품도 보여요. 다른 도구의 work 에 이름을 넣어요.',inputSchema:{type:'object',properties:{}},annotations:{readOnlyHint:true}},
   {name:'get_overview',title:'작품 개요',description:'작품 하나의 개요: 인물 · 설정 요약, 화 목록, 위키 묶음, ★꼭 쓸 카드, 숫자. 작품을 처음 볼 때 먼저 불러요.',inputSchema:{type:'object',properties:{work:W}},annotations:{readOnlyHint:true}},
   {name:'get_entity',title:'인물 · 설정 보기',description:'인물이나 설정 하나의 전부: 시트 항목, 목표, 관계(양쪽), 위키 문서, 이 인물이 나오는 카드(쓴 것 · 안 쓴 것).',inputSchema:{type:'object',properties:{work:W,name:{type:'string',description:'인물 · 설정 이름이나 별명'}},required:['name']},annotations:{readOnlyHint:true}},
-  {name:'get_timeline',title:'타임라인',description:'화별로 넣은 카드(장면 · 대사)와 화 메모. from · to 로 화 범위를 좁혀요(1부터). full=true 면 카드 글을 자르지 않아요.',inputSchema:{type:'object',properties:{work:W,from:{type:'integer'},to:{type:'integer'},full:{type:'boolean'}}},annotations:{readOnlyHint:true}},
+  {name:'get_timeline',title:'타임라인',description:'화별로 넣은 카드(장면 · 대사)와 화 메모. from · to 로 화 범위를 좁혀요(1부터). full=true 면 카드 글을 자르지 않아요. 길면 화 단위로 끊고 이어 읽을 from 을 끝에 알려 줘요.',inputSchema:{type:'object',properties:{work:W,from:{type:'integer'},to:{type:'integer'},full:{type:'boolean'}}},annotations:{readOnlyHint:true}},
   {name:'get_wiki',title:'위키',description:'위키(설정 메모를 행으로 정리한 나무). query 가 없으면 목차, 있으면 그 제목(또는 본문에 그 말이 든) 행의 본문.',inputSchema:{type:'object',properties:{work:W,query:{type:'string'}}},annotations:{readOnlyHint:true}},
   {name:'get_cards',title:'카드 모아 보기',description:'카드(포스트잇) 모아 보기. filter: unused(아직 화에 안 넣은 아이디어, 기본) · star(꼭 쓸 것) · grave(무덤: 버려진 아이디어) · all · 분류 이름. who 로 인물을 좁혀요.',inputSchema:{type:'object',properties:{work:W,filter:{type:'string'},who:{type:'string'},limit:{type:'integer'}}},annotations:{readOnlyHint:true}},
   {name:'search',title:'찾기',description:'인물 시트 · 카드(갈래 포함) · 위키 · 화 메모에서 낱말 찾기.',inputSchema:{type:'object',properties:{work:W,query:{type:'string'}},required:['query']},annotations:{readOnlyHint:true}},
@@ -28,7 +28,8 @@ const PROMPTS=[
   {name:'tidy_wiki',title:'위키 정리',description:'흩어진 메모 · 위키를 묶음별로 정리안을 내요',args:['work'],text:a=>`노벨메이커의 ‘${a.work||'가장 최근 작품'}’ 작품의 위키 목차(get_wiki)와 메모 카드(get_cards)를 보고, 겹치거나 흩어진 내용을 묶음별로 다시 정리하는 안을 보여 줘. 내가 좋다고 하면 propose_wiki 로 정리 문서를 넣어 줘.`},
 ];
 
-const text=t=>({content:[{type:'text',text:String(t)}]});
+const MAX_OUT=150000;      // 도구 하나가 돌려주는 글의 끝 (아주 큰 작품에서 Claude 의 대화 창을 다 채우지 않게)
+const text=t=>{t=String(t);if(t.length>MAX_OUT)t=t.slice(0,MAX_OUT)+`\n\n> 너무 길어서 여기까지만 보여 줬어요 (전체 ${t.length.toLocaleString()}자). get_overview · get_entity · get_timeline(from·to) · get_wiki(query) 로 나눠 읽어 주세요.`;return {content:[{type:'text',text:t}]}};
 const oops=t=>({content:[{type:'text',text:String(t)}],isError:true});
 const norm=t=>String(t||'').replace(/\s+/g,'').toLowerCase();
 

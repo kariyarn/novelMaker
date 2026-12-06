@@ -101,12 +101,16 @@ function entity(st,q){
 }
 
 /* 타임라인: 화 범위 (1부터) */
-function timeline(st,{from,to,full}={}){
+const BUDGET=90000;      // 한 번에 돌려주는 글 길이 (Claude 가 한 번에 읽기 좋은 만큼 · 넘으면 화 단위로 끊고 이어 읽는 법을 알려 줌)
+function timeline(st,{from,to,full,budget=BUDGET}={}){
   const X=index(st),L=['# 타임라인',''];
-  const a=Math.max(1,+from||1),b=Math.min(X.eps.length,+to||X.eps.length);
+  const a=Math.max(1,Math.floor(+from)||1),b=Math.min(X.eps.length,Math.floor(+to)||X.eps.length);
+  let size=0;
   for(let i=a;i<=b;i++){
     const e=X.eps[i-1],cs=(e.cardIds||[]).map(id=>X.cd.get(id)).filter(Boolean);
     if(!cs.length&&!e.title&&!e.memo)continue;
+    size=L.reduce((n,x)=>n+x.length+1,0);
+    if(size>budget&&i>a){L.push(`> 길어서 ${i-1}화까지만 보여 줬어요. 이어서: get_timeline(from=${i}${to?`, to=${b}`:''})`);return L.join('\n')}
     L.push(`## ${i}화${e.title?' · '+one(e.title):''}`);
     if(one(e.memo))L.push(`> ${s(e.memo).trim().replace(/\n/g,'\n> ')}`);
     cs.forEach(c=>L.push(cardLine(X,c,{place:false,full})));L.push('');
@@ -171,7 +175,7 @@ function search(st,q){
 function fullMarkdown(st,name){
   const X=index(st),L=[overview(st,name),''];
   X.chars.forEach(c=>{L.push('---','',entity(st,c.id).replace(/^# /,'## ').replace(/\n## /g,'\n### '),'')});
-  L.push('---','',timeline(st,{full:true}),'');
+  L.push('---','',timeline(st,{full:true,budget:Infinity}),'');      // 정리본 파일은 자르지 않음 (Claude 도구로 보낼 때만 server.js 가 자름)
   if(X.wiki.length){L.push('---','','# 위키','');const walk=(p,d)=>X.wiki.filter(r=>(r.parent||null)===p).forEach(r=>{L.push(`${'#'.repeat(Math.min(6,d+2))} ${rowTitle(X,r)}`);if(strip(r.body))L.push(strip(r.body));L.push('');if(d<6)walk(r.id,d+1)});walk(null,0)}
   const idle=X.cards.filter(c=>live(c)&&!X.where.has(c.id)&&!c.filed);
   if(idle.length){L.push('---','',`# 아직 안 쓴 카드 (${idle.length})`,'');idle.forEach(c=>L.push(cardLine(X,c,{place:false,full:true})))}
@@ -179,7 +183,7 @@ function fullMarkdown(st,name){
   return L.join('\n');
 }
 
-const api={index,overview,findEntity,entity,timeline,wiki,cards,search,fullMarkdown,strip};
+const api={BUDGET,index,overview,findEntity,entity,timeline,wiki,cards,search,fullMarkdown,strip};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else if(typeof window!=='undefined')window.claudeDigest=api;
 })();
