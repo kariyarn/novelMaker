@@ -115,11 +115,11 @@ async function runCheck(){
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
 }
-// claude.ai 커넥터로 들어온 제안(서버 제안함)을 이 기기 제안함으로 옮기고 서버에서 지움 (claudeLink.js 가 지금 작품에 넣음)
+// claude.ai 커넥터로 들어온 제안(서버 제안함)을 받아(서버에서는 지워짐) 이 기기 제안함 파일로 → claudeLink.js 가 화면에 넣음 (넣을 때까지 파일에 남음)
 let claudeTaking=false;
 async function takeClaudeInbox(){
   if(claudeTaking||!claude||!cloud||!cloud.user())return;claudeTaking=true;
-  try{const rows=await cloud.inbox.list();if(rows.length){claude.addRemote(rows);await cloud.inbox.remove(rows.map(r=>r.id))}}
+  try{const cur=store.library().current;if(cur)claude.addRemote(await cloud.inbox.take(cur))}      // 지금 연 작품 것만 (다른 작품 것은 서버에 두면 그 작품을 여는 기기가 받음)
   catch(e){logError('Claude 제안 받기 (서버)',e)}
   finally{claudeTaking=false}
 }
@@ -258,7 +258,6 @@ app.whenReady().then(()=>{
   ipcMain.handle('claude:connect',()=>claude.connect());
   ipcMain.handle('claude:disconnect',()=>claude.disconnect());
   ipcMain.handle('claude:codeCommand',()=>{try{return {ok:true,value:claude.codeCommand()}}catch(e){return {ok:false,error:e.message}}});
-  ipcMain.on('claude:pump',e=>{claude.pump();e.returnValue=true});
   ipcMain.handle('claude:openClaude',()=>shell.openExternal('claude://').then(()=>true,()=>false));      // Claude 데스크톱 앱 열기 (없으면 false)
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)

@@ -111,12 +111,15 @@ function createCloud({url=CLOUD.url,key=CLOUD.key,fetch,session,device=()=>'',sh
   /* ---------- Claude 제안함 (supabase/schema.sql 의 sl_inbox · mcp/remote.js 가 넣음) ---------- */
   let noInbox=false;      // 표가 아직 없는 서버(schema.sql 을 다시 안 돌림): 이번 실행 동안은 다시 묻지 않음
   const inbox={
-    async list(work){      // → [{id, work, reason, items, created_at}] 오래된 것부터 · 표가 없으면 []
+    async take(work){      // 받으면서 서버에서 지움 → [{id, work, reason, items, created_at}] 오래된 것부터 · 표가 없으면 []
       if(noInbox)return [];
-      try{const rows=await api('GET',`/rest/v1/sl_inbox?select=id,work,reason,items,created_at&order=id.asc&limit=200${work?'&work=eq.'+encodeURIComponent(work):''}`);return Array.isArray(rows)?rows:[]}
+      try{const rows=await api('POST','/rest/v1/rpc/sl_inbox_take',{w:work||null});return Array.isArray(rows)?rows:[]}
       catch(e){if(e.status===404){noInbox=true;return []}throw e}
     },
-    async remove(ids){ids=(ids||[]).filter(x=>Number.isInteger(+x)).map(Number);if(ids.length)await api('DELETE',`/rest/v1/sl_inbox?id=in.(${ids.join(',')})`)},
+    async put(rows){      // 받았지만 넣지 못한 것을 돌려놓음 (웹: 그사이 작품이 바뀌거나 잠김)
+      const body=(rows||[]).filter(r=>r&&r.work).map(r=>({work:r.work,reason:r.reason||'',items:r.items||[]}));
+      if(body.length)await api('POST','/rest/v1/sl_inbox',body);
+    },
   };
   return {backend,backups,inbox,signIn,signOut,user};
 }

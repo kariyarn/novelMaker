@@ -144,9 +144,10 @@ function cards(st,{filter='unused',who,limit=120}={}){
   else if(f!=='all'){const k=X.kinds.find(x=>norm(x.name)===norm(f)||x.id===f);if(k)list=list.filter(c=>live(c)&&c.kind===k.id);else list=list.filter(live)}
   if(one(who)){const e=findEntity(st,who);if(!e)return `‘${who}’ 인물을 찾지 못했어요`;list=list.filter(c=>[...(c.chars||[]),...(c.autoChars||[])].includes(e.id))}
   list.sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));
+  const n=Math.max(1,Math.min(500,Math.floor(+limit)||120));
   const L=[`# 카드 (${f}${who?' · '+who:''}) ${list.length}장`,''];
-  list.slice(0,Math.max(1,Math.min(500,+limit||120))).forEach(c=>L.push(cardLine(X,c,{full:true})));
-  if(list.length>limit)L.push(`… ${list.length-limit}장 더 (limit 을 늘려서)`);
+  list.slice(0,n).forEach(c=>L.push(cardLine(X,c,{full:true})));
+  if(list.length>n)L.push(`… ${list.length-n}장 더${n<500?' (limit 을 늘려서 · 최대 500)':' (filter · who 로 좁혀서)'}`);
   return L.join('\n');
 }
 

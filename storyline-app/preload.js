@@ -50,7 +50,6 @@ contextBridge.exposeInMainWorld('appShell',{
     connect:()=>ipcRenderer.invoke('claude:connect'),
     disconnect:()=>ipcRenderer.invoke('claude:disconnect'),
     codeCommand:()=>ipcRenderer.invoke('claude:codeCommand'),      // Claude Code 용 명령 → {ok, value}
-    pump:()=>ipcRenderer.sendSync('claude:pump'),      // 제안함 바로 확인 (작품을 바꿨을 때)
     openClaude:()=>ipcRenderer.invoke('claude:openClaude'),
   },
   log:(where,msg)=>ipcRenderer.send('app:log',where,msg),      // 오류 기록 (logs/app.log)

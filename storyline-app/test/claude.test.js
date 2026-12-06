@@ -238,22 +238,20 @@ test('앱 쪽: 화면 코드 목록에 정리 엔진 · 설치본 · 업데이�
   const {createClaudeLink}=require('../claudeLink');assert.equal(typeof createClaudeLink,'function');
 });
 
-test('클라우드 제안함: 받기 · 작품별로 · 지우기 · 표가 없는 서버면 조용히 []', async()=>{
+test('클라우드 제안함: 작품별로 받으면서 지움 · 돌려놓기 · 표가 없는 서버면 조용히 []', async()=>{
   const {createCloud}=require('../storage/cloud');
   const {SyncError}=require('../storage/syncCore');
   const {fakeSupabase}=require('./fakeSupabase');
   const sb=fakeSupabase({key:'key'});let sess=null;
-  const cloud=createCloud({url:'https://sb.test',key:'key',fetch:(u,o)=>sb.fetch(u,o),session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
+  const mk=fetch=>createCloud({url:'https://sb.test',key:'key',fetch,session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
+  const cloud=mk((u,o)=>sb.fetch(u,o));
   assert.equal((await cloud.signIn('me@x.com','pw')).ok,true);
   sb.inbox('u1','w1',[{type:'card',text:'하나'}],'이유');sb.inbox('u1','w2',[{type:'card',text:'둘'}]);sb.inbox('u2','w1',[{type:'card',text:'남의 것'}]);
-  const all=await cloud.inbox.list();assert.deepEqual(all.map(r=>r.items[0].text),['하나','둘']);      // 내 계정 것만
-  const w1=await cloud.inbox.list('w1');assert.equal(w1.length,1);assert.equal(w1[0].reason,'이유');
-  await cloud.inbox.remove(w1.map(r=>r.id));
-  assert.deepEqual((await cloud.inbox.list()).map(r=>r.work),['w2']);
-  await cloud.inbox.remove(['x',null]);      // 이상한 id 는 무시
-  // 제안함 표가 없는 옛 서버
-  const old=createCloud({url:'https://sb.test',key:'key',fetch:async(u,o)=>u.includes('sl_inbox')?{ok:false,status:404,text:async()=>'{}'}:sb.fetch(u,o),session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
-  let n=0;const counting=createCloud({url:'https://sb.test',key:'key',fetch:async(u,o)=>{if(u.includes('sl_inbox')){n++;return {ok:false,status:404,text:async()=>'{}'}}return sb.fetch(u,o)},session:{read:()=>sess,write:s=>{sess=s}},sha:x=>x,SyncError});
-  assert.deepEqual(await old.inbox.list(),[]);
-  await counting.inbox.list();await counting.inbox.list();assert.equal(n,1);      // 한 번 404 면 다시 묻지 않음
+  const w1=await cloud.inbox.take('w1');assert.deepEqual(w1.map(r=>r.items[0].text),['하나']);assert.equal(w1[0].reason,'이유');
+  assert.deepEqual(await cloud.inbox.take('w1'),[]);      // 두 번째로 받는 쪽(다른 기기)은 빈손
+  assert.deepEqual(sb.db('u1').inbox.map(r=>r.work),['w2']);assert.equal(sb.db('u2').inbox.length,1);      // 남의 계정 것은 그대로
+  await cloud.inbox.put(w1);assert.deepEqual(sb.db('u1').inbox.map(r=>r.work).sort(),['w1','w2']);
+  await cloud.inbox.put([null,{}]);      // 이상한 줄은 무시
+  let n=0;const old=mk(async(u,o)=>{if(u.includes('sl_inbox')){n++;return {ok:false,status:404,text:async()=>'{}'}}return sb.fetch(u,o)});
+  assert.deepEqual(await old.inbox.take('w1'),[]);await old.inbox.take('w1');assert.equal(n,1);      // 한 번 404 면 다시 묻지 않음
 });

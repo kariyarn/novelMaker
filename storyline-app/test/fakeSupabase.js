@@ -49,8 +49,9 @@ function fakeSupabase({key='key'}={}){
       const path=(u.searchParams.get('path')||'').replace(/^eq\./,''),sha=(u.searchParams.get('sha')||'').replace(/^eq\./,''),f=D.files.get(path);
       return json(200,f&&(!sha||f.sha===sha)?[{content:f.content,device:f.device,updated_at:f.at}]:[]);
     }
+    if(p==='/rest/v1/rpc/sl_inbox_take'){const out=D.inbox.filter(r=>!b.w||r.work===b.w);D.inbox=D.inbox.filter(r=>!out.includes(r));return json(200,out)}
     if(p==='/rest/v1/sl_inbox'){      // Claude 제안함 (mcp/remote.js 가 넣고 · 앱 · 웹이 받고 지움)
-      if(method==='POST'){D.inbox.push({id:++iid,work:b.work,reason:b.reason||'',items:b.items,created_at:new Date().toISOString()});return json(201,null)}
+      if(method==='POST'){(Array.isArray(b)?b:[b]).forEach(x=>D.inbox.push({id:++iid,work:x.work,reason:x.reason||'',items:x.items,created_at:new Date().toISOString()}));return json(201,null)}
       if(method==='DELETE'){const m=(u.searchParams.get('id')||'').match(/^in\.\((.*)\)$/),ids=(m?m[1]:'').split(',').map(Number);D.inbox=D.inbox.filter(r=>!ids.includes(r.id));return json(204,null)}
       const w=(u.searchParams.get('work')||'').replace(/^eq\./,'');return json(200,D.inbox.filter(r=>!w||r.work===w));
     }

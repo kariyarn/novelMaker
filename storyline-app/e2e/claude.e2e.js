@@ -32,18 +32,20 @@ test('Claude 연결: 연결하기 · 제안 받기 · 되돌리기 · 설정대�
     const first=await win.evaluate(()=>S.characters[0].name);
     fs.writeFileSync(file,JSON.stringify({id:'t1',at:Date.now(),via:'local',reason:'시험 제안',items:[
       {type:'card',text:'Claude 가 낸 장면',characters:[first],episode:2},
-      {type:'wiki',title:'설정 점검',body:'## 어긋난 곳\n- **하나**: 둘\n- 셋\n\n문단'}]})+'\n');
+      {type:'wiki',title:'설정 점검',body:'## 어긋난 곳\n- **하나**: 둘\n- 셋\n\n문단'},
+      {type:'card',text:'모양이 이상한 항목',characters:'문자열'},null,{type:'모름'},{type:'card',text:{}}]})+'\n'+'{망가진 줄\n');      // 이상한 항목 · 줄이 섞여도 멈추지 않음
     assert.equal(await win.evaluate(()=>S.cards.some(c=>c.kind==='claude')),false);      // 방금 눌렀으니 아직
     await win.waitForFunction(()=>S.cards.some(c=>c.kind==='claude'),null,{timeout:40000});
-    const got=await win.evaluate(()=>{const c=S.cards.find(c=>c.kind==='claude');const r=S.wiki.find(r=>r.title==='설정 점검');
+    const got=await win.evaluate(()=>{const c=S.cards.find(c=>c.kind==='claude'&&c.text.includes('Claude 가 낸'));const r=S.wiki.find(r=>r.title==='설정 점검');
       return {text:c.text,chars:eff(c).map(id=>charById(id).name),kind:S.kinds.find(k=>k.id==='claude').name,parent:r&&r.parent,body:r&&r.body,top:S.wiki.some(r=>r.id==='wg_claude')}});
-    assert.equal(got.text,'(2화 제안) Claude 가 낸 장면');assert.ok(got.chars.includes(first));assert.equal(got.kind,'Claude 제안');
+    assert.equal(got.text,'(2화 제안) Claude 가 낸 장면');
+    assert.equal(await win.evaluate(()=>S.cards.filter(c=>c.kind==='claude').length),2);      // 이상한 항목 중 글이 있는 카드는 인물 없이 들어감assert.ok(got.chars.includes(first));assert.equal(got.kind,'Claude 제안');
     assert.equal(got.parent,'wg_claude');assert.ok(got.top);assert.match(got.body,/<h3>어긋난 곳<\/h3><ul><li><b>하나<\/b>: 둘<\/li><li>셋<\/li><\/ul><p>문단<\/p>/);
     assert.ok(!fs.existsSync(file)&&!fs.existsSync(file+'.taking'),'넣은 제안은 제안함에서 지움');
     // 같은 제안이 다시 와도 두 번 넣지 않음
     fs.writeFileSync(file,JSON.stringify({id:'t1',items:[{type:'card',text:'Claude 가 낸 장면'}]})+'\n');
     await new Promise(r=>setTimeout(r,4000));      // 3초마다 확인하니 한 번은 지나감
-    assert.equal(await win.evaluate(()=>S.cards.filter(c=>c.kind==='claude').length),1);
+    assert.equal(await win.evaluate(()=>S.cards.filter(c=>c.kind==='claude').length),2);
     // ⌘Z 한 번이면 제안 묶음이 빠짐
     await win.evaluate(()=>undo());
     assert.equal(await win.evaluate(()=>S.cards.some(c=>c.kind==='claude')||S.wiki.some(r=>r.title==='설정 점검')),false);

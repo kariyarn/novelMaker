@@ -62,6 +62,7 @@ function createMcp({source,name='novelmaker',version='1.0.0',instructions}){
         const w=await pickWork(a.work);
         const cards=(Array.isArray(a.cards)?a.cards:[]).slice(0,30).map(c=>({type:'card',text:clean(c&&c.text,4000).trim(),characters:Array.isArray(c&&c.characters)?c.characters.slice(0,12).map(x=>clean(x,80)):[],episode:Number.isInteger(c&&c.episode)?c.episode:undefined})).filter(c=>c.text);
         if(!cards.length)return oops('넣을 카드 글이 없어요');
+        if(cards.reduce((a,c)=>a+c.text.length,0)>60000)return oops('한 번에 넣기엔 너무 길어요 (모두 합쳐 6만 자까지) · 나눠서 제안해 주세요');
         const r=await source.propose(w.id,cards,{reason:clean(a.reason,200)});
         return r&&r.ok?text(`‘${w.name}’에 카드 ${cards.length}장을 제안했어요. ${r.message||''}`.trim()):oops(r&&r.message||'제안을 넣지 못했어요');
       }

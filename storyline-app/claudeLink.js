@@ -71,8 +71,13 @@ function createClaudeLink({app,store,callMain,logError,isReady=()=>true}){
     fs.mkdirSync(inboxDir,{recursive:true});
     try{fs.watch(inboxDir,()=>{clearTimeout(start.t);start.t=setTimeout(pump,300)})}catch(e){}      // 바로 · 못 지켜보는 곳이면 아래 3초마다로
     setInterval(pump,3000);
-    if(status().stale)try{installServer();connect()}catch(e){}      // 앱을 옮기거나 업데이트해서 실행 파일 자리가 바뀌었으면 맞춰 둠
-    else if(status().connected)try{installServer()}catch(e){}      // 새 버전의 서버 코드로
+    // 연결해 둔 게 이 앱인데(같은 실행 파일) 폴더가 바뀌었거나, 적어 둔 실행 파일이 없어졌으면(앱을 옮김) 맞춰 둠
+    //   다른 실행 파일(개발용 electron · 다른 설치본)이 연결해 둔 거면 건드리지 않음: 켤 때마다 서로 덮어쓰지 않게
+    const c=readCfg(),e=c&&c.mcpServers&&c.mcpServers[KEY];
+    if(e)try{
+      installServer();      // 새 버전의 서버 코드로
+      if(status().stale&&(e.command===process.execPath||!fs.existsSync(String(e.command||''))))connect();
+    }catch(err){logError('Claude 연결 맞추기',err)}
   }
   return {status,connect,disconnect,codeCommand,pump,start,addRemote,inboxDir};
 }

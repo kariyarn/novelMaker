@@ -235,9 +235,10 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   async function takeClaude(){
     const work=call('claudeWorkId');if(claudeTaking||!work)return;claudeTaking=true;
     try{
-      const rows=await cloud.inbox.list(work);if(!rows.length)return;
+      if(call('claudeReady',work)!==true)return;      // 지금 넣을 수 있을 때만 받음 (쓰는 중 · 잠김 · 읽기 전용이면 서버에 둠)
+      const rows=await cloud.inbox.take(work);if(!rows.length)return;
       const r=call('claudeIngestRows',work,rows);
-      if(r&&r.ok)await cloud.inbox.remove(rows.map(x=>x.id));
+      if(!(r&&r.ok))await cloud.inbox.put(rows);      // 그사이 못 넣게 됐으면 돌려놓음
     }catch(e){log('Claude 제안 받기',e)}
     finally{claudeTaking=false}
   }

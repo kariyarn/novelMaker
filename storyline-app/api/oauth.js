@@ -83,7 +83,10 @@ module.exports=async(req,res)=>{
       if(b.grant_type==='refresh_token'){
         if(!b.refresh_token)return json(res,400,{error:'invalid_request'});
         try{return json(res,200,tokenOut(await refresh(b.refresh_token)))}
-        catch(e){return json(res,400,{error:'invalid_grant',error_description:'다시 로그인해 주세요'})}
+        catch(e){
+          if(e.status===400||e.status===401||e.status===403)return json(res,400,{error:'invalid_grant',error_description:'다시 로그인해 주세요'});
+          return json(res,503,{error:'temporarily_unavailable',error_description:'잠시 뒤에 다시 해 주세요'});      // 서버가 잠깐 안 될 때 로그인을 끊지 않게
+        }
       }
       return json(res,400,{error:'unsupported_grant_type'});
     }
