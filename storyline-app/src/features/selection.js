@@ -22,7 +22,9 @@ document.addEventListener('pointerdown',e=>{
   if(!(modKey(e)||e.shiftKey)||e.button!==0)return;
   const c=e.target.closest&&e.target.closest('.kcard[data-id]');if(!c||c.classList.contains('editing'))return;
   if(e.target.closest('select,button,input,.stars,.rz,a'))return;
-  e.preventDefault();e.stopPropagation();msToggle(c.dataset.id);
+  e.preventDefault();e.stopPropagation();
+  if(!MSEL.size&&SELCARD&&SELCARD!==c.dataset.id&&cardById(SELCARD)){MSEL.add(SELCARD);document.querySelectorAll(`.kcard[data-id="${SELCARD}"]`).forEach(x=>x.classList.add('msel'))}      // 한 장 고른 채 ⇧ · ⌘ + 클릭: 처음 고른 카드도 함께 (보이는 선택과 막대의 장수가 같게)
+  msToggle(c.dataset.id);
   addEventListener('pointerup',()=>{const sup=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',sup,{capture:true,once:true});setTimeout(()=>removeEventListener('click',sup,true),80)},{once:true,capture:true})},true);      // 같은 클릭의 뒤따르는 click만 막음
 function msMove(ids,target,after){      // target: {ep:index} | {newAfter:index} | {newEnd:true} · after: 같은 되돌리기 안에서 할 뒷처리
   const list=draftOnly(ids.filter(cardById));if(!list.length)return;
