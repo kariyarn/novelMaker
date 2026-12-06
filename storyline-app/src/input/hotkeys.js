@@ -19,10 +19,17 @@ document.addEventListener('keydown',e=>{
     if((e.key==='Backspace'||e.key==='Delete')&&!e.shiftKey&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg')){      // ⌘⌫: 선택 · 편집 중인 포스트잇 삭제
       const a=document.activeElement,ed=a&&a.classList&&a.classList.contains('ktext')?a.closest('.kcard'):null;
       const typing=a&&(a.tagName==='INPUT'||(a.tagName==='TEXTAREA'&&!ed)||a.isContentEditable);
+      if(!ed&&!typing&&MSEL.size>1){e.preventDefault();deleteCardsKey([...MSEL]);return}      // 여러 장 고른 채: 고른 카드 모두
       const id=ed?ed.dataset.id:(SELCARD&&document.querySelector(`.kcard[data-id="${SELCARD}"]`)?SELCARD:null);
       if(id&&!typing){e.preventDefault();deleteCardKey(id);return}
     }
     const typingNow=(()=>{const a=document.activeElement;return !!a&&((a.tagName==='TEXTAREA'&&!a.readOnly)||(a.tagName==='INPUT'&&/^(text|search|)$/.test(a.type||''))||a.isContentEditable)})();      // 위키 본문(contenteditable)도 글 쓰는 중
+    if((e.key==='a'||e.key==='A')&&!e.shiftKey&&!typingNow&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg,.spot')){      // ⌘A: 보드에서는 보이는 포스트잇 모두 고르기 · 그 밖에서는 화면 글자(메뉴 · 버튼)가 통째로 칠해지지 않게
+      e.preventDefault();const v=onBoard()&&UI.mode!=='all'?document.querySelector('.bview'):null;if(!v)return;
+      const ids=[...v.querySelectorAll('.kcard.board[data-id]')].map(x=>x.dataset.id);if(!ids.length)return;
+      ids.forEach(id=>MSEL.add(id));document.querySelectorAll('.kcard[data-id]').forEach(x=>x.classList.toggle('msel',MSEL.has(x.dataset.id)));msRender();return}
+    if(/^(Equal|Minus|Digit0|NumpadAdd|NumpadSubtract|Numpad0)$/.test(e.code||'')&&!typingNow&&onBoard()&&document.querySelector('.bview')&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg,.spot')){      // ⌘+ · ⌘− · ⌘0: 보드 확대 · 축소 · 100% (도구 막대의 − 100% + 와 같음)
+      e.preventDefault();const {W,H}=viewSize(),c=e.code;zoomAt(W/2,H/2,/Equal|Add/.test(c)?1/.78:/Minus|Subtract/.test(c)?.78:1/getView(UI.sel).k);return}
     if((e.key==='z'||e.key==='Z'||e.key==='y')&&typingNow){e.preventDefault();document.execCommand((e.key==='y'||e.shiftKey)?'redo':'undo');return}      // 글을 쓰는 중의 ⌘Z / ⌘⇧Z는 그 글(입력칸) 안에서만 되돌리기 · 다시 하기 — 노트 전체 되돌리기는 입력을 마친 뒤에
     if(e.key==='z'||e.key==='Z'){e.preventDefault();e.shiftKey?redo():undo()}
     else if(e.key==='y'){e.preventDefault();redo()}

@@ -20,10 +20,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const ser=()=>JSON.stringify(S,(k,v)=>k==='settings'?undefined:v);
 function loadSer(str){const keep=S.settings;S=JSON.parse(str);S.settings=keep}
 const UNDO_MAX=60,UNDO_BYTES=80e6;      // 되돌리기 기록: 60번까지, 단 작품이 커서 기록이 너무 무거워지면(약 80MB) 개수를 줄임 (최소 15번)
-function snap(){const t=ser();undoS.push(t);const lim=Math.max(15,Math.min(UNDO_MAX,Math.floor(UNDO_BYTES/(t.length*2||1))));while(undoS.length>lim)undoS.shift();redoS=[]}
+function snap(){toastUndoStale();const t=ser();undoS.push(t);const lim=Math.max(15,Math.min(UNDO_MAX,Math.floor(UNDO_BYTES/(t.length*2||1))));while(undoS.length>lim)undoS.shift();redoS=[]}
 function resetHistory(){undoS=[];redoS=[];lastEdit=0}
 function act(fn){snap();fn();idxClear();commit()}
-function edit(fn){if(Date.now()-lastEdit>1000)snap();lastEdit=Date.now();fn();idxClear();save()}
-function undo(){if(!undoS.length)return toast('되돌릴 게 없어요');redoS.push(ser());loadSer(undoS.pop());fixSel();commit()}
-function redo(){if(!redoS.length)return;undoS.push(ser());loadSer(redoS.pop());fixSel();commit()}
+function edit(fn){toastUndoStale();if(Date.now()-lastEdit>1000)snap();lastEdit=Date.now();fn();idxClear();save()}
+function undo(){toastUndoStale();if(!undoS.length)return toast('되돌릴 게 없어요');redoS.push(ser());loadSer(undoS.pop());fixSel();commit()}
+function redo(){toastUndoStale();if(!redoS.length)return;undoS.push(ser());loadSer(redoS.pop());fixSel();commit()}
 function fixSel(){if(UI.sel==='all'&&UI.mode==='all')return;if(UI.sel==='work'&&UI.mode==='story')return;if(UI.sel!=='none'&&UI.sel!=='grave'&&!charById(UI.sel))UI.sel=firstEntity()}

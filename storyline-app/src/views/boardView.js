@@ -72,7 +72,8 @@ function renderBoard(m){
     const v=getView(key),sx=e.clientX,sy=e.clientY,ox=v.x,oy=v.y;view.classList.add('panning');view.setPointerCapture(e.pointerId);
     view._pan={id:e.pointerId,x:e.clientX,y:e.clientY};
     const mv=ev=>{if(ev.pointerId!==e.pointerId)return;view._pan&&(view._pan.x=ev.clientX,view._pan.y=ev.clientY);if(view._pinch)return;v.x=ox+ev.clientX-sx;v.y=oy+ev.clientY-sy;applyView()};
-    const up=()=>{view.classList.remove('panning');view.removeEventListener('pointermove',mv);view._pan=null;saveUIP()};
+    const up=ev=>{view.classList.remove('panning');view.removeEventListener('pointermove',mv);view._pan=null;saveUIP();
+      if(ev&&ev.type==='pointerup'&&e.button===0&&MSEL.size&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<4)msClear()};      // 빈 곳을 한 번 누르면 여러 장 선택도 풂 (끌어서 화면을 옮길 때는 그대로)
     view.addEventListener('pointermove',mv);view.addEventListener('pointerup',up,{once:true});view.addEventListener('pointercancel',up,{once:true});
   });
   // 터치: 빈 곳을 한 손가락으로 끌다가 두 번째 손가락을 대면 벌리고 오므려 확대 · 축소 (아이패드 · 터치 화면)
@@ -165,6 +166,7 @@ function addBoardCard(kindId,wx,wy){
   if(UI.mode==='all')return toast('전체 보기에서는 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');
   if(UI.sel==='grave')return toast('무덤에는 새로 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');
   ensureKindVisible(kindId);
+  if(S.settings.useFilter==='used'){S.settings.useFilter='all';toast('새 포스트잇이 보이게 보기를 “전체”로 바꿨어요')}      // 새 포스트잇은 아직 화에 안 쓴 것이라 '사용'만 보면 만들자마자 사라짐
   const key=UI.sel,v=getView(key),{W,H}=viewSize(),w=noteW();
   let moveTo=null;
   act(()=>{const card=newCard(kindId,'');if(key!=='none'&&key!=='all')card.chars.push(key);S.cards.unshift(card);poolJust(card.id);

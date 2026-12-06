@@ -36,3 +36,7 @@ body.drawer{min-width:0}
 /* 한글 설명 글: 낱말 가운데서 꺾이지 않게 (‘인/물’처럼) */
 :is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.wkcf,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
 .wkcf{display:flex;flex-wrap:wrap;column-gap:10px}.wkcfi{white-space:nowrap}
+
+/* 누르는 곳(탭 · 칩 · 목록 · 표 머리)을 끌 때 화면 글자가 파랗게 칠해지지 않게 (입력칸 · 쓰는 글은 그대로 고를 수 있음) */
+#pool :is(.phead,.ptabrow,.pkchips,.pdiv),#left,.mx,.mxbar,.bhead{user-select:none;-webkit-user-select:none}
+#left :is(input,textarea,[contenteditable]),.bhead :is(input,textarea){user-select:text;-webkit-user-select:text}

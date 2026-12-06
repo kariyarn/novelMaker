@@ -59,6 +59,7 @@ function renderMid(){
 }
 function renderAll0(){
   idxClear();msPrune();
+  {const at=(typeof LIB!=='undefined'&&LIB?LIB.current:'')+'|'+UI.mode+'|'+UI.sel;if(renderAll0.at&&renderAll0.at!==at){closePop();if(MSEL.size){MSEL.clear();msRender()}}renderAll0.at=at}      // 다른 보드 · 화면 · 작품으로 가면 여러 장 선택 · 열린 메뉴는 닫음 (안 보이는 카드가 아래 막대 · 메뉴에 남지 않게)
   if(simpleOn()&&(UI.mode==='graph'||UI.mode==='all')){UI.mode='story';fixSel()}      // 간단하게: 전체 · 관계망 탭 없음
   applySettings();renderTop();renderBanner();
   $('app').className=midView().appClass();

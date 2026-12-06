@@ -53,6 +53,22 @@ test('새 메모를 쓰면 끄고 다시 켜도 남아 있음', async()=>{
   }finally{await close(app)}
 });
 
+test('타임라인에서 ⌘N: 오른쪽 목록에 새 메모가 생기고 쓴 글이 남음 (\'사용\' 탭 · 찾는 말이 있어도)', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    for(const [pu,pq] of [['unused',''],['used','없는 말']]){
+      await win.evaluate(([pu,pq])=>{UI.mode='tl';UI.pused=pu;UI.pq=pq;renderAll()},[pu,pq]);
+      await win.keyboard.press('Control+N');
+      await win.locator('#pool textarea:focus').waitFor({timeout:5000});
+      await win.waitForTimeout(400);      // 목록 배치가 한 번 더 돌아도 쓰기가 풀리면 안 됨
+      const text='타임라인 새 메모 '+pu;
+      await win.keyboard.type(text);await win.keyboard.press('Escape');
+      assert.ok(await win.evaluate(t=>S.cards.some(c=>c.text===t),text),pu+': 쓴 글이 카드로 남아야 함');
+    }
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
 test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에 있음', async()=>{
   const home=newHome();
   let {app,win,problems}=await launch(home),card,ep;

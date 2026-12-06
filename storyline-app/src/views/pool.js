@@ -15,7 +15,7 @@ function poolPass(c){
 const poolMineKey=()=>UI.mode==='story'&&!UI.folderView&&charById(UI.sel)?UI.sel:null;
 const poolMine=()=>!!UIP.pmine&&poolMineKey();
 const poolCharF=()=>poolMine()||UI.pchar;      // 지금 거르는 인물 (스위치가 켜져 있으면 그 인물)
-const poolMatch=c=>poolPass(c)&&(!poolCharF()||eff(c).includes(poolCharF())||(UI.pnew&&UI.pnew.has(c.id)))&&(!UI.pq.trim()||c.text.toLowerCase().includes(UI.pq.trim().toLowerCase()));      // 사용 탭만 빼고 지금 목록 조건 전부
+const poolMatch=c=>poolPass(c)&&(!poolCharF()||eff(c).includes(poolCharF())||(UI.pnew&&UI.pnew.has(c.id)))&&(!UI.pq.trim()||c.text.toLowerCase().includes(UI.pq.trim().toLowerCase())||(UI.pnew&&UI.pnew.has(c.id)));      // 사용 탭만 빼고 지금 목록 조건 전부 (방금 만든 카드는 인물 · 찾는 말과 상관없이 · 사용 탭도 아래에서 같이)
 /* 분류 칩: [전체]가 켜진 상태에서 하나를 누르면 그 분류만 · 그다음부터는 누를 때마다 켜고 끄기 (다 끄면 전체로) */
 function kindChips(){
   const ks=S.kinds,cur=poolKinds(),all=!kindsOn().length;
@@ -75,6 +75,7 @@ function masonry(list){
 }
 function masonry1(list,mrow,cards){
   if(!mrow||!mrow.isConnected)return;
+  const a=document.activeElement;if(list._mn&&a&&mrow.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return;      // 쓰는 중인 카드를 옮겨 붙이면 글 쓰기가 풀리고 빈 카드는 지워짐 → 다 쓰고 나갈 때 맞춤(masonSoon)
   const W=mrow.clientWidth;if(!W)return;
   const small=(UIP.ps||'m')==='s',gap=small?8:10,min={s:168,m:230,l:320,x:230}[UIP.ps||'m'];
   const n=Math.max(1,Math.floor((W+gap)/(min+gap)));
@@ -189,7 +190,7 @@ function renderPool0(){
   const ICON=frIcons(),lim=ICON?Math.max(UI.poolLimit||POOL_FIRST,300):UI.poolLimit||POOL_FIRST;      // 새단장 아이콘은 가벼워서 한 번에 더 많이
   const ps=poolSort(),pv=c=>ps.by==='updated'?(c.updated||c.created||0):(c.created||0),pd=ps.dir==='asc'?1:-1;
   const cmp=(a,b)=>(b[0].star?1:0)-(a[0].star?1:0)||(pv(a[0])-pv(b[0]))*pd||(a[1]-b[1])*(ps.dir==='asc'?-1:1);      // 별(꼭 쓸 것) → 고른 기준
-  const items=S.cards.filter(c=>{const u=!!episodeOf(c.id);return poolMatch(c)&&(UI.pused==='all'||(UI.pused==='used'?u:!u))})
+  const items=S.cards.filter(c=>{const u=!!episodeOf(c.id);return poolMatch(c)&&(UI.pused==='all'||(UI.pused==='used'?u:!u)||(UI.pnew&&UI.pnew.has(c.id)))})
     .map((c,i)=>[c,i]).sort(cmp).map(x=>x[0]);
   const nr=UI.pused==='used'?null:nearRange();
   if(nr){const inR=c=>{const n=nearOf(c);return n>=nr[0]&&n<=nr[1]};const nc=items.filter(inR).sort((a,b)=>nearOf(a)-nearOf(b));if(nc.length){const rest=items.filter(c=>!inR(c));items.length=0;items.push(...nc,...rest)}}      // 근처 카드는 '더 보기'에 묻히지 않게 맨 앞으로
