@@ -36,6 +36,8 @@
 #pool .pdiv::after{order:3}
 #pool .plist>.pdiv:first-child{margin-top:4px}
 #pool .plist .mrow{padding:0;border-bottom:0}
+#pool .plist .mrow+.mrow{margin-top:10px}      /* 머리말 없이 이어지는 묶음(‘방금’ 카드 → 나머지)끼리 붙어서 아래 카드가 위 카드 테두리를 덮지 않게 */
+#pool[data-ps=s] .plist .mrow+.mrow{margin-top:8px}
 #pool .plist.frics>.pdiv{grid-column:1/-1;margin:6px 0 0}
 #pool .ptabrow{display:flex;align-items:center;gap:8px}
 #pool .pmine{flex:none;max-width:100%}      /* 자리가 모자라면 탭 아래 줄로 (styles/fit.css) */

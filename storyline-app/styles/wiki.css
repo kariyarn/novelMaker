@@ -102,10 +102,12 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkstat>*{white-space:nowrap;flex:none}      /* 좁으면 낱말 중간에서 갈라지지 말고 줄째로 넘김 */
 .wkstat .wkacts{margin-left:auto;display:flex;align-items:center;gap:8px}      /* 버튼 둘은 함께 오른쪽에 */
 .wkstat .wkmb{font-size:12px;line-height:20px;padding:0 10px}
-.wkcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.wkcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;border-radius:10px;background:var(--panel);box-shadow:0 0 0 1px var(--line);color:var(--ink);min-height:84px}
+.wkcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
+/* 카드 글은 칸 안에서 줄바꿈 (버튼 공통 nowrap · 그리드 min-content 때문에 옆 카드로 튀어나가던 것) */
+.wkcard{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;border-radius:10px;background:var(--panel);box-shadow:0 0 0 1px var(--line);color:var(--ink);min-height:84px}
 .wkcard:hover{box-shadow:0 0 0 1.5px var(--acc)}
-.wkcard b{font:700 14.5px/1.4 var(--fr-story)}
+.wkcard b{font:700 14.5px/1.4 var(--fr-story);max-width:100%}
+.wkcard .s{max-width:100%}
 .wkcard .s{font-size:12px;color:var(--sub);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .wkcard small{font-size:11px;color:var(--sub);opacity:.8;margin-top:auto}
 /* [[ 자동 완성 */
@@ -209,3 +211,16 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkenth .wkoh .quiet{margin-left:auto;font-size:12px}
 .wkrdsum{color:var(--sub);font-size:13.5px;margin:2px 0 6px}
 .wkcard b .wkdot{vertical-align:middle}
+
+/* Claude 제안 표시: 보라 ✦ (위키 행 · 첫 화면 카드 · 편집기 · 몰아 보기 · 포스트잇) */
+.wkai{display:inline-flex;align-items:center;gap:3px;flex:none;color:#6b4fd8;font-size:10.5px;font-weight:700;white-space:nowrap}
+.wkcard .wkai,.wkrdh .wkai{margin-left:6px;padding:1px 7px;border-radius:99px;background:rgba(107,79,216,.12);font-family:var(--fr-ui,inherit);vertical-align:.15em}
+.wkai.big{padding:1px 9px;border-radius:99px;background:rgba(107,79,216,.12);font-size:inherit;font-weight:600}
+.wkcard.byai{box-shadow:0 0 0 1px rgba(107,79,216,.45),inset 3px 0 0 #8b6cf0}
+.wkcard.byai:hover{box-shadow:0 0 0 1.5px #8b6cf0,inset 3px 0 0 #8b6cf0}
+.wkrow.sel .wkai{color:inherit;opacity:.9}
+:root.dk .wkai{color:#b9a4ff}
+:root.dk :is(.wkcard,.wkrdh) .wkai,:root.dk .wkai.big{background:rgba(185,164,255,.16)}
+.kai{flex:none;align-self:center;padding:0 6px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:16px;color:#6b4fd8;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(107,79,216,.35);white-space:nowrap}
+:root.dk .kai{color:#d4c7ff;background:rgba(40,30,80,.6);box-shadow:0 0 0 1px rgba(185,164,255,.4)}
+.kcard.byai{outline:1.5px dashed rgba(107,79,216,.55);outline-offset:-1.5px}
