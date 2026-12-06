@@ -145,7 +145,7 @@ function phBuildWrite(){
     if(e.inputType==='insertText'&&(e.data==='"'||e.data==="'")&&ta.selectionStart===ta.selectionEnd){      // 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것)
       const p=ta.selectionStart,prev=ta.value[p-2],open=p<2||PH_OPENER.test(prev);
       ta.setRangeText(e.data==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
-    phTally();edit(()=>zenSync(rid,ta.value));phMeta();phTypewriter();
+    phTally();edit(()=>zenSync(rid,phStore(ta.value)));phMeta();phTypewriter();      // 들여쓰기 칸은 화면에만 (저장하는 글에서는 걷음)
   });
   ta.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')phEnter(e,ta)});
   ta.addEventListener('change',phCommit);
@@ -168,7 +168,7 @@ function phBuildWrite(){
 function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키보드는 그대로)
   const ta=PHONE.ta,c=zenCards()[ZEN.i];
   if(!c){PHONE.rid=null;ta.value='';PHONE.w.kind.hidden=true;phMeta();return}
-  const text=zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n');
+  const text=phShow(zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n'));
   if(PHONE.rid!==c.id){phTwStop();ta.value=text;ta.scrollTop=0;if(document.activeElement===ta)ta.setSelectionRange(text.length,text.length)}
   else if(ta.value!==text&&document.activeElement!==ta)ta.value=text;
   PHONE.rid=c.id;if(UIP.phoneAt!==c.id){UIP.phoneAt=c.id;saveUIP()}phIndentEmpty();PHONE.plen=phNs(ta.value);      // 오늘 쓴 글자 수의 기준 (불러온 글은 셈하지 않음)
@@ -514,6 +514,11 @@ function phMenu(){
 const PH_VIEW_DEF={fs:19,lh:'m',pad:'m',para:'',tw:true,cnt:'',ls:'m',al:'',wb:'',goal:0,fade:true};
 const PH_LH={s:1.55,m:1.75,l:2.05},PH_LS={s:'-0.03em',m:'0',l:'0.04em'},PH_PAD={s:0,m:6,l:22},PH_IND='\u3000';      // 들여쓰기: 전각 한 칸 (원고지 첫 칸 비우기)
 const phView=()=>Object.assign({},PH_VIEW_DEF,PH_VIEW_LS.get()||{});
+/* 들여쓰기는 서식으로: 쓰는 칸에서만 문단 앞에 전각 한 칸을 보여 주고, 저장하는 글에는 넣지 않음
+   (쓰는 칸 textarea 는 문단마다 들여쓰는 CSS 가 브라우저마다 달라서 화면용 칸을 씀 · PC 원고 화면은 CSS 로 들여씀) */
+const phIndOn=()=>phView().para==='indent';
+const phShow=t=>phIndOn()?String(t).split('\n').map(l=>l.trim()&&!DIVRE.test(l)&&!l.startsWith(PH_IND)?PH_IND+l.replace(/^[ \t]+/,''):l).join('\n'):t;      // 저장된 글 → 쓰는 칸
+const phStore=t=>phIndOn()?String(t).replace(/(^|\n)\u3000+/g,'$1'):t;      // 쓰는 칸 → 저장 (문단 앞 전각 칸을 걷음 · 예전에 글자로 넣은 것도)
 function phApplyView(){
   if(!PHONE)return;const v=phView(),st=PHONE.el.style;
   st.setProperty('--phfs',v.fs+'px');st.setProperty('--phlh',PH_LH[v.lh]||PH_LH.m);st.setProperty('--phpad',(PH_PAD[v.pad]??PH_PAD.m)+'px');st.setProperty('--phls',PH_LS[v.ls]||'0');
@@ -523,6 +528,8 @@ function phSetView(k,val){
   const v=Object.assign(phView(),{[k]:val});
   const o=Object.fromEntries(Object.entries(v).filter(([x,y])=>PH_VIEW_DEF[x]!==y));PH_VIEW_LS.set(Object.keys(o).length?o:null);      // 기본값은 저장하지 않음
   phApplyView();phTwOn(false);phMeta();
+  if(k==='para'&&PHONE&&PHONE.ta&&PHONE.rid){      // 문단 방식을 바꾸면 쓰는 칸을 저장된 글로 다시 (들여쓰기 칸을 보이거나 감춤)
+    const ta=PHONE.ta,c=cardById(PHONE.rid);if(c){const at=ta.selectionStart,old=ta.value.length;ta.value=phShow(zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n'));const q=Math.max(0,Math.min(ta.value.length,at+ta.value.length-old));ta.setSelectionRange(q,q)}}
 }
 const phFontName=()=>{const f=S.settings.family||'';return ({'':'기본',sans:'고딕',serif:'명조'})[f]||(FONTS.find(x=>'u:'+x.id===f)||{name:'내 글꼴'}).name};
 /* 빈 카드에 들여쓰기 한 칸 (들여쓰기를 고른 사람: 첫 문단도 한 칸 비우고 시작) — 아무것도 안 쓰고 떠나면 빈 카드 그대로 */
@@ -561,8 +568,8 @@ function phViewSheet(){
         h('b',{},v.fs),
         h('button',{'aria-label':'크게',disabled:v.fs>=28,onclick:()=>{phSetView('fs',Math.min(28,v.fs+1));draw()}},'A＋')),'쓰는 화면에서 두 손가락으로 벌려도 돼요'),
       line('줄 간격',seg('lh',[['s','좁게'],['m','보통'],['l','넓게']])),
-      line('문단',seg('para',[['','그대로'],['indent','들여쓰기'],['gap','한 줄 띄우기']]),v.para==='indent'?'Enter를 치면 다음 줄 앞에 한 칸':v.para==='gap'?'Enter를 치면 빈 줄 하나 더 (웹소설처럼)':'Enter는 줄만 바꿈'),
-      v.para&&PHONE.ta&&PHONE.rid&&PHONE.ta.value.trim()?h('button',{class:'phrow phadd',onclick:()=>{const n=phParaFix(v.para);toast(n?`문단 ${n}곳을 맞췄어요`:'이미 맞춰져 있어요',n?{undo:true}:{})}},v.para==='indent'?'지금 카드 글에도 들여쓰기':'지금 카드 글에도 한 줄 띄우기'):null,
+      line('문단',seg('para',[['','그대로'],['indent','들여쓰기'],['gap','한 줄 띄우기']]),v.para==='indent'?'문단 첫 칸이 들어가 보여요 · 저장되는 글에는 띄어쓰기를 넣지 않아요':v.para==='gap'?'Enter를 치면 빈 줄 하나 더 (웹소설처럼)':'Enter는 줄만 바꿈'),
+      v.para==='gap'&&PHONE.ta&&PHONE.rid&&PHONE.ta.value.trim()?h('button',{class:'phrow phadd',onclick:()=>{const n=phParaFix(v.para);toast(n?`문단 ${n}곳을 맞췄어요`:'이미 맞춰져 있어요',n?{undo:true}:{})}},v.para==='indent'?'지금 카드 글에도 들여쓰기':'지금 카드 글에도 한 줄 띄우기'):null,
       line('줄 끝',seg('wb',[['','글자에서'],['keep','단어에서']]),v.wb==='keep'?'낱말이 줄 끝에서 갈리지 않게':'줄 끝까지 꽉 채움'),
       line('양옆 여백',seg('pad',[['s','좁게'],['m','보통'],['l','넓게']])),
       line('자간',seg('ls',[['s','좁게'],['m','보통'],['l','넓게']])),
