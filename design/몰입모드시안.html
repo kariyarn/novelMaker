@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>몰입 모드 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* VOICE: 조용함. 글 말고는 아무것도 없는 화면.
+   IDEA: 물 — 빗줄기(세로로 흘러내림) · 소용돌이 · 윤슬 · 증발.
+   PICTURE: 쓰는 글 그 자체가 그림.
+   COLOUR/TYPE: 앱 테마의 바탕색 + 대비되는 글씨색. 이야기 글은 고운바탕, 조작부는 IBM Plex Sans KR.
+   LAYOUT: 전체 화면. 조작부는 위쪽 가운데 알약 하나, 타이핑하면 숨음. */
+:root{--story:"Gowun Batang","Nanum Myeongjo","AppleMyungjo",serif;--ui:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body{--bg:#f5f5f7;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.09);--acc:#2f5b86;--panel:#ffffff}
+body[data-t=paper]{--bg:#f2f0e5;--ink:#100f0f;--sub:#6f6e69;--line:rgba(16,15,15,.12);--acc:#205ea6;--panel:#fffcf0}
+body[data-t=cotori]{--bg:#f5efe4;--ink:#443a2f;--sub:#8a7a66;--line:rgba(90,70,40,.16);--acc:#946239;--panel:#fdf9f1}
+body[data-t=rose]{--bg:#f8f0f1;--ink:#3a2328;--sub:#8a6870;--line:rgba(120,50,70,.13);--acc:#c2456b;--panel:#fffafb}
+body[data-t=lavender]{--bg:#f4f2fa;--ink:#211b33;--sub:#5a5370;--line:rgba(60,40,120,.13);--acc:#6a4fd1;--panel:#fdfcff}
+body[data-t=dark]{--bg:#1c1c1e;--ink:#f5f5f7;--sub:#98989d;--line:rgba(255,255,255,.12);--acc:#8fb4dc;--panel:#2c2c2e}
+body[data-t=midnight]{--bg:#12162a;--ink:#e6e9f5;--sub:#98a0c0;--line:rgba(160,175,255,.14);--acc:#7aa2ff;--panel:#1a2038}
+body[data-t=ink]{--bg:#100f0f;--ink:#cecdc3;--sub:#878580;--line:rgba(206,205,195,.12);--acc:#4385be;--panel:#1c1b1a}
+body[data-t=forest]{--bg:#2d353b;--ink:#d3c6aa;--sub:#9da9a0;--line:rgba(211,198,170,.13);--acc:#a7c080;--panel:#343f44}
+body[data-t=nord]{--bg:#2e3440;--ink:#eceff4;--sub:#a9b4c6;--line:rgba(216,222,233,.15);--acc:#88c0d0;--panel:#3b4252}
+body[data-t=mocha]{--bg:#1f1916;--ink:#f1e7dd;--sub:#bba897;--line:rgba(240,210,180,.13);--acc:#e0a96d;--panel:#2b231f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow:hidden;transition:background .3s,color .3s}
+
+/* 조작부 */
+#bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 28px -12px rgba(0,0,0,.25);transition:opacity .4s,transform .4s;max-width:calc(100vw - 20px)}
+body.typing #bar{opacity:0;transform:translate(-50%,-8px);pointer-events:none}
+.seg{display:flex;gap:2px;background:var(--line);border-radius:999px;padding:3px}
+.seg button,.btn{font:500 14px var(--ui);color:var(--sub);background:transparent;border:0;border-radius:999px;padding:8px 14px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.btn:hover,.seg button:hover{color:var(--ink)}
+.btn:focus-visible,.seg button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select{font:500 14px var(--ui);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 10px;min-height:36px}
+#hint{position:fixed;left:20px;bottom:16px;z-index:5;font-size:13px;color:var(--sub);max-width:min(460px,80vw);transition:opacity .4s}
+body.typing #hint{opacity:.0}
+#hint b{color:var(--ink);font-weight:600}
+
+/* 숨은 입력칸 — 한글 조합은 여기서 받고, 보여주기는 모드마다 따로 */
+#ta{position:fixed;left:50%;top:58%;width:2px;height:24px;opacity:0;border:0;padding:0;resize:none;font-size:16px;z-index:0}
+
+.stage{position:fixed;inset:0;display:none}
+body[data-m=rain] #rain,body[data-m=evap] #evap,body[data-m=spiral] #cv,body[data-m=ripple] #cv{display:block}
+#cv{width:100%;height:100%}
+
+/* 1. 빗줄기 — 오른쪽 위에서부터 세로로 */
+#rain{inset:78px 56px 56px 56px}
+#vert{height:100%;width:100%;writing-mode:vertical-rl;text-orientation:mixed;overflow:auto;scrollbar-width:none;font:24px/48px var(--story);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:.06em;
+  background-image:repeating-linear-gradient(to left,transparent 0 47px,var(--line) 47px 48px);background-attachment:local}
+#vert::-webkit-scrollbar{display:none}
+
+/* 4. 증발 — 포스트잇 자리 그대로, 종이 없이 */
+#evap{inset:0}
+#ewin{position:absolute;left:50%;top:0;height:56vh;width:min(660px,88vw);transform:translateX(-50%);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 38%);mask-image:linear-gradient(to bottom,transparent 0,#000 38%)}
+#etext{font:26px/1.75 var(--story);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding:0 4px 6px}
+#efoot{position:absolute;left:50%;top:calc(56vh + 10px);width:min(660px,88vw);transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:13px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px;transition:opacity .4s}
+body.typing #efoot{opacity:.35}
+#efoot .seg button{padding:5px 11px;min-height:30px;font-size:13px}
+#peek{margin-left:auto;border:1px solid var(--line)}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-.15em;margin:0 1px;animation:blink 1.06s steps(1) infinite}
+#vert .caret{width:1.05em;height:2px;vertical-align:baseline}
+@keyframes blink{50%{opacity:0}}
+body.typing .caret{animation:none}
+@media(max-width:600px){#rain{inset:120px 20px 50px 20px}#bar{top:8px;border-radius:18px}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){.caret{animation:none}}
+</style>
+</head>
+<body data-m="rain">
+<div id="bar">
+  <div class="seg" role="group" aria-label="모드">
+    <button data-m="rain">빗줄기</button>
+    <button data-m="spiral">소용돌이</button>
+    <button data-m="ripple">윤슬</button>
+    <button data-m="evap">증발</button>
+  </div>
+  <select id="theme" aria-label="테마">
+    <option value="">기본</option><option value="paper">종이</option><option value="cotori">코토리</option><option value="rose">로즈</option><option value="lavender">라벤더</option>
+    <option value="dark">다크</option><option value="midnight">미드나잇</option><option value="ink">먹</option><option value="forest">숲</option><option value="nord">노드</option><option value="mocha">모카</option>
+  </select>
+  <button class="btn" id="play">▶ 저절로 써 보기</button>
+  <button class="btn" id="clear">비우기</button>
+</div>
+
+<textarea id="ta" autocomplete="off" spellcheck="false" aria-label="글 쓰기"></textarea>
+
+<div class="stage" id="rain"><div id="vert"><span id="vtext"></span><span class="caret"></span></div></div>
+<canvas class="stage" id="cv"></canvas>
+<div class="stage" id="evap">
+  <div id="ewin"><div id="etext"></div></div>
+  <div id="efoot">
+    <span id="ecount">0자 · 사라진 글자도 그대로 저장돼요</span>
+    <div class="seg" role="group" aria-label="마르는 속도">
+      <button data-life="4">빨리</button><button data-life="9">보통</button><button data-life="18">천천히</button>
+    </div>
+    <button class="btn" id="peek" title="누르고 있는 동안 (또는 ⌥/Alt 누르고 있기)">꾹 눌러 다시 보기</button>
+  </div>
+</div>
+
+<div id="hint"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ta=$('#ta'),cv=$('#cv'),ctx=cv.getContext('2d'),body=document.body;
+const HINT={
+  rain:'<b>빗줄기</b> — 오른쪽 위에서 시작해 아래로 흘러내리고, 줄은 왼쪽으로 넘어가요. 원고지·세로쓰기 느낌.',
+  spiral:'<b>소용돌이</b> — 가운데에서 시작해 시계 방향으로 감겨 나가요. <b>Enter</b>는 한 바퀴 바깥으로. 커지면 화면이 저절로 물러나요.',
+  ripple:'<b>윤슬</b> — 문단마다 화면 어딘가에 새 소용돌이가 생겨요. <b>Enter</b>를 치면 다른 자리로. 지난 문단은 물빛처럼 반짝이며 옅어져요.',
+  evap:'<b>증발</b> — 포스트잇 자리 그대로, 종이 없이 테마 바탕에 써요. 쓴 글자는 잠시 뒤 위로 마르며 날아가요.'
+};
+const SAMPLE='새벽 네 시, 수아는 창문을 반쯤 열어 두고 책상 앞에 앉았다. 강 쪽에서 올라온 바람이 종이 끝을 들었다 놓았다.\n쓰려던 문장은 아직 오지 않았다. 대신 오래전 할머니가 하던 말이 먼저 떠올랐다. 물은 제 갈 길을 안다고, 사람은 그걸 흉내 낼 뿐이라고.\n그녀는 펜을 들었다가 내려놓고, 다시 들었다. 첫 글자를 쓰는 순간 방 안의 공기가 조금 달라진 것 같았다.\n강물 위로 해가 비치기 시작했다. 잘게 부서진 빛이 수면 위에서 반짝였고, 수아는 그 반짝임을 하나씩 받아 적었다.';
+let mode='rain',text='',times=[],dirty=true,lastType=0;
+let INK='#1d1d1f',ACC='#2f5b86',inkRGB=[29,29,31];
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+function readColors(){
+  const cs=getComputedStyle(body);INK=cs.getPropertyValue('--ink').trim();ACC=cs.getPropertyValue('--acc').trim();
+  const h=INK.replace('#','');inkRGB=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));
+  for(const s of spans)s._p=-1;dirty=true;
+}
+
+/* ---------- 입력 ---------- */
+function onInput(){
+  const nv=ta.value,ov=text,now=performance.now();
+  let p=0;while(p<ov.length&&p<nv.length&&ov[p]===nv[p])p++;
+  let s=0;while(s<ov.length-p&&s<nv.length-p&&ov[ov.length-1-s]===nv[nv.length-1-s])s++;
+  times=times.slice(0,p).concat(Array(nv.length-p-s).fill(now),times.slice(ov.length-s));
+  text=nv;lastType=now;body.classList.add('typing');render();
+}
+ta.addEventListener('input',onInput);
+ta.addEventListener('keydown',e=>{
+  if(playing&&!e.altKey)stopPlay();
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))e.preventDefault();
+  if(e.key==='Alt')setPeek(true);
+});
+ta.addEventListener('keyup',e=>{if(e.key==='Alt')setPeek(false)});
+const toEnd=()=>{const n=ta.value.length;if(ta.selectionStart!==n||ta.selectionEnd!==n)ta.setSelectionRange(n,n)};
+ta.addEventListener('select',toEnd);ta.addEventListener('focus',toEnd);
+document.addEventListener('mousedown',e=>{if(!e.target.closest('button,select'))e.preventDefault();setTimeout(()=>ta.focus(),0)});
+document.addEventListener('mousemove',()=>body.classList.remove('typing'));
+window.addEventListener('blur',()=>setPeek(false));
+
+/* ---------- 모드 · 테마 ---------- */
+function setMode(m){
+  mode=m;body.dataset.m=m;store.set('zm',m);
+  document.querySelectorAll('#bar .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('#hint').innerHTML=HINT[m];render();ta.focus();
+}
+document.querySelectorAll('#bar .seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+const th=$('#theme');
+th.onchange=()=>{body.dataset.t=th.value;store.set('zt',th.value);readColors();ta.focus()};
+$('#clear').onclick=()=>{stopPlay();ta.value='';text='';times=[];centers=[];render();ta.focus()};
+
+/* ---------- 저절로 써 보기 ---------- */
+let playing=null;
+function stopPlay(){clearTimeout(playing);playing=null;$('#play').textContent='▶ 저절로 써 보기'}
+function tick(){
+  const done=ta.value.length,src=SAMPLE;
+  let i=0;while(i<done&&i<src.length&&ta.value[i]===src[i])i++;
+  if(i>=src.length||i<done){stopPlay();return}
+  const ch=src[i];ta.value=src.slice(0,i+1);onInput();
+  playing=setTimeout(tick,ch==='\n'?650:ch===' '?90:55+Math.random()*70);
+}
+$('#play').onclick=()=>{
+  if(playing){stopPlay();return}
+  if(!SAMPLE.startsWith(ta.value)){ta.value='';text='';times=[];centers=[]}
+  $('#play').textContent='■ 멈추기';tick();ta.focus();
+};
+
+/* ---------- 렌더 ---------- */
+function render(){
+  dirty=true;
+  if(mode==='rain'){$('#vtext').textContent=text;const c=$('#vert .caret');c.scrollIntoView({block:'nearest',inline:'nearest'})}
+  if(mode==='evap')buildEvap();
+}
+
+/* --- 캔버스 공통 --- */
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;dirty=true}
+addEventListener('resize',resize);resize();
+const FONT=fs=>`${fs}px "Gowun Batang","Nanum Myeongjo",serif`;
+const mcache=new Map();
+function mw(ch,fs){const k=fs+ch;let w=mcache.get(k);if(w===undefined){ctx.font=FONT(fs);w=ctx.measureText(ch).width||fs*.5;mcache.set(k,w)}return w}
+document.fonts&&document.fonts.ready.then(()=>{mcache.clear();dirty=true});
+
+/* 아르키메데스 나선: r = r0 + b(θ-θ0), 시계 방향, 글자 머리는 바깥쪽 */
+function spiral(str,base,fs,th0,ring){
+  const b=ring/(2*Math.PI),r0=fs*1.15,R=t=>r0+b*(t-th0),out=[];
+  const at=t=>{const r=R(t),c=Math.cos(t),s=Math.sin(t);return{x:r*c,y:r*s,r,a:Math.atan2(b*s+r*c,b*c-r*s)}};
+  let t=th0,maxR=r0;
+  for(let i=0;i<str.length;i++){
+    const ch=str[i];
+    if(ch==='\n'){t+=2*Math.PI;continue}
+    const w=mw(ch,fs)*1.05,d=w/Math.hypot(R(t),b),p=at(t+d/2);
+    p.ch=ch;p.i=base+i;out.push(p);t+=d;if(p.r>maxR)maxR=p.r;
+  }
+  const caret=at(t+fs*.25/Math.hypot(R(t),b));
+  return{g:out,caret,maxR:Math.max(maxR,caret.r)};
+}
+function drawGlyphs(g,ox,oy,sc,fs,alpha,now){
+  ctx.font=FONT(fs);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=INK;
+  for(const p of g){
+    const age=now-(times[p.i]||0),a=alpha(p)*Math.min(1,age/160);if(a<=.01)continue;
+    const c=Math.cos(p.a)*sc*DPR,s=Math.sin(p.a)*sc*DPR;
+    ctx.globalAlpha=a;ctx.setTransform(c,s,-s,c,DPR*(ox+sc*p.x),DPR*(oy+sc*p.y));ctx.fillText(p.ch,0,0);
+  }
+  ctx.globalAlpha=1;
+}
+function drawCaret(p,ox,oy,sc,fs,now){
+  if(now-lastType>600&&now%1060>530)return;
+  const c=Math.cos(p.a)*sc*DPR,s=Math.sin(p.a)*sc*DPR;
+  ctx.setTransform(c,s,-s,c,DPR*(ox+sc*p.x),DPR*(oy+sc*p.y));ctx.fillStyle=ACC;ctx.fillRect(-1,-fs*.55,2,fs*1.1);
+}
+
+/* --- 2. 소용돌이 --- */
+let zoom=1;
+function drawSpiral(now){
+  const fs=24,L=spiral(text,0,fs,-Math.PI/2,fs*1.8);
+  const want=Math.min(1,(Math.min(W,H)*.45)/(L.maxR+fs));zoom+=(want-zoom)*.08;
+  drawGlyphs(L.g,W/2,H/2,zoom,fs,()=>1,now);drawCaret(L.caret,W/2,H/2,zoom,fs,now);
+  return Math.abs(want-zoom)>.001;
+}
+
+/* --- 3. 윤슬 --- */
+let centers=[],seed=Math.random()*1e9;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function pickCenter(now){
+  let best=null,bs=-1;const recent=centers.slice(-5);
+  for(let k=0;k<28;k++){
+    const c={x:.16+rnd()*.68,y:.2+rnd()*.62};
+    const sc=recent.length?Math.min(...recent.map(o=>Math.hypot((o.x-c.x)*W,(o.y-c.y)*H))):1;
+    if(sc>bs){bs=sc;best=c}
+  }
+  best.th=rnd()*Math.PI*2;best.born=now;return best;
+}
+function drawRipple(now){
+  const paras=text.split('\n'),n=paras.length,fs=19;
+  while(centers.length<n)centers.push(pickCenter(now));centers.length=n;
+  let base=0;
+  paras.forEach((str,i)=>{
+    const c=centers[i],ox=c.x*W,oy=c.y*H,k=n-1-i,L=spiral(str,base,fs,c.th,fs*1.7);
+    const bornAge=now-c.born;
+    if(bornAge<1800){const q=bornAge/1800;
+      ctx.setTransform(DPR,0,0,DPR,0,0);ctx.strokeStyle=ACC;ctx.lineWidth=1.2;
+      for(const d of [0,.25]){const qq=Math.max(0,q-d);if(qq<=0)continue;ctx.globalAlpha=(1-qq)*.5;ctx.beginPath();ctx.arc(ox,oy,10+qq*110,0,Math.PI*2);ctx.stroke()}
+      ctx.globalAlpha=1}
+    const baseA=k===0?1:Math.max(.12,.72-(k-1)*.14);
+    drawGlyphs(L.g,ox,oy,1,fs,k===0?()=>1:p=>baseA*(.62+.38*Math.sin(now/520*(1+(p.i%5)*.17)+p.i*1.7)),now);
+    if(k===0)drawCaret(L.caret,ox,oy,1,fs,now);
+    base+=str.length+1;
+  });
+}
+
+/* --- 4. 증발 --- */
+let spans=[],life=+store.get('zl',9),peek=false;
+function buildEvap(){
+  const et=$('#etext');let start=Math.max(0,text.length-1600);
+  if(start>0){const nl=text.indexOf('\n',start);start=nl<0?start:nl+1}
+  const f=document.createDocumentFragment();spans=[];
+  for(let i=start;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='\n'){f.append('\n');continue}
+    const s=document.createElement('span');s.textContent=ch;s._i=i;s._p=-1;spans.push(s);f.append(s);
+  }
+  const car=document.createElement('span');car.className='caret';f.append(car);
+  et.replaceChildren(f);
+  $('#ecount').textContent=`${text.replace(/\n/g,'').length.toLocaleString()}자 · 사라진 글자도 그대로 저장돼요`;
+}
+function stepEvap(now){
+  const L=life*1000,hold=L*.35;
+  for(const s of spans){
+    let p=peek?0:Math.min(1,Math.max(0,(now-(times[s._i]||0)-hold)/(L-hold)));
+    p=Math.round(p*48)/48;if(p===s._p)continue;s._p=p;
+    if(p===0){s.style.color=peek?`rgba(${inkRGB},.55)`:'';s.style.textShadow='';continue}
+    const e=p*p*(3-2*p);
+    s.style.color='transparent';
+    s.style.textShadow=p>=1?'none':`0 ${(-e*16).toFixed(1)}px ${(e*5).toFixed(1)}px rgba(${inkRGB},${(1-e).toFixed(3)})`;
+  }
+}
+function setPeek(v){if(peek===v)return;peek=v;for(const s of spans)s._p=-1}
+const pk=$('#peek');
+pk.addEventListener('pointerdown',e=>{e.preventDefault();setPeek(true)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>pk.addEventListener(t,()=>{setPeek(false);ta.focus()}));
+document.querySelectorAll('#efoot .seg button').forEach(b=>{
+  b.setAttribute('aria-pressed',+b.dataset.life===life);
+  b.onclick=()=>{life=+b.dataset.life;store.set('zl',life);document.querySelectorAll('#efoot .seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));for(const s of spans)s._p=-1;ta.focus()};
+});
+
+/* --- 루프 --- */
+function loop(now){
+  if(mode==='spiral'||mode==='ripple'){
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+    if(mode==='spiral')drawSpiral(now);else drawRipple(now);
+  }else if(mode==='evap')stepEvap(now);
+  requestAnimationFrame(loop);
+}
+
+/* 시작 */
+const savedT=store.get('zt',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'');
+th.value=savedT;body.dataset.t=savedT;readColors();
+setMode(store.get('zm','rain'));
+requestAnimationFrame(loop);
+ta.focus();
+}
+</script>
+</body>
+</html>
