@@ -224,3 +224,40 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .kai{flex:none;align-self:center;padding:0 6px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:16px;color:#6b4fd8;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(107,79,216,.35);white-space:nowrap}
 :root.dk .kai{color:#d4c7ff;background:rgba(40,30,80,.6);box-shadow:0 0 0 1px rgba(185,164,255,.4)}
 .kcard.byai{outline:1.5px dashed rgba(107,79,216,.55);outline-offset:-1.5px}
+
+/* Claude 위키 정리안 (features/wikiPlan.js): 첫 화면 띠 · 검토 창 */
+.wkplan{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(107,79,216,.07);box-shadow:inset 0 0 0 1px rgba(107,79,216,.28)}
+.wkplan .t{min-width:0;flex:1 1 200px;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.wkplan .sp{flex:0}
+:root.dk .wkplan{background:rgba(185,164,255,.08);box-shadow:inset 0 0 0 1px rgba(185,164,255,.3)}
+.wkplanbtn{color:#6b4fd8;font-weight:650}
+:root.dk .wkplanbtn{color:#b9a4ff}
+.wpl-sub{margin:0 0 6px;font-size:13px;overflow-wrap:anywhere}
+.wpl-bar{display:flex;gap:4px;margin:8px 0 4px}
+.wpl-list{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;max-height:56vh;overflow:auto;padding:2px}
+.wpl-row{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:10px;background:var(--fill,rgba(127,127,127,.06));box-shadow:inset 0 0 0 1px var(--line)}
+.wpl-row>input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:#6b4fd8}
+.wpl-row.off .wpl-main{opacity:.5}
+.wpl-row.bad .wpl-why{color:#b5543c}
+.wpl-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.wpl-what{display:flex;gap:6px;align-items:baseline;min-width:0}
+.wpl-t{min-width:0;overflow-wrap:anywhere;white-space:normal;font-weight:600}
+.wpl-k{flex:none;font-size:11px;font-weight:700;padding:0 6px;border-radius:99px;color:#2f8a5b;background:rgba(47,138,91,.12)}
+.wpl-k.row{color:var(--sub);background:rgba(127,127,127,.14)}
+.wpl-to{font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.wpl-to>span{color:var(--ink);font-weight:600}
+.wpl-new{color:#6b4fd8;font-weight:600}
+:root.dk .wpl-new{color:#b9a4ff}
+.wpl-pick{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px}
+.wpl-amb{font-size:11px;font-weight:700;color:#a06a00;background:rgba(224,160,0,.15);padding:0 6px;border-radius:99px}
+.wpl-c{padding:2px 9px;border-radius:99px;font-size:12.5px;white-space:normal;text-align:left;box-shadow:inset 0 0 0 1px var(--line);background:transparent;color:var(--ink)}
+.wpl-c.on{background:#6b4fd8;color:#fff;box-shadow:none}
+.wpl-why{font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+.wpl-foot{align-items:center}
+.wpl-foot .sp{flex:1}
+
+/* 보고 있는 문서에 메모 끌어 놓기 (wkDocDrop) */
+.wked{position:relative}
+.wkdochint{display:none;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:600;pointer-events:none;z-index:5;white-space:nowrap}
+.wked.wkdocover{box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.wked.wkdocover .wkdochint{display:block}

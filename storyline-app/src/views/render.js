@@ -60,7 +60,7 @@ function renderMid(){
 function renderAll0(){
   idxClear();msPrune();
   {const at=(typeof LIB!=='undefined'&&LIB?LIB.current:'')+'|'+UI.mode+'|'+UI.sel;if(renderAll0.at&&renderAll0.at!==at){closePop();if(MSEL.size){MSEL.clear();msRender()}}renderAll0.at=at}      // 다른 보드 · 화면 · 작품으로 가면 여러 장 선택 · 열린 메뉴는 닫음 (안 보이는 카드가 아래 막대 · 메뉴에 남지 않게)
-  if(simpleOn()&&(UI.mode==='graph'||UI.mode==='all')){UI.mode='story';fixSel()}      // 간단하게: 전체 · 관계망 탭 없음
+  if(!modeOn(UI.mode)){const v=modesShown().map(m=>m[0]);UI.mode=['story','wiki','tl','graph','all'].find(k=>v.includes(k));if(UI.mode==='all')UI.sel='all';else fixSel()}      // 간단하게(전체 · 관계망 없음) · 이 작품에서 숨긴 화면이면 보이는 화면으로
   applySettings();renderTop();renderBanner();
   $('app').className=midView().appClass();
   applyLayout();
@@ -72,7 +72,16 @@ function renderAll0(){
     UI.focusCard=null;
   }
 }
+/* 위쪽 화면 탭: 간단하게면 전체 · 관계망 빼고, 작품마다 숨긴 화면(S.settings.hideModes — 작품마다 따로)도 뺌. 다 숨기면 숨기지 않은 것처럼 */
+const MODES=[['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']];
+function modesShown(){
+  const L=MODES.filter(([k])=>!(simpleOn()&&(k==='all'||k==='graph')));
+  const hid=new Set(Array.isArray(S.settings.hideModes)?S.settings.hideModes:[]),v=L.filter(([k])=>!hid.has(k));
+  return v.length?v:L;
+}
+const modeOn=k=>modesShown().some(m=>m[0]===k);
 function goMode(k){
+  if(!modeOn(k))return;      // 이 작품에서 숨긴 화면으로는 가지 않음
   UI.folderView=null;if(k==='graph'&&UI.mode!=='graph'){UI.prevMode=UI.mode;GC.reset()}      // 처음 열 때는 새로 자리 잡기
   if(k==='all'){if(UI.sel!=='all')UI.prevSel=UI.sel;UI.sel='all';UIP.pc=UIP.pc||{};UIP.pc.all=true}      // 전체 보기는 오른쪽 목록을 접고 시작
   else if(UI.sel==='all')UI.sel=(UI.prevSel&&(UI.prevSel==='none'||UI.prevSel==='grave'||charById(UI.prevSel)))?UI.prevSel:firstEntity();
@@ -91,7 +100,7 @@ function topMenuItems(){
 }
 function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자동 저장됨 · 검색 · 메뉴
   t.append(...[brandEl(),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null,h('span',{class:'sp'}),
-    tabs(simpleOn()?[['story','구상'],['tl','타임라인'],['wiki','위키']]:[['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']],UI.mode,goMode),
+    (()=>{const m=modesShown();return m.length>1?tabs(m,UI.mode,goMode):h('span',{class:'tabs1'})})(),      // 화면이 하나뿐이면 탭 줄을 그리지 않음
     h('span',{class:'sp'}),
     h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
     Shell&&Shell.note?h('button',{class:'cbtn topic',title:'포스트잇 모드 (⌘⌥N) — 작은 포스트잇 창만 띄우기',onclick:()=>Shell.note.show()},icon('sticky')):null,

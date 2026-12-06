@@ -1,5 +1,6 @@
 /* ---------- Claude 연결 (화면 쪽) ----------
    - 제안 받기: Claude 가 MCP 도구(propose_cards · propose_wiki)로 넣은 제안을 'Claude 제안' 분류 포스트잇 · 위키 '✦ Claude 정리' 행으로
+     위키 옮기기 정리안(propose_wiki_moves)은 바로 바꾸지 않고 S.wkPlans 에 담아 둠 → 사용자가 위키에서 보고 골라 적용 (features/wikiPlan.js)
      (앱: claudeLink.js 가 제안함 파일을 읽어 claudeBridge.ingest 를 부름 · 웹: web/boot.js 가 서버 제안함에서 받아서)
      사용자의 원래 카드 · 위키는 고치지 않음. 되돌리기(⌘Z) 한 번에 그 제안 묶음이 빠짐. 고르지 않은 카드는 무덤 규칙대로
    - 설정 → Claude 탭: 내 컴퓨터 연결(Claude 데스크톱 · Claude Code) · 원격 연결(claude.ai · 폰) · 정리본 내보내기
@@ -31,7 +32,7 @@ function claudeMdHtml(md){
 /* 이미 넣은 제안 묶음 id: 카드 · 위키 행 · 휴지통(지운 카드 · 위키 행)에 남은 표시 */
 function claudeHad(){
   const had=new Set(),mark=o=>{if(o&&o.claude&&o.claude.rid)had.add(o.claude.rid)};
-  S.cards.forEach(mark);wikiRows().forEach(mark);
+  S.cards.forEach(mark);wikiRows().forEach(mark);(S.wkPlans||[]).forEach(p=>{if(p&&p.rid)had.add(p.rid)});      // 정리안은 적용 · 버린 뒤에도 표시를 남겨 둠
   (S.trash||[]).forEach(x=>{const d=x&&x.data;if(!d)return;mark(d);if(Array.isArray(d.rows))d.rows.forEach(mark)});
   return had;
 }
@@ -41,6 +42,12 @@ function claudeItem(it){
   const str=(v,n)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,n):'';
   if(it.type==='card'){const text=str(it.text,4000).trim();if(!text)return null;
     return {type:'card',text,characters:Array.isArray(it.characters)?it.characters.map(x=>str(x,80)).filter(Boolean).slice(0,12):[],episode:Number.isInteger(it.episode)?it.episode:undefined}}
+  if(it.type==='moves'){
+    const id=v=>v==null||v===''?null:str(v,80);
+    const moves=(Array.isArray(it.moves)?it.moves:[]).slice(0,80).filter(m=>m&&typeof m==='object'&&str(m.item,80)).map(m=>({item:str(m.item,80),to:id(m.to),
+      group:str(m.group,200).trim()||undefined,alts:Array.isArray(m.alts)?m.alts.slice(0,3).map(id):undefined,why:str(m.why,300).trim()||undefined}));
+    return moves.length?{type:'moves',moves}:null;
+  }
   if(it.type==='wiki'){const title=str(it.title,200).trim();if(!title)return null;return {type:'wiki',title,body:str(it.body,20000),about:str(it.about,80)}}
   return null;
 }
@@ -62,7 +69,7 @@ const claudeBridge={
     recs=(Array.isArray(recs)?recs:[]).filter(r=>r&&typeof r==='object'&&Array.isArray(r.items)&&!claudeSeen.has(r.id)&&!had.has(r.id))      // 같은 제안은 한 번만 (앱을 다시 켠 뒤에도)
       .map(r=>({...r,items:r.items.map(claudeItem).filter(Boolean)}));      // 모양이 이상한 항목은 미리 거름 (넣다가 멈춰서 반쯤 들어가지 않게)
     if(!recs.length)return {ok:true,cards:0,wiki:0};
-    let nc=0,nw=0;const reasons=[];
+    let nc=0,nw=0,nm=0;const reasons=[];
     act(()=>{
       const kind=claudeKind();
       recs.forEach(r=>{
@@ -75,6 +82,8 @@ const claudeBridge={
             autoLinkCard(c);
             it.characters.forEach(n=>{const e=claudeFind(n);if(e&&!c.chars.includes(e.id)){c.chars.push(e.id);c.offChars=(c.offChars||[]).filter(x=>x!==e.id)}});
             S.cards.unshift(c);nc++;
+          }else if(it.type==='moves'){
+            (S.wkPlans=S.wkPlans||[]).push({id:uid(),rid:String(r.id||''),at:r.at||Date.now(),via:r.via||'local',reason:String(r.reason||'').slice(0,200),moves:it.moves});nm+=it.moves.length;
           }else if(it.type==='wiki'){
             const rows=wikiRows();
             let top=rowById(CLAUDE_WIKI);if(!top){top=newWikiRow(null,'✦ Claude 정리','<p>Claude 가 정리해서 제안한 문서예요. 마음에 들면 원하는 묶음으로 끌어 옮겨요.</p>');top.id=CLAUDE_WIKI;rows.push(top)}
@@ -86,9 +95,10 @@ const claudeBridge={
       });
     });
     recs.forEach(r=>claudeSeen.add(r.id));
-    const what=[nc?`카드 ${nc}장`:'',nw?`위키 문서 ${nw}개`:''].filter(Boolean).join(' · ');
-    if(what)toast(`✦ Claude 제안 ${what}이 들어왔어요${reasons[0]?' — '+reasons[0]:''}`,{undo:true});
-    return {ok:true,cards:nc,wiki:nw};
+    const what=[nc?`카드 ${nc}장`:'',nw?`위키 문서 ${nw}개`:'',nm?`위키 정리안 ${nm}건`:''].filter(Boolean).join(' · ');
+    if(what)toast(`✦ Claude 제안 ${what}이 들어왔어요${nm?' · 위키에서 보고 적용해요':reasons[0]?' — '+reasons[0]:''}`,{undo:true});
+    if(nm&&typeof wkPlanBadge==='function')wkPlanBadge();
+    return {ok:true,cards:nc,wiki:nw,moves:nm};
   },
 };
 
@@ -114,7 +124,7 @@ const CLAUDE_ASKS=[
   ['아이디어','다음 화 아이디어',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 타임라인(get_timeline)과 아직 안 쓴 카드(get_cards) · ★꼭 쓸 카드를 읽고, 다음 화 전개를 세 갈래로 제안해 줘. 인물 목표 · 관계 단계를 근거로. 내가 고르면 propose_cards 로 장면 카드를 넣어 줘.`],
   ['아이디어','이 인물 장면 아이디어',c=>c.who&&!c.isSet&&!c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’의 시트 · 관계 · 쓴 장면을 읽고, 아직 안 나온 면을 보여 줄 장면 아이디어 5개를 propose_cards 로 넣어 줘 (characters 에 ‘${c.who}’).`:null],
   ['정리','무덤 살리기',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 무덤 카드(get_cards filter=grave)를 지금 타임라인과 비교해서, 다시 살릴 만한 카드 5장을 이유 · 들어갈 화와 함께 골라 줘.`],
-  ['정리','위키 정리',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 위키 목차(get_wiki)와 메모 카드를 보고, 겹치거나 흩어진 내용을 묶음별로 다시 정리하는 안을 보여 줘. 좋다고 하면 propose_wiki 로 넣어 줘.`],
+  ['정리','위키 정리',c=>c.cards?null:`노벨메이커의 ‘${c.w}’ 작품의 위키 목차와 정리할 메모(get_wiki)를 보고, 메모마다 어느 묶음에 들어가면 좋을지 · 엉뚱한 곳에 있는 행 · 새로 만들면 좋을 묶음을 정리해서 propose_wiki_moves 로 정리안을 보내 줘. 애매한 건 alts 에 후보를 넣어 내가 고르게 해 줘.`],
   ['점검','이 카드 점검',c=>c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 아래 카드를 search · get_entity 로 관련 설정 · 앞뒤 화와 함께 읽고, 설정과 어긋나거나 어색한 곳, 더 살릴 점을 짚어 줘.\n${c.cards}`:null],
   ['아이디어','이어질 장면',c=>c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 아래 카드를 앞뒤 화 · 나오는 인물 설정과 함께 읽고, 이 뒤에 이어질 장면 아이디어 3개를 propose_cards 로 넣어 줘.\n${c.cards}`:null],
   ['아이디어','다른 갈래로',c=>c.cards?`노벨메이커의 ‘${c.w}’ 작품에서 아래 카드를 읽고, 같은 사건을 다르게 풀어 보는 갈래 3개를 propose_cards 로 넣어 줘 (인물 설정은 지키면서).\n${c.cards}`:null],

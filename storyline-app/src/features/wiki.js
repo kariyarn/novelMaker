@@ -115,18 +115,22 @@ function wkMove(id,parent,before){
 }
 /* 메모 카드 → 행: 한 장이면 첫 줄 = 제목 · 나머지 = 본문, 여러 장이면 첫 장의 첫 줄이 제목이고 나머지 장은 본문 목록
    parent 가 '@ent:<id>' 면 그 인물 · 설정 문서 아래 (문서가 없으면 만듦) */
-function wkFile(ids,parent,before){
+function wkFile(ids,parent,before,opt={}){
   const cs=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));
   if(!cs.length){if(ids.length)toast('위키로 가는 분류의 카드만 넣을 수 있어요');return}
+  let r;act(()=>{r=wkMemoRow(cs,parent,before);if(!opt.stay)UIP.wpath=wkPathOf(r)});      // stay: 보고 있던 문서 그대로 (편집기에 끌어 놓을 때)
+  saveUIP();MSEL.clear();msRender();
+  toast(cs.length>1?`메모 ${cs.length}장을 행 하나로 정리했어요`:`‘${rowTitle(r).slice(0,20)}’ 행으로 정리했어요`,{undo:true});
+}
+function wkMemoRow(cs,parent,before){      // act 안에서: 메모 카드들 → 새 행 하나 (wkFile · Claude 정리안 적용이 같이 씀)
   const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const first=lines(cs[0].text),title=(first[0]||'메모').slice(0,200);
   let body=textToHtml(first.slice(1).join('\n'));
   if(cs.length>1)body+='<ul>'+cs.slice(1).map(c=>`<li>${lines(c.text).map(escHtml).join('<br>')}</li>`).join('')+'</ul>';
   const r=newWikiRow(null,title,body);r.from=cs[0].id;if(cs.length>1)r.froms=cs.map(c=>c.id);
-  act(()=>{r.parent=typeof parent==='string'&&parent.startsWith('@ent:')?wkEnsure(parent.slice(5)).id:(parent||null);
-    wkInsert(r,before);cs.forEach(c=>{c.filed=r.id;delete c.clock;delete c.discarded;delete c.graveAt});UIP.wpath=wkPathOf(r)});
-  saveUIP();MSEL.clear();msRender();
-  toast(cs.length>1?`메모 ${cs.length}장을 행 하나로 정리했어요`:`‘${title.slice(0,20)}’ 행으로 정리했어요`,{undo:true});
+  r.parent=typeof parent==='string'&&parent.startsWith('@ent:')?wkEnsure(parent.slice(5)).id:(parent||null);
+  wkInsert(r,before);cs.forEach(c=>{c.filed=r.id;delete c.clock;delete c.discarded;delete c.graveAt});
+  return r;
 }
 const wkFrom=r=>(r.froms||[r.from]).filter(Boolean).map(cardById).filter(Boolean);
 function wkUnfile(cards){cards.forEach(c=>{delete c.filed;c.clock=Date.now()})}      // 오른쪽 목록으로 (무덤 타이머는 처음부터)
@@ -268,7 +272,7 @@ function wkRowMenu(at,r){
 /* ---------- 끌어다 놓기: 행 순서 · 층 바꾸기, 메모 카드 넣기 ---------- */
 function wkDropClear(){document.querySelectorAll('.wkdb,.wkda,.wkdi,.wkover').forEach(x=>x.classList.remove('wkdb','wkda','wkdi','wkover'))}
 function wkDropOn(el,t){
-  const zone=e=>{if(!t.row)return 'in';const r=el.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;return y<.28?'b':y>.72?'a':'in'};
+  const zone=e=>{if(!t.row||(DRAG&&!WDRAG))return 'in';const r=el.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;return y<.28?'b':y>.72?'a':'in'};
   el.addEventListener('dragover',e=>{
     if(!WDRAG&&!DRAG)return;
     if(WDRAG&&t.row&&(WDRAG===t.row.id||rowDesc(WDRAG).some(x=>x.id===t.row.id)))return;
@@ -291,7 +295,17 @@ function wkDropOn(el,t){
   });
 }
 
-document.addEventListener('dragend',()=>{setTimeout(()=>{WDRAG=null;wkDropClear()},0)},true);      // 끄는 중에 열이 다시 그려져 원래 행이 사라져도 정리되게
+/* 보고 있는 문서(편집기)에 메모를 끌어 놓으면 이 문서 바로 아래 행으로 — 화면은 그 문서에 그대로 */
+function wkDocDrop(ed,r){
+  const hint=h('div',{class:'wkdochint','aria-hidden':'true'},`놓으면 ‘${rowTitle(r)}’ 안에 넣어요`);ed.append(hint);
+  const off=()=>ed.classList.remove('wkdocover');
+  ed.addEventListener('dragover',e=>{if(!DRAG||WDRAG)return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';ed.classList.add('wkdocover')},true);
+  ed.addEventListener('dragleave',e=>{if(!ed.contains(e.relatedTarget))off()});
+  ed.addEventListener('drop',e=>{off();if(!DRAG||WDRAG)return;e.preventDefault();e.stopPropagation();      // 본문 칸에 글자로 들어가지 않게 (잡는 단계에서 먼저)
+    const id=DRAG.id;DRAG=null;const ids=MSEL.has(id)&&MSEL.size>1?[...MSEL]:[id];
+    wkFlushNow();wkFile(ids,r.id,null,{stay:true})},true);
+}
+document.addEventListener('dragend',()=>{setTimeout(()=>{WDRAG=null;wkDropClear();document.querySelectorAll('.wkdocover').forEach(x=>x.classList.remove('wkdocover'))},0)},true);      // 끄는 중에 열이 다시 그려져 원래 행이 사라져도 정리되게
 
 /* ---------- 키보드: 파인더처럼 ---------- */
 let WKTYPE='',WKTYPET=0;
@@ -333,7 +347,7 @@ function wkGoLink(a){
   const k=a.dataset.k,ref=a.dataset.ref;if(!wkLinkName(k,ref))return toast('연결된 곳이 사라졌어요');
   if(k==='ent')goWikiEnt(ref);
   else if(k==='row')goWikiRow(ref);
-  else{const i=S.episodes.findIndex(e=>e.id===ref);UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}
+  else{if(!modeOn('tl'))return toast('이 작품에서는 타임라인을 숨겨 두었어요 · 설정 → 겉모습에서 켜요');const i=S.episodes.findIndex(e=>e.id===ref);UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}
 }
 function wkEpisodesOf(o){      // 이 인물 · 설정이 나온 화
   if(!o)return [];const set=new Set();cardsOf(o).forEach(c=>{const e=episodeOf(c.id);if(e)set.add(e.i)});return [...set].sort((a,b)=>a-b);
@@ -345,14 +359,14 @@ function wkBackEl(row){
   const rowLink=r=>h('button',{class:'wkbl',onclick:()=>goWikiRow(r.id)},wkTrail(r));
   return h('div',{class:'wkback'},
     h('div',{},h('b',{},ent?'이 인물 · 설정을 가리키는 행':'이 행을 가리키는 행'),back.length?h('div',{class:'wkbls'},...back.slice(0,12).map(rowLink)):h('span',{class:'muted'},'아직 없어요 · 다른 행에서 [[ 로 연결해요')),
-    ent?h('div',{},h('b',{},`${wkOwnerName(ent)}이(가) 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
+    ent&&modeOn('tl')?h('div',{},h('b',{},`${wkOwnerName(ent)}이(가) 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
 }
 function wkCrumb(p,extra){
   const segs=[h('button',{class:'wkcb',onclick:()=>wkSetPath([])},wkWorkName())];
   p.forEach((id,j)=>{const r=rowById(id);segs.push(h('i',{},'›'),h('button',{class:'wkcb',onclick:()=>wkSetPath(p.slice(0,j+1))},rowTitle(r)))});
   const key=wkKey(p),on=UI.wkRead===key;
   const rb=h('button',{class:'wkrdbtn'+(on?' on':''),'aria-pressed':on?'true':'false',title:p.length?'이 행과 하위 행 전부를 한 화면에 이어서 읽기':'위키 전체를 한 화면에 이어서 읽기',onclick:()=>{wkFlushNow();UI.wkRead=on?null:key;renderMid()}},icon('book'),'몰아 보기');
-  return h('div',{class:'wkcrumb'},h('div',{class:'wkcbs'},...segs),h('span',{class:'sp'}),rb,...(extra||[]));
+  return h('div',{class:'wkcrumb'},h('div',{class:'wkcbs'},...segs),h('span',{class:'sp'}),p.length?wkPlanBtn():null,rb,...(extra||[]));
 }
 /* 몰아 보기: 이 행과 하위 행 전부(작품 첫 화면에서는 위키 전체)를 한 화면에 이어서 읽음 — 읽기 전용
    위에 목차(누르면 그 행으로 스크롤) · 행마다 번호(1.2.3) · 경로 · '고치기'(그 행 편집기로). 연결은 그대로 눌림 */
@@ -391,6 +405,7 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
     h('p',{class:'wksum'},'작품 하나가 뿌리예요. ‘세계관’ · ‘인물’ · ‘세력’ · ‘연표’처럼 묶음을 자유롭게 만들고, 인물 · 설정 문서도 그 안 어디에든 둬요.'),
     h('div',{class:'wkstat'},h('span',{},`행 ${wikiRows().length}개`),memos.length?h('span',{class:'wkmb on'},`정리할 메모 ${memos.length}장`):h('span',{class:'muted'},'정리할 메모 없음'),
       noDoc?h('span',{class:'muted'},`문서가 없는 인물 · 설정 ${noDoc}개`):null,h('span',{class:'wkacts'},plus,h('button',{class:'on',onclick:()=>wkNewRow(null)},'＋ 새 행'))));
+  {const pb=wkPlanBar();if(pb)doc.append(pb)}      // Claude 위키 정리안 (features/wikiPlan.js)
   const grid=h('div',{class:'wkcards'});
   rows.forEach(r=>{const t=wkText(r.body),n=rowDesc(r.id).length;
     grid.append(h('button',{class:'wkcard'+(wkAi(r)?' byai':''),onclick:()=>wkSetPath([r.id])},h('b',{},r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm'},'✎ '):null,rowTitle(r),wkAiTag(r,true)),
@@ -421,7 +436,7 @@ function wkEditor(ed,r,p){
     n?h('button',{class:'wkmb'+(UI.wpOwner===r.ent?' on':''),onclick:()=>{UI.wpOwner=UI.wpOwner===r.ent?null:r.ent;renderPool();renderMid()}},`정리할 메모 ${n}장`):null,
     h('span',{class:'muted'},`고친 날 ${wkDate(r.updated)}`));
   const doc=h('div',{class:'wkdoc'},title,meta,body);
-  ed.append(tb,doc,wkBackEl(r));
+  ed.append(tb,doc,wkBackEl(r));wkDocDrop(ed,r);
   const flush=WKFLUSH=()=>{clearTimeout(WKSAVE);WKSAVE=0;const v=wkClean(body.innerHTML);if(v!==r.body)edit(()=>{r.body=v;r.updated=Date.now()})};
   body.addEventListener('input',e=>{body.classList.toggle('empty',wkEmpty(body));clearTimeout(WKSAVE);WKSAVE=setTimeout(flush,350);wkAcCheck(body,r)});
   body.addEventListener('blur',()=>{flush();setTimeout(()=>{if(document.activeElement!==body)wkAcClose()},120)});
@@ -558,7 +573,7 @@ function renderWikiPool(p){
   all.slice(0,UI.wpLimit||120).forEach(c=>list.append(wkMemoEl(c)));
   if(all.length>(UI.wpLimit||120))list.append(h('button',{class:'quiet morebtn',onclick:()=>{UI.wpLimit=(UI.wpLimit||120)+200;renderPool()}},`＋ ${all.length-(UI.wpLimit||120)}장 더 보기`));
   if(!all.length)list.append(h('div',{class:'empty'},own?'이 인물 · 설정의 메모는 다 정리했어요.':(S.cards.some(c=>isWikiKind(c.kind))?'메모를 다 정리했어요.':'위에 메모를 한 줄씩 적어 보세요. 구상 보드에서 붙인 메모도 여기 모여요.')));
-  p.append(list,h('div',{class:'wkpfoot'},'끌어서 왼쪽 열에 놓거나 ‘위키로 ▸’ · ⌘ 클릭으로 여러 장 골라 한 행으로'));
+  p.append(list,h('div',{class:'wkpfoot'},'보고 있는 문서나 왼쪽 열의 행에 끌어 놓으면 그 안으로 · ⌘ 클릭으로 여러 장 골라 한 행으로'));
 }
 function wkMemoEl(c){
   const d=graveLeft(c),cast=eff(c).map(charById).filter(Boolean);

@@ -123,6 +123,12 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
   const T={
     look:[
       row('간단하게',SIMPLE?'쓰고 → 잇는 데 필요한 것만 보여요 · 끄면 모두 돌아와요':'무덤 · 보관 칸 · 갈래 · 관계망 · 전체 보기 · 등장표 · 꾸미기 설정을 숨겨요 · 카드와 글은 그대로',segOld([['0','끄기'],['1','켜기']],SIMPLE?'1':'0',k=>{setSetting('simple',k==='1');renderAll();toast(k==='1'?'간단하게 켰어요 · 설정 → 겉모습에서 언제든 끌 수 있어요':'모든 기능을 다시 보여요')})),
+      row('이 작품에서 쓰는 화면','작품마다 따로 · 끈 화면은 위쪽 탭에서 숨겨요 (글 · 카드는 그대로)',h('div',{class:'modesw'},...MODES.filter(([k])=>!(SIMPLE&&(k==='all'||k==='graph'))).map(([k,n])=>{
+        const hid=Array.isArray(s.hideModes)?s.hideModes:[],on=!hid.includes(k);
+        return h('button',{class:'modebtn'+(on?' on':''),'aria-pressed':on?'true':'false',title:on?`${n} 숨기기`:`${n} 보이기`,onclick:()=>{
+          const next=on?[...hid,k]:hid.filter(x=>x!==k),left=MODES.filter(([x])=>!(SIMPLE&&(x==='all'||x==='graph'))&&!next.includes(x));
+          if(!left.length)return toast('화면을 하나는 남겨 두어요');
+          setSetting('hideModes',next);renderAll()}},on?'✓ ':'',n)}))),
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
       row('화면 색',cur[1],h('div',{class:'tdots'},h('span',{class:'tlab'},'자동'),dot(TH[0]),h('span',{class:'tlab tlab2'},'라이트'),...TH.filter(t=>t[0]!=='auto'&&!DARK.has(t[0])).map(dot)),h('div',{class:'tdots'},h('span',{class:'tlab'},'다크'),...TH.filter(t=>DARK.has(t[0])).map(dot))),

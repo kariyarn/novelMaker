@@ -42,7 +42,7 @@ test('정리: 개요 · 인물 · 타임라인 · 위키 · 카드 · 찾기', (
   assert.match(D.timeline(st,{from:2,to:2}),/아직 넣은 카드가 없어요/);
   const w=D.wiki(st,{query:'하린'});
   assert.match(w,/인물 › 하린 메모/);assert.match(w,/돈 & 얘기/);assert.match(w,/- 가격/);assert.doesNotMatch(w,/<|script/);
-  assert.match(D.wiki(st),/- 인물\n {2}- 하린 메모/);
+  assert.match(D.wiki(st),/- 인물 {2}⟨id:r1⟩\n {2}- 하린 메모 \(\d+자\) {2}⟨id:r2⟩/);assert.match(D.wiki(st),/## 정리할 메모 \(1\)[\s\S]*포크 순서/);
   assert.match(D.cards(st),/포크 순서/);assert.doesNotMatch(D.cards(st),/차를 긁는다|보관한 장면/);      // unused: 화 · 보관 칸에 든 건 빼고
   assert.match(D.cards(st,{filter:'grave'}),/버린 장면/);
   assert.match(D.cards(st,{filter:'star'}),/차를 긁는다/);
@@ -97,6 +97,12 @@ test('MCP: 작품 고르기 · 읽기 · 제안', async()=>{
   assert.equal((await call(m,'propose_cards',{cards:[{text:'  '}]})).isError,true);
   const pw=await call(m,'propose_wiki',{title:'설정 점검',body:'- 하나'});assert.ok(!pw.isError);assert.equal(got[1].items[0].type,'wiki');
   assert.equal((await call(m,'propose_wiki',{title:'',body:'x'})).isError,true);
+  // 위키 옮기기 정리안: 정리할 메모 · 행 id 만 · 자기 안으로는 안 됨 · 틀리면 무엇이 틀렸는지 돌려줌
+  const mv=await call(m,'propose_wiki_moves',{reason:'정리',moves:[{item:'c2',to:'r1',why:'인물 얘기'},{item:'r2',to:'root',new_group:'메모 모음',alts:['r1','r1']}]});
+  assert.ok(!mv.isError,mv.content[0].text);const it=got[2].items[0];assert.equal(it.type,'moves');assert.equal(got[2].meta.reason,'정리');
+  assert.deepEqual(it.moves.map(x=>[x.item,x.to,x.group||null]),[['c2','r1',null],['r2',null,'메모 모음']]);assert.deepEqual(it.moves[1].alts,['r1']);
+  for(const bad of [{item:'c1',to:'r1'},{item:'없음'},{item:'r1',to:'r2'},{item:'c2',to:'없는행'},{item:'c3'}]){const r=await call(m,'propose_wiki_moves',{moves:[bad]});assert.equal(r.isError,true,JSON.stringify(bad));assert.match(r.content[0].text,/1번/)}
+  assert.equal(got.length,3);      // 틀린 정리안은 넣지 않음
 });
 
 /* 내 컴퓨터 서버: 진짜 프로세스로 켜서 stdio 로 주고받음 */
