@@ -104,7 +104,7 @@ function claudeContext(){
 }
 const CLAUDE_ASKS=[
   ['정리','이 인물 정리',c=>c.who?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’을(를) get_entity 와 search 로 모두 읽고, 성격 · 말씨 · 목표 · 관계 변화 · 아직 안 쓴 장면을 한 문서로 정리해 줘. 빈 곳도 짚어 줘. 정리본은 propose_wiki 로 남겨 줘.`:null],
-  ['점검','설정 모순 찾기',c=>`노벨메이커의 ‘${c.w}’ 작품을 get_overview 로 보고${c.who?` ‘${c.who}’를 중심으로`:''} get_entity · get_wiki · get_timeline 을 읽어서 설정끼리, 설정과 장면이 어긋나는 곳을 근거(카드 id · 위키 행)와 함께 찾아 줘. 고치는 방법은 두 가지씩.`],
+  ['점검','설정 모순 찾기',c=>`노벨메이커의 ‘${c.w}’ 작품을 get_overview 로 보고${c.who?` ‘${c.who}’ 중심으로`:''} get_entity · get_wiki · get_timeline 을 읽어서 설정끼리, 설정과 장면이 어긋나는 곳을 근거(카드 id · 위키 행)와 함께 찾아 줘. 고치는 방법은 두 가지씩.`],
   ['아이디어','다음 화 아이디어',c=>`노벨메이커의 ‘${c.w}’ 작품의 타임라인(get_timeline)과 아직 안 쓴 카드(get_cards) · ★꼭 쓸 카드를 읽고, 다음 화 전개를 세 갈래로 제안해 줘. 인물 목표 · 관계 단계를 근거로. 내가 고르면 propose_cards 로 장면 카드를 넣어 줘.`],
   ['아이디어','이 인물 장면 아이디어',c=>c.who?`노벨메이커의 ‘${c.w}’ 작품에서 ‘${c.who}’의 시트 · 관계 · 쓴 장면을 읽고, 아직 안 나온 면을 보여 줄 장면 아이디어 5개를 propose_cards 로 넣어 줘 (characters 에 ‘${c.who}’).`:null],
   ['정리','무덤 살리기',c=>`노벨메이커의 ‘${c.w}’ 작품의 무덤 카드(get_cards filter=grave)를 지금 타임라인과 비교해서, 다시 살릴 만한 카드 5장을 이유 · 들어갈 화와 함께 골라 줘.`],
@@ -152,7 +152,7 @@ function claudeRows(row){
   }else rows.push(row('내 컴퓨터 연결','맥 · Windows 앱의 설정 → Claude 에서 Claude 데스크톱과 연결해요'));
   const url=claudeRemoteUrl();
   rows.push(row('claude.ai · 폰',url?'claude.ai → 설정 → 커넥터 → 사용자 지정 커넥터 추가 → 이 주소 · 로그인은 클라우드 동기화 계정':'웹 버전 주소(예: https://○○○.vercel.app)를 넣으면 커넥터 주소를 만들어요',
-    ...(IS_WEB()?[]:[h('input',{class:'dlgin',style:'width:220px',placeholder:'https://○○○.vercel.app',value:localStorage.getItem('claudeRemoteBase')||'',onchange:e=>{const v=e.target.value.trim();if(v&&!/^https:\/\/[^\s/]+/.test(v)){toast('https:// 로 시작하는 주소를 넣어 주세요');return}localStorage.setItem('claudeRemoteBase',v);showSettings()}})]),
+    ...(IS_WEB()?[]:[h('input',{class:'dlgin',style:'width:220px',placeholder:'https://○○○.vercel.app',value:localStorage.getItem('claudeRemoteBase')||'',onchange:e=>{let v=e.target.value.trim();if(v){try{const u=new URL(v);if(u.protocol!=='https:')throw 0;v=u.origin}catch(err){toast('https:// 로 시작하는 웹 주소를 넣어 주세요');return}}localStorage.setItem('claudeRemoteBase',v);showSettings()}})]),
     url?h('button',{onclick:async()=>{await claudeCopy(url);toast('커넥터 주소를 복사했어요')}},'주소 복사'):null));
   rows.push(row('정리본','작품 전체를 Claude 가 읽기 좋은 마크다운 한 편으로 · 연결 없이 claude.ai 프로젝트에 올려 쓸 때',h('button',{onclick:claudeExportMd},'정리본 .md'),h('button',{onclick:async()=>{await claudeCopy(claudeDigest.fullMarkdown(JSON.parse(JSON.stringify(S)),workName()));toast('정리본을 복사했어요')}},'복사')));
   rows.push(row('물어보기','지금 보는 인물 · 작품으로 요청 글을 만들어 Claude 를 열어요',h('button',{class:'on',onclick:()=>{closeModal();showClaudeAsk()}},'Claude에게 물어보기…')));

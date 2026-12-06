@@ -69,7 +69,7 @@ function remoteSource(token){
         if(e.status===404||e.code==='PGRST205'||e.code==='42P01')return {ok:false,message:'서버에 제안함 표가 없어요: supabase/schema.sql 을 Supabase SQL Editor 에서 한 번 더 실행해 주세요'};
         throw e;
       }
-      return {ok:true,message:'앱이나 웹을 열면 1분 안에 ‘Claude 제안’ 포스트잇으로 들어가요.'};
+      return {ok:true,message:'앱이나 웹에서 이 작품을 열어 두면 1~5분 안에 ‘Claude 제안’ 포스트잇으로 들어가요.'};
     },
   };
 }

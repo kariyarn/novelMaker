@@ -189,7 +189,7 @@ test('원격 로그인: 메타데이터 · 등록 · PKCE 인가 코드 · 토�
   res=fakeRes();await oauth()(fakeReq({method:'POST',url:'/oauth/authorize',body:{...Object.fromEntries(q),email:'a@b.c',password:'pw'}}),res);
   assert.equal(res.statusCode,302);const loc=new URL(res.headers.location);
   assert.equal(loc.origin+loc.pathname,cb);assert.equal(loc.searchParams.get('state'),'st');const code=loc.searchParams.get('code');
-  assert.doesNotMatch(code,/AT|RT/);      // 코드 안의 로그인 표는 암호화
+  {const raw=Buffer.from(code,'base64url').toString('latin1');assert.ok(!raw.includes('"AT"')&&!raw.includes('"RT"'),'코드 안의 로그인 표는 암호화')}
   res=fakeRes();await oauth()(fakeReq({method:'POST',url:'/oauth/token',body:{grant_type:'authorization_code',code,code_verifier:'틀린값',redirect_uri:cb}}),res);
   assert.equal(res.statusCode,400);
   res=fakeRes();await oauth()(fakeReq({method:'POST',url:'/oauth/token',body:{grant_type:'authorization_code',code:code.slice(0,-3)+'AAA',code_verifier:verifier}}),res);
@@ -255,3 +255,67 @@ test('클라우드 제안함: 작품별로 받으면서 지움 · 돌려놓기 �
   let n=0;const old=mk(async(u,o)=>{if(u.includes('sl_inbox')){n++;return {ok:false,status:404,text:async()=>'{}'}}return sb.fetch(u,o)});
   assert.deepEqual(await old.inbox.take('w1'),[]);await old.inbox.take('w1');assert.equal(n,1);      // 한 번 404 면 다시 묻지 않음
 });
+
+test('앱 쪽 연결: Claude 설정에 넣기 · 다른 설정은 그대로 · 끊기 · 다른 실행 파일 것은 켤 때 안 덮음 · 없어진 실행 파일은 맞춤', ()=>{
+  const {createClaudeLink}=require('../claudeLink');
+  const d=fs.mkdtempSync(path.join(os.tmpdir(),'nm-link-'));
+  const app={getPath:k=>k==='userData'?path.join(d,'user'):path.join(d,'appData')};
+  const store={dirs:{main:path.join(d,'main'),mirror:path.join(d,'user','data')},library:()=>({current:'w1'})};
+  const mk=()=>createClaudeLink({app,store,callMain:async()=>null,logError:()=>{}});
+  const cfg=path.join(d,'appData','Claude','claude_desktop_config.json');
+  fs.mkdirSync(path.dirname(cfg),{recursive:true});
+  fs.writeFileSync(cfg,JSON.stringify({mcpServers:{other:{command:'x'}},theme:'dark'}));
+  const L=mk();
+  assert.equal(L.status().connected,false);
+  assert.equal(L.connect().ok,true);
+  let c=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  assert.equal(c.theme,'dark');assert.ok(c.mcpServers.other);      // 다른 설정은 그대로
+  assert.equal(c.mcpServers.novelmaker.command,process.execPath);
+  assert.ok(fs.existsSync(path.join(d,'user','claude-mcp','local.js'))&&fs.existsSync(path.join(d,'user','claude-mcp','digest.js')));
+  assert.equal(L.status().stale,false);
+  assert.match(L.codeCommand(),/^claude mcp add novelmaker --scope user -e ELECTRON_RUN_AS_NODE=1 -- /);
+  // 다른 실행 파일(있는 파일)이 연결해 둔 것: 켤 때 덮어쓰지 않음
+  c.mcpServers.novelmaker.command=__filename;fs.writeFileSync(cfg,JSON.stringify(c));
+  mk().start();assert.equal(JSON.parse(fs.readFileSync(cfg,'utf8')).mcpServers.novelmaker.command,__filename);
+  // 없어진 실행 파일(앱을 옮김): 켤 때 이 앱으로 맞춤
+  c.mcpServers.novelmaker.command=path.join(d,'없어진 앱');fs.writeFileSync(cfg,JSON.stringify(c));
+  mk().start();assert.equal(JSON.parse(fs.readFileSync(cfg,'utf8')).mcpServers.novelmaker.command,process.execPath);
+  // 망가진 설정 파일은 덮어쓰지 않고 알림
+  fs.writeFileSync(cfg,'{망가짐');const r=mk().connect();assert.equal(r.ok,false);assert.match(r.error,/읽지 못했어요/);assert.equal(fs.readFileSync(cfg,'utf8'),'{망가짐');
+  fs.writeFileSync(cfg,JSON.stringify(c));
+  assert.equal(mk().disconnect().ok,true);assert.equal(JSON.parse(fs.readFileSync(cfg,'utf8')).mcpServers.novelmaker,undefined);
+  // 서버 제안함 → 이 기기 제안함 파일
+  assert.equal(L.addRemote([{id:5,work:'w1',reason:'r',items:[{type:'card',text:'x'}],created_at:'2026-12-06T00:00:00Z'},{id:6,work:'../나쁜',items:[]}]),1);
+  const line=JSON.parse(fs.readFileSync(path.join(L.inboxDir,'w1.jsonl'),'utf8'));assert.equal(line.id,'r5');assert.equal(line.via,'remote');
+  assert.ok(!fs.readdirSync(L.inboxDir).some(n=>n.includes('나쁜')));      // 이상한 작품 id 로 폴더 밖에 쓰지 않음
+  fs.rmSync(d,{recursive:true,force:true});
+});
+
+test('원격: 진짜 HTTP 로 처음부터 끝까지 (401 → 메타데이터 → 등록 → 로그인 화면 → 코드 → 토큰 → 도구)', ()=>withFakeSupabase(async()=>{
+  const http=require('http');
+  const srv=http.createServer((req,res)=>{      // Vercel 처럼: 몸통을 미리 읽지 않고, rewrites 뒤에도 원래 주소가 남는 경우
+    req.headers['x-forwarded-host']=req.headers.host;
+    (req.url.startsWith('/api/mcp')?mcpApi():oauth())(req,res);
+  });
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  const base=`http://127.0.0.1:${srv.address().port}`;
+  const go=(p,o={})=>new Promise((ok,no)=>{const r=http.request(base+p,{method:o.method||'GET',headers:o.headers||{}},res=>{let b='';res.on('data',c=>b+=c);res.on('end',()=>ok({status:res.statusCode,headers:res.headers,body:b}))});r.on('error',no);if(o.body)r.write(o.body);r.end()});
+  try{
+    const init=JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{}});
+    let r=await go('/api/mcp',{method:'POST',headers:{'content-type':'application/json'},body:init});
+    assert.equal(r.status,401);
+    const prmUrl=new URL(r.headers['www-authenticate'].match(/resource_metadata="([^"]+)"/)[1]);
+    r=await go(prmUrl.pathname+'/api/mcp');assert.equal(JSON.parse(r.body).resource.endsWith('/api/mcp'),true);
+    r=await go('/.well-known/oauth-authorization-server');const as=JSON.parse(r.body);
+    r=await go(new URL(as.registration_endpoint).pathname,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({redirect_uris:['https://claude.ai/api/mcp/auth_callback']})});
+    assert.equal(r.status,201);
+    const verifier='x'.repeat(64),q={response_type:'code',client_id:JSON.parse(r.body).client_id,redirect_uri:'https://claude.ai/api/mcp/auth_callback',state:'s1',code_challenge:pkce(verifier),code_challenge_method:'S256'};
+    r=await go('/oauth/authorize?'+new URLSearchParams(q));assert.equal(r.status,200);assert.match(r.headers['content-security-policy'],/form-action 'self' https:\/\/claude.ai/);
+    r=await go('/oauth/authorize',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...q,email:'a@b.c',password:'pw'}).toString()});
+    assert.equal(r.status,302);const code=new URL(r.headers.location).searchParams.get('code');
+    r=await go('/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:q.redirect_uri,client_id:q.client_id}).toString()});
+    const tok=JSON.parse(r.body);assert.equal(tok.token_type,'Bearer');
+    r=await go('/api/mcp',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok.access_token},body:JSON.stringify([{jsonrpc:'2.0',id:1,method:'initialize',params:{}},{jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'get_overview',arguments:{}}}])});
+    const out=JSON.parse(r.body);assert.equal(out.length,2);assert.match(out[1].result.content[0].text,/반지하 로맨스 · 개요/);
+  }finally{srv.close()}
+}));
