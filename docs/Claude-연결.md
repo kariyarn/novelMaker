@@ -63,7 +63,11 @@ Claude 데스크톱에 연결돼 있으면 데스크톱 앱을, 아니면 claude
 1. **서버 제안함 표 만들기**: Supabase 대시보드 → SQL Editor → `storyline-app/supabase/schema.sql` 전체를 다시 붙여넣고 Run (여러 번 해도 괜찮아요).
 2. **서버 비밀 넣기**: Vercel → 프로젝트 → Settings → Environment Variables → `MCP_SECRET` = 아무 긴 글자 (32자 이상 추천) → 다시 Deploy.
    로그인 코드를 암호화하는 데만 써요. 바꾸면 진행 중이던 로그인만 다시 하면 돼요.
-3. **claude.ai 에 커넥터 추가**: claude.ai → 설정 → 커넥터 → **사용자 지정 커넥터 추가** → 주소에 `https://<웹 주소>/api/mcp`
+3. **claude.ai 에 커넥터 추가**: 설정 창이 아니라 **사용자 지정(Customize) → 커넥터** 화면에서 해요 → 바로 가기: <https://claude.ai/customize/connectors>
+   → **＋ 추가** → **사용자 지정 커넥터 추가** → 주소에 `https://<웹 주소>/api/mcp` → 계속 → 로그인 방식 OAuth → 추가
+   - Team · Enterprise 요금제는 조직 관리자(Owner)만 추가할 수 있어요: 조직 설정 → 커넥터(<https://claude.ai/admin-settings/connectors>) → 추가 → Custom → Web. 그다음 각자 커넥터 화면에서 **연결**.
+   - 무료 요금제는 사용자 지정 커넥터를 하나까지 쓸 수 있어요.
+   - 대화에서 쓰기: 입력창 왼쪽 아래 **＋ → 커넥터** 에서 novelmaker 를 켜요.
    (앱의 설정 → Claude → claude.ai · 폰 칸에 웹 주소를 넣으면 이 주소를 복사할 수 있어요).
 4. **연결** 을 누르면 노벨메이커 로그인 창이 떠요 → 클라우드 동기화 이메일 · 비밀번호.
 

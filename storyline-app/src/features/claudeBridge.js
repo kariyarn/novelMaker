@@ -151,7 +151,7 @@ function claudeRows(row){
     rows.push(row('Claude Code','터미널에 붙여넣으면 Claude Code 에서도 작품을 읽어요',h('button',{onclick:async()=>{const r=await C.codeCommand();if(!r.ok)return toast(r.error);await claudeCopy(r.value);toast('명령을 복사했어요 · 터미널에 붙여넣어요')}},'명령 복사')));
   }else rows.push(row('내 컴퓨터 연결','맥 · Windows 앱의 설정 → Claude 에서 Claude 데스크톱과 연결해요'));
   const url=claudeRemoteUrl();
-  rows.push(row('claude.ai · 폰',url?'claude.ai → 설정 → 커넥터 → 사용자 지정 커넥터 추가 → 이 주소 · 로그인은 클라우드 동기화 계정':'웹 버전 주소(예: https://○○○.vercel.app)를 넣으면 커넥터 주소를 만들어요',
+  rows.push(row('claude.ai · 폰',url?'claude.ai/customize/connectors → ＋ 추가 → 사용자 지정 커넥터 추가 → 이 주소 · 로그인은 클라우드 동기화 계정':'웹 버전 주소(예: https://○○○.vercel.app)를 넣으면 커넥터 주소를 만들어요',
     ...(IS_WEB()?[]:[h('input',{class:'dlgin',style:'width:220px',placeholder:'https://○○○.vercel.app',value:localStorage.getItem('claudeRemoteBase')||'',onchange:e=>{let v=e.target.value.trim();if(v){try{const u=new URL(v);if(u.protocol!=='https:')throw 0;v=u.origin}catch(err){toast('https:// 로 시작하는 웹 주소를 넣어 주세요');return}}localStorage.setItem('claudeRemoteBase',v);showSettings()}})]),
     url?h('button',{onclick:async()=>{await claudeCopy(url);toast('커넥터 주소를 복사했어요')}},'주소 복사'):null));
   rows.push(row('정리본','작품 전체를 Claude 가 읽기 좋은 마크다운 한 편으로 · 연결 없이 claude.ai 프로젝트에 올려 쓸 때',h('button',{onclick:claudeExportMd},'정리본 .md'),h('button',{onclick:async()=>{await claudeCopy(claudeDigest.fullMarkdown(JSON.parse(JSON.stringify(S)),workName()));toast('정리본을 복사했어요')}},'복사')));
