@@ -1,6 +1,6 @@
 /* ---------- 오른쪽: 쓰고 싶은 장면·대사 ---------- */
 /* 오른쪽 목록 보기 기준: 분류(칩 · 보드 · 타임라인과 같은 필터) · 연결(인물 / 설정 노트 / 연결 없음, 기본 모두) · 정렬(등록일 / 수정일, 별 붙인 카드가 늘 위) · 맨 아래 무덤 (features/grave.js) */
-const poolKinds=()=>{const on=kindsOn();if(on.length)return on;const ks=UI.mode==='tl'?S.kinds.filter(k=>kindDest(k)==='draft'):S.kinds;return (ks.length?ks:S.kinds).map(k=>k.id)};      // 타임라인에선 원고로 가는 분류만 (위키 분류는 화에 못 넣으니까)      // 분류는 보드 · 타임라인과 같은 필터 하나 (features/kindFilter.js)
+const poolKinds=()=>{const on=kindsOn();return on.length?on:S.kinds.map(k=>k.id)};      // 타임라인에서도 모든 분류 (위키로 가는 메모도 보면서 쓰게 · 화에 넣으려 하면 위키로 가라고 알려 줌) · 보고 싶은 분류는 위 칩으로      // 분류는 보드 · 타임라인과 같은 필터 하나 (features/kindFilter.js)
 const poolOwn=()=>Object.assign({char:true,setting:true,none:true},UIP.pown||{});
 const poolOwnAll=()=>{const o=poolOwn();return o.char&&o.setting&&o.none};
 const poolSort=()=>({by:UIP.psort==='updated'?'updated':'created',dir:UIP.pdir==='asc'?'asc':'desc'});
@@ -18,7 +18,7 @@ const poolCharF=()=>poolMine()||UI.pchar;      // 지금 거르는 인물 (스�
 const poolMatch=c=>poolPass(c)&&(!poolCharF()||eff(c).includes(poolCharF())||(UI.pnew&&UI.pnew.has(c.id)))&&(!UI.pq.trim()||c.text.toLowerCase().includes(UI.pq.trim().toLowerCase()));      // 사용 탭만 빼고 지금 목록 조건 전부
 /* 분류 칩: [전체]가 켜진 상태에서 하나를 누르면 그 분류만 · 그다음부터는 누를 때마다 켜고 끄기 (다 끄면 전체로) */
 function kindChips(){
-  const ks=UI.mode==='tl'?S.kinds.filter(k=>kindDest(k)==='draft'):S.kinds,cur=poolKinds(),all=!kindsOn().length;
+  const ks=S.kinds,cur=poolKinds(),all=!kindsOn().length;
   const set=ids=>setKindFilter(ids);      // 비우면 전체
   return h('div',{class:'pkchips'},h('button',{class:'pkchip'+(all?' on':''),onclick:()=>set([])},'전체'),
     ...(ks.length?ks:S.kinds).map(k=>h('button',{class:'pkchip'+(!all&&cur.includes(k.id)?' on':''),style:`--kd:${kdark(k.colorMode==='random'?'#999':k.color)}`,
@@ -159,7 +159,7 @@ function renderPool0(){
   idxClear();
   const p=$('pool');p.innerHTML='';p.dataset.ps=UIP.ps||'m';
   p.classList.toggle('cl',poolClosed()&&UI.peek!=='pool');
-  if(poolClosed()&&UI.peek!=='pool'){p.append(h('button',{class:'ctab ctab-r',onmouseenter:()=>peekSoon('pool'),onfocus:()=>startPeek('pool',true),title:UI.mode==='wiki'?'정리할 메모 펴기':'장면 · 대사 목록 펴기',onclick:()=>togglePool()},icon('cards')));return}
+  if(poolClosed()&&UI.peek!=='pool'){p.append(h('button',{class:'ctab ctab-r',onmouseenter:()=>peekSoon('pool'),onfocus:()=>startPeek('pool',true),title:UI.mode==='wiki'?'정리할 메모 펴기':'장면 · 대사 목록 펴기',onclick:()=>togglePool()},icon('panelR')));return}
   if(UI.mode==='wiki')return renderWikiPool(p);      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
   const fOn=(UI.pchar&&!poolMine())||!poolOwnAll();      // 필터 팝업 안의 조건(인물 · 연결)이 걸려 있으면 점 표시
   const fb=h('button',{class:'cbtn pfbtn'+(fOn?' fon':''),'data-pop':'1',title:'필터 — 인물 · 연결',onclick:()=>
@@ -175,7 +175,7 @@ function renderPool0(){
       ...[['desc','최신 순 ↓'],['asc','오래된 순 ↑']].map(([k,n])=>({label:n,on:poolSort().dir===k,keep:true,fn:()=>{UIP.pdir=k;saveUIP();renderPool()}}))])},icon('sort'));
   const sb=h('button',{class:'cbtn psbtn'+(UI.pq?' fon':''),title:'이 목록에서 찾기 (전체 검색은 위쪽 돋보기 · ⌘F)',onclick:()=>{UI.psOpen=!UI.psOpen;if(!UI.psOpen)UI.pq='';renderPool();if(UI.psOpen)setTimeout(()=>{const i=document.querySelector('#pool .psearch');if(i)i.focus()})}},icon('search'));
   const left=S.cards.filter(c=>poolMatch(c)&&!episodeOf(c.id)).length;      // 지금 조건에서 아직 화 · 보관 칸에 안 넣은 장수 (미사용 탭에 붙임 · 줄어드는 만큼 정리된 것)
-  p.append(h('div',{class:'phead'},h('b',{title:'쓰고 싶은 장면 · 대사'},'쓰고 싶은 장면'),h('span',{class:'sp'}),sb,vb,fb,ptog('pool')));
+  p.append(h('div',{class:'phead'},h('b',{title:'쓰고 싶은 장면 · 대사'},h('span',{class:'pt-l'},'쓰고 싶은 장면'),h('span',{class:'pt-s'},'장면')),h('span',{class:'sp'}),sb,vb,fb,ptog('pool')));
   const mk=poolMineKey(),mine=mk?h('div',{class:'pmine'},segOld([['1',charById(mk).name],['','전체']],UIP.pmine?'1':'',k=>{UIP.pmine=!!k;saveUIP();renderPool()})):null;      // ④ 이 인물만 / 전체
   const qi=h('input',{placeholder:`한 줄 쓰고 Enter → ${kindOf(quickKind()).name}`,
     onkeydown:e=>{if(e.key!=='Enter'||e.isComposing)return;const v=qi.value.trim();if(!v)return;

@@ -40,7 +40,7 @@ function renderSheet0(){
     const open=UIP.gc[c.id+':'+g]===false;      // 칸 묶음은 기본으로 접혀 있음
     const box=h('div',{class:'sgrp'});
     box.append(h('div',{class:'sgh',onclick:()=>{UIP.gc[c.id+':'+g]=open?true:false;saveUIP();renderSheet();fitAll($('sheet'))}},icon(open?'chevD':'chevR'),h('span',{},g),h('small',{class:'gcnt'},c.fields.filter(f=>f.group===g).length),h('span',{class:'sp'}),
-      h('button',{class:'quiet',style:'padding:0 8px;font-size:.95em',title:'이 묶음에 칸 추가',onclick:async e=>{e.stopPropagation();const l=((await askText('새 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},'＋ 칸'),
+      h('button',{class:'quiet gadd2',title:'이 묶음에 칸 추가','aria-label':'이 묶음에 칸 추가',onclick:async e=>{e.stopPropagation();const l=((await askText('새 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},icon('plus')),
       h('button',{class:'x gdel',title:'이 묶음 삭제',onclick:async e=>{e.stopPropagation();const mine=c.fields.filter(f=>f.group===g),filled=mine.filter(f=>(f.value||'').trim()).length;
         if(!await askConfirm(`'${g}' 묶음을 삭제할까요?\n칸 ${mine.length}개${filled?` (적어 둔 내용이 ${filled}칸 있어요)`:''}가 함께 사라져요. 되돌리기(⌘Z)로 복구할 수 있어요.`,{ok:'삭제',danger:true}))return;
         act(()=>{c.fields=c.fields.filter(f=>f.group!==g)});toast(`'${g}' 묶음을 삭제했어요`,{undo:true})}},'✕')));

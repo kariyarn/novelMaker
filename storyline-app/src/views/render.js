@@ -187,22 +187,31 @@ function autoFitSheet(){
   const fits=innerWidth-left-sw-pool-2>=500&&innerWidth>=FR_NARROW;      // 새단장: 13인치처럼 좁은 창에선 보드에 자리를 줌
   if(!UIP.cl.sheet){if(fits){UIP.noAuto=false;return false}if(UIP.noAuto)return false;UIP.cl.sheet=true;UIP.autoSh=true;return true}
   if(UIP.autoSh&&fits){UIP.cl.sheet=false;UIP.autoSh=false;return true}
+  return autoFitLeft();
+}
+/* 인물 시트를 직접 편 좁은 창: 보드가 너무 좁아지지 않게 왼쪽 이름 목록을 대신 접음 · 자리가 생기면 다시 폄 (직접 편 목록은 그대로) */
+function autoFitLeft(){
+  if(UI.mode!=='story'||UI.folderView||drawerOn())return false;
+  const pool=poolClosed()?0:Math.min(poolW(),maxPoolW()),tight=!UIP.cl.sheet&&innerWidth-LEFTW-280-pool-2<MIDMIN;
+  if(tight&&!UIP.cl.left&&!UIP.noAutoL){UIP.cl.left=true;UIP.autoL=true;return true}
+  if(!tight){UIP.noAutoL=false;if(UIP.autoL&&UIP.cl.left){UIP.cl.left=false;UIP.autoL=false;return true}}
   return false;
 }
 function slidePanel(k,close){
   if(k==='left'&&UI.mode==='tl')UIP.frLeftUser=true;      // 직접 접거나 편 뒤에는 창 폭을 따르지 않음
   if(k==='sheet'){UIP.autoSh=false;if(!close)UIP.noAuto=true;const c=charById(UI.sel);if(c&&c.kind!=='setting')UIP.chCl=!!close}      // 인물 시트를 직접 접고 편 상태를 기억
+  if(k==='left'){UIP.autoL=false;if(!close)UIP.noAutoL=true}      // 이름 목록을 직접 펴면 좁아도 접지 않음
   UI.peek=null;const el=$(k),closed=k==='pool'?poolClosed():!!UIP.cl[k];
   const apply=()=>{if(k==='pool')setPoolClosed(close);else UIP.cl[k]=close;
     if(!close&&drawerOn()){if(k==='pool'){UIP.cl.left=true;UIP.cl.sheet=true}else setPoolClosed(true)}      // 서랍: 한쪽을 열면 반대쪽은 닫음
-   saveUIP();document.body.classList.add('slide');renderAll();
+   if(k!=='left')autoFitLeft();saveUIP();document.body.classList.add('slide');renderAll();
     const kids=[...el.children];kids.forEach(c=>c.classList.add('fadein'));setTimeout(()=>{kids.forEach(c=>c.classList.remove('fadein'));document.body.classList.remove('slide')},320)};
   if(close&&!closed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('fadeout');setTimeout(()=>{el.classList.remove('fadeout');apply()},140)}
   else apply();
 }
 const toggleCl=k=>{if(k==='pool')return togglePool();slidePanel(k,!UIP.cl[k])};
 /* 열고 접는 버튼: 열려 있을 때도 접혀 있을 때와 같은 자리의 같은 아이콘 (누르면 접고, 접힌 아이콘을 누르면 펴짐) */
-const ptog=id=>h('button',{class:'ptog',title:'접기 · 펴기'},icon(id==='left'?(UI.mode==='tl'?'list':'sheet'):id==='sheet'?'people':'cards'));
+const ptog=id=>h('button',{class:'ptog',title:'접기 · 펴기'},icon(id==='left'?(UI.mode==='tl'?'list':'sheet'):id==='sheet'?'people':'panelR'));      // 오른쪽 목록: 오른쪽 옆 칸이 있는 창 모양 (열고 닫는 버튼인 걸 알아보게)
 /* 접힌 패널 아이콘: 누르는 순간 바로 고정 (살짝 열리는 중에 아이콘이 바뀌어도 클릭이 사라지지 않게 pointerdown 에서 처리) */
 let ICLICK=0;
 document.addEventListener('pointerdown',e=>{

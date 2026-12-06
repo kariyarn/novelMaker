@@ -38,8 +38,7 @@
 #pool .plist .mrow{padding:0;border-bottom:0}
 #pool .plist.frics>.pdiv{grid-column:1/-1;margin:6px 0 0}
 #pool .ptabrow{display:flex;align-items:center;gap:8px}
-#pool .ptabrow>.tabs{flex:1;min-width:0}
-#pool .pmine{flex:none;max-width:48%}
+#pool .pmine{flex:none;max-width:100%}      /* 자리가 모자라면 탭 아래 줄로 (styles/fit.css) */
 #pool .pmine .seg{display:flex}
 #pool .pmine .seg button{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;font-size:var(--td-xs,12px)}
 .pop .psize{padding:2px 8px 6px}

@@ -260,7 +260,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .tlbody.mu.md{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
 .tlbody.over{background:var(--acc-soft);border-radius:10px}
 .tlhint{color:var(--sub);text-align:center}
-.addcol{flex:0 0 130px;border:1.5px dashed var(--fill2);border-radius:16px;padding:16px;text-align:center;color:var(--sub);cursor:pointer;background:transparent;transition:.15s}
+.addcol{flex:0 0 auto;min-width:130px;white-space:nowrap;border:1.5px dashed var(--fill2);border-radius:16px;padding:16px;text-align:center;color:var(--sub);cursor:pointer;background:transparent;transition:.15s}
 .addcol:hover{background:var(--fill);color:var(--acc);border-color:var(--acc)}
 /* 모달 / 알림 */
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.3);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:60}
