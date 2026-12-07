@@ -258,7 +258,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 @keyframes zvblink{50%{opacity:0}}
 /* 증발: 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄이 화면 가운데 높이에 오도록 글상자를 위로 밀어 올림 (zvBuildEvap) */
 .zevap{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 8%,#000 42%,#000 62%,transparent 92%);mask-image:linear-gradient(to bottom,transparent 8%,#000 42%,#000 62%,transparent 92%)}
-.zevt{position:absolute;left:50%;top:50%;font-family:var(--fr-story);line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);transition:transform .25s ease-out}
+.zevt{position:absolute;left:50%;top:50%;font-family:var(--fr-story);line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);text-align:center;transition:transform .25s ease-out}
 #zen.zvtyping[data-zv=evap] :is(.zctl,.zinfo){opacity:.12;transition:opacity .6s}      /* 쓰는 동안은 위쪽 막대도 거의 안 보이게 (마우스를 움직이면 다시) */
 #zen[data-zv=evap] :is(.zctl,.zinfo){transition:opacity .3s}
 .zvb{white-space:nowrap}
