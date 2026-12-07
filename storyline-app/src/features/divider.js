@@ -53,7 +53,11 @@ function zenMadeUpdate(){if(!ZEN)return;const m=ZEN.el.querySelector('.zmade');i
 function zenInfo(list){      // 왼쪽 위: 지금 어느 인물(노트) 보드이고 몇 장인지
   const ent=charById(ZEN.key),name=ent?ent.name:'미분류',col=ent?ent.color:'var(--sub)',uf=useMode(),on=kindsOn();
   const flt=[uf!=='all'?{unused:'미사용만',used:'사용만'}[uf]:null,on.length?on.map(id=>kindOf(id).name).join('·'):null].filter(Boolean);
-  return h('div',{class:'zinfo',title:'지금 집중 모드로 보고 있는 인물 보드'},h('i',{style:`background:${col}`}),h('b',{},name),h('span',{class:'zcnt'},`${list.length}장`),h('span',{class:'zmade',title:'이번 집중 모드에서 새로 쓴 카드'},zenMadeText()),flt.length?h('span',{class:'zfl'},flt.join(' · ')):null);
+  return h('div',{class:'zinfo',title:'지금 집중 모드로 보고 있는 인물 보드'},h('i',{style:`background:${col}`}),h('b',{},name),h('span',{class:'zcnt'},`${list.length}장`),h('span',{class:'zmade',title:'이번 집중 모드에서 새로 쓴 카드'},zenMadeText()),flt.length&&!ZEN.all?h('span',{class:'zfl'},flt.join(' · ')):null,zenHidBtn());
+}
+function zenHidBtn(){      // 보드 거르기 때문에 숨은 카드가 있으면 알려 주고, 누르면 이번 집중 모드에서만 모두 보기
+  const n=ZEN.all?0:zenHidden();if(!n&&!ZEN.all)return null;
+  return h('button',{class:'zhid',title:ZEN.all?'보드의 거르기(미사용만 · 분류)대로 다시 보기':'미사용만 · 분류 거르기 때문에 집중 모드에 안 들어온 카드 — 누르면 이번 집중 모드에서만 모두 보여요',onclick:()=>zenToggleAll()},ZEN.all?'모두 보는 중 · 거르기로':`${n}장 숨김 · 모두 보기`);
 }
 const zenTimerLabel=()=>{const t=ZEN&&ZEN.timer;if(!t)return '';const r=Math.max(0,Math.ceil((t.end-Date.now())/1000));return `${String(Math.floor(r/60)).padStart(2,'0')}:${String(r%60).padStart(2,'0')}`};
 function zenTimerMenu(btn){
@@ -95,8 +99,7 @@ document.addEventListener('keydown',e=>{
     if(kind){e.preventDefault();e.stopPropagation();const c=cardById(ZEN.ids[ZEN.i]);if(c){edit(()=>{c.kind=kind.id;delete c.color;if(kind.colorMode==='random')c.color=randomCardColor()});const keep=ZEN.el.querySelector('.zta');const pos=keep?keep.selectionStart:0;zenDraw();setTimeout(()=>{const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.setSelectionRange(pos,pos)},40);toast(`분류: ${kind.name}`)}return}}
   if(e.altKey&&k==='KeyV'){e.preventDefault();e.stopPropagation();zvCycle();return}
   if(e.altKey&&k==='KeyR'){e.preventDefault();e.stopPropagation();zenRandom();return}
-  if(e.altKey&&k==='ArrowLeft'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i-1);return}
-  if(e.altKey&&k==='ArrowRight'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i+1);return}
+  if(e.altKey&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();e.stopPropagation();const d=k==='ArrowLeft'?-1:1;zenGo(ZEN.i+(zvVertical()?-d:d));return}      // 세로쓰기 보기에서는 앞 카드가 오른쪽에 있어서 반대로 (⌥→ 앞 카드)
   if(((e.metaKey||e.ctrlKey)||altNewKey(e))&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
   if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();const b=ZEN.el.querySelectorAll('.zctl button');if(b.length)(k==='Equal'||k==='NumpadAdd'?b[1]:b[0]).click();return}
   if((e.metaKey||e.ctrlKey)&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();e.stopPropagation();const rid=ZEN.ids[ZEN.i],U=zUnit(rid);if(!U.length)return;

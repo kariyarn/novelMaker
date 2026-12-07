@@ -59,6 +59,8 @@ button{padding:5px 12px;font-weight:500}
 .zinfo i{width:10px;height:10px;border-radius:50%}
 .zinfo b{color:var(--ink)}
 .zinfo .zfl{color:var(--acc)}
+.zhid{background:var(--acc-soft);color:var(--acc);border:0;border-radius:99px;padding:1px 10px;font-size:.95em;font-weight:600;white-space:nowrap}
+.zhid:hover{background:var(--acc);color:var(--onacc,#fff)}
 .zuse{font-size:.92em;border-radius:99px;padding:1px 9px;background:rgba(0,0,0,.07);color:rgba(0,0,0,.6)}
 .zuse.used{background:#e5484d;color:#fff}
 .zctl{position:absolute;top:16px;right:20px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:99px;background:var(--blur);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 0 0 .5px var(--line),0 6px 20px rgba(0,0,0,.12);font-size:.84em;color:var(--sub);z-index:3}
@@ -247,8 +249,8 @@ html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
 /* 여러 장 선택 막대: 설정 창 · 대화상자 · 검색이 열려 있으면 숨김 (창 위에 떠서 뒤의 카드를 옮기지 않게) */
 body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 /* 집중 모드의 보기 (features/zenView.js): 포스트잇 말고는 테마 바탕에 글씨만 */
-#zen[data-zv=rain] .zbk,#zen[data-zv=spiral] .zbk,#zen[data-zv=ripple] .zbk,#zen[data-zv=evap] .zbk{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
-#zen[data-zv=rain] .zrow,#zen[data-zv=spiral] .zrow,#zen[data-zv=ripple] .zrow{opacity:0;pointer-events:none}      /* 편집창은 그 자리에 투명하게 두고 입력만 받음 (아주 작게 줄이면 한글 입력 커서가 맨 앞으로 튐) */
+#zen[data-zv]:not([data-zv=note]) .zbk{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+#zen[data-zv]:not([data-zv=note]):not([data-zv=evap]) .zrow{opacity:0;pointer-events:none}      /* 편집창은 그 자리에 투명하게 두고 입력만 받음 (아주 작게 줄이면 한글 입력 커서가 맨 앞으로 튐) */
 .zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zvert{position:absolute;inset:64px 0 40px;overflow:hidden;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 38%);mask-image:linear-gradient(to left,transparent 0,#000 38%)}      /* 오른쪽(다 쓴 줄)으로 갈수록 옅게 */

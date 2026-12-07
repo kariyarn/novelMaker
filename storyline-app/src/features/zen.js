@@ -6,14 +6,25 @@ function zenOpen(startId){
   if(!onBoard()||UI.folderView)return toast('집중 모드는 코르크보드에서 쓸 수 있어요');
   if(UI.mode==='all')return toast('전체 보기에서는 쓸 수 없어요 — 인물 보드에서 열어 주세요');
   const key=UI.sel;if(!(key==='none'||charById(key)))return;
-  let list=boardCards(key).filter(c=>!c.discarded).slice().sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
-  ZEN={key,ids:list.map(c=>c.id),i:0,seen:[],made:new Set(),timer:null};
+  ZEN={key,ids:zenList(key,false).map(c=>c.id),i:0,seen:[],made:new Set(),timer:null,all:false};
   closePop();document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());
   const el=h('div',{id:'zen',role:'dialog','aria-modal':'true'});document.body.append(el);ZEN.el=el;zenVars();ZEN.tm=setInterval(zenTick,1000);
   if(startId&&ZEN.ids.includes(startId))ZEN.i=ZEN.ids.indexOf(startId);
   else if(SELCARD&&ZEN.ids.includes(SELCARD))ZEN.i=ZEN.ids.indexOf(SELCARD);
   else ZEN.i=Math.max(0,ZEN.ids.length-1);
   if(!ZEN.ids.length)zenNew();else zenDraw();
+}
+/* 집중 모드에 들어올 카드: 보드의 거르기(미사용만 · 분류)를 따름. all 이면 거르기 없이 이 보드의 카드 전부 */
+function zenList(key,all){
+  const src=all?cardsOf(key).filter(c=>!c.discarded&&!c.filed):boardCards(key).filter(c=>!c.discarded);
+  return src.slice().sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
+}
+function zenHidden(){if(!ZEN)return 0;return zenList(ZEN.key,true).length-zenList(ZEN.key,false).length}      // 거르기 때문에 집중 모드에 안 들어온 카드 수
+function zenToggleAll(){      // 보드 설정은 그대로 두고, 이번 집중 모드에서만 숨은 카드까지 보기 / 다시 거르기
+  if(!ZEN)return;const cur=ZEN.ids[ZEN.i];zenTidy(cur);ZEN.all=!ZEN.all;
+  const fresh=zenList(ZEN.key,ZEN.all).map(c=>c.id),extra=ZEN.ids.filter(id=>!fresh.includes(id)&&ZEN.made.has(id)&&cardById(id));      // 이번에 새로 쓴 카드는 거르기와 상관없이 남김
+  ZEN.ids=[...fresh,...extra];ZEN.i=Math.max(0,ZEN.ids.indexOf(cur));if(!ZEN.ids.length){zenNew();return}
+  zenDraw();toast(ZEN.all?'숨은 카드까지 모두 보여요 (이번 집중 모드에서만)':'보드의 거르기대로 보여요');
 }
 /* 이어 쓰기: 한 포스트잇(편집창)에서 구분선(---)을 넣고 계속 쓰면, 구분선마다 카드가 따로 만들어져 핀이 꽂히고 줄로 이어져요 */
 const zUnit=id=>{const c=cardById(id);if(!c)return [];if(!c.zc)return [c];return S.cards.filter(x=>x.zc===c.zc).sort((a,b)=>(a.zo||0)-(b.zo||0))};
