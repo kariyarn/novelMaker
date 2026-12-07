@@ -43,13 +43,14 @@ function zenDraw(){
   el.textContent='';
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
   ZEN.dir=0;zenFit(ta);setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},20);
+  zenTideUpdate();      // 밀물 (features/zenTide.js)
   zvMount(ta,rid);      // 보기(빗줄기 · 소용돌이 · 윤슬 · 증발)는 features/zenView.js
 }
 function zenVars(){if(!ZEN)return;const st=ZEN.el.style;st.setProperty('--zop',(UIP.zenOp===undefined?94:UIP.zenOp)+'%');st.setProperty('--zfs',zvFsGet()+'px');st.setProperty('--zblur',(UIP.zenOp===undefined?94:UIP.zenOp)>=99?'0px':'14px')}
 function zenLinkUpdate(){if(!ZEN)return;const l=ZEN.el.querySelector('.zlink');if(!l)return;const n=zUnit(ZEN.ids[ZEN.i]).length;l.hidden=n<2;l.textContent=`${n}장 이어짐`}
 const zenMadeN=()=>[...ZEN.made].filter(id=>{const c=cardById(id);return c&&(c.text||'').trim()}).length;
 const zenMadeText=()=>{const n=ZEN?zenMadeN():0;return n?`이번에 +${n}장`:''};
-function zenMadeUpdate(){if(!ZEN)return;const m=ZEN.el.querySelector('.zmade');if(m)m.textContent=zenMadeText();const c=ZEN.el.querySelector('.zcnt');if(c)c.textContent=`${ZEN.ids.length}장`}
+function zenMadeUpdate(){if(!ZEN)return;const m=ZEN.el.querySelector('.zmade');if(m)m.textContent=zenMadeText();const c=ZEN.el.querySelector('.zcnt');if(c)c.textContent=`${ZEN.ids.length}장`;zenTideUpdate()}
 function zenInfo(list){      // 왼쪽 위: 지금 어느 인물(노트) 보드이고 몇 장인지
   const ent=charById(ZEN.key),name=ent?ent.name:'미분류',col=ent?ent.color:'var(--sub)',uf=useMode(),on=kindsOn();
   const flt=[uf!=='all'?{unused:'미사용만',used:'사용만'}[uf]:null,on.length?on.map(id=>kindOf(id).name).join('·'):null].filter(Boolean);
@@ -80,7 +81,7 @@ function zenCtl(){      // 오른쪽 위: 배경 투명도 · 글자 크기
   const slider=h('input',{type:'range',min:30,max:100,step:2,value:op,title:'포스트잇 바깥(배경)이 얼마나 가려질지 · 오른쪽으로 갈수록 진해요',oninput:e=>{UIP.zenOp=+e.target.value;zenVars()},onchange:()=>{saveUIP();back()}});
   const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'⏱',h('span',{class:'tv'},zenTimerLabel()));
   return h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
-    tb,h('span',{class:'zsep'}),zvBtn(),h('span',{class:'zsep'}),h('span',{class:'zcl'},'배경'),slider,h('span',{class:'zsep'}),
+    tb,zenTideBtn(),h('span',{class:'zsep'}),zvBtn(),zvSpanCtl(),h('span',{class:'zsep'}),h('span',{class:'zcl'},'배경'),slider,h('span',{class:'zsep'}),
     h('button',{title:'글자 작게 (⌘−)',onclick:()=>setFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},fs),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>setFs(zvFsGet()+2)},'A＋'));
 }
 function zenFit(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.round(innerHeight*.55))+'px'}
@@ -95,8 +96,7 @@ document.addEventListener('keydown',e=>{
     if(kind){e.preventDefault();e.stopPropagation();const c=cardById(ZEN.ids[ZEN.i]);if(c){edit(()=>{c.kind=kind.id;delete c.color;if(kind.colorMode==='random')c.color=randomCardColor()});const keep=ZEN.el.querySelector('.zta');const pos=keep?keep.selectionStart:0;zenDraw();setTimeout(()=>{const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.setSelectionRange(pos,pos)},40);toast(`분류: ${kind.name}`)}return}}
   if(e.altKey&&k==='KeyV'){e.preventDefault();e.stopPropagation();zvCycle();return}
   if(e.altKey&&k==='KeyR'){e.preventDefault();e.stopPropagation();zenRandom();return}
-  if(e.altKey&&k==='ArrowLeft'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i-1);return}
-  if(e.altKey&&k==='ArrowRight'){e.preventDefault();e.stopPropagation();zenGo(ZEN.i+1);return}
+  if(e.altKey&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();e.stopPropagation();const d=k==='ArrowLeft'?-1:1;zenGo(ZEN.i+(zvVertical()?-d:d));return}      // 세로쓰기 보기에서는 앞 카드가 오른쪽에 있어서 반대로 (⌥→ 앞 카드)
   if(((e.metaKey||e.ctrlKey)||altNewKey(e))&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
   if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();const b=ZEN.el.querySelectorAll('.zctl button');if(b.length)(k==='Equal'||k==='NumpadAdd'?b[1]:b[0]).click();return}
   if((e.metaKey||e.ctrlKey)&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();e.stopPropagation();const rid=ZEN.ids[ZEN.i],U=zUnit(rid);if(!U.length)return;

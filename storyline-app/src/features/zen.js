@@ -6,7 +6,7 @@ function zenOpen(startId){
   if(!onBoard()||UI.folderView)return toast('집중 모드는 코르크보드에서 쓸 수 있어요');
   if(UI.mode==='all')return toast('전체 보기에서는 쓸 수 없어요 — 인물 보드에서 열어 주세요');
   const key=UI.sel;if(!(key==='none'||charById(key)))return;
-  let list=boardCards(key).filter(c=>!c.discarded).slice().sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
+  let list=boardCards(key).filter(c=>!c.discarded).slice().sort((a,b)=>(a.created||0)-(b.created||0));list=zenHeads(list);
   ZEN={key,ids:list.map(c=>c.id),i:0,seen:[],made:new Set(),timer:null};
   closePop();document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());
   const el=h('div',{id:'zen',role:'dialog','aria-modal':'true'});document.body.append(el);ZEN.el=el;zenVars();ZEN.tm=setInterval(zenTick,1000);
@@ -15,6 +15,9 @@ function zenOpen(startId){
   else ZEN.i=Math.max(0,ZEN.ids.length-1);
   if(!ZEN.ids.length)zenNew();else zenDraw();
 }
+/* 이어 쓴 카드들은 한 덩어리로: 덩어리마다 목록에 있는 첫 장만 남김.
+   덩어리의 맨 앞 카드가 목록에 없어도(사용함 · 다른 인물로 옮김 · 버림 · 분류 거르기) 나머지가 함께 사라지지 않게, 목록 안에서의 첫 장을 고름 */
+function zenHeads(list){const seen=new Set();return list.filter(c=>{if(!c.zc)return true;if(seen.has(c.zc))return false;seen.add(c.zc);return true})}
 /* 이어 쓰기: 한 포스트잇(편집창)에서 구분선(---)을 넣고 계속 쓰면, 구분선마다 카드가 따로 만들어져 핀이 꽂히고 줄로 이어져요 */
 const zUnit=id=>{const c=cardById(id);if(!c)return [];if(!c.zc)return [c];return S.cards.filter(x=>x.zc===c.zc).sort((a,b)=>(a.zo||0)-(b.zo||0))};
 function zRemove(c){S.cards=S.cards.filter(x=>x!==c);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==c.id));delete boardMap(ZEN.key)[c.id];S.links=(S.links||[]).filter(l=>l.a!==c.id&&l.b!==c.id)}
