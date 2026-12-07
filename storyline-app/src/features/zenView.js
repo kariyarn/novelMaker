@@ -202,11 +202,12 @@ function zvPutInk(ch,x,y,a,sc,alpha){
   const m=ZV.ctx.measureText(ch),cx=(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2,cy=(m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2;
   const D=ZV.dpr,c=Math.cos(a)*sc*D,s=Math.sin(a)*sc*D;ZV.ctx.globalAlpha=alpha;ZV.ctx.setTransform(c,s,-s,c,D*x,D*y);ZV.ctx.fillText(ch,-cx,-cy);
 }
-/* 세로쓰기의 글자 하나: 여는 따옴표는 칸의 왼쪽 위, 닫는 따옴표는 오른쪽 아래. 낫표 · 괄호는 눕혀서 가운데, 마침표 · 쉼표는 오른쪽 위 */
+/* 세로쓰기의 글자 하나: 여는 따옴표는 칸의 왼쪽 위, 닫는 따옴표는 오른쪽 아래. 괄호 · 꺾쇠 · 줄표 · 줄임표는 눕혀서 가운데, 마침표 · 쉼표는 오른쪽 위 */
+const ZV_ROT='「」『』()（）〈〉《》<>＜＞【】〔〕〖〗〘〙［］[]｛｝{}—―–-~～…‥:：';      // 세로쓰기에서 눕히는 글자: 괄호 · 꺾쇠 · 줄표 · 물결 · 줄임표
 function zvVChar(ch,x,y,C,a){
   if('“‘'.includes(ch))return zvPutInk(ch,x-C*.22,y-C*.22,0,1,a);
   if('”’'.includes(ch))return zvPutInk(ch,x+C*.22,y+C*.22,0,1,a);
-  if('「」『』()（）'.includes(ch))return zvPutInk(ch,x,y,Math.PI/2,1,a);
+  if(ZV_ROT.includes(ch))return zvPutInk(ch,x,y,Math.PI/2,1,a);
   if('.,。、·'.includes(ch))return zvPutInk(ch,x+C*.24,y-C*.24,0,1,a);
   zvPut(ch,x,y,0,1,a);
 }
