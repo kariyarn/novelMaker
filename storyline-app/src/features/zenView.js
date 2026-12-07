@@ -13,7 +13,7 @@ const ZVIEWS=[['note','포스트잇'],['rain','빗줄기'],['type','타자기'],
 const ZLIFE=[[4,'빨리'],[9,'보통'],[18,'천천히']];
 const ZGRID=[['line','줄'],['grid','원고지'],['none','없음']];
 const ZTBG=[['line','줄'],['grid','모눈'],['dot','점'],['ms','원고지'],['none','없음']];
-const ZSPAN={rain:[6,40,18],type:[10,60,30]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
+const ZSPAN={rain:[6,40,18],type:[10,60,30],evap:[10,60,24]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
 const ZSWIRL=[['in','빨려 들기 (바깥 → 안)'],['out','퍼지기 (안 → 바깥)']];
 const ZFS_DEF={note:26,rain:34,type:26,spiral:28,ripple:22,evap:28};      // 보기마다 어울리는 글자 크기가 달라서 따로 기억
 const ZFREE=new Set(['rain','type','evap']);      // 커서를 움직여 고칠 수 있는 보기
@@ -55,9 +55,9 @@ const zvSel=()=>Math.min(ZV.ta.selectionStart,ZV.text.length);
 function zvSetSel(i){if(!ZV)return;i=Math.max(0,Math.min(ZV.text.length,i));ZV.ta.setSelectionRange(i,i);ZV.last=performance.now();zvRender()}
 
 /* 집중 모드 목록에서 지금 카드 앞에 있는 카드들 (가까운 것이 끝, 이어 쓴 카드는 한 덩어리로) */
-function zvSession(){
+function zvSession(next){      // next 면 지금 카드 뒤의 카드들 (⌥ 로 앞 카드에 돌아갔을 때)
   const out=[];
-  for(const id of ZEN.ids.slice(Math.max(0,ZEN.i-12),ZEN.i)){const t=zUnit(id).map(c=>c.text||'').join('\n').trim();if(t)out.push({id,text:t})}
+  for(const id of next?ZEN.ids.slice(ZEN.i+1,ZEN.i+13):ZEN.ids.slice(Math.max(0,ZEN.i-12),ZEN.i)){const t=zUnit(id).map(c=>c.text||'').join('\n').trim();if(t)out.push({id,text:t})}
   return out;
 }
 
@@ -69,7 +69,7 @@ function zvMount(ta,rid){
   if(v==='note')return;
   const now=performance.now(),same=old&&old.v===v&&old.grid===grid;
   ZV={v,ta,rid,grid,text:ta.value,times:prev?prev.times:Array(ta.value.length).fill(v==='evap'?now:-1e6),last:0,peek:false,spans:[],lays:new Map(),
-    shift:0,total:null,zoom:prev?prev.zoom:(same?old.zoom:1),col:same?old.col:null,py:same?old.py:null,sess:zvSession()};
+    shift:0,total:null,zoom:prev?prev.zoom:(same?old.zoom:1),col:same?old.col:null,py:same?old.py:null,sess:zvSession(),next:zvSession(true)};
   if(!ZEN.zvPos)ZEN.zvPos={};
   if(v==='spiral'&&old&&old.v==='spiral'&&old.rid!==rid&&old.text.trim())      // ⌘N · 카드 넘기기: 앞 카드의 소용돌이가 가운데로 빨려 사라짐
     ZV.ghost={kind:zvSwirl(),text:old.text,g:old.lastG,zoom:old.zoom,shift:old.shift,t0:now};
@@ -77,12 +77,9 @@ function zvMount(ta,rid){
   ta.addEventListener('keydown',zvKey);
   ['select','keyup','mouseup'].forEach(t=>ta.addEventListener(t,()=>{if(ZV&&ZFREE.has(ZV.v))zvRender()}));      // 따옴표 자동 닫기처럼 커서만 옮겨도 다시 그림
   const grab=e=>{if(e.button===0){e.preventDefault();zvFocus()}};
-  if(v==='evap'){
-    const box=h('div',{class:'zevap',onmousedown:grab},h('div',{class:'zevt'}));ta.parentNode.append(box);ZV.box=box.firstChild;
-    const pk=h('button',{class:'zpeek',title:'누르고 있는 동안 사라진 글이 다시 보여요 (⌥ 를 누르고 있어도 돼요)'},'꾹 눌러 다시 보기');
-    pk.addEventListener('pointerdown',e=>{e.preventDefault();zvPeek(true)});
-    ['pointerup','pointerleave','pointercancel'].forEach(t=>pk.addEventListener(t,()=>{zvPeek(false);zvFocus()}));
-    const foot=el.querySelector('.zfoot');if(foot)foot.insertBefore(pk,foot.querySelector('.zhint'));
+  if(v==='evap'){      // 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄은 화면 가운데 높이에 고정
+    const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zevap'},h('div',{class:'zevt'})),h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥ 누르고 있으면 사라진 글이 다시 보여요 · ⌥←→ 카드 넘기기 · ⌥V 보기 · Esc 닫기'));
+    el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.zevt');
   }else{
     const nav=v==='rain'?'⌥→ 앞 카드 · ⌥← 다음 카드':'⌥←→ 카드 넘기기',move=ZFREE.has(v)?' · 화살표로 고치기':'';
     const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zvhint'},`⌘N 새 카드 · ${nav}${move} · ⌥V 보기 · Esc 닫기`));
@@ -150,7 +147,9 @@ function zvBuildEvap(){
     if(t[i]==='\n'){f.append('\n');continue}
     const s=document.createElement('span');s.textContent=t[i];s._i=i;s._p=-1;ZV.spans.push(s);f.append(s);
   }
-  ZV.box.replaceChildren(f);
+  const fs=zvFsGet(),bx=ZV.box;bx.style.fontSize=fs+'px';bx.style.width=`min(${Math.round(zvSpanGet('evap')*fs)}px, calc(100vw - 80px))`;
+  bx.replaceChildren(f);
+  const c=bx.querySelector('.zvc');if(c)bx.style.transform=`translate(-50%,${-Math.round(c.offsetTop+c.offsetHeight/2)}px)`;      // 커서 줄을 화면 가운데 높이에
 }
 function zvEvapStep(now){
   const L=zvLife()*1000,hold=L*.35;
@@ -195,6 +194,9 @@ function zvVLay(rows,indent,wrap){
   lay(ZV.text,false);
   if(row>=rows){col++;row=0}
   pos[ZV.text.length]=[col,row];
+  const mark=cells.length;      // 여기부터는 지금 카드 뒤의 카드들 (왼쪽에 옅게)
+  for(const s of ZV.next){col+=2;row=indent;lay(s.text,true)}
+  for(let k=mark;k<cells.length;k++)cells[k][3]=-2;
   return{cells,pos};
 }
 /* 글자의 실제 잉크 가운데를 (x,y) 에 (따옴표 · 마침표는 글꼴에서 위쪽 · 아래쪽에 치우쳐 있어서) */
@@ -211,7 +213,7 @@ function zvVChar(ch,x,y,C,a){
   if('.,。、·'.includes(ch))return zvPutInk(ch,x+C*.24,y-C*.24,0,1,a);
   zvPut(ch,x,y,0,1,a);
 }
-/* 빗줄기: 쓰는 줄(커서 줄)은 화면 가운데, 다 쓴 줄 · 앞 카드는 오른쪽으로. 바탕은 줄 · 원고지 · 없음 */
+/* 빗줄기: 쓰는 줄(커서 줄)은 화면 가운데, 다 쓴 줄 · 앞 카드는 오른쪽으로, 뒤 카드는 왼쪽에 옅게. 바탕은 줄 · 원고지 · 없음 */
 function zvRainGrid(now,W,H){
   const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),bg=ZV.grid,ms=bg==='grid';
   const C=Math.round(fs*(ms?1.3:1.12)),P=ms?C+Math.round(C*.3):Math.round(fs*1.95);      // C: 글자 칸 높이 · P: 줄 간격
@@ -219,6 +221,7 @@ function zvRainGrid(now,W,H){
   const {cells,pos}=zvVLay(rows,ms?1:0,!ms);ZV.pos=pos;
   const [cc,cr]=pos[zvSel()],col=zvEase('col',cc,.2);
   const X=c=>W/2+(col-c)*P,fadeR=x=>x<=W/2?1:Math.max(0,1-(x-W/2)/(W/2)*.92);      // 오른쪽(다 쓴 줄)으로 갈수록 옅게
+  const fadeL=x=>x>=W/2?1:Math.max(0,1-(W/2-x)/(W/2)*.92);      // 왼쪽(뒤 카드)도 멀수록 옅게
   const last=pos[ZV.text.length][0],c0=Math.floor(col-(W/2)/P)-1,c1=Math.ceil(col+(W/2)/P)+1;
   c2.setTransform(D,0,0,D,0,0);c2.lineWidth=1;
   if(ms){      // 원고지: 붉은 칸
@@ -236,14 +239,14 @@ function zvRainGrid(now,W,H){
   }
   zvText(fs,ZV.ink);
   for(const [c,r,ch,i] of cells){
-    const x=X(c);if(x<-C||x>W+C)continue;const a=fadeR(x)*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
+    const x=X(c);if(x<-C||x>W+C)continue;const a=i===-2?fadeL(x)*.45:fadeR(x)*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
     zvVChar(ch,x,top+r*C+C/2,C,a);
   }
   c2.globalAlpha=1;
   if(!zvBlinkOff(now)){c2.setTransform(D,0,0,D,0,0);c2.fillStyle=ZV.acc;c2.fillRect(X(cc)-C*.38,top+cr*C+1,C*.76,2)}
 }
 
-/* --- 타자기: 빗줄기의 가로판. 쓰는 줄은 화면 가운데 높이에 고정, 다 쓴 줄 · 앞 카드는 위로 --- */
+/* --- 타자기: 빗줄기의 가로판. 쓰는 줄은 화면 가운데 높이에 고정, 다 쓴 줄 · 앞 카드는 위로, 뒤 카드는 아래에 옅게 --- */
 function zvWrap(t,fs,maxW){      // 줄 나누기: [{s,e}] (e 는 줄 끝, 줄바꿈 문자 앞). 띄어쓰기에서 끊기
   const out=[];let s=0;
   for(const para of t.split('\n')){
@@ -283,8 +286,11 @@ function zvTypewriter(now,W,H){
   };
   for(const x of ZV.sess){put(x.text,true);rows.push([])}      // 카드 사이는 한 줄 비움
   put(t,false);ZV.pos=pos;
+  const mark=rows.length;      // 여기부터는 지금 카드 뒤의 카드들 (아래쪽에 옅게)
+  for(const x of ZV.next){rows.push([]);put(x.text,true)}
+  for(let r=mark;r<rows.length;r++)rows[r].forEach(c=>{c[2]=-2});
   const [cl,cx]=pos[sel],py=zvEase('py',cl,.25),Y=r=>yc+(r-py)*lh;
-  const fade=y=>y<=yc?Math.max(0,1-(yc-y)/yc*.92):Math.max(0,1-(y-yc)/(H-yc)*.5);      // 위(다 쓴 줄)로 갈수록 옅게
+  const fade=y=>y<=yc?Math.max(0,1-(yc-y)/yc*.92):Math.max(0,1-(y-yc)/(H-yc)*.9);      // 위(다 쓴 줄) · 아래(뒤 카드)로 갈수록 옅게
   const last=pos[t.length][0],r0=Math.floor(py-yc/lh)-1,r1=Math.ceil(py+(H-yc)/lh)+1;
   c2.setTransform(D,0,0,D,0,0);c2.lineWidth=1;
   if(bg==='ms'){      // 원고지: 붉은 칸
@@ -302,7 +308,7 @@ function zvTypewriter(now,W,H){
   }
   zvText(fs,ZV.ink);c2.textAlign=ms?'center':'left';
   for(let r=Math.max(0,r0);r<=Math.min(rows.length-1,r1);r++){const y=Y(r),fa=fade(y);if(fa<=.01)continue;
-    for(const [x,ch,i] of rows[r]){const a=fa*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
+    for(const [x,ch,i] of rows[r]){const a=i===-2?fa*.45:fa*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
       const pu=ms&&'.,·。、!?'.includes(ch);      // 원고지의 마침표 · 쉼표는 칸의 왼쪽 아래
       zvPut(ch,x0+x-(pu?C*.26:0),y+(pu?C*.22:0),0,1,a)}}
   c2.globalAlpha=1;
