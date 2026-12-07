@@ -55,9 +55,9 @@ const zvSel=()=>Math.min(ZV.ta.selectionStart,ZV.text.length);
 function zvSetSel(i){if(!ZV)return;i=Math.max(0,Math.min(ZV.text.length,i));ZV.ta.setSelectionRange(i,i);ZV.last=performance.now();zvRender()}
 
 /* 집중 모드 목록에서 지금 카드 앞에 있는 카드들 (가까운 것이 끝, 이어 쓴 카드는 한 덩어리로) */
-function zvSession(){
+function zvSession(next){      // next 면 지금 카드 뒤의 카드들 (⌥ 로 앞 카드에 돌아갔을 때)
   const out=[];
-  for(const id of ZEN.ids.slice(Math.max(0,ZEN.i-12),ZEN.i)){const t=zUnit(id).map(c=>c.text||'').join('\n').trim();if(t)out.push({id,text:t})}
+  for(const id of next?ZEN.ids.slice(ZEN.i+1,ZEN.i+13):ZEN.ids.slice(Math.max(0,ZEN.i-12),ZEN.i)){const t=zUnit(id).map(c=>c.text||'').join('\n').trim();if(t)out.push({id,text:t})}
   return out;
 }
 
@@ -69,7 +69,7 @@ function zvMount(ta,rid){
   if(v==='note')return;
   const now=performance.now(),same=old&&old.v===v&&old.grid===grid;
   ZV={v,ta,rid,grid,text:ta.value,times:prev?prev.times:Array(ta.value.length).fill(v==='evap'?now:-1e6),last:0,peek:false,spans:[],lays:new Map(),
-    shift:0,total:null,zoom:prev?prev.zoom:(same?old.zoom:1),col:same?old.col:null,py:same?old.py:null,sess:zvSession()};
+    shift:0,total:null,zoom:prev?prev.zoom:(same?old.zoom:1),col:same?old.col:null,py:same?old.py:null,sess:zvSession(),next:zvSession(true)};
   if(!ZEN.zvPos)ZEN.zvPos={};
   if(v==='spiral'&&old&&old.v==='spiral'&&old.rid!==rid&&old.text.trim())      // ⌘N · 카드 넘기기: 앞 카드의 소용돌이가 가운데로 빨려 사라짐
     ZV.ghost={kind:zvSwirl(),text:old.text,g:old.lastG,zoom:old.zoom,shift:old.shift,t0:now};
@@ -194,6 +194,9 @@ function zvVLay(rows,indent,wrap){
   lay(ZV.text,false);
   if(row>=rows){col++;row=0}
   pos[ZV.text.length]=[col,row];
+  const mark=cells.length;      // 여기부터는 지금 카드 뒤의 카드들 (왼쪽에 옅게)
+  for(const s of ZV.next){col+=2;row=indent;lay(s.text,true)}
+  for(let k=mark;k<cells.length;k++)cells[k][3]=-2;
   return{cells,pos};
 }
 /* 글자의 실제 잉크 가운데를 (x,y) 에 (따옴표 · 마침표는 글꼴에서 위쪽 · 아래쪽에 치우쳐 있어서) */
@@ -210,7 +213,7 @@ function zvVChar(ch,x,y,C,a){
   if('.,。、·'.includes(ch))return zvPutInk(ch,x+C*.24,y-C*.24,0,1,a);
   zvPut(ch,x,y,0,1,a);
 }
-/* 빗줄기: 쓰는 줄(커서 줄)은 화면 가운데, 다 쓴 줄 · 앞 카드는 오른쪽으로. 바탕은 줄 · 원고지 · 없음 */
+/* 빗줄기: 쓰는 줄(커서 줄)은 화면 가운데, 다 쓴 줄 · 앞 카드는 오른쪽으로, 뒤 카드는 왼쪽에 옅게. 바탕은 줄 · 원고지 · 없음 */
 function zvRainGrid(now,W,H){
   const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),bg=ZV.grid,ms=bg==='grid';
   const C=Math.round(fs*(ms?1.3:1.12)),P=ms?C+Math.round(C*.3):Math.round(fs*1.95);      // C: 글자 칸 높이 · P: 줄 간격
@@ -218,6 +221,7 @@ function zvRainGrid(now,W,H){
   const {cells,pos}=zvVLay(rows,ms?1:0,!ms);ZV.pos=pos;
   const [cc,cr]=pos[zvSel()],col=zvEase('col',cc,.2);
   const X=c=>W/2+(col-c)*P,fadeR=x=>x<=W/2?1:Math.max(0,1-(x-W/2)/(W/2)*.92);      // 오른쪽(다 쓴 줄)으로 갈수록 옅게
+  const fadeL=x=>x>=W/2?1:Math.max(0,1-(W/2-x)/(W/2)*.92);      // 왼쪽(뒤 카드)도 멀수록 옅게
   const last=pos[ZV.text.length][0],c0=Math.floor(col-(W/2)/P)-1,c1=Math.ceil(col+(W/2)/P)+1;
   c2.setTransform(D,0,0,D,0,0);c2.lineWidth=1;
   if(ms){      // 원고지: 붉은 칸
@@ -235,7 +239,7 @@ function zvRainGrid(now,W,H){
   }
   zvText(fs,ZV.ink);
   for(const [c,r,ch,i] of cells){
-    const x=X(c);if(x<-C||x>W+C)continue;const a=fadeR(x)*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
+    const x=X(c);if(x<-C||x>W+C)continue;const a=i===-2?fadeL(x)*.45:fadeR(x)*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
     zvVChar(ch,x,top+r*C+C/2,C,a);
   }
   c2.globalAlpha=1;
