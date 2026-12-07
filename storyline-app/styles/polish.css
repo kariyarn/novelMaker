@@ -251,12 +251,12 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 #zen[data-zv=rain] .zrow,#zen[data-zv=spiral] .zrow,#zen[data-zv=ripple] .zrow{opacity:0;pointer-events:none}      /* 편집창은 그 자리에 투명하게 두고 입력만 받음 (아주 작게 줄이면 한글 입력 커서가 맨 앞으로 튐) */
 .zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.zvert{position:absolute;inset:74px 56px 52px;writing-mode:vertical-rl;text-orientation:mixed;overflow:auto;scrollbar-width:none;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:.06em;background-image:repeating-linear-gradient(to left,transparent 0 calc(var(--zlh) - 1px),var(--line) calc(var(--zlh) - 1px) var(--zlh));background-attachment:local}
-.zvert::-webkit-scrollbar{display:none}
+.zvert{position:absolute;inset:64px 0 40px;overflow:hidden;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 38%);mask-image:linear-gradient(to left,transparent 0,#000 38%)}      /* 오른쪽(다 쓴 줄)으로 갈수록 옅게 */
+.zvin{position:absolute;top:50%;left:calc(50% - var(--zlh) / 2);height:min(64vh,660px);transform:translateY(-50%);writing-mode:vertical-rl;text-orientation:mixed;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:.06em;background-image:repeating-linear-gradient(to left,transparent 0 calc(var(--zlh) - 1px),var(--line) calc(var(--zlh) - 1px) var(--zlh))}      /* 왼쪽 끝(쓰는 줄)을 가운데에 고정 → 줄이 늘면 오른쪽으로 밀려남 */
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
 .zvtyping .zvhint{opacity:0}
 .zvc{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-.15em;margin:0 1px;animation:zvblink 1.06s steps(1) infinite}
-.zvert .zvc{width:1.05em;height:2px;vertical-align:baseline}
+.zvin .zvc{width:1.05em;height:2px;vertical-align:baseline}
 .zvtyping .zvc{animation:none}
 @keyframes zvblink{50%{opacity:0}}
 #zen[data-zv=evap] .zside{display:none}
