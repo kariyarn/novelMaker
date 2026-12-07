@@ -84,7 +84,7 @@ function phoneDefaultKey(){
 function phoneZen(key,{at}={}){      // 이 인물(설정 · 미분류)의 카드로 집중 모드 상태를 새로 만듦
   phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);
   if(!ZEN||ZEN.key!==key)PHONE.q='';      // 다른 인물로 가면 찾기는 비움
-  const list=cardsOf(key).filter(c=>!c.discarded&&!c.filed).sort((a,b)=>(a.created||0)-(b.created||0)).filter(c=>!c.zc||zUnit(c.id)[0]===c);      // 이어 쓴 카드들은 한 덩어리로
+  const list=zenHeads(cardsOf(key).filter(c=>!c.discarded&&!c.filed).sort((a,b)=>(a.created||0)-(b.created||0)));      // 이어 쓴 카드들은 한 덩어리로
   ZEN={key,ids:list.map(c=>c.id),i:Math.max(0,list.length-1),seen:[],made:new Set(),timer:null,el:PHONE.el,phone:true,dir:0};
   if(at&&ZEN.ids.includes(at))ZEN.i=ZEN.ids.indexOf(at);
   UI.sel=key;if(UIP.phoneKey!==key){UIP.phoneKey=key;saveUIP()}

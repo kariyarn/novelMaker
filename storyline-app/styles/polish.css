@@ -59,8 +59,6 @@ button{padding:5px 12px;font-weight:500}
 .zinfo i{width:10px;height:10px;border-radius:50%}
 .zinfo b{color:var(--ink)}
 .zinfo .zfl{color:var(--acc)}
-.zhid{background:var(--acc-soft);color:var(--acc);border:0;border-radius:99px;padding:1px 10px;font-size:.95em;font-weight:600;white-space:nowrap}
-.zhid:hover{background:var(--acc);color:var(--onacc,#fff)}
 .zuse{font-size:.92em;border-radius:99px;padding:1px 9px;background:rgba(0,0,0,.07);color:rgba(0,0,0,.6)}
 .zuse.used{background:#e5484d;color:#fff}
 .zctl{position:absolute;top:16px;right:20px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:99px;background:var(--blur);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 0 0 .5px var(--line),0 6px 20px rgba(0,0,0,.12);font-size:.84em;color:var(--sub);z-index:3}
