@@ -12,6 +12,7 @@
 const ZVIEWS=[['note','포스트잇'],['rain','빗줄기'],['type','타자기'],['spiral','소용돌이'],['ripple','윤슬'],['evap','증발']];
 const ZLIFE=[[4,'빨리'],[9,'보통'],[18,'천천히']];
 const ZGRID=[['line','줄'],['grid','원고지'],['none','없음']];
+const ZEALIGN=[['center','가운데 정렬'],['pen','커서 가운데 고정'],['left','왼쪽 정렬']];
 const ZTBG=[['line','줄'],['grid','모눈'],['dot','점'],['ms','원고지'],['none','없음']];
 const ZSPAN={rain:[6,40,18],type:[10,60,30],evap:[10,60,24]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
 const ZSWIRL=[['in','빨려 들기 (바깥 → 안)'],['out','퍼지기 (안 → 바깥)']];
@@ -22,6 +23,7 @@ const zvView=()=>ZVIEWS.some(v=>v[0]===UIP.zenView)?UIP.zenView:'note';
 const zvName=v=>(ZVIEWS.find(x=>x[0]===v)||ZVIEWS[0])[1];
 const zvLife=()=>ZLIFE.some(x=>x[0]===UIP.zenLife)?UIP.zenLife:9;
 const zvGrid=()=>ZGRID.some(x=>x[0]===UIP.zenGrid)?UIP.zenGrid:'line';
+const zvEAlign=()=>ZEALIGN.some(x=>x[0]===UIP.zenEvapAlign)?UIP.zenEvapAlign:'center';
 const zvTypeBg=()=>ZTBG.some(x=>x[0]===UIP.zenTypeBg)?UIP.zenTypeBg:'line';
 const zvSpanGet=v=>{const [lo,hi,d]=ZSPAN[v],n=UIP.zenSpan&&UIP.zenSpan[v];return n>=lo&&n<=hi?n:d};
 const zvSwirl=()=>UIP.zenSwirl==='out'?'out':'in';
@@ -37,6 +39,7 @@ function zvSet(v){UIP.zenView=v;saveUIP();if(ZEN){zenDraw();toast(`보기: ${zvN
 function zvCycle(){const i=ZVIEWS.findIndex(x=>x[0]===zvView());zvSet(ZVIEWS[(i+1)%ZVIEWS.length][0])}
 function zvMenu(btn){
   const cur=zvView(),sub=[],redraw=()=>{saveUIP();if(ZEN)zenDraw()};
+  if(cur==='evap')sub.push('sep',{title:'정렬'},...ZEALIGN.map(([g,n])=>({label:n,on:g===zvEAlign(),fn:()=>{UIP.zenEvapAlign=g;saveUIP();zvRender();zvFocus()}})));
   if(cur==='evap')sub.push('sep',{title:'마르는 속도'},...ZLIFE.map(([s,n])=>({label:n,on:s===zvLife(),fn:()=>{UIP.zenLife=s;saveUIP();if(ZV)ZV.spans.forEach(x=>{x._p=-1});zvFocus()}})));
   if(cur==='rain')sub.push('sep',{title:'바탕'},...ZGRID.map(([g,n])=>({label:n,on:g===zvGrid(),fn:()=>{UIP.zenGrid=g;redraw()}})));
   if(cur==='type')sub.push('sep',{title:'바탕'},...ZTBG.map(([g,n])=>({label:n,on:g===zvTypeBg(),fn:()=>{UIP.zenTypeBg=g;saveUIP();zvFocus()}})));
@@ -149,7 +152,9 @@ function zvBuildEvap(){
   }
   const fs=zvFsGet(),bx=ZV.box;bx.style.fontSize=fs+'px';bx.style.width=`min(${Math.round(zvSpanGet('evap')*fs)}px, calc(100vw - 80px))`;
   bx.replaceChildren(f);
-  const c=bx.querySelector('.zvc');if(c)bx.style.transform=`translate(-50%,${-Math.round(c.offsetTop+c.offsetHeight/2)}px)`;      // 커서 줄을 화면 가운데 높이에
+  const al=zvEAlign(),c=bx.querySelector('.zvc');bx.style.textAlign=al==='center'?'center':'left';
+  if(c){const y=-Math.round(c.offsetTop+c.offsetHeight/2);      // 커서 줄을 화면 가운데 높이에
+    bx.style.transform=al==='pen'?`translate(${-Math.round(c.offsetLeft+c.offsetWidth/2)}px,${y}px)`:`translate(-50%,${y}px)`}      // 커서 가운데 고정: 글상자를 옆으로 밀어 커서가 화면 한가운데
 }
 function zvEvapStep(now){
   const L=zvLife()*1000,hold=L*.35;
