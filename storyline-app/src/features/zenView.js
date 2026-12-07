@@ -246,7 +246,7 @@ function zvRainGrid(now,W,H){
   if(!zvBlinkOff(now)){c2.setTransform(D,0,0,D,0,0);c2.fillStyle=ZV.acc;c2.fillRect(X(cc)-C*.38,top+cr*C+1,C*.76,2)}
 }
 
-/* --- 타자기: 빗줄기의 가로판. 쓰는 줄은 화면 가운데 높이에 고정, 다 쓴 줄 · 앞 카드는 위로 --- */
+/* --- 타자기: 빗줄기의 가로판. 쓰는 줄은 화면 가운데 높이에 고정, 다 쓴 줄 · 앞 카드는 위로, 뒤 카드는 아래에 옅게 --- */
 function zvWrap(t,fs,maxW){      // 줄 나누기: [{s,e}] (e 는 줄 끝, 줄바꿈 문자 앞). 띄어쓰기에서 끊기
   const out=[];let s=0;
   for(const para of t.split('\n')){
@@ -286,8 +286,11 @@ function zvTypewriter(now,W,H){
   };
   for(const x of ZV.sess){put(x.text,true);rows.push([])}      // 카드 사이는 한 줄 비움
   put(t,false);ZV.pos=pos;
+  const mark=rows.length;      // 여기부터는 지금 카드 뒤의 카드들 (아래쪽에 옅게)
+  for(const x of ZV.next){rows.push([]);put(x.text,true)}
+  for(let r=mark;r<rows.length;r++)rows[r].forEach(c=>{c[2]=-2});
   const [cl,cx]=pos[sel],py=zvEase('py',cl,.25),Y=r=>yc+(r-py)*lh;
-  const fade=y=>y<=yc?Math.max(0,1-(yc-y)/yc*.92):Math.max(0,1-(y-yc)/(H-yc)*.5);      // 위(다 쓴 줄)로 갈수록 옅게
+  const fade=y=>y<=yc?Math.max(0,1-(yc-y)/yc*.92):Math.max(0,1-(y-yc)/(H-yc)*.9);      // 위(다 쓴 줄) · 아래(뒤 카드)로 갈수록 옅게
   const last=pos[t.length][0],r0=Math.floor(py-yc/lh)-1,r1=Math.ceil(py+(H-yc)/lh)+1;
   c2.setTransform(D,0,0,D,0,0);c2.lineWidth=1;
   if(bg==='ms'){      // 원고지: 붉은 칸
@@ -305,7 +308,7 @@ function zvTypewriter(now,W,H){
   }
   zvText(fs,ZV.ink);c2.textAlign=ms?'center':'left';
   for(let r=Math.max(0,r0);r<=Math.min(rows.length-1,r1);r++){const y=Y(r),fa=fade(y);if(fa<=.01)continue;
-    for(const [x,ch,i] of rows[r]){const a=fa*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
+    for(const [x,ch,i] of rows[r]){const a=i===-2?fa*.45:fa*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
       const pu=ms&&'.,·。、!?'.includes(ch);      // 원고지의 마침표 · 쉼표는 칸의 왼쪽 아래
       zvPut(ch,x0+x-(pu?C*.26:0),y+(pu?C*.22:0),0,1,a)}}
   c2.globalAlpha=1;
