@@ -252,7 +252,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zvert{position:absolute;inset:64px 0 40px;overflow:hidden;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 38%);mask-image:linear-gradient(to left,transparent 0,#000 38%)}      /* 오른쪽(다 쓴 줄)으로 갈수록 옅게 */
-.zvin{position:absolute;top:50%;left:calc(50% - var(--zlh) / 2);height:min(64vh,660px);transform:translateY(-50%);writing-mode:vertical-rl;text-orientation:mixed;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:.06em;background-image:repeating-linear-gradient(to left,transparent 0 calc(var(--zlh) - 1px),var(--line) calc(var(--zlh) - 1px) var(--zlh))}      /* 왼쪽 끝(쓰는 줄)을 가운데에 고정 → 줄이 늘면 오른쪽으로 밀려남 */
+.zvin{position:absolute;top:50%;left:calc(50% - var(--zlh) / 2);height:min(64vh,660px);transform:translateY(-50%);writing-mode:vertical-rl;text-orientation:upright;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:.06em;background-image:repeating-linear-gradient(to left,transparent 0 calc(var(--zlh) - 1px),var(--line) calc(var(--zlh) - 1px) var(--zlh))}      /* 왼쪽 끝(쓰는 줄)을 가운데에 고정 → 줄이 늘면 오른쪽으로 밀려남 */
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
 .zvtyping .zvhint{opacity:0}
 .zvc{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-.15em;margin:0 1px;animation:zvblink 1.06s steps(1) infinite}
@@ -276,3 +276,12 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zvb{white-space:nowrap}
 .zvb b{font-weight:600;color:var(--acc)}
 @media (prefers-reduced-motion:reduce){.zvc{animation:none}}
+/* 밀물 (features/zenTide.js): 바닥에서 차오르는 물. 배경(.zbk) 안이라 글 · 포스트잇 아래에 깔림 */
+.ztide{--tide:0;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 42vh + 6px);pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--acc) 20%,transparent),color-mix(in srgb,var(--acc) 9%,transparent));transition:height 1.4s cubic-bezier(.3,.7,.2,1)}
+.ztide .zwave{position:absolute;left:0;right:0;top:-13px;height:14px;background:color-mix(in srgb,var(--acc) 9%,transparent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;animation:ztw 7s linear infinite}
+.ztide .zwave.z2{opacity:.7;-webkit-mask-size:180px 14px;mask-size:180px 14px;animation-duration:11s;animation-direction:reverse}
+@keyframes ztw{to{-webkit-mask-position:360px 0;mask-position:360px 0}}
+.ztide.swell{animation:zswell 1.6s ease-out}
+@keyframes zswell{30%{filter:brightness(1.25) saturate(1.4);transform:translateY(-10px)}100%{filter:none;transform:none}}
+.ztb .tv{min-width:0}
+@media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell{animation:none;transition:none}}
