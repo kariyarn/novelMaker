@@ -45,7 +45,7 @@ function zenDraw(){
   ZEN.dir=0;zenFit(ta);setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},20);
   zvMount(ta,rid);      // 보기(빗줄기 · 소용돌이 · 윤슬 · 증발)는 features/zenView.js
 }
-function zenVars(){if(!ZEN)return;const st=ZEN.el.style;st.setProperty('--zop',(UIP.zenOp===undefined?94:UIP.zenOp)+'%');st.setProperty('--zfs',(UIP.zenFs||26)+'px');st.setProperty('--zblur',(UIP.zenOp===undefined?94:UIP.zenOp)>=99?'0px':'14px')}
+function zenVars(){if(!ZEN)return;const st=ZEN.el.style;st.setProperty('--zop',(UIP.zenOp===undefined?94:UIP.zenOp)+'%');st.setProperty('--zfs',zvFsGet()+'px');st.setProperty('--zblur',(UIP.zenOp===undefined?94:UIP.zenOp)>=99?'0px':'14px')}
 function zenLinkUpdate(){if(!ZEN)return;const l=ZEN.el.querySelector('.zlink');if(!l)return;const n=zUnit(ZEN.ids[ZEN.i]).length;l.hidden=n<2;l.textContent=`${n}장 이어짐`}
 const zenMadeN=()=>[...ZEN.made].filter(id=>{const c=cardById(id);return c&&(c.text||'').trim()}).length;
 const zenMadeText=()=>{const n=ZEN?zenMadeN():0;return n?`이번에 +${n}장`:''};
@@ -74,14 +74,14 @@ function zenShowUp(){
   ZEN.el.append(b);
 }
 function zenCtl(){      // 오른쪽 위: 배경 투명도 · 글자 크기
-  const op=UIP.zenOp===undefined?94:UIP.zenOp,fs=UIP.zenFs||26;
+  const op=UIP.zenOp===undefined?94:UIP.zenOp,fs=zvFsGet();      // 글자 크기는 보기마다 따로 (features/zenView.js)
   const back=()=>{const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.focus()};
-  const setFs=v=>{UIP.zenFs=Math.max(16,Math.min(56,v));saveUIP();zenVars();const t=ZEN.el.querySelector('.zta');if(t)zenFit(t);hlLayoutAll(ZEN.el);const l=ZEN.el.querySelector('.zfsv');if(l)l.textContent=UIP.zenFs;back()};
+  const setFs=v=>{zvFsSet(Math.max(16,Math.min(56,v)));zenVars();const t=ZEN.el.querySelector('.zta');if(t)zenFit(t);hlLayoutAll(ZEN.el);const l=ZEN.el.querySelector('.zfsv');if(l)l.textContent=zvFsGet();back()};
   const slider=h('input',{type:'range',min:30,max:100,step:2,value:op,title:'포스트잇 바깥(배경)이 얼마나 가려질지 · 오른쪽으로 갈수록 진해요',oninput:e=>{UIP.zenOp=+e.target.value;zenVars()},onchange:()=>{saveUIP();back()}});
   const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'⏱',h('span',{class:'tv'},zenTimerLabel()));
   return h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
     tb,h('span',{class:'zsep'}),zvBtn(),h('span',{class:'zsep'}),h('span',{class:'zcl'},'배경'),slider,h('span',{class:'zsep'}),
-    h('button',{title:'글자 작게 (⌘−)',onclick:()=>setFs((UIP.zenFs||26)-2)},'A−'),h('b',{class:'zfsv'},fs),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>setFs((UIP.zenFs||26)+2)},'A＋'));
+    h('button',{title:'글자 작게 (⌘−)',onclick:()=>setFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},fs),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>setFs(zvFsGet()+2)},'A＋'));
 }
 function zenFit(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.round(innerHeight*.55))+'px'}
 // 집중 모드의 키보드: 열려 있는 동안 다른 단축키보다 먼저 받음

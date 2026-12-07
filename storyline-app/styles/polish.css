@@ -256,6 +256,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
 .zvtyping .zvhint{opacity:0}
 .zvc{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-.15em;margin:0 1px;animation:zvblink 1.06s steps(1) infinite}
+.zvold{opacity:.5}      /* 이번 집중 모드에서 앞서 쓴 카드들 */
 .zvin .zvc{width:1.05em;height:2px;vertical-align:baseline}
 .zvtyping .zvc{animation:none}
 @keyframes zvblink{50%{opacity:0}}

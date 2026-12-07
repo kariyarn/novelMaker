@@ -1,38 +1,63 @@
 /* ============ 집중 모드의 '보기': 포스트잇 · 빗줄기 · 소용돌이 · 윤슬 · 증발 ============
    글은 늘 집중 모드의 편집창(.zta)에 그대로 쓰이고 저장돼요 (구분선 · 이어 쓰기도 같음). 여기서는 보여 주는 모양만 바꿔요.
-   - 빗줄기: 세로쓰기. 타자기처럼 쓰는 줄은 화면 가운데에 머물고, 다 쓴 줄은 오른쪽으로 밀려남. 바탕은 줄 · 원고지
-   - 소용돌이: 쓰는 자리는 위쪽 바깥에 머물고, 쓴 글은 나선을 따라 가운데로 빨려 들어가며 작아짐. Enter 는 잠깐 비우기
-   - 윤슬: 문단마다 화면 어딘가에 새 소용돌이(크기는 저마다 조금씩 다름). 지난 문단은 옅어짐
+   집중 모드는 짧은 아이디어를 여러 장 쳐내는 곳 → 한 카드가 한 덩어리, ⌘N(새 카드)이 장면이 바뀌는 순간,
+   이번 집중 모드에서 쓴 카드들은 화면에 옅게 쌓여 보여요.
+   - 빗줄기: 세로쓰기. 쓰는 줄은 화면 가운데, 다 쓴 줄 · 지난 카드는 오른쪽으로 밀려남. 바탕은 줄 · 원고지
+   - 소용돌이: 빨려 들기(쓰는 자리는 바깥, 쓴 글은 가운데로) · 퍼지기(가운데에서 크게 시작해 바깥으로). ⌘N 이면 지금 소용돌이가 가운데로 빨려 사라짐
+   - 윤슬: 카드마다 수면 어딘가에 작은 소용돌이 하나. ⌘N 이면 다른 자리에 물결이 퍼지며 새 소용돌이
    - 증발: 포스트잇 자리 그대로, 종이 없이. 쓴 글자는 잠시 뒤 제자리에서 말라 사라짐 (⌥ 누르고 있으면 다시 보임) */
 const ZVIEWS=[['note','포스트잇'],['rain','빗줄기'],['spiral','소용돌이'],['ripple','윤슬'],['evap','증발']];
 const ZLIFE=[[4,'빨리'],[9,'보통'],[18,'천천히']];
 const ZGRID=[['line','줄'],['grid','원고지']];
+const ZSWIRL=[['in','빨려 들기 (바깥 → 안)'],['out','퍼지기 (안 → 바깥)']];
+const ZFS_DEF={note:26,rain:34,spiral:28,ripple:22,evap:28};      // 보기마다 어울리는 글자 크기가 달라서 따로 기억
 let ZV=null;
 const zvView=()=>ZVIEWS.some(v=>v[0]===UIP.zenView)?UIP.zenView:'note';
 const zvName=v=>(ZVIEWS.find(x=>x[0]===v)||ZVIEWS[0])[1];
 const zvLife=()=>ZLIFE.some(x=>x[0]===UIP.zenLife)?UIP.zenLife:9;
 const zvGrid=()=>UIP.zenGrid==='grid'?'grid':'line';
+const zvSwirl=()=>UIP.zenSwirl==='out'?'out':'in';
+const zvCurView=()=>ZEN&&!ZEN.phone?zvView():'note';
+function zvFsGet(){const v=zvCurView();if(v==='note')return UIP.zenFs||26;return (UIP.zenFsV&&UIP.zenFsV[v])||ZFS_DEF[v]}
+function zvFsSet(n){
+  const v=zvCurView();if(v==='note')UIP.zenFs=n;else UIP.zenFsV={...(UIP.zenFsV||{}),[v]:n};saveUIP();
+  if(ZV){if(ZV.mw)ZV.mw.clear();ZV.total=null;zvRender()}      // 크기를 바꾸면 바로 다시 그림
+}
 
 function zvSet(v){UIP.zenView=v;saveUIP();if(ZEN){zenDraw();toast(`보기: ${zvName(v)}`)}}
 function zvCycle(){const i=ZVIEWS.findIndex(x=>x[0]===zvView());zvSet(ZVIEWS[(i+1)%ZVIEWS.length][0])}
 function zvMenu(btn){
-  const cur=zvView(),sub=[];
+  const cur=zvView(),sub=[],redraw=()=>{saveUIP();if(ZEN)zenDraw()};
   if(cur==='evap')sub.push('sep',{title:'마르는 속도'},...ZLIFE.map(([s,n])=>({label:n,on:s===zvLife(),fn:()=>{UIP.zenLife=s;saveUIP();if(ZV)ZV.spans.forEach(x=>{x._p=-1});zvFocus()}})));
-  if(cur==='rain')sub.push('sep',{title:'바탕'},...ZGRID.map(([g,n])=>({label:n,on:g===zvGrid(),fn:()=>{UIP.zenGrid=g;saveUIP();if(ZEN)zenDraw()}})));
+  if(cur==='rain')sub.push('sep',{title:'바탕'},...ZGRID.map(([g,n])=>({label:n,on:g===zvGrid(),fn:()=>{UIP.zenGrid=g;redraw()}})));
+  if(cur==='spiral')sub.push('sep',{title:'방향'},...ZSWIRL.map(([g,n])=>({label:n,on:g===zvSwirl(),fn:()=>{UIP.zenSwirl=g;redraw()}})));
   popMenu(btn,[{title:'보기'},...ZVIEWS.map(([v,n])=>({label:n,on:v===cur,fn:()=>zvSet(v)})),...sub]);
 }
 const zvBtn=()=>{const b=h('button',{class:'zvb','data-pop':'1',title:'보기 바꾸기 (⌥V)',onclick:()=>zvMenu(b)},'보기 · ',h('b',{},zvName(zvView())));return b};
 function zvFocus(){if(!ZV)return;const t=ZV.ta,n=t.value.length;t.focus();t.setSelectionRange(n,n)}
 
+/* 이번 집중 모드에서 쓴 다른 카드들 (오래된 것부터, 이어 쓴 카드는 한 덩어리로) */
+function zvSession(rid){
+  const mine=new Set(zUnit(rid).map(c=>c.id)),seen=new Set(),out=[];
+  for(const id of ZEN.made){
+    if(mine.has(id))continue;const U=zUnit(id);if(!U.length||seen.has(U[0].id))continue;U.forEach(c=>seen.add(c.id));
+    const t=U.map(c=>c.text||'').join('\n').trim();if(t)out.push({id:U[0].id,text:t});
+  }
+  return out.slice(-16);
+}
+
 /* zenDraw 가 끝날 때마다 부름: 지금 보기에 맞는 화면을 붙임 */
 function zvMount(ta,rid){
-  const el=ZEN.el,v=ZEN.phone?'note':zvView(),grid=v==='rain'&&zvGrid()==='grid';el.dataset.zv=v;
-  const prev=ZV&&ZV.rid===rid&&ZV.v===v&&ZV.text===ta.value?ZV:null;      // 같은 카드 · 같은 보기로 다시 그릴 때(분류 바꾸기 등)는 글자 시간을 이어 감
-  if(ZV&&ZV.raf)cancelAnimationFrame(ZV.raf);ZV=null;
+  const el=ZEN.el,v=ZEN.phone?'note':zvView(),grid=v==='rain'&&zvGrid()==='grid',old=ZV;el.dataset.zv=v;
+  const prev=old&&old.rid===rid&&old.v===v&&old.text===ta.value?old:null;      // 같은 카드 · 같은 보기로 다시 그릴 때(분류 바꾸기 등)는 이어 감
+  if(old&&old.raf)cancelAnimationFrame(old.raf);ZV=null;
   if(v==='note')return;
   const now=performance.now();
-  ZV={v,ta,rid,grid,text:ta.value,times:prev?prev.times:Array(ta.value.length).fill(v==='evap'?now:-1e6),centers:prev?prev.centers:[],last:0,peek:false,spans:[],
-    shift:0,total:null,col:prev?prev.col:null,seed:prev?prev.seed:Math.floor(Math.random()*2147483646)+1};
+  ZV={v,ta,rid,grid,text:ta.value,times:prev?prev.times:Array(ta.value.length).fill(v==='evap'?now:-1e6),last:0,peek:false,spans:[],
+    shift:0,total:null,zoom:prev?prev.zoom:(old&&old.v===v?old.zoom:1),col:old&&old.v===v&&old.grid===grid?old.col:null,sess:zvSession(rid)};
+  if(!ZEN.zvPos)ZEN.zvPos={};
+  if(v==='spiral'&&old&&old.v==='spiral'&&old.rid!==rid&&old.text.trim())      // ⌘N · 카드 넘기기: 앞 카드의 소용돌이가 가운데로 빨려 사라짐
+    ZV.ghost={kind:zvSwirl(),text:old.text,g:old.lastG,zoom:old.zoom,shift:old.shift,t0:now};
   ta.addEventListener('input',zvInput);
   ta.addEventListener('keydown',e=>{if(!e.altKey&&!e.metaKey&&!e.ctrlKey&&/^(Arrow|Home|End|Page)/.test(e.key))e.preventDefault()});      // 흐르듯 쓰기: 커서는 늘 글 끝
   ta.addEventListener('select',()=>{if(ta.selectionStart===ta.selectionEnd)zvFocus()});
@@ -44,7 +69,7 @@ function zvMount(ta,rid){
     ['pointerup','pointerleave','pointercancel'].forEach(t=>pk.addEventListener(t,()=>{zvPeek(false);zvFocus()}));
     const foot=el.querySelector('.zfoot');if(foot)foot.insertBefore(pk,foot.querySelector('.zhint'));
   }else{
-    const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zvhint'},'Esc 닫기 · ⌥V 보기 바꾸기 · ⌥←→ 카드 넘기기 · ⌘N 새 카드'));
+    const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥←→ 카드 넘기기 · ⌥V 보기 바꾸기 · Esc 닫기'));
     if(v==='rain'&&!grid){ZV.vt=h('span',{});ZV.vc=h('span',{class:'zvc'});lay.prepend(h('div',{class:'zvert'},h('div',{class:'zvin'},ZV.vt,ZV.vc)))}
     else{ZV.cv=h('canvas',{});ZV.ctx=ZV.cv.getContext('2d');ZV.mw=new Map();lay.prepend(ZV.cv)}
     el.querySelector('.zrow').after(lay);ZV.lay=lay;
@@ -70,13 +95,14 @@ function zvInput(){
 document.addEventListener('mousemove',()=>{if(ZEN&&ZEN.el.classList.contains('zvtyping'))ZEN.el.classList.remove('zvtyping')});
 function zvRender(){
   if(!ZV)return;
-  if(ZV.v==='rain'&&!ZV.grid){      // 줄 바탕: 쓰는 줄(맨 왼쪽 줄)이 늘 화면 가운데 — 상자 왼쪽 끝을 가운데에 고정하면 다 쓴 줄은 오른쪽으로 밀려남
-    const fs=Math.round((UIP.zenFs||26)*.92),lh=Math.round(fs*1.95),vin=ZV.vt.parentNode,t=ZV.text;
+  if(ZV.v==='rain'&&!ZV.grid){      // 줄 바탕: 상자 왼쪽 끝(쓰는 줄)을 가운데에 고정 → 다 쓴 줄 · 지난 카드는 오른쪽으로 밀려남
+    const fs=zvFsGet(),lh=Math.round(fs*1.95),vin=ZV.vt.parentNode,t=ZV.text;
     vin.style.fontSize=fs+'px';vin.style.lineHeight=lh+'px';vin.style.setProperty('--zlh',lh+'px');
     let st=Math.max(0,t.length-4000);if(st>0){const nl=t.indexOf('\n',st);st=nl<0?st:nl+1}
-    ZV.vt.textContent=t.slice(st);
+    const past=ZV.sess.map(x=>x.text).join('\n\n');      // 카드 사이는 한 줄 비움
+    ZV.vt.replaceChildren(...(past?[h('span',{class:'zvold'},past+'\n\n')]:[]),t.slice(st));
   }
-  if(ZV.v==='spiral'&&ZV.mw){      // 새로 쓴 만큼 나선을 따라 밀어 넣는 움직임 (한 번에 휙 넘어가지 않게)
+  if(ZV.v==='spiral'&&ZV.mw&&zvSwirl()==='in'){      // 새로 쓴 만큼 나선을 따라 밀어 넣는 움직임 (한 번에 휙 넘어가지 않게)
     const tot=zvVortexLen(ZV.text);if(ZV.total!==null)ZV.shift=Math.max(-6,Math.min(6,ZV.shift+tot-ZV.total));ZV.total=tot;
   }
   if(ZV.v==='evap')zvBuildEvap();
@@ -110,22 +136,28 @@ addEventListener('blur',()=>zvPeek(false));
 
 /* --- 캔버스 공통 --- */
 function zvMeasure(ch,fs){const k=fs+ch;let w=ZV.mw.get(k);if(w===undefined){ZV.ctx.font=`${fs}px ${ZV.font}`;w=ZV.ctx.measureText(ch).width||fs*.5;ZV.mw.set(k,w)}return w}
-const zvFade=(i,now)=>Math.min(1,(now-ZV.times[i])/160);
+const zvFade=(i,now)=>i<0?1:Math.min(1,(now-ZV.times[i])/160);      // 막 친 글자는 살짝 떠오름 (i<0: 지난 카드 글자)
 function zvPut(ch,x,y,a,sc,alpha){      // (x,y) 에 a 만큼 돌려 sc 배 크기로 한 글자
   const D=ZV.dpr,c=Math.cos(a)*sc*D,s=Math.sin(a)*sc*D;ZV.ctx.globalAlpha=alpha;ZV.ctx.setTransform(c,s,-s,c,D*x,D*y);ZV.ctx.fillText(ch,0,0);
 }
+function zvText(fs){const c=ZV.ctx;c.font=`${fs}px ${ZV.font}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=ZV.ink}
 function zvBlinkOff(now){return now-ZV.last>600&&now%1060>530}
+function zvCaretBar(x,y,a,len){if(zvBlinkOff(performance.now()))return;const D=ZV.dpr,c=Math.cos(a)*D,s=Math.sin(a)*D;ZV.ctx.globalAlpha=1;ZV.ctx.setTransform(c,s,-s,c,D*x,D*y);ZV.ctx.fillStyle=ZV.acc;ZV.ctx.fillRect(-1,-len/2,2,len)}
 
-/* --- 빗줄기 · 원고지: 한 칸에 한 글자. 문단 첫 칸은 비움. 쓰는 줄은 화면 가운데, 다 쓴 줄은 오른쪽으로 --- */
+/* --- 빗줄기 · 원고지: 한 칸에 한 글자. 문단 첫 칸은 비움. 카드 사이는 한 줄 비움. 쓰는 줄은 화면 가운데, 다 쓴 줄은 오른쪽으로 --- */
 function zvManuscript(now,W,H){
-  const c2=ZV.ctx,D=ZV.dpr,fs=Math.round((UIP.zenFs||26)*.9),C=Math.round(fs*1.32),G=Math.round(C*.3),P=C+G;
-  const rows=Math.max(6,Math.floor(Math.min(H-150,C*20)/C)),top=Math.round((H-rows*C)/2),t=ZV.text;
+  const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),C=Math.round(fs*1.3),G=Math.round(C*.3),P=C+G;
+  const rows=Math.max(5,Math.floor(Math.min(H-170,C*20)/C)),top=Math.round((H-rows*C)/2);
   const cells=[];let col=0,row=1;
-  for(let i=0;i<t.length;i++){
-    const ch=t[i];if(ch==='\n'){col++;row=1;continue}
-    if(row>=rows){col++;row=0}
-    cells.push([col,row,ch,i]);row++;
-  }
+  const lay=(t,old)=>{
+    for(let i=0;i<t.length;i++){
+      const ch=t[i];if(ch==='\n'){col++;row=1;continue}
+      if(row>=rows){col++;row=0}
+      cells.push([col,row,ch,old?-1:i]);row++;
+    }
+  };
+  for(const s of ZV.sess){lay(s.text,true);col+=2;row=1}
+  lay(ZV.text,false);
   if(row>=rows){col++;row=0}
   if(ZV.col===null)ZV.col=col;ZV.col+=(col-ZV.col)*.2;if(Math.abs(col-ZV.col)<.002)ZV.col=col;
   const X=c=>W/2+(ZV.col-c)*P,fadeR=x=>x<=W/2?1:Math.max(0,1-(x-W/2)/(W/2)*.92);      // 오른쪽(다 쓴 줄)으로 갈수록 옅게
@@ -137,9 +169,9 @@ function zvManuscript(now,W,H){
     for(let r=1;r<rows;r++){c2.moveTo(x,top+r*C+.5);c2.lineTo(x+C,top+r*C+.5)}
     c2.stroke();
   }
-  c2.font=`${fs}px ${ZV.font}`;c2.textAlign='center';c2.textBaseline='middle';c2.fillStyle=ZV.ink;
+  zvText(fs);
   for(const [c,r,ch,i] of cells){
-    const x=X(c);if(x<-C||x>W+C)continue;const a=fadeR(x)*zvFade(i,now);if(a<=.01)continue;
+    const x=X(c);if(x<-C||x>W+C)continue;const a=fadeR(x)*zvFade(i,now)*(i<0?.6:1);if(a<=.01)continue;
     const pu='.,·。、!?'.includes(ch),y=top+r*C+C/2;      // 마침표 · 쉼표는 칸의 오른쪽 위
     zvPut(ch,pu?x+C*.26:x,pu?y-C*.26:y,0,1,a);
   }
@@ -147,57 +179,83 @@ function zvManuscript(now,W,H){
   if(!zvBlinkOff(now)){c2.setTransform(D,0,0,D,0,0);c2.fillStyle=ZV.acc;c2.fillRect(X(col)-C*.38,top+row*C+2,C*.76,2)}
 }
 
-/* --- 소용돌이: 로그 나선. 쓰는 자리(위쪽 바깥)는 그대로, 쓴 글은 안쪽으로 빨려 들며 작아짐 --- */
-const zvVortexFs=()=>Math.round((UIP.zenFs||26)*.95);
+/* --- 아르키메데스 나선 r = r0 + b(θ-θ0), 시계 방향, 글자 머리는 바깥쪽. Enter 는 잠깐 빈자리 --- */
+function zvSpiral(str,base,fs,th0,ring){
+  const b=ring/(2*Math.PI),r0=fs*1.15,R=t=>r0+b*(t-th0),out=[];
+  const at=t=>{const r=R(t),c=Math.cos(t),s=Math.sin(t);return{x:r*c,y:r*s,r,a:Math.atan2(b*s+r*c,b*c-r*s)}};
+  let t=th0,maxR=r0;
+  for(let i=0;i<str.length;i++){
+    const ch=str[i];if(ch==='\n'){t+=fs*1.6/Math.hypot(R(t),b);continue}
+    const d=zvMeasure(ch,fs)*1.05/Math.hypot(R(t),b),p=at(t+d/2);p.ch=ch;p.i=base<0?-1:base+i;out.push(p);t+=d;if(p.r>maxR)maxR=p.r;
+  }
+  const caret=at(t+fs*.25/Math.hypot(R(t),b));
+  return{g:out,caret,maxR:Math.max(maxR,caret.r),at};
+}
+
+/* --- 소용돌이 · 빨려 들기: 로그 나선. 쓰는 자리(위쪽 바깥)는 그대로, 쓴 글은 안쪽으로 빨려 들며 작아짐 --- */
 function zvVortexR(){const cv=ZV.cv;return Math.min(cv.clientWidth,cv.clientHeight)*.39}
-function zvVortexLen(t){const fs=zvVortexFs(),R=zvVortexR()||300;let s=0;for(const ch of t)s+=ch==='\n'?fs*1.8/R:zvMeasure(ch,fs)*1.05/R;return s}
+function zvVortexLen(t){const fs=zvFsGet(),R=zvVortexR()||300;let s=0;for(const ch of t)s+=ch==='\n'?fs*1.8/R:zvMeasure(ch,fs)*1.05/R;return s}
 function zvVortex(now,W,H){
-  const c2=ZV.ctx,D=ZV.dpr,fs=zvVortexFs(),R=zvVortexR(),q=Math.max(.55,1-1.75*fs/R),k=-Math.log(q)/(2*Math.PI),cx=W/2,cy=H/2+12,top=-Math.PI/2,min=.07;
+  const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),R=zvVortexR(),q=Math.max(.55,1-1.75*fs/R),k=-Math.log(q)/(2*Math.PI),cx=W/2,cy=H/2+12,top=-Math.PI/2,min=.07;
   ZV.shift*=.84;if(Math.abs(ZV.shift)<1e-4)ZV.shift=0;
   const at=p=>{const r=R*Math.exp(-k*p),th=top-p;return{x:cx+r*Math.cos(th),y:cy+r*Math.sin(th),s:r/R,a:Math.atan2(k*Math.sin(th)+Math.cos(th),k*Math.cos(th)-Math.sin(th))}};
   c2.setTransform(D,0,0,D,0,0);c2.strokeStyle=ZV.ink;c2.lineWidth=1;c2.globalAlpha=.07;c2.beginPath();      // 물길: 글이 아직 짧아도 소용돌이 모양이 보이게
   for(let p=0;;p+=.05){const P=at(p);if(P.s<min)break;const o=fs*.62*P.s,x=P.x-Math.cos(top-p)*o,y=P.y-Math.sin(top-p)*o;if(p)c2.lineTo(x,y);else c2.moveTo(x,y)}      // 글자 밑을 따라감
   c2.stroke();
-  c2.font=`${fs}px ${ZV.font}`;c2.textAlign='center';c2.textBaseline='middle';c2.fillStyle=ZV.ink;
-  const t=ZV.text;let p=fs*.35/R-ZV.shift;
-  for(let i=t.length-1;i>=0;i--){
-    const ch=t[i];if(ch==='\n'){p+=fs*1.8/R;continue}      // Enter: 물길에 잠깐 빈자리
-    const w=zvMeasure(ch,fs)*1.05/R,P=at(p+w/2);p+=w;
-    if(P.s>1.25)continue;if(P.s<min)break;
-    const a=Math.min(1,(P.s-min)/.22)*Math.min(1,(1.25-P.s)/.2)*zvFade(i,now);if(a>.01)zvPut(ch,P.x,P.y,P.a,P.s,a);
-  }
-  c2.globalAlpha=1;
-  if(!zvBlinkOff(now)){const P=at(0);const c=Math.cos(P.a)*D,s=Math.sin(P.a)*D;c2.setTransform(c,s,-s,c,D*P.x,D*P.y);c2.fillStyle=ZV.acc;c2.fillRect(-1,-fs*.55,2,fs*1.1)}
+  const draw=(t,p0,mul,live)=>{
+    let p=p0;
+    for(let i=t.length-1;i>=0;i--){
+      const ch=t[i];if(ch==='\n'){p+=fs*1.8/R;continue}      // Enter: 물길에 잠깐 빈자리
+      const w=zvMeasure(ch,fs)*1.05/R,P=at(p+w/2);p+=w;
+      if(P.s>1.25)continue;if(P.s<min)break;
+      const a=mul*Math.min(1,(P.s-min)/.22)*Math.min(1,(1.25-P.s)/.2)*(live?zvFade(i,now):1);if(a>.01)zvPut(ch,P.x,P.y,P.a,P.s,a);
+    }
+  };
+  zvText(fs);
+  const g=ZV.ghost;if(g&&g.kind==='in'){const u=(now-g.t0)/900;if(u>=1)ZV.ghost=null;else draw(g.text,fs*.35/R-g.shift+u*u*5,1-u,false)}      // 앞 카드: 끝까지 빨려 들어감
+  draw(ZV.text,fs*.35/R-ZV.shift,1,true);
+  const P=at(0);zvCaretBar(P.x,P.y,P.a,fs*1.1);
 }
 
-/* --- 윤슬: 문단마다 작은 나선 (아르키메데스 r = r0 + b(θ-θ0), 시계 방향, 글자 머리는 바깥쪽) --- */
-function zvSpiral(str,base,fs,th0,ring){
-  const b=ring/(2*Math.PI),r0=fs*1.15,R=t=>r0+b*(t-th0),out=[];
-  const at=t=>{const r=R(t),c=Math.cos(t),s=Math.sin(t);return{x:r*c,y:r*s,a:Math.atan2(b*s+r*c,b*c-r*s)}};
-  let t=th0;
-  for(let i=0;i<str.length;i++){const d=zvMeasure(str[i],fs)*1.05/Math.hypot(R(t),b),p=at(t+d/2);p.ch=str[i];p.i=base+i;out.push(p);t+=d}
-  return{g:out,caret:at(t+fs*.25/Math.hypot(R(t),b))};
+/* --- 소용돌이 · 퍼지기: 가운데에서 크게 시작해 바깥으로 감겨 나감. 화면에 맞춰 저절로 줄어듦 --- */
+function zvSwirlOut(now,W,H){
+  const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),cx=W/2,cy=H/2+12,lim=Math.min(W,H)*.42,L=zvSpiral(ZV.text,0,fs,-Math.PI/2,fs*1.8);
+  const want=Math.min(1.5,lim/(L.maxR+fs));ZV.zoom+=(want-ZV.zoom)*.08;const z=ZV.zoom;ZV.lastG=L.g;
+  c2.setTransform(D,0,0,D,0,0);c2.strokeStyle=ZV.ink;c2.lineWidth=1;c2.globalAlpha=.07;c2.beginPath();      // 물길: 앞으로 감겨 나갈 길
+  for(let t=-Math.PI/2,first=true;;t+=.05){const P=L.at(t),r=P.r*z;if(r>lim*1.08)break;const o=fs*.62*z,x=cx+Math.cos(t)*(r-o),y=cy+Math.sin(t)*(r-o);if(first){c2.moveTo(x,y);first=false}else c2.lineTo(x,y)}
+  c2.stroke();zvText(fs);
+  const g=ZV.ghost;
+  if(g&&g.kind==='out'&&g.g){const u=(now-g.t0)/900;if(u>=1)ZV.ghost=null;else{      // 앞 카드: 돌면서 가운데로 빨려 사라짐
+    const sc=g.zoom*Math.pow(1-u,1.6),rot=u*2.6,cr=Math.cos(rot),sr=Math.sin(rot);
+    for(const p of g.g)zvPut(p.ch,cx+sc*(p.x*cr-p.y*sr),cy+sc*(p.x*sr+p.y*cr),p.a+rot,sc,1-u);
+  }}
+  for(const p of L.g){const a=zvFade(p.i,now);if(a>.01)zvPut(p.ch,cx+z*p.x,cy+z*p.y,p.a,z,a)}
+  zvCaretBar(cx+z*L.caret.x,cy+z*L.caret.y,L.caret.a,fs*1.1*z);
 }
-function zvRand(){ZV.seed=(ZV.seed*16807)%2147483647;return ZV.seed/2147483647}
+
+/* --- 윤슬: 카드마다 수면 어딘가에 작은 소용돌이 하나 (자리 · 크기는 집중 모드 동안 기억) --- */
 function zvRipple(now,W,H){
-  const c2=ZV.ctx,D=ZV.dpr,paras=ZV.text.split('\n'),n=paras.length,base0=(UIP.zenFs||26)*.74,C=ZV.centers;
-  while(C.length<n){      // 새 문단: 최근 소용돌이들에서 가장 먼 빈자리 · 글씨 크기는 저마다 조금씩 다르게
-    let best=null,bs=-1;const recent=C.slice(-5);
-    for(let k=0;k<28;k++){const c={x:.16+zvRand()*.68,y:.2+zvRand()*.62};const sc=recent.length?Math.min(...recent.map(o=>Math.hypot((o.x-c.x)*W,(o.y-c.y)*H))):1;if(sc>bs){bs=sc;best=c}}
-    best.th=zvRand()*Math.PI*2;best.k=.62+zvRand()*.62;best.born=ZV.ready?now:-1e6;C.push(best);
-  }
-  C.length=n;ZV.ready=true;let base=0;
-  paras.forEach((str,i)=>{
-    const c=C[i],ox=c.x*W,oy=c.y*H,k=n-1-i,fs=Math.round(base0*c.k),L=zvSpiral(str,base,fs,c.th,fs*1.7),q=(now-c.born)/1800;
-    if(q<1){c2.setTransform(D,0,0,D,0,0);c2.strokeStyle=ZV.acc;c2.lineWidth=1.2;
-      for(const d of [0,.25]){const qq=q-d;if(qq<=0)continue;c2.globalAlpha=(1-qq)*.5;c2.beginPath();c2.arc(ox,oy,10+qq*110*c.k,0,Math.PI*2);c2.stroke()}}
-    const ba=k===0?1:Math.max(.14,.66-(k-1)*.13);
-    c2.font=`${fs}px ${ZV.font}`;c2.textAlign='center';c2.textBaseline='middle';c2.fillStyle=ZV.ink;
-    for(const p of L.g){const a=ba*zvFade(p.i,now);if(a>.01)zvPut(p.ch,ox+p.x,oy+p.y,p.a,1,a)}
-    c2.globalAlpha=1;
-    if(k===0&&!zvBlinkOff(now)){const P=L.caret,cc=Math.cos(P.a)*D,s=Math.sin(P.a)*D;c2.setTransform(cc,s,-s,cc,D*(ox+P.x),D*(oy+P.y));c2.fillStyle=ZV.acc;c2.fillRect(-1,-fs*.55,2,fs*1.1)}
-    base+=str.length+1;
+  const c2=ZV.ctx,D=ZV.dpr,base=zvFsGet(),Pz=ZEN.zvPos;
+  const items=[...ZV.sess.map(s=>({id:s.id,text:s.text,old:true})),{id:ZV.rid,text:ZV.text,old:false}],n=items.length;
+  const layOf=(it,p)=>{const fs=Math.round(base*p.k);return zvSpiral(it.text,it.old?-1:0,fs,p.th,fs*1.7)};
+  const lays=items.map(it=>Pz[it.id]?layOf(it,Pz[it.id]):null);
+  items.forEach((it,i)=>{
+    if(Pz[it.id])return;      // 처음 보는 카드: 다른 소용돌이들과 가장 덜 겹치는 빈자리 · 크기는 저마다 조금씩 다르게
+    const others=items.map((o,j)=>Pz[o.id]?{x:Pz[o.id].x*W,y:Pz[o.id].y*H,r:lays[j]?lays[j].maxR:60}:null).filter(Boolean);
+    let best=null,bs=-Infinity;
+    for(let t=0;t<40;t++){const c={x:.14+Math.random()*.72,y:.2+Math.random()*.64};const sc=others.length?Math.min(...others.map(o=>Math.hypot(c.x*W-o.x,c.y*H-o.y)-o.r)):0;if(sc>bs){bs=sc;best=c}}
+    best.th=Math.random()*Math.PI*2;best.k=.78+Math.random()*.55;best.born=it.old||!Object.keys(Pz).length?-1e6:now;Pz[it.id]=best;lays[i]=layOf(it,best);      // 물결은 ⌘N 으로 새로 생길 때만
   });
+  items.forEach((it,i)=>{if(!lays[i])lays[i]=layOf(it,Pz[it.id])});      // 같은 카드가 두 번 들어와도 안전하게
+  items.forEach((it,i)=>{
+    const p=Pz[it.id],ox=p.x*W,oy=p.y*H,fs=Math.round(base*p.k),L=lays[i],q=(now-p.born)/1800,age=n-1-i;
+    if(q<1){c2.setTransform(D,0,0,D,0,0);c2.strokeStyle=ZV.acc;c2.lineWidth=1.2;      // 새 카드: 물결이 퍼짐
+      for(const d of [0,.25]){const qq=q-d;if(qq<=0)continue;c2.globalAlpha=(1-qq)*.5;c2.beginPath();c2.arc(ox,oy,10+qq*110*p.k,0,Math.PI*2);c2.stroke()}}
+    const ba=it.old?Math.max(.16,.6-(age-1)*.06):1;
+    zvText(fs);for(const g of L.g){const a=ba*zvFade(g.i,now);if(a>.01)zvPut(g.ch,ox+g.x,oy+g.y,g.a,1,a)}
+    if(!it.old)zvCaretBar(ox+L.caret.x,oy+L.caret.y,L.caret.a,fs*1.1);
+  });
+  c2.globalAlpha=1;
 }
 
 function zvLoop(now){
@@ -207,5 +265,7 @@ function zvLoop(now){
   const cv=ZV.cv,W=cv.clientWidth,H=cv.clientHeight,D=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){cv.width=Math.round(W*D);cv.height=Math.round(H*D)}
   ZV.dpr=D;ZV.ctx.setTransform(1,0,0,1,0,0);ZV.ctx.clearRect(0,0,cv.width,cv.height);
-  if(ZV.v==='rain')zvManuscript(now,W,H);else if(ZV.v==='spiral')zvVortex(now,W,H);else zvRipple(now,W,H);
+  if(ZV.v==='rain')zvManuscript(now,W,H);
+  else if(ZV.v==='spiral'){if(zvSwirl()==='out')zvSwirlOut(now,W,H);else zvVortex(now,W,H)}
+  else zvRipple(now,W,H);
 }
