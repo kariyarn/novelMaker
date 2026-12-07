@@ -13,7 +13,7 @@ const ZVIEWS=[['note','포스트잇'],['rain','빗줄기'],['type','타자기'],
 const ZLIFE=[[4,'빨리'],[9,'보통'],[18,'천천히']];
 const ZGRID=[['line','줄'],['grid','원고지'],['none','없음']];
 const ZTBG=[['line','줄'],['grid','모눈'],['dot','점'],['ms','원고지'],['none','없음']];
-const ZSPAN={rain:[6,40,18],type:[10,60,30]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
+const ZSPAN={rain:[6,40,18],type:[10,60,30],evap:[10,60,24]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
 const ZSWIRL=[['in','빨려 들기 (바깥 → 안)'],['out','퍼지기 (안 → 바깥)']];
 const ZFS_DEF={note:26,rain:34,type:26,spiral:28,ripple:22,evap:28};      // 보기마다 어울리는 글자 크기가 달라서 따로 기억
 const ZFREE=new Set(['rain','type','evap']);      // 커서를 움직여 고칠 수 있는 보기
@@ -77,12 +77,9 @@ function zvMount(ta,rid){
   ta.addEventListener('keydown',zvKey);
   ['select','keyup','mouseup'].forEach(t=>ta.addEventListener(t,()=>{if(ZV&&ZFREE.has(ZV.v))zvRender()}));      // 따옴표 자동 닫기처럼 커서만 옮겨도 다시 그림
   const grab=e=>{if(e.button===0){e.preventDefault();zvFocus()}};
-  if(v==='evap'){
-    const box=h('div',{class:'zevap',onmousedown:grab},h('div',{class:'zevt'}));ta.parentNode.append(box);ZV.box=box.firstChild;
-    const pk=h('button',{class:'zpeek',title:'누르고 있는 동안 사라진 글이 다시 보여요 (⌥ 를 누르고 있어도 돼요)'},'꾹 눌러 다시 보기');
-    pk.addEventListener('pointerdown',e=>{e.preventDefault();zvPeek(true)});
-    ['pointerup','pointerleave','pointercancel'].forEach(t=>pk.addEventListener(t,()=>{zvPeek(false);zvFocus()}));
-    const foot=el.querySelector('.zfoot');if(foot)foot.insertBefore(pk,foot.querySelector('.zhint'));
+  if(v==='evap'){      // 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄은 화면 가운데 높이에 고정
+    const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zevap'},h('div',{class:'zevt'})),h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥ 누르고 있으면 사라진 글이 다시 보여요 · ⌥←→ 카드 넘기기 · ⌥V 보기 · Esc 닫기'));
+    el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.zevt');
   }else{
     const nav=v==='rain'?'⌥→ 앞 카드 · ⌥← 다음 카드':'⌥←→ 카드 넘기기',move=ZFREE.has(v)?' · 화살표로 고치기':'';
     const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zvhint'},`⌘N 새 카드 · ${nav}${move} · ⌥V 보기 · Esc 닫기`));
@@ -150,7 +147,9 @@ function zvBuildEvap(){
     if(t[i]==='\n'){f.append('\n');continue}
     const s=document.createElement('span');s.textContent=t[i];s._i=i;s._p=-1;ZV.spans.push(s);f.append(s);
   }
-  ZV.box.replaceChildren(f);
+  const fs=zvFsGet(),bx=ZV.box;bx.style.fontSize=fs+'px';bx.style.width=`min(${Math.round(zvSpanGet('evap')*fs)}px, calc(100vw - 80px))`;
+  bx.replaceChildren(f);
+  const c=bx.querySelector('.zvc');if(c)bx.style.transform=`translate(-50%,${-Math.round(c.offsetTop+c.offsetHeight/2)}px)`;      // 커서 줄을 화면 가운데 높이에
 }
 function zvEvapStep(now){
   const L=zvLife()*1000,hold=L*.35;
