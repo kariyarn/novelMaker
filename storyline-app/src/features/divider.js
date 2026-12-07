@@ -81,7 +81,7 @@ function zenCtl(){      // 오른쪽 위: 배경 투명도 · 글자 크기
   const slider=h('input',{type:'range',min:30,max:100,step:2,value:op,title:'포스트잇 바깥(배경)이 얼마나 가려질지 · 오른쪽으로 갈수록 진해요',oninput:e=>{UIP.zenOp=+e.target.value;zenVars()},onchange:()=>{saveUIP();back()}});
   const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'⏱',h('span',{class:'tv'},zenTimerLabel()));
   return h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
-    tb,zenTideBtn(),h('span',{class:'zsep'}),zvBtn(),h('span',{class:'zsep'}),h('span',{class:'zcl'},'배경'),slider,h('span',{class:'zsep'}),
+    tb,zenTideBtn(),h('span',{class:'zsep'}),zvBtn(),zvSpanCtl(),h('span',{class:'zsep'}),h('span',{class:'zcl'},'배경'),slider,h('span',{class:'zsep'}),
     h('button',{title:'글자 작게 (⌘−)',onclick:()=>setFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},fs),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>setFs(zvFsGet()+2)},'A＋'));
 }
 function zenFit(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.round(innerHeight*.55))+'px'}
