@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>먹 번짐 미리보기</title>
+<meta name="claude:search" content="한글 글쓰기 몰입 모드 미리보기. 글자를 치면 화선지에 먹이 스미듯 진하게 찍혔다가 번지며 마른 먹색으로 가라앉는다. 가로쓰기와 세로쓰기, 번짐 정도와 마르는 속도를 구석의 작은 버튼에서 조절한다. 미색 종이 한 장 위에 글만 있는 집중 글쓰기 화면.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE hushed, a single sheet of paper
+   IDEA 화선지 한 장에 먹으로 쓰는 것: 막 찍힌 글자는 젖어 진하고, 번졌다가 마른 먹색으로 가라앉음
+   PICTURE the writing itself, full screen; nothing else on the paper
+   COLOUR 미색 종이 · 먹 검정 · 마른 먹(갈색 도는 회흑) · 붉은 낙관색 커서 하나
+   TYPE Gowun Batang
+   LAYOUT 종이가 화면 전체, 쓰는 줄은 가운데 · 조절은 왼쪽 아래 점 하나에서 올라오는 패널 */
+:root{color-scheme:light dark;--paper:light-dark(#f6f1e6,#1a1815);--ink:light-dark(#15120f,#efe8da);--dry:light-dark(#4a3f33,#b9ad99);--seal:light-dark(#b3332a,#e0675b);--sub:light-dark(#8c8274,#857c6f);--panel:light-dark(#fffcf5,#24211d);--line:light-dark(rgba(60,45,25,.14),rgba(240,230,210,.14))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 "Gowun Batang",serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#sheet{position:fixed;inset:0;overflow:hidden;cursor:text}
+#flow{position:absolute;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--fs,26px);line-height:1.95;letter-spacing:.02em;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+body.h #flow{left:50%;top:0;width:min(var(--w,30em),calc(100vw - 48px));margin-left:calc(min(var(--w,30em),calc(100vw - 48px)) / -2)}
+body.v #flow{top:50%;left:0;writing-mode:vertical-rl;height:min(var(--w,18em),calc(100vh - 150px));margin-top:calc(min(var(--w,18em),calc(100vh - 150px)) / -2);line-height:2.1}
+#flow span{display:inline}
+.c{color:var(--dry);opacity:var(--o,1);text-shadow:0 0 calc(var(--b)*.5px) color-mix(in srgb,var(--ink) 22%,transparent)}
+.c.wet{animation:soak var(--t,6s) cubic-bezier(.25,.7,.3,1) both}
+@keyframes soak{
+0%{color:var(--ink);opacity:0;text-shadow:0 0 0 transparent}
+6%{color:var(--ink);opacity:1;text-shadow:0 0 calc(var(--b)*.8px) color-mix(in srgb,var(--ink) 75%,transparent),0 0 calc(var(--b)*2.4px) color-mix(in srgb,var(--ink) 40%,transparent)}
+22%{color:var(--ink);text-shadow:0 0 calc(var(--b)*1.3px) color-mix(in srgb,var(--ink) 55%,transparent),0 0 calc(var(--b)*5px) color-mix(in srgb,var(--ink) 22%,transparent)}
+100%{color:var(--dry);opacity:var(--o,1);text-shadow:0 0 calc(var(--b)*.5px) color-mix(in srgb,var(--ink) 22%,transparent)}}
+#caret{display:inline-block;width:2px;height:1.1em;margin:0 -1px;vertical-align:-.15em;background:var(--seal);animation:blink 1.06s steps(1) infinite}
+body.v #caret{width:1.1em;height:2px;margin:-1px 0;vertical-align:middle}
+body.typing #caret{animation:none}
+@keyframes blink{50%{opacity:0}}
+#ta{position:fixed;left:50%;top:50%;width:2px;height:2px;opacity:0;border:0;padding:0;font-size:16px;resize:none;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);color:var(--sub);font-size:14px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+body.typing #hint{opacity:0}
+#dot{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--sub);font:22px/1 serif;cursor:pointer;opacity:.55;transition:opacity .5s}
+#dot:hover,#dot:focus-visible{opacity:1;background:var(--line)}
+body.typing #dot{opacity:.12}
+#panel{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(66px,calc(env(safe-area-inset-bottom) + 56px));width:min(340px,calc(100vw - 24px));padding:18px 18px 14px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 .5px var(--line),0 18px 40px -14px rgba(40,25,5,.35);font-size:15px;transform:translateY(10px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#panel.on{opacity:1;transform:none;pointer-events:auto}
+#panel h2{font-size:17px;margin:0 0 2px;font-weight:700}
+#panel p{margin:0 0 12px;color:var(--sub);font-size:13px}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.6em;align-items:center;gap:10px;min-height:44px}
+.row b{font-weight:400;color:var(--sub);font-size:14px}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
+.seg{display:flex;gap:4px;grid-column:2/4}
+.seg button{flex:1;min-height:36px;border:0;border-radius:9px;background:var(--line);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--paper)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--ink);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--panel)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.note{margin-top:10px;font-size:12.5px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){.c.wet{animation-duration:.01s}#flow{transition:none}}
+</style>
+</head>
+<body class="h">
+<div id="sheet" aria-label="종이"><div id="flow" aria-live="off"></div></div>
+<textarea id="ta" aria-label="글 쓰기" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+<div id="hint">아무 데나 누르고 써 보세요 · 왼쪽 아래 점에서 조절</div>
+<button id="dot" aria-label="조절 열기" aria-expanded="false">⋯</button>
+<div id="panel" role="dialog" aria-label="먹 번짐 조절">
+  <h2>먹 번짐</h2>
+  <p>막 쓴 글자는 젖어서 진하고, 번졌다가 마른 먹색으로 가라앉아요.</p>
+  <div class="row"><b>방향</b><div class="seg" id="dir"><button data-v="h">가로쓰기</button><button data-v="v">세로쓰기</button></div></div>
+  <div class="row"><b>번짐</b><input type="range" id="bleed" min="0" max="10" step="1"><output id="bleedv"></output></div>
+  <div class="row"><b>마르는 시간</b><input type="range" id="dry" min="1" max="15" step="1"><output id="dryv"></output></div>
+  <div class="row"><b>먹 농담</b><input type="range" id="wob" min="0" max="10" step="1"><output id="wobv"></output></div>
+  <div class="row"><b>글자 크기</b><input type="range" id="fs" min="18" max="44" step="2"><output id="fsv"></output></div>
+  <div class="acts"><button id="redo">다시 찍어 보기</button><button id="clear">새 종이</button></div>
+  <div class="note">처음 두 줄은 예시 글이에요. 쓴 글은 이 기기에만 남아요.</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const flow=$('flow'),ta=$('ta'),body=document.body,panel=$('panel'),dot=$('dot');
+const SAMPLE='비가 그친 골목에는 아직 물 냄새가 남아 있었다.\n그는 젖은 담벼락에 손을 대 보고서야 겨울이 왔다는 걸 알았다.\n';
+const DEF={dir:'h',bleed:5,dry:6,wob:3,fs:26};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const opt=Object.assign({},DEF,ls.get('ink-opt')||{});
+let text='',spans=[],seed=7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const caret=document.createElement('span');caret.id='caret';
+
+function mk(ch,wet){      // 글자 하나: 먹 농도를 조금씩 다르게 (붓으로 쓴 것처럼)
+  const s=document.createElement('span');s.textContent=ch;
+  if(ch==='\n'||ch===' ')return s;
+  s.className=wet?'c wet':'c';
+  const w=opt.wob/10;
+  s.style.setProperty('--o',(1-rnd()*.32*w).toFixed(3));
+  if(wet)s.addEventListener('animationend',()=>s.classList.remove('wet'),{once:true});
+  return s;
+}
+function setText(nv,wet){      // 바뀐 가운데만 새로 찍음 (앞뒤 글자는 그대로 · 마른 채로)
+  const ov=text;let p=0;while(p<ov.length&&p<nv.length&&ov[p]===nv[p])p++;
+  let q=0;while(q<ov.length-p&&q<nv.length-p&&ov[ov.length-1-q]===nv[nv.length-1-q])q++;
+  const gone=spans.splice(p,ov.length-p-q);gone.forEach(s=>s.remove());
+  const add=[...nv.slice(p,nv.length-q)].map(ch=>mk(ch,wet));
+  const frag=document.createDocumentFragment();add.forEach(s=>frag.append(s));
+  flow.insertBefore(frag,spans[p]||null);      // 커서 자리는 placeCaret 이 다시 맞춤
+  spans.splice(p,0,...add);text=nv;
+}
+function placeCaret(){
+  const i=Math.min(ta.selectionStart,spans.length);
+  flow.insertBefore(caret,spans[i]||null);
+  follow();
+}
+function follow(){      // 쓰는 줄이 늘 화면 가운데 (가로: 높이 · 세로: 너비)
+  const fr=flow.getBoundingClientRect(),cr=caret.getBoundingClientRect();
+  if(body.classList.contains('h')){const y=cr.top-fr.top+cr.height/2;flow.style.transform=`translateY(${Math.round(innerHeight*.45-y)}px)`}
+  else{const x=cr.left-fr.left+cr.width/2;flow.style.transform=`translateX(${Math.round(innerWidth/2-x)}px)`}
+}
+let tt=0;
+function typing(){body.classList.add('typing');clearTimeout(tt);tt=setTimeout(()=>body.classList.remove('typing'),1600)}
+function save(){ls.set('ink-text',ta.value)}
+
+ta.addEventListener('input',()=>{setText(ta.value,true);placeCaret();typing();save()});
+['keyup','select','click'].forEach(t=>ta.addEventListener(t,placeCaret));
+document.addEventListener('selectionchange',()=>{if(document.activeElement===ta)placeCaret()});
+$('sheet').addEventListener('pointerup',e=>{      // 누른 글자 앞 · 뒤에 커서
+  closePanel();
+  let i=ta.value.length;const t=e.target;
+  if(t.parentNode===flow&&t!==caret){const k=spans.indexOf(t);if(k>=0){const r=t.getBoundingClientRect();const after=body.classList.contains('v')?e.clientY>r.top+r.height/2:e.clientX>r.left+r.width/2;i=k+(after?1:0)}}
+  ta.focus({preventScroll:true});ta.setSelectionRange(i,i);placeCaret();
+});
+
+function applyOpt(){
+  body.classList.toggle('h',opt.dir==='h');body.classList.toggle('v',opt.dir==='v');
+  flow.style.setProperty('--b',opt.bleed);flow.style.setProperty('--t',opt.dry+'s');flow.style.setProperty('--fs',opt.fs+'px');
+  $('bleedv').textContent=opt.bleed;$('dryv').textContent=opt.dry+'초';$('wobv').textContent=opt.wob;$('fsv').textContent=opt.fs;
+  for(const b of $('dir').children)b.classList.toggle('on',b.dataset.v===opt.dir);
+  ls.set('ink-opt',opt);requestAnimationFrame(follow);
+}
+['bleed','dry','wob','fs'].forEach(k=>{const el=$(k);el.value=opt[k];el.addEventListener('input',()=>{opt[k]=+el.value;applyOpt()})});
+$('dir').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.v;if(v){opt.dir=v;applyOpt()}});
+function closePanel(){panel.classList.remove('on');dot.setAttribute('aria-expanded','false')}
+dot.addEventListener('click',()=>{const on=panel.classList.toggle('on');dot.setAttribute('aria-expanded',String(on))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+$('redo').addEventListener('click',()=>{      // 마른 글을 한 번 더 젖은 채로 찍어 봄 (번짐 · 마르는 시간을 바꾼 뒤 비교용)
+  const v=text;spans.forEach(s=>s.remove());spans=[];text='';seed=7;
+  v.split('').forEach((ch,i)=>setTimeout(()=>{setText(text+ch,true);if(i===v.length-1)placeCaret()},i*28));
+});
+$('clear').addEventListener('click',()=>{ta.value='';setText('',false);save();placeCaret();closePanel();ta.focus()});
+addEventListener('resize',()=>requestAnimationFrame(follow));
+
+const start=ls.get('ink-text');
+ta.value=typeof start==='string'?start:SAMPLE;
+flow.append(caret);setText(ta.value,false);ta.setSelectionRange(ta.value.length,ta.value.length);applyOpt();placeCaret();
+}
+</script>
+</body>
+</html>
