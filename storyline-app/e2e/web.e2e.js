@@ -444,6 +444,38 @@ test('터치 화면 보드: 두 손가락으로 벌리면 확대 · 오므리면
   }finally{await browser.close();srv.close()}
 });
 
+test('태블릿 집중 모드: 빗줄기 · 타자기에서 손가락으로 끌면 앞 글을 둘러봄 (커서는 그대로) · 다시 치면 쓰는 자리로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1180,height:820},hasTouch:true});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    const cdp=await p.context().newCDPSession(p);
+    const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,yy])=>({x,y:yy,id:7}))});
+    const drag=async(dx,dy)=>{await T('touchStart',[[590,410]]);for(let s=1;s<=10;s++)await T('touchMove',[[590+dx*s/10,410+dy*s/10]]);await T('touchEnd',[])};
+    const st=()=>p.evaluate(()=>({pan:ZV.pan,sel:ZV.ta.selectionStart,len:ZV.ta.value.length,col:ZV.col,py:ZV.py}));
+    for(const v of ['rain','type']){
+      await p.evaluate(v=>{UIP.zenView=v;if(!ZEN)zenOpen();else zenDraw()},v);
+      await p.locator('#zen .zviz canvas').waitFor();
+      await p.evaluate(()=>{const t=ZV.ta;t.focus();t.value=Array.from({length:14},(_,i)=>`${i+1}번째 줄 글`).join('\n');t.setSelectionRange(t.value.length,t.value.length);t.dispatchEvent(new Event('input'))});
+      await p.waitForTimeout(400);
+      const a=await st();assert.equal(a.pan,0);
+      if(v==='rain')await drag(-300,0);else await drag(0,300);      // 빗줄기: 왼쪽으로 끌면 오른쪽(앞 줄) · 타자기: 아래로 끌면 위(앞 줄)
+      const b=await st();
+      assert.ok(b.pan<-2,`${v}: 앞 글 쪽으로 옮겨짐 (pan ${b.pan})`);
+      assert.equal(b.sel,a.len,`${v}: 커서는 그대로`);
+      if(v==='rain')assert.ok(b.col<a.col-2);else assert.ok(b.py<a.py-2);
+      await drag(v==='rain'?-5000:0,v==='rain'?0:5000);      // 맨 앞 글까지만
+      assert.equal(Math.round((await st())[v==='rain'?'col':'py']),0,`${v}: 맨 앞에서 멈춤`);
+      await p.keyboard.type('끝');
+      assert.equal((await st()).pan,0,`${v}: 다시 치면 쓰는 자리로`);
+    }
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
 test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊기면 위 줄에 표시', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
@@ -489,10 +521,23 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.locator('.phsheet button',{hasText:'들여쓰기'}).tap();
     await p.locator('.phsheet button',{hasText:'공백 포함'}).tap();
     await p.locator('.phsbg').click({position:{x:5,y:5}});
-    // 새 카드: 들여쓰기면 첫 문단도 한 칸 · Enter 마다 다음 줄 앞에 한 칸
+    // 새 카드: 들여쓰기면 첫 문단도 한 칸 · Enter 마다 다음 줄 앞에 한 칸 — 쓰는 칸에서만 (카드에 저장되는 글에는 빈칸 없음)
     await p.getByRole('button',{name:'새 카드'}).first().tap();
     await p.keyboard.type('비가 온다');await p.keyboard.press('Enter');await p.keyboard.type('우산');
     assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산');
+    assert.equal(await p.evaluate(()=>cardById(PHONE.rid).text),'비가 온다\n우산','저장되는 글에는 들여쓰기 칸이 없음');
+    // 문단 맨 앞에서 지우기 → 칸이 아니라 앞 줄과 합침 · 다시 Enter 하면 그대로
+    for(let i=0;i<2;i++)await p.keyboard.press('ArrowLeft');
+    await p.keyboard.press('Backspace');
+    assert.equal(await p.locator('.phta').inputValue(),'　비가 온다우산');
+    await p.keyboard.press('Enter');
+    assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산');
+    await p.keyboard.press('End');
+    // 붙여 넣은 여러 문단도 앞에 한 칸
+    await p.evaluate(()=>{const t=PHONE.ta;t.setRangeText('\n가\n나',t.value.length,t.value.length,'end');t.dispatchEvent(new Event('input'))});
+    assert.equal(await p.locator('.phta').inputValue(),'　비가 온다\n　우산\n　가\n　나');
+    assert.equal(await p.evaluate(()=>cardById(PHONE.rid).text),'비가 온다\n우산\n가\n나');
+    await p.evaluate(()=>{const t=PHONE.ta;t.value='　비가 온다\n　우산';t.dispatchEvent(new Event('input'))});
     assert.match(await p.locator('.phpos').innerText(),/· 7자\s*오늘 \+6$/,'공백 포함 (들여쓰기는 빼고) · 오늘 쓴 글자 수 (공백 빼고)');
     // 위 글 흐리게: 키보드가 올라와 있을 때만 · Aa 에서 끄면 없음
     const mask=()=>p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.phta'));return (c.maskImage||c.webkitMaskImage||'none')!=='none'});
@@ -508,7 +553,7 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     await p.evaluate(()=>phSetView('goal',3000));
     assert.match(await p.locator('.phpos').innerText(),/오늘 \+6 \/ 3,000$/,'오늘 목표');
     await p.evaluate(()=>phSetView('goal',0));
-    // 한 줄 띄우기로 바꾸고 '지금 카드 글에도' → 들여쓰기를 거두고 문단 사이에 빈 줄
+    // 한 줄 띄우기로 바꾸면 쓰는 칸의 들여쓰기 칸도 사라짐 · '지금 카드 글에도' → 문단 사이에 빈 줄
     await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();
     await p.locator('.phsheet button',{hasText:'한 줄 띄우기'}).tap();
     await p.locator('.phsheet button',{hasText:'지금 카드 글에도 한 줄 띄우기'}).tap();

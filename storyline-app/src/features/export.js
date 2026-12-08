@@ -29,17 +29,18 @@ function epManuscript(ep){
   });
   return out.join('\n\n');
 }
-function manuscriptText(lo,hi,titles){
+const msIndent=t=>t.split('\n').map(l=>l.trim()&&l!==MS_SEP&&!/^\s/.test(l)?'\u3000'+l:l).join('\n');      // 문단 첫머리에 전각 한 칸 (이미 빈칸으로 시작하는 줄 · 장면 구분은 그대로)
+function manuscriptText(lo,hi,titles,ind){
   const parts=[];let eps=0,cards=0,len=0;
   S.episodes.slice(lo,hi).forEach((ep,k)=>{
-    const body=epManuscript(ep);if(!body)return;
+    let body=epManuscript(ep);if(!body)return;if(ind)body=msIndent(body);
     eps++;len+=body.split(MS_SEP).join('').replace(/\s/g,'').length;cards+=ep.cardIds.map(cardById).filter(c=>c&&(c.text||'').trim()).length;
     parts.push(titles?`${lo+k+1}화${ep.title&&ep.title.trim()?' · '+ep.title.trim():''}\n\n${body}`:body);
   });
   return {txt:parts.join(titles?'\n\n\n':'\n\n'+MS_SEP+'\n\n')+(parts.length?'\n':''),eps,cards,len};
 }
-function exportManuscriptTxt(lo,hi,titles=true){
-  const E=S.episodes,{txt,eps,cards,len}=manuscriptText(lo,hi,titles);
+function exportManuscriptTxt(lo,hi,titles=true,ind=!!UIP.msIndent){      // ind: 문단 첫머리 한 칸 (화 메뉴의 '이 화 내보내기'는 내보내기 창에서 마지막으로 고른 대로)
+  const E=S.episodes,{txt,eps,cards,len}=manuscriptText(lo,hi,titles,ind);
   if(!eps)return toast('내보낼 원고가 없어요'),false;
   const rng=lo===0&&hi===E.length?'전체':(hi-lo===1?`${lo+1}화`:`${lo+1}-${hi}화`);
   dlBlob(`${fileBase()}-원고-${rng}-${todayStr()}.txt`,new Blob([txt],{type:'text/plain;charset=utf-8'}));
@@ -51,20 +52,21 @@ function showManuscriptExport(range){
   const E=S.episodes,N=E.length;if(!N)return toast('아직 화가 없어요');
   const [lo0,hi0]=range||(typeof tlRange==='function'?tlRange():[0,N]);
   const num=(v,name)=>h('input',{type:'number',class:'msnum',min:1,max:N,value:v,oninput:upd,'aria-label':name});
-  const a=num(lo0+1,'처음 화'),b=num(hi0,'마지막 화'),tt=h('input',{type:'checkbox',checked:UIP.msNoTitle?false:true,onchange:upd});
+  const a=num(lo0+1,'처음 화'),b=num(hi0,'마지막 화'),tt=h('input',{type:'checkbox',checked:UIP.msNoTitle?false:true,onchange:upd}),ti=h('input',{type:'checkbox',checked:!!UIP.msIndent});
   const info=h('div',{class:'muted msinfo'});
   const rng=()=>{let x=Math.max(1,Math.min(N,parseInt(a.value,10)||1)),y=Math.max(1,Math.min(N,parseInt(b.value,10)||N));if(x>y)[x,y]=[y,x];return [x-1,y]};
   function upd(){const [x,y]=rng(),r=manuscriptText(x,y,tt.checked);info.textContent=r.eps?`${x+1}~${y}화 중 글이 있는 ${r.eps}화 · 카드 ${r.cards}장 · 공백 빼고 ${r.len.toLocaleString()}자`:'이 범위에는 내보낼 글이 없어요'}
   const quick=(label,x,y)=>h('button',{class:'quiet',onclick:()=>{a.value=x+1;b.value=y;upd()}},label);
   const o=h('div',{class:'dlg',role:'dialog','aria-modal':'true'});
   const close=()=>{o.remove();document.removeEventListener('keydown',key,true)};
-  const go=()=>{const [x,y]=rng();UIP.msNoTitle=!tt.checked;saveUIP();if(exportManuscriptTxt(x,y,tt.checked))close()};
+  const go=()=>{const [x,y]=rng();UIP.msNoTitle=!tt.checked;UIP.msIndent=ti.checked||undefined;saveUIP();if(exportManuscriptTxt(x,y,tt.checked,ti.checked))close()};
   const key=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}};
   o.append(h('div',{class:'dlgbox msdlg'},
     h('div',{class:'dlgmsg'},h('b',{},'원고 .txt로 내보내기'),'\n화에 넣은 카드의 글만 화 순서대로 이어 붙여요. 보관 칸 · 아직 안 쓴 카드는 빠져요.'),
     h('div',{class:'msrow'},a,h('span',{},'화부터'),b,h('span',{},'화까지')),
     h('div',{class:'msrow'},quick(`전체 ${N}화`,0,N),...(range||(lo0===0&&hi0===N)?[]:[quick('지금 보는 범위',lo0,hi0)])),
     h('label',{class:'msrow'},tt,'화마다 “1화 · 제목” 머리말 넣기'),
+    h('label',{class:'msrow'},ti,'문단 첫머리 한 칸 들여쓰기 (공모전 원고처럼 · 연재 플랫폼에 붙일 땐 끄기)'),
     info,
     h('div',{class:'dlgrow'},h('button',{onclick:close},'취소'),h('button',{class:'on',onclick:go},'내보내기'))));
   o.addEventListener('mousedown',e=>{if(e.target===o)close()});

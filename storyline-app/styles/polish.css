@@ -251,6 +251,8 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 #zen[data-zv]:not([data-zv=note]) .zrow{opacity:0;pointer-events:none}      /* 편집창은 그 자리에 투명하게 두고 입력만 받음 (아주 작게 줄이면 한글 입력 커서가 맨 앞으로 튐) */
 .zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#zen:is([data-zv=rain],[data-zv=type]) .zviz{touch-action:none}      /* 손가락으로 끌면 글을 둘러봄 (브라우저가 화면을 밀지 않게) */
+.zviz.zvpan{cursor:grabbing}
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
 .zvtyping .zvhint{opacity:0}
 .zvc{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-.15em;margin:0 1px;animation:zvblink 1.06s steps(1) infinite}
