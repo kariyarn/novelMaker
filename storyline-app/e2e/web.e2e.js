@@ -458,8 +458,8 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 �
     const drag=async(dx,dy)=>{await T('touchStart',[[590,410]]);for(let s=1;s<=10;s++)await T('touchMove',[[590+dx*s/10,410+dy*s/10]]);await T('touchEnd',[])};
     const st=()=>p.evaluate(()=>({pan:ZV.pan,sel:ZV.ta.selectionStart,len:ZV.ta.value.length,col:ZV.col,py:ZV.py}));
     for(const v of ['rain','type']){
-      await p.evaluate(v=>{UIP.zenView=v;if(!ZEN)zenOpen();else zenDraw()},v);
-      await p.locator('#zen .zviz canvas').waitFor();
+      await p.evaluate(v=>{UIP.zenView=v;if(!ZEN)zenOpen();zenGo(ZEN.ids.length-1)},v);
+      await p.locator('#zen .zviz canvas').waitFor();await p.waitForTimeout(100);      // 카드를 그린 뒤 커서를 맞추는 것(0.02초 뒤)이 끝나고 나서
       await p.evaluate(()=>{const t=ZV.ta;t.focus();t.value=Array.from({length:14},(_,i)=>`${i+1}번째 줄 글`).join('\n');t.setSelectionRange(t.value.length,t.value.length);t.dispatchEvent(new Event('input'))});
       await p.waitForTimeout(400);
       const a=await st();assert.equal(a.pan,0);
@@ -481,7 +481,12 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 �
       assert.ok(Math.abs((v==='rain'?c.col-before.col:c.py-before.py))<.01,`${v}: 누를 때 화면은 그대로`);
       await p.keyboard.type('끝');
       assert.equal((await st()).pan,0,`${v}: 다시 치면 쓰는 자리로`);
-      assert.equal(await p.evaluate(()=>ZV.ta.value.slice(0,6)),'1번째 줄끝','누른 자리(5번째 글자 뒤)에 써짐');
+      assert.equal(await p.evaluate(()=>ZV.ta.value.slice(0,6)),'1번째 줄끝','누른 자리(5번째 글자 뒤)에 써짐');      // 앞 카드의 옅은 글을 누르면 그 카드로 넘어가 누른 자리에 커서
+      await drag(v==='rain'?-5000:0,v==='rain'?0:5000);await p.waitForTimeout(200);
+      const pc=await p.evaluate(()=>{const s=ZV.sess[0],q=ZV.opos.find(o=>o[2]===s&&o[3]===2),H=ZV.hit,r=ZV.lay.getBoundingClientRect();
+        return {id:s.id,want:zvTaIndex(s,2),x:ZV.v==='rain'?r.left+H.W/2+(H.col-q[0])*H.P:r.left+H.x0+q[1]+2,y:ZV.v==='rain'?r.top+H.top+q[1]*H.C+H.C*.3:r.top+H.yc+(q[0]-H.py)*H.lh}});
+      await p.touchscreen.tap(pc.x,pc.y);await p.waitForTimeout(300);
+      assert.deepEqual(await p.evaluate(()=>[ZEN.ids[ZEN.i],ZV.ta.selectionStart,document.activeElement===ZV.ta]),[pc.id,pc.want,true],`${v}: 앞 카드를 누르면 그 카드 · 그 자리`);
     }
     // 키보드가 없어도 ✕ 로 닫기 · 좁은 화면(세로)에서는 위쪽 막대가 겹치지 않게 두 줄로
     await p.setViewportSize({width:744,height:1133});await p.waitForTimeout(200);

@@ -42,7 +42,7 @@ function zenDraw(){
     h('div',{class:'zfoot'},zpos,h('span',{class:'sp'}),h('span',{class:'zhint'},'⌘N 새 카드 · --- 이어 쓰기 · ⌘1 ⌘2 분류 · ⌥R 랜덤 · ⌥V 보기 · ⌥←→ · Esc')));
   el.textContent='';
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
-  ZEN.dir=0;zenFit(ta);setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},20);
+  ZEN.dir=0;zenFit(ta);const at=ZEN.selAt??ta.value.length;delete ZEN.selAt;setTimeout(()=>{ta.focus();const p=Math.min(at,ta.value.length);ta.setSelectionRange(p,p)},20);      // selAt: 집중 모드 보기에서 앞 · 뒤 카드 글을 눌러 넘어왔을 때 그 자리
   zenTideUpdate();      // 밀물 (features/zenTide.js)
   zvMount(ta,rid);      // 보기(빗줄기 · 소용돌이 · 윤슬 · 증발)는 features/zenView.js
   zenBarFit();
