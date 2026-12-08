@@ -58,7 +58,10 @@ function zvSetSel(i){if(!ZV)return;i=Math.max(0,Math.min(ZV.text.length,i));ZV.t
 /* 집중 모드 목록에서 지금 카드 앞에 있는 카드들 (가까운 것이 끝, 이어 쓴 카드는 한 덩어리로) */
 function zvSession(next){      // next 면 지금 카드 뒤의 카드들 (⌥ 로 앞 카드에 돌아갔을 때)
   const out=[];
-  for(const id of next?ZEN.ids.slice(ZEN.i+1,ZEN.i+13):ZEN.ids.slice(Math.max(0,ZEN.i-12),ZEN.i)){const t=zUnit(id).map(c=>c.text||'').join('\n').trim();if(t)out.push({id,text:t})}
+  for(const id of next?ZEN.ids.slice(ZEN.i+1,ZEN.i+13):ZEN.ids.slice(Math.max(0,ZEN.i-12),ZEN.i)){
+    const parts=zUnit(id).map(c=>c.text||''),raw=parts.join('\n'),t=raw.trim();
+    if(t)out.push({id,text:t,lead:raw.length-raw.trimStart().length,lens:parts.map(x=>x.length)});      // lead · lens: 이 글의 k 번째 글자가 그 카드 편집창의 몇 번째인지 (zvTaIndex)
+  }
   return out;
 }
 
@@ -77,7 +80,8 @@ function zvMount(ta,rid){
   ta.addEventListener('input',zvInput);
   ta.addEventListener('keydown',zvKey);
   ['select','keyup','mouseup'].forEach(t=>ta.addEventListener(t,()=>{if(ZV&&ZFREE.has(ZV.v))zvRender()}));      // 따옴표 자동 닫기처럼 커서만 옮겨도 다시 그림
-  const grab=e=>{if(e.button===0){e.preventDefault();zvFocus()}};
+  const grab=e=>{if(e.button!==0)return;e.preventDefault();zvFocus();
+    const t=ZV&&ZV.tapAt;if(t&&performance.now()-t.t<800){const re=()=>{if(ZV&&ZV.tapAt===t)ZV.ta.setSelectionRange(t.i,t.i)};re();setTimeout(re,0);setTimeout(re,80)}};      // 아이패드: 포커스를 주면 커서가 글 끝으로 가는 일이 있어서 누른 자리로 다시
   if(v==='evap'){      // 누른 글자 앞 · 뒤에 커서 · 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄은 화면 가운데 높이에 고정
     const lay=h('div',{class:'zviz',onmousedown:grab,onclick:e=>{const s=e.target;if(s._i===undefined)return;const r=s.getBoundingClientRect();zvSetSel(s._i+(e.clientX>r.left+r.width/2?1:0))}},h('div',{class:'zevap'},h('div',{class:'zevt'})),h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥ 누르고 있으면 사라진 글이 다시 보여요 · ⌥←→ 카드 넘기기 · ⌥V 보기 · Esc 닫기'));
     el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.zevt');
@@ -133,21 +137,30 @@ function zvMoveLine(d){      // d=1 다음 줄 · -1 앞 줄. 같은 높이(세�
 }
 /* --- 누른 자리에 커서 (빗줄기 · 타자기): 화면에 보이는 자리 (x,y) 에서 가장 가까운 커서 자리 (지금 카드 글 안). 너무 멀면 -1 ---
    빗줄기: 가까운 줄(세로 줄)을 먼저, 그 줄에서 가까운 칸 · 타자기: 가까운 줄을 먼저, 그 줄에서 가까운 글자 사이 */
-function zvHitAt(x,y){
-  const P=ZV&&ZV.pos,H=ZV&&ZV.hit;if(!P||!H)return -1;
+function zvHitAt(x,y){      // → {i} 지금 카드의 커서 자리 · {s,k} 앞 · 뒤 카드 s 의 k 번째 글자 · null
+  const P=ZV&&ZV.pos,H=ZV&&ZV.hit;if(!P||!H)return null;
   const vert=ZV.v==='rain',line=vert?H.col-(x-H.W/2)/H.P:(y-H.yc)/H.lh+H.py;      // 누른 자리의 줄 번호 (소수)
-  let bl=Infinity;for(let i=0;i<=ZV.text.length;i++)if(P[i])bl=Math.min(bl,Math.abs(P[i][0]-line));
-  if(bl>1.2)return -1;      // 앞 · 뒤 카드 글이나 빈 곳
-  let best=-1,bd=Infinity;
-  for(let i=0;i<=ZV.text.length;i++){const q=P[i];if(!q||Math.abs(q[0]-line)>bl+.01)continue;
-    const d=vert?Math.abs(H.top+q[1]*H.C-y):Math.abs(H.x0+q[1]-x);if(d<bd){bd=d;best=i}}
-  return best;
+  const all=[];for(let i=0;i<=ZV.text.length;i++)if(P[i])all.push([P[i][0],P[i][1],null,i]);
+  for(const q of ZV.opos||[])all.push(q);
+  let bl=Infinity;for(const q of all)bl=Math.min(bl,Math.abs(q[0]-line));
+  if(bl>1.2)return null;      // 빈 곳
+  let best=null,bd=Infinity;
+  for(const q of all){if(Math.abs(q[0]-line)>bl+.01)continue;
+    const d=vert?Math.abs(H.top+q[1]*H.C-y):Math.abs(H.x0+q[1]-x);if(d<bd){bd=d;best=q}}
+  return best&&(best[2]?{s:best[2],k:best[3]}:{i:best[3]});
 }
-function zvTapSel(e){      // 화면은 그대로 두고 커서만 그 자리로 (다시 치기 시작하면 쓰는 줄이 가운데로)
+function zvTaIndex(s,k){      // 앞 · 뒤 카드 글(다듬은 글)의 k 번째 → 그 카드 편집창의 자리 (이어 쓴 카드는 구분선 줄만큼 밀림)
+  let at=k+s.lead,acc=0;
+  for(let j=0;j<s.lens.length;j++){if(at<=acc+s.lens[j])return at+j*(ZDIV.length+1);acc+=s.lens[j]+1}
+  return at+(s.lens.length-1)*(ZDIV.length+1);
+}
+function zvTapSel(e){      // 지금 카드: 화면은 그대로 두고 커서만 그 자리로 · 앞 · 뒤 카드: 그 카드로 넘어가 누른 자리에 커서
   if(!ZV||!ZPAN.has(ZV.v))return;
-  const i=zvHitAt(e.clientX-ZV.lay.getBoundingClientRect().left,e.clientY-ZV.lay.getBoundingClientRect().top);if(i<0)return;
-  const k=ZV.v==='rain'?'col':'py',cur=ZV[k];
-  ZV.ta.setSelectionRange(i,i);ZV.last=performance.now();
+  const r=ZV.lay.getBoundingClientRect(),hit=zvHitAt(e.clientX-r.left,e.clientY-r.top);if(!hit)return;
+  if(hit.s){const at=ZEN.ids.indexOf(hit.s.id);if(at<0)return;const p=zvTaIndex(hit.s,hit.k);ZEN.selAt=p;zenSwitch(hit.s.id,at>ZEN.i?1:-1);
+    const t=ZV&&ZV.ta;if(t){t.focus();t.setSelectionRange(p,p);ZV.tapAt={i:p,t:performance.now()}}return}      // 누른 손짓 안에서 바로 포커스 (아이패드 키보드가 내려가지 않게)
+  const i=hit.i,k=ZV.v==='rain'?'col':'py',cur=ZV[k];
+  ZV.ta.setSelectionRange(i,i);ZV.last=performance.now();ZV.tapAt={i,t:performance.now()};
   if(cur!==null&&cur!==undefined)ZV.pan=cur-ZV.pos[i][0];
   zvRender();
 }
@@ -235,23 +248,25 @@ const zvEase=(k,t,f)=>{if(ZV[k]===null||ZV[k]===undefined)ZV[k]=t;ZV[k]+=(t-ZV[k
 /* --- 세로쓰기 칸 배치: 한 칸에 한 글자. 앞 카드 사이는 한 줄 비움. pos[i] = 글자 i 앞 커서 자리 [줄, 칸]
    wrap 이면 낱말이 줄 끝에서 갈라지지 않게 다음 줄로 (원고지는 칸대로 그냥 채움) --- */
 function zvVLay(rows,indent,wrap){
-  const cells=[],pos=[];let col=0,row=indent;
-  const lay=(t,old)=>{
+  const cells=[],pos=[],opos=[];let col=0,row=indent;
+  const lay=(t,old,s)=>{
     for(let i=0;i<t.length;i++){
       const ch=t[i];
-      if(ch==='\n'){if(!old)pos[i]=[col,row];col++;row=indent;continue}
+      if(ch==='\n'){if(!old)pos[i]=[col,row];else opos.push([col,row,s,i]);col++;row=indent;continue}
       if(wrap&&row>0&&ch!==' '&&(i===0||/\s/.test(t[i-1]))){let L=0;while(i+L<t.length&&!/\s/.test(t[i+L]))L++;if(L<=rows&&row+L>rows){col++;row=0}}
       if(row>=rows){col++;row=0}
-      if(!old)pos[i]=[col,row];cells.push([col,row,ch,old?-1:i]);row++;
+      if(!old)pos[i]=[col,row];else opos.push([col,row,s,i]);cells.push([col,row,ch,old?-1:i]);row++;
     }
+    if(old)opos.push([row>=rows?col+1:col,row>=rows?0:row,s,t.length]);
   };
-  for(const s of ZV.sess){lay(s.text,true);col+=2;row=indent}
+  for(const s of ZV.sess){lay(s.text,true,s);col+=2;row=indent}
   lay(ZV.text,false);
   if(row>=rows){col++;row=0}
   pos[ZV.text.length]=[col,row];
   const mark=cells.length;      // 여기부터는 지금 카드 뒤의 카드들 (왼쪽에 옅게)
-  for(const s of ZV.next){col+=2;row=indent;lay(s.text,true)}
+  for(const s of ZV.next){col+=2;row=indent;lay(s.text,true,s)}
   for(let k=mark;k<cells.length;k++)cells[k][3]=-2;
+  ZV.opos=opos;      // 앞 · 뒤 카드 글자 자리 (누르면 그 카드로)
   return{cells,pos};
 }
 /* 글자의 실제 잉크 가운데를 (x,y) 에 (따옴표 · 마침표는 글꼴에서 위쪽 · 아래쪽에 치우쳐 있어서) */
@@ -324,26 +339,27 @@ function zvTypewriter(now,W,H){
   const key=fs+'|'+PW,cache=x=>{const k=key+'|'+x;let v=ZV.lays.get(k);if(!v){v=zvWrap(x,fs,PW);ZV.lays.set(k,v)}return v};
   /* 줄마다 [x, 글자, i] (i<0: 앞 카드). pos[i] = 글자 i 앞 커서 자리 [줄, x] */
   const rows=[],pos=[];
-  const put=(txt,old)=>{
+  const opos=[];ZV.opos=opos;      // 앞 · 뒤 카드 글자 자리 (누르면 그 카드로)
+  const put=(txt,old,s)=>{
     if(ms){      // 원고지: 한 칸에 한 글자
       let r=rows.length,c=0;rows.push([]);
       for(let i=0;i<txt.length;i++){const ch=txt[i];
-        if(ch==='\n'){if(!old)pos[i]=[r,c*C];rows.push([]);r++;c=0;continue}
+        if(ch==='\n'){if(!old)pos[i]=[r,c*C];else opos.push([r,c*C,s,i]);rows.push([]);r++;c=0;continue}
         if(c>=cols){rows.push([]);r++;c=0}
-        if(!old)pos[i]=[r,c*C];rows[r].push([c*C+C/2,ch,old?-1:i]);c++;
+        if(!old)pos[i]=[r,c*C];else opos.push([r,c*C,s,i]);rows[r].push([c*C+C/2,ch,old?-1:i]);c++;
       }
-      if(!old){if(c>=cols){rows.push([]);r++;c=0}pos[txt.length]=[r,c*C]}
+      if(!old){if(c>=cols){rows.push([]);r++;c=0}pos[txt.length]=[r,c*C]}else opos.push([r,c*C,s,txt.length]);
       return;
     }
     const base=rows.length,L=old?cache(txt):zvWrap(txt,fs,PW);
     L.forEach((l,k)=>{const row=[];let x=0;
-      for(let i=l.s;i<=l.e;i++){if(!old&&(!pos[i]||i<l.e))pos[i]=[base+k,x];if(i<l.e){row.push([x,txt[i],old?-1:i]);x+=zvMeasure(txt[i],fs)}}
+      for(let i=l.s;i<=l.e;i++){if(!old&&(!pos[i]||i<l.e))pos[i]=[base+k,x];else if(old)opos.push([base+k,x,s,i]);if(i<l.e){row.push([x,txt[i],old?-1:i]);x+=zvMeasure(txt[i],fs)}}
       rows.push(row)});
   };
-  for(const x of ZV.sess){put(x.text,true);rows.push([])}      // 카드 사이는 한 줄 비움
+  for(const x of ZV.sess){put(x.text,true,x);rows.push([])}      // 카드 사이는 한 줄 비움
   put(t,false);ZV.pos=pos;
   const mark=rows.length;      // 여기부터는 지금 카드 뒤의 카드들 (아래쪽에 옅게)
-  for(const x of ZV.next){rows.push([]);put(x.text,true)}
+  for(const x of ZV.next){rows.push([]);put(x.text,true,x)}
   for(let r=mark;r<rows.length;r++)rows[r].forEach(c=>{c[2]=-2});
   const [cl,cx]=pos[sel],py=zvPanAt('py',cl,0,rows.length-1,lh),Y=r=>yc+(r-py)*lh;
   ZV.hit={x0,yc,py,lh};      // 누른 자리 → 커서 (zvHitAt)

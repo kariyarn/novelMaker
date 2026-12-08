@@ -209,6 +209,9 @@ body.drawer #sheet:not(.cl){z-index:29}
   .rz{width:18px}
   .ctab,.ptog{width:40px!important;height:40px!important}
   .tsgo{height:32px!important}
+  /* 맨 위 막대: 아이패드 사파리에서 배경 흐림(backdrop-filter)이 걸린 층의 글자가 흐릿하게 그려져서 끔 (막대 아래로 지나가는 것이 없어 흐림이 필요 없음)
+     0.5px 테두리도 높이를 소수로 만들어 글자가 번지는 원인이 돼서 그림자 선으로 */
+  #top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg);border-bottom:0;box-shadow:inset 0 -.5px 0 var(--line)}
 }
 body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸 폭 막대는 숨겨 도구 줄이 한 줄에 들어가게 */
 body.drawer #mid>.mbar{padding-right:58px}      /* 오른쪽 접힌 목록 아이콘과 겹치지 않게 */
