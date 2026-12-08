@@ -66,6 +66,9 @@ button{padding:5px 12px;font-weight:500}
 .zctl button{background:transparent;padding:2px 8px;min-width:0;color:var(--ink)}
 .zctl .zfsv{min-width:1.6em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .zctl .zsep{width:1px;height:16px;background:var(--line)}
+#zen.zstack .zctl{top:62px;max-width:calc(100% - 40px);flex-wrap:wrap;justify-content:flex-end;border-radius:18px}      /* 좁은 화면: 조절 막대를 인물 막대 아랫줄로 (겹치지 않게) */
+.zctl .zx{font-size:1.05em;padding:2px 6px}
+@media (pointer: coarse){.zctl button,.zinfo{min-height:36px}.zctl .zx{min-width:36px}}      /* 손가락으로 누르기 쉽게 */
 .zrow{position:relative;display:flex;align-items:center;justify-content:center;gap:26px;width:min(1400px,96vw);padding:0 14px}
 .zmain{flex:0 1 660px;min-width:0;display:flex;flex-direction:column;background:var(--kc);color:#1d1d1f;border-radius:6px 6px 26px 6px;padding:18px 26px 14px;box-shadow:0 2px 3px rgba(0,0,0,.08),0 30px 70px -20px rgba(0,0,0,.45);animation:zpop .26s cubic-bezier(.2,.8,.2,1)}
 .zmain.fromr{animation:zfromr .26s cubic-bezier(.2,.8,.2,1)}

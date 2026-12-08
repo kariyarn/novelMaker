@@ -444,7 +444,7 @@ test('터치 화면 보드: 두 손가락으로 벌리면 확대 · 오므리면
   }finally{await browser.close();srv.close()}
 });
 
-test('태블릿 집중 모드: 빗줄기 · 타자기에서 손가락으로 끌면 앞 글을 둘러봄 (커서는 그대로) · 다시 치면 쓰는 자리로', {timeout:120000}, async()=>{
+test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 둘러봄 · 누른 자리에 커서 · 다시 치면 쓰는 자리로 · ✕ 로 닫기', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
   const sb=fakeSupabase({key:CLOUD.key});
@@ -470,9 +470,25 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 손가락으로 끌�
       if(v==='rain')assert.ok(b.col<a.col-2);else assert.ok(b.py<a.py-2);
       await drag(v==='rain'?-5000:0,v==='rain'?0:5000);      // 맨 앞 글까지만
       assert.equal(Math.round((await st())[v==='rain'?'col':'py']),0,`${v}: 맨 앞에서 멈춤`);
+      // 보다가 누른 자리에 커서 (화면은 그대로)
+      await p.waitForTimeout(200);
+      const at=await p.evaluate(()=>{const q=ZV.pos[5],H=ZV.hit,r=ZV.lay.getBoundingClientRect();
+        return ZV.v==='rain'?{x:r.left+H.W/2+(H.col-q[0])*H.P,y:r.top+H.top+q[1]*H.C+H.C*.3}:{x:r.left+H.x0+q[1]+2,y:r.top+H.yc+(q[0]-H.py)*H.lh}});
+      const before=await st();
+      await p.touchscreen.tap(at.x,at.y);await p.waitForTimeout(200);
+      const c=await st();
+      assert.equal(c.sel,5,`${v}: 누른 자리에 커서`);
+      assert.ok(Math.abs((v==='rain'?c.col-before.col:c.py-before.py))<.01,`${v}: 누를 때 화면은 그대로`);
       await p.keyboard.type('끝');
       assert.equal((await st()).pan,0,`${v}: 다시 치면 쓰는 자리로`);
+      assert.equal(await p.evaluate(()=>ZV.ta.value.slice(0,6)),'1번째 줄끝','누른 자리(5번째 글자 뒤)에 써짐');
     }
+    // 키보드가 없어도 ✕ 로 닫기 · 좁은 화면(세로)에서는 위쪽 막대가 겹치지 않게 두 줄로
+    await p.setViewportSize({width:744,height:1133});await p.waitForTimeout(200);
+    const ov=await p.evaluate(()=>{const a=document.querySelector('.zinfo').getBoundingClientRect(),b=document.querySelector('.zctl').getBoundingClientRect();return a.right>b.left&&a.bottom>b.top});
+    assert.equal(ov,false,'위쪽 막대가 겹치지 않음');
+    await p.locator('#zen .zx').tap();await p.waitForTimeout(250);
+    assert.equal(await p.evaluate(()=>!!ZEN||!!document.getElementById('zen')),false,'✕ 로 집중 모드 닫힘');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });

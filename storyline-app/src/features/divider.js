@@ -45,7 +45,14 @@ function zenDraw(){
   ZEN.dir=0;zenFit(ta);setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},20);
   zenTideUpdate();      // 밀물 (features/zenTide.js)
   zvMount(ta,rid);      // 보기(빗줄기 · 소용돌이 · 윤슬 · 증발)는 features/zenView.js
+  zenBarFit();
 }
+/* 위쪽 두 막대(왼쪽 인물 · 오른쪽 조절)가 한 줄에 안 들어가면 (아이패드 세로 등) 조절 막대를 아랫줄로 — 겹쳐서 흐릿하게 보이지 않게 */
+function zenBarFit(){
+  if(!ZEN||ZEN.phone)return;const a=ZEN.el.querySelector('.zinfo'),b=ZEN.el.querySelector('.zctl');if(!a||!b)return;
+  ZEN.el.classList.toggle('zstack',a.offsetWidth+b.offsetWidth+56>ZEN.el.clientWidth);
+}
+addEventListener('resize',()=>zenBarFit());
 function zenVars(){if(!ZEN)return;const st=ZEN.el.style;st.setProperty('--zop',(UIP.zenOp===undefined?94:UIP.zenOp)+'%');st.setProperty('--zfs',zvFsGet()+'px');st.setProperty('--zblur',(UIP.zenOp===undefined?94:UIP.zenOp)>=99?'0px':'14px')}
 function zenLinkUpdate(){if(!ZEN)return;const l=ZEN.el.querySelector('.zlink');if(!l)return;const n=zUnit(ZEN.ids[ZEN.i]).length;l.hidden=n<2;l.textContent=`${n}장 이어짐`}
 const zenMadeN=()=>[...ZEN.made].filter(id=>{const c=cardById(id);return c&&(c.text||'').trim()}).length;
@@ -82,7 +89,8 @@ function zenCtl(){      // 오른쪽 위: 배경 투명도 · 글자 크기
   const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'⏱',h('span',{class:'tv'},zenTimerLabel()));
   return h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
     tb,zenTideBtn(),h('span',{class:'zsep'}),zvBtn(),zvSpanCtl(),h('span',{class:'zsep'}),h('span',{class:'zcl'},'배경'),slider,h('span',{class:'zsep'}),
-    h('button',{title:'글자 작게 (⌘−)',onclick:()=>setFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},fs),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>setFs(zvFsGet()+2)},'A＋'));
+    h('button',{title:'글자 작게 (⌘−)',onclick:()=>setFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},fs),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>setFs(zvFsGet()+2)},'A＋'),
+    h('span',{class:'zsep'}),h('button',{class:'zx',title:'닫기 (Esc)','aria-label':'집중 모드 닫기',onclick:()=>zenClose()},'✕'));      // 키보드 없는 태블릿에서도 나갈 수 있게
 }
 function zenFit(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.round(innerHeight*.55))+'px'}
 // 집중 모드의 키보드: 열려 있는 동안 다른 단축키보다 먼저 받음
