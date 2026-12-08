@@ -78,11 +78,11 @@ function zvMount(ta,rid){
   ta.addEventListener('keydown',zvKey);
   ['select','keyup','mouseup'].forEach(t=>ta.addEventListener(t,()=>{if(ZV&&ZFREE.has(ZV.v))zvRender()}));      // 따옴표 자동 닫기처럼 커서만 옮겨도 다시 그림
   const grab=e=>{if(e.button===0){e.preventDefault();zvFocus()}};
-  if(v==='evap'){      // 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄은 화면 가운데 높이에 고정
-    const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zevap'},h('div',{class:'zevt'})),h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥ 누르고 있으면 사라진 글이 다시 보여요 · ⌥←→ 카드 넘기기 · ⌥V 보기 · Esc 닫기'));
+  if(v==='evap'){      // 누른 글자 앞 · 뒤에 커서 · 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄은 화면 가운데 높이에 고정
+    const lay=h('div',{class:'zviz',onmousedown:grab,onclick:e=>{const s=e.target;if(s._i===undefined)return;const r=s.getBoundingClientRect();zvSetSel(s._i+(e.clientX>r.left+r.width/2?1:0))}},h('div',{class:'zevap'},h('div',{class:'zevt'})),h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥ 누르고 있으면 사라진 글이 다시 보여요 · ⌥←→ 카드 넘기기 · ⌥V 보기 · Esc 닫기'));
     el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.zevt');
   }else{
-    const nav=v==='rain'?'⌥→ 앞 카드 · ⌥← 다음 카드':'⌥←→ 카드 넘기기',move=ZFREE.has(v)?' · 화살표로 고치기':'',pan=ZPAN.has(v)?' · 끌어서 둘러보기':'';
+    const nav=v==='rain'?'⌥→ 앞 카드 · ⌥← 다음 카드':'⌥←→ 카드 넘기기',move=ZFREE.has(v)?' · 화살표로 고치기':'',pan=ZPAN.has(v)?' · 끌어서 둘러보기 · 누른 자리에 커서':'';
     const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zvhint'},`⌘N 새 카드 · ${nav}${move}${pan} · ⌥V 보기 · Esc 닫기`));
     if(ZPAN.has(v))zvPanBind(lay);
     ZV.cv=h('canvas',{});ZV.ctx=ZV.cv.getContext('2d');ZV.mw=new Map();lay.prepend(ZV.cv);
@@ -131,7 +131,27 @@ function zvMoveLine(d){      // d=1 다음 줄 · -1 앞 줄. 같은 높이(세�
     if(t<P[0][0]||t>P[P.length-1][0])return zvSetSel(d>0?ZV.text.length:0);
   }
 }
-/* --- 끌어서 둘러보기 (빗줄기 · 타자기): 화면만 움직이고 커서는 그대로. 다시 치거나 · 화살표 · 탭하면 쓰는 자리로 돌아옴
+/* --- 누른 자리에 커서 (빗줄기 · 타자기): 화면에 보이는 자리 (x,y) 에서 가장 가까운 커서 자리 (지금 카드 글 안). 너무 멀면 -1 ---
+   빗줄기: 가까운 줄(세로 줄)을 먼저, 그 줄에서 가까운 칸 · 타자기: 가까운 줄을 먼저, 그 줄에서 가까운 글자 사이 */
+function zvHitAt(x,y){
+  const P=ZV&&ZV.pos,H=ZV&&ZV.hit;if(!P||!H)return -1;
+  const vert=ZV.v==='rain',line=vert?H.col-(x-H.W/2)/H.P:(y-H.yc)/H.lh+H.py;      // 누른 자리의 줄 번호 (소수)
+  let bl=Infinity;for(let i=0;i<=ZV.text.length;i++)if(P[i])bl=Math.min(bl,Math.abs(P[i][0]-line));
+  if(bl>1.2)return -1;      // 앞 · 뒤 카드 글이나 빈 곳
+  let best=-1,bd=Infinity;
+  for(let i=0;i<=ZV.text.length;i++){const q=P[i];if(!q||Math.abs(q[0]-line)>bl+.01)continue;
+    const d=vert?Math.abs(H.top+q[1]*H.C-y):Math.abs(H.x0+q[1]-x);if(d<bd){bd=d;best=i}}
+  return best;
+}
+function zvTapSel(e){      // 화면은 그대로 두고 커서만 그 자리로 (다시 치기 시작하면 쓰는 줄이 가운데로)
+  if(!ZV||!ZPAN.has(ZV.v))return;
+  const i=zvHitAt(e.clientX-ZV.lay.getBoundingClientRect().left,e.clientY-ZV.lay.getBoundingClientRect().top);if(i<0)return;
+  const k=ZV.v==='rain'?'col':'py',cur=ZV[k];
+  ZV.ta.setSelectionRange(i,i);ZV.last=performance.now();
+  if(cur!==null&&cur!==undefined)ZV.pan=cur-ZV.pos[i][0];
+  zvRender();
+}
+/* --- 끌어서 둘러보기 (빗줄기 · 타자기): 화면만 움직이고 커서는 그대로. 다시 치거나 · 화살표를 누르면 쓰는 자리로 돌아옴
    빗줄기: 오른쪽으로 끌면 왼쪽(뒤) 글이, 왼쪽으로 끌면 오른쪽(앞) 글이 · 타자기: 아래로 끌면 위(앞) 글이 --- */
 function zvPanAt(k,at,lo,hi,step){      // 커서 자리 at 에서 pan 만큼 옮긴 자리 (글이 있는 데까지만) · 끄는 중에는 손을 바로 따라감
   ZV.panLo=lo-at;ZV.panHi=Math.max(lo,hi)-at;ZV.panStep=step;ZV.pan=Math.max(ZV.panLo,Math.min(ZV.panHi,ZV.pan));
@@ -153,7 +173,7 @@ function zvPanBind(lay){
   });
   const end=e=>{
     const d=ZV&&ZV.drag;if(!d||d.id!==e.pointerId)return;ZV.drag=null;lay.classList.remove('zvpan');
-    if(!d.moved&&e.type==='pointerup'&&ZV.pan){ZV.pan=0}      // 탭: 쓰는 자리로 돌아옴 (커서 · 키보드는 mousedown 에서)
+    if(!d.moved&&e.type==='pointerup')zvTapSel(e);      // 끌지 않고 뗐으면: 누른 자리에 커서 (키보드 · 포커스는 mousedown 에서)
   };
   lay.addEventListener('pointerup',end);lay.addEventListener('pointercancel',end);
   lay.addEventListener('wheel',e=>{      // 휠 · 트랙패드: 아래(오른쪽)로 굴리면 뒤 글 쪽으로
@@ -255,6 +275,7 @@ function zvRainGrid(now,W,H){
   const rows=Math.max(5,Math.min(zvSpanGet('rain'),Math.floor((H-170)/C))),top=Math.round((H-rows*C)/2);
   const {cells,pos}=zvVLay(rows,ms?1:0,!ms);ZV.pos=pos;
   const [cc,cr]=pos[zvSel()],col=zvPanAt('col',cc,0,Math.max(pos[ZV.text.length][0],cells.length?cells[cells.length-1][0]:0),P);
+  ZV.hit={W,col,P,top,C};      // 누른 자리 → 커서 (zvHitAt)
   const X=c=>W/2+(col-c)*P,fadeR=x=>x<=W/2?1:Math.max(0,1-(x-W/2)/(W/2)*.92);      // 오른쪽(다 쓴 줄)으로 갈수록 옅게
   const fadeL=x=>x>=W/2?1:Math.max(0,1-(W/2-x)/(W/2)*.92);      // 왼쪽(뒤 카드)도 멀수록 옅게
   const last=pos[ZV.text.length][0],c0=Math.floor(col-(W/2)/P)-1,c1=Math.ceil(col+(W/2)/P)+1;
@@ -325,6 +346,7 @@ function zvTypewriter(now,W,H){
   for(const x of ZV.next){rows.push([]);put(x.text,true)}
   for(let r=mark;r<rows.length;r++)rows[r].forEach(c=>{c[2]=-2});
   const [cl,cx]=pos[sel],py=zvPanAt('py',cl,0,rows.length-1,lh),Y=r=>yc+(r-py)*lh;
+  ZV.hit={x0,yc,py,lh};      // 누른 자리 → 커서 (zvHitAt)
   const fade=y=>y<=yc?Math.max(0,1-(yc-y)/yc*.92):Math.max(0,1-(y-yc)/(H-yc)*.9);      // 위(다 쓴 줄) · 아래(뒤 카드)로 갈수록 옅게
   const last=pos[t.length][0],r0=Math.floor(py-yc/lh)-1,r1=Math.ceil(py+(H-yc)/lh)+1;
   c2.setTransform(D,0,0,D,0,0);c2.lineWidth=1;
