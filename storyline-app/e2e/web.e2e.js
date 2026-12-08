@@ -497,6 +497,64 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 �
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+test('집중 모드: 먹 번짐 보기 · 보기 단추로 바꾸기 · ⋯ 설정 · 쓰는 동안 위쪽 막대가 사라짐 · 폰 타이머', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1280,height:820}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='ripple';zenOpen();zenNew()});      // 예전에 윤슬을 골라 두었으면 먹 번짐으로
+    await p.locator('#zen .zink .zevt').waitFor();
+    assert.equal(await p.evaluate(()=>document.getElementById('zen').dataset.zv),'ink');
+    assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'먹 번짐');
+    await p.waitForTimeout(150);
+    await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
+    assert.ok(await p.locator('#zen .zevt span.wet').count()>=3,'막 친 글자는 젖은 먹');
+    assert.equal(await p.locator('#zen .zevt span:not(.zvc)').allInnerTexts().then(a=>a.join('')),'먹빛 저녁');
+    assert.ok(await p.evaluate(()=>document.getElementById('zen').classList.contains('zvtyping')),'쓰는 동안 위쪽 막대가 사라짐');
+    await p.mouse.move(600,300);await p.mouse.move(640,320);await p.waitForTimeout(50);
+    assert.ok(!await p.evaluate(()=>document.getElementById('zen').classList.contains('zvtyping')),'마우스를 움직이면 다시');
+    // 누른 글자 뒤에 커서
+    const r=await p.locator('#zen .zevt span:not(.zvc)').nth(1).boundingBox();
+    await p.mouse.click(r.x+r.width*.8,r.y+r.height/2);await p.keyboard.type('X');
+    assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛X 저녁');
+    // ⋯ 설정: 세로쓰기 · 글자 크기 (⌘＋ 도)
+    await p.mouse.move(900,200);await p.mouse.move(950,150);      // 쳤으니 막대가 숨어 있음 → 마우스를 움직이면 다시
+    await p.locator('#zen .zmore').click();await p.locator('#zen .zset').waitFor();
+    await p.locator('#zen .zset').getByRole('button',{name:'세로쓰기'}).click();
+    await p.locator('#zen .zinkv').waitFor();assert.ok(await p.locator('#zen .zset').isVisible(),'설정 판은 열린 채로');
+    const fs0=await p.evaluate(()=>zvFsGet());
+    await p.locator('#zen .zset button[title^="글자 크게"]').click();
+    assert.equal(await p.evaluate(()=>zvFsGet()),fs0+2);
+    await p.keyboard.press('Escape');assert.equal(await p.locator('#zen .zset').count(),0,'Esc 는 설정 판만 닫음');
+    assert.ok(await p.evaluate(()=>!!ZEN));
+    await p.keyboard.press('ControlOrMeta+Minus');assert.equal(await p.evaluate(()=>zvFsGet()),fs0);
+    // 세로쓰기: ↑↓ 한 글자
+    await p.evaluate(()=>{const t=ZV.ta;t.focus();t.setSelectionRange(2,2)});await p.keyboard.press('ArrowDown');
+    assert.equal(await p.evaluate(()=>ZV.ta.selectionStart),3);
+    // 보기 단추: 누르면 바로 그 보기
+    await p.locator('#zen .zvch[aria-label="빗줄기"]').click();
+    await p.locator('#zen .zviz canvas').waitFor();
+    assert.equal(await p.evaluate(()=>UIP.zenView),'rain');
+    assert.equal(await p.locator('#zen .zvch').count(),6);
+    assert.deepEqual(A.problems,[]);
+    // 폰: 메뉴의 타이머 → 위 줄에 남은 시간
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const q=P.page;await login(q);await q.locator('#phone .phtop').waitFor({timeout:20000});
+    assert.equal(await q.locator('#phone .phtm').isVisible(),false);
+    await q.getByRole('button',{name:'카드 목록'}).tap();await q.getByRole('button',{name:'메뉴'}).tap();await q.getByRole('button',{name:/타이머/}).tap();
+    await q.locator('.phsheet').getByRole('button',{name:'10분'}).waitFor();
+    await q.locator('.phsheet').getByRole('button',{name:'10분'}).tap();
+    await q.locator('.phli').first().tap();await q.locator('#phone .phtm').waitFor();      // 쓰기 화면 위 줄에 남은 시간
+    assert.match(await q.locator('#phone .phtm').innerText(),/(10:00|09:5\d)/);
+    await q.evaluate(()=>{PHONE.timer.end=Date.now()-1;phTimerTick()});
+    assert.equal(await q.locator('#phone .phtm').isVisible(),false,'끝나면 사라짐');
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
 test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊기면 위 줄에 표시', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

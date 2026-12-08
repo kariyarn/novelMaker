@@ -54,7 +54,7 @@ function phNoFocusZoom(on){
 function phoneStop(){      // PC 화면으로
   if(!PHONE)return;
   phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);ZEN=null;
-  phSheetClose();PHONE.el.remove();PHONE=null;
+  phSheetClose();clearInterval(PHONE.tmi);PHONE.el.remove();PHONE=null;
   if(window.visualViewport){visualViewport.removeEventListener('resize',phoneFitViewport);visualViewport.removeEventListener('scroll',phoneFitViewport)}
   document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');phNoFocusZoom(false);
   if(window.appShell&&appShell.web)phPref.set(phoneFits()?'off':null);
@@ -156,7 +156,7 @@ function phBuildWrite(){
   PHONE.ta=ta;
   const card=h('div',{class:'phcard'},ta);phSwipe(card);
   const kind=h('button',{class:'phkind','aria-label':'분류',onclick:()=>{const c=cardById(PHONE.rid);if(c)phKindSheet(c)}},h('i'));      // 분류는 색 점 하나 (이름은 누르면) — 위 줄은 인물 이름에 자리를 · 카드 배경이 없으니 분류는 여기서
-  const top=h('header',{class:'phtop'},phWhere(),phSyncBadge(),kind,h('button',{class:'phicon phaa','aria-label':'글자 · 문단 보기',onclick:phViewSheet},'Aa'),h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
+  const top=h('header',{class:'phtop'},phWhere(),phSyncBadge(),phTimerBtn(),kind,h('button',{class:'phicon phaa','aria-label':'글자 · 문단 보기',onclick:phViewSheet},'Aa'),h('button',{class:'phicon','aria-label':'카드 목록',onclick:()=>phShowList()},'☰'));
   const foot=h('div',{class:'phfoot'},
     h('button',{class:'phicon phprev','aria-label':'이전 카드',onclick:()=>{phCommit();zenGo(ZEN.i-1)}},'‹'),
     h('button',{class:'phpos',onclick:()=>phShowList()}),
@@ -177,6 +177,23 @@ function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키
   kb.hidden=false;kb.querySelector('i').style.background=k.colorMode==='random'?cardColor(c):k.color;kb.setAttribute('aria-label','분류: '+k.name+' (바꾸기)');kb.title=k.name;
   card.classList.remove('fromr','froml');if(ZEN.dir){void card.offsetWidth;card.classList.add(ZEN.dir>0?'fromr':'froml')}
   ZEN.dir=0;phMeta();phTypewriter();
+}
+/* 타이머 (PC 집중 모드의 ⏱ 과 같음): 정해 둔 시간 동안 쓰기. 도는 동안 위 줄에 남은 시간 · 끝나면 소리와 알림 (인물을 바꿔도 이어 감) */
+const phTimerLabel=()=>{const t=PHONE&&PHONE.timer;if(!t)return '';const r=Math.max(0,Math.ceil((t.end-Date.now())/1000));return `${String(Math.floor(r/60)).padStart(2,'0')}:${String(r%60).padStart(2,'0')}`};
+function phTimerBtn(){const b=h('button',{class:'phtm','aria-label':'타이머',onclick:phTimerSheet},'⏱ ',h('span',{class:'tv'},phTimerLabel()));b.hidden=!(PHONE&&PHONE.timer);return b}
+function phTimerTick(){
+  if(!PHONE)return;const t=PHONE.timer,b=PHONE.el&&PHONE.el.querySelector('.phtm');
+  if(b){b.hidden=!t;b.querySelector('.tv').textContent=phTimerLabel()}
+  if(!t)return;if(Date.now()<t.end)return;
+  PHONE.timer=null;clearInterval(PHONE.tmi);if(b)b.hidden=true;zenBeep();try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
+  const td=phToday();toast(td>0?`⏱ 시간이 끝났어요 · 오늘 +${td.toLocaleString()}자`:'⏱ 시간이 끝났어요');
+}
+function phTimerStart(m){PHONE.timer={end:Date.now()+m*60000};UIP.zenMin=m;saveUIP();clearInterval(PHONE.tmi);PHONE.tmi=setInterval(phTimerTick,1000);phTimerTick();phSheetClose();toast(`${m}분 타이머를 시작했어요`)}
+function phTimerSheet(){
+  if(PHONE.timer)return phSheet(`타이머 · 남은 시간 ${phTimerLabel()}`,[
+    phRow({label:'5분 더',fn:()=>{PHONE.timer.end+=300000;phTimerTick();phSheetClose()}}),
+    phRow({label:'타이머 끄기',cls:'warn',fn:()=>{PHONE.timer=null;clearInterval(PHONE.tmi);phTimerTick();phSheetClose()}})]);
+  phSheet('타이머',[5,10,15,25].map(m=>phRow({label:`${m}분`,on:UIP.zenMin===m,fn:()=>phTimerStart(m)})));
 }
 /* 오늘 쓴 글자 수 (이 폰에서 · 공백 빼고 · 지우면 줄어듦 · 날이 바뀌면 0부터) — 원고 앱의 '오늘 쓴 양'처럼 */
 const phNs=t=>String(t||'').replace(/\s/g,'').length;
@@ -501,6 +518,7 @@ function phMenu(){
       if(!await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))return;
       phCommit();ZEN=null;PHONE.rid=null;clearDemo();PHONE.view='write';phoneZen(phoneDefaultKey());toast('빈 작품으로 시작해요')}}):null,
     phRow({label:'모든 카드에서 찾기',sub:'인물 · 설정 상관없이',fn:phFindAll}),
+    phRow({label:'타이머',sub:PHONE.timer?`남은 시간 ${phTimerLabel()}`:'정해 둔 시간 동안 쓰기 (집중 모드와 같음)',fn:phTimerSheet}),
     phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
     phRow({label:'글자 · 문단',sub:`${phFontName()} · ${phView().fs}`,fn:phViewSheet}),
