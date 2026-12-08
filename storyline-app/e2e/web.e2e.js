@@ -497,7 +497,7 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 �
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
-test('집중 모드: 먹 번짐 보기 · 보기 단추로 바꾸기 · ⋯ 설정 · 쓰는 동안 위쪽 막대가 사라짐 · 폰 타이머', {timeout:120000}, async()=>{
+test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 바꾸기 · ⋯ 설정 · 쓰는 동안 위쪽 막대가 사라짐 · 폰 타이머', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
   const sb=fakeSupabase({key:CLOUD.key});
@@ -506,40 +506,35 @@ test('집중 모드: 먹 번짐 보기 · 보기 단추로 바꾸기 · ⋯ 설�
     const A=await openDevice(browser,url,sb,{viewport:{width:1280,height:820}});
     await login(A.page);await appReady(A.page);await skipTour(A.page);
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
-    await p.evaluate(()=>{UIP.zenView='ripple';zenOpen();zenNew()});      // 예전에 윤슬을 골라 두었으면 먹 번짐으로
-    await p.locator('#zen .zink .zevt').waitFor();
-    assert.equal(await p.evaluate(()=>document.getElementById('zen').dataset.zv),'ink');
-    assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'먹 번짐');
+    await p.evaluate(()=>{UIP.zenView='ink';UIP.zenInkDir='v';zenOpen();zenNew()});      // 예전 '먹 번짐 · 세로쓰기' 보기 → 빗줄기 + 먹 번짐
+    await p.locator('#zen .zviz canvas').waitFor();
+    assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
+    assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
+    assert.equal(await p.locator('#zen .zvch').count(),5);
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
-    assert.ok(await p.locator('#zen .zevt span.wet').count()>=3,'막 친 글자는 젖은 먹');
-    assert.equal(await p.locator('#zen .zevt span:not(.zvc)').allInnerTexts().then(a=>a.join('')),'먹빛 저녁');
+    assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
     assert.ok(await p.evaluate(()=>document.getElementById('zen').classList.contains('zvtyping')),'쓰는 동안 위쪽 막대가 사라짐');
     await p.mouse.move(600,300);await p.mouse.move(640,320);await p.waitForTimeout(50);
     assert.ok(!await p.evaluate(()=>document.getElementById('zen').classList.contains('zvtyping')),'마우스를 움직이면 다시');
-    // 누른 글자 뒤에 커서
-    const r=await p.locator('#zen .zevt span:not(.zvc)').nth(1).boundingBox();
-    await p.mouse.click(r.x+r.width*.8,r.y+r.height/2);await p.keyboard.type('X');
-    assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛X 저녁');
-    // ⋯ 설정: 세로쓰기 · 글자 크기 (⌘＋ 도)
-    await p.mouse.move(900,200);await p.mouse.move(950,150);      // 쳤으니 막대가 숨어 있음 → 마우스를 움직이면 다시
+    // ⋯ 설정: 먹 번짐 끄기 · 켜기 (켜면 '마르는 시간'도) · 글자 크기 (⌘＋ 도)
     await p.locator('#zen .zmore').click();await p.locator('#zen .zset').waitFor();
-    await p.locator('#zen .zset').getByRole('button',{name:'세로쓰기'}).click();
-    await p.locator('#zen .zinkv').waitFor();assert.ok(await p.locator('#zen .zset').isVisible(),'설정 판은 열린 채로');
+    const rowN=()=>p.locator('#zen .zset .zcl',{hasText:'마르는 시간'}).count();
+    assert.equal(await rowN(),1);
+    await p.locator('#zen .zset').getByRole('button',{name:'끄기'}).click();
+    assert.equal(await p.evaluate(()=>UIP.zenInkB),0);assert.equal(await rowN(),0);
+    await p.locator('#zen .zset').getByRole('button',{name:'진하게'}).click();
+    assert.equal(await p.evaluate(()=>UIP.zenInkB),8);assert.equal(await rowN(),1);
     const fs0=await p.evaluate(()=>zvFsGet());
     await p.locator('#zen .zset button[title^="글자 크게"]').click();
     assert.equal(await p.evaluate(()=>zvFsGet()),fs0+2);
     await p.keyboard.press('Escape');assert.equal(await p.locator('#zen .zset').count(),0,'Esc 는 설정 판만 닫음');
     assert.ok(await p.evaluate(()=>!!ZEN));
     await p.keyboard.press('ControlOrMeta+Minus');assert.equal(await p.evaluate(()=>zvFsGet()),fs0);
-    // 세로쓰기: ↑↓ 한 글자
-    await p.evaluate(()=>{const t=ZV.ta;t.focus();t.setSelectionRange(2,2)});await p.keyboard.press('ArrowDown');
-    assert.equal(await p.evaluate(()=>ZV.ta.selectionStart),3);
-    // 보기 단추: 누르면 바로 그 보기
-    await p.locator('#zen .zvch[aria-label="빗줄기"]').click();
-    await p.locator('#zen .zviz canvas').waitFor();
-    assert.equal(await p.evaluate(()=>UIP.zenView),'rain');
-    assert.equal(await p.locator('#zen .zvch').count(),6);
+    // 보기 단추: 누르면 바로 그 보기 (먹 번짐은 타자기에도 그대로)
+    await p.locator('#zen .zvch[aria-label="타자기"]').click();
+    await p.waitForFunction(()=>UIP.zenView==='type'&&ZV&&ZV.v==='type');
+    await p.keyboard.type('글',{delay:20});await p.waitForTimeout(100);
     assert.deepEqual(A.problems,[]);
     // 폰: 메뉴의 타이머 → 위 줄에 남은 시간
     const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
