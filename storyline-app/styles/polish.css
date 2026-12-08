@@ -287,22 +287,6 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zseg button{flex:1;padding:4px 2px;border-radius:7px;font-size:.9em;color:var(--sub);white-space:nowrap}
 .zseg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 0 0 .5px var(--line),0 1px 3px rgba(0,0,0,.08)}
 @media (pointer: coarse){.zctl .zvch{height:36px;min-width:36px}.zseg button{min-height:34px}}
-/* 먹 번짐: 막 친 글자는 젖은 먹(진하고 번짐) → 마른 먹색. 글자마다 농도가 조금씩 다름 (--o) · 번짐 --b · 마르는 시간 --t (zvBuildInk) */
-.zink{--dry:color-mix(in srgb,var(--ink) 74%,var(--bg));--seal:color-mix(in srgb,#c0392b 82%,var(--ink));-webkit-mask-image:linear-gradient(to bottom,transparent 4%,#000 30%,#000 70%,transparent 96%);mask-image:linear-gradient(to bottom,transparent 4%,#000 30%,#000 70%,transparent 96%)}
-.zink.zinkv{-webkit-mask-image:linear-gradient(to right,transparent 3%,#000 28%,#000 72%,transparent 97%);mask-image:linear-gradient(to right,transparent 3%,#000 28%,#000 72%,transparent 97%)}
-.zink .zevt{line-height:1.95;letter-spacing:.02em;text-align:left;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.zink.zinkv .zevt{writing-mode:vertical-rl;text-orientation:upright;line-height:2.1}
-.zink.zinkv .zevt span.sp{text-orientation:mixed;padding-block:.15em}      /* 세로쓰기: 영문 · 숫자도 바로 세우되, 띄어쓰기는 좁게 */
-.zink .zevt span:not(.zvc){color:var(--dry);opacity:var(--o,1);text-shadow:0 0 calc(var(--b)*.5px) color-mix(in srgb,var(--ink) 22%,transparent)}
-.zink .zevt span.wet{animation:zsoak var(--t,6s) cubic-bezier(.25,.7,.3,1) both}
-@keyframes zsoak{
-0%{color:var(--ink);opacity:0;text-shadow:0 0 0 transparent}
-6%{color:var(--ink);opacity:1;text-shadow:0 0 calc(var(--b)*.8px) color-mix(in srgb,var(--ink) 75%,transparent),0 0 calc(var(--b)*2.4px) color-mix(in srgb,var(--ink) 40%,transparent)}
-22%{color:var(--ink);text-shadow:0 0 calc(var(--b)*1.3px) color-mix(in srgb,var(--ink) 55%,transparent),0 0 calc(var(--b)*5px) color-mix(in srgb,var(--ink) 22%,transparent)}
-100%{color:var(--dry);opacity:var(--o,1);text-shadow:0 0 calc(var(--b)*.5px) color-mix(in srgb,var(--ink) 22%,transparent)}}
-.zink .zvc{background:var(--seal);height:1.1em}
-.zink.zinkv .zvc{width:1.1em;height:2px;vertical-align:middle;margin:1px 0}
-@media (prefers-reduced-motion:reduce){.zink .zevt span.wet{animation-duration:.01s}}
 @media (prefers-reduced-motion:reduce){.zvc{animation:none}}
 /* 밀물 (features/zenTide.js): 바닥에서 차오르는 물. 배경(.zbk) 안이라 글 · 포스트잇 아래에 깔림 */
 .ztide{--tide:0;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 42vh + 6px);pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--acc) 20%,transparent),color-mix(in srgb,var(--acc) 9%,transparent));transition:height 1.4s cubic-bezier(.3,.7,.2,1)}

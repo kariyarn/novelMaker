@@ -92,7 +92,7 @@ function zenSetPanel(){
   const span=zvSpanCtl();
   return h('div',{class:'zset',role:'dialog','aria-label':'집중 모드 설정',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
     row('글자 크기',h('button',{title:'글자 작게 (⌘−)',onclick:()=>zenSetFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},zvFsGet()),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>zenSetFs(zvFsGet()+2)},'A＋')),
-    span?row(v==='rain'||(v==='ink'&&zvInkV())?'한 줄 높이':'한 줄 너비',span):null,
+    span?row(v==='rain'?'한 줄 높이':'한 줄 너비',span):null,
     v==='note'?row('배경',h('input',{type:'range',min:30,max:100,step:2,value:op,title:'포스트잇 바깥(배경)이 얼마나 가려질지 · 오른쪽으로 갈수록 진해요',oninput:e=>{UIP.zenOp=+e.target.value;zenVars()},onchange:()=>saveUIP()})):null,
     ...zvOpts().map(o=>row(o.title,h('div',{class:'zseg'},...o.items.map(([,n,on,fn])=>h('button',{class:on?'on':'',onclick:e=>{fn();const seg=e.currentTarget.parentNode;[...seg.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},n))))));
 }
