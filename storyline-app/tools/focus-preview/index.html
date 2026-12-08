@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>몰입 기능 미리보기</title>
+<meta name="claude:search" content="글쓰기 몰입 기능 세 가지 미리보기. 안개: 지난 줄이 몇 초 뒤 옅어짐. 저무는 화면: 손이 멈추면 화면 가장자리부터 천천히 어두워지고 다시 치면 밝아짐. 흐름 줄: 끊기지 않고 쓰는 동안 화면 맨 아래 가는 선이 길어짐. 타자기처럼 쓰는 줄이 화면 가운데.">
+<style>
+/* VOICE quiet; the effects stay beside the writing, never in front of it
+   IDEA 지난 줄은 안개 속으로, 멈추면 해가 지고, 이어 쓰면 가는 줄이 자람
+   PICTURE the writing itself, full screen; three effects at the edges of attention
+   COLOUR 앱과 같은 바탕 · 글 · 파란 커서 하나
+   TYPE 앱 기본 글꼴 (Pretendard / Apple SD Gothic Neo)
+   LAYOUT 쓰는 줄은 화면 가운데 높이 · 조절은 왼쪽 아래 점 하나에서 올라오는 패널 */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f2f2f4);--sub:light-dark(#86868b,#8e8e93);--acc:light-dark(#2f5b86,#8fb4dd);--panel:light-dark(#ffffff,#2c2c2e);--line:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.12));--dusk:light-dark(rgb(24,18,12),#000)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#sheet{position:fixed;inset:0;overflow:hidden;cursor:text;touch-action:none}
+#flow{position:absolute;left:50%;top:0;width:min(var(--w,30em),calc(100vw - 48px));transform:translateX(-50%);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--fs,24px);line-height:1.9;letter-spacing:.01em}
+#flow.ease{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.c{transition:opacity .35s ease}
+/* 안개: 쓰는 줄이 아닌 글자는 잠시 뒤 옅어짐. 끌어서 둘러보는 동안은 걷힘 */
+body.fog .c.far{opacity:var(--fogmin,.22);transition:opacity 2.6s ease var(--fogdelay,5s)}
+body.fog.peek .c.far{opacity:1;transition:opacity .3s}
+#caret{display:inline-block;width:2px;height:1.1em;margin:0 -1px;vertical-align:-.17em;background:var(--acc);animation:blink 1.06s steps(1) infinite}
+body.typing #caret{animation:none}
+@keyframes blink{50%{opacity:0}}
+#ta{position:fixed;left:50%;top:50%;width:2px;height:2px;opacity:0;border:0;padding:0;font-size:16px;resize:none;pointer-events:none}
+/* 저무는 화면: 가장자리부터 어두워짐 (투명도는 스크립트가) */
+#dusk{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s ease;background:radial-gradient(ellipse 75% 70% at 50% 45%,color-mix(in srgb,var(--dusk) 8%,transparent) 0%,color-mix(in srgb,var(--dusk) 14%,transparent) 40%,color-mix(in srgb,var(--dusk) 78%,transparent) 100%)}
+/* 흐름 줄: 맨 아래 가는 선 */
+#flowline{position:fixed;left:0;bottom:0;height:2px;width:0;background:var(--acc);opacity:.55;transition:width .6s linear,opacity .6s}
+#flowline.full{opacity:.9;box-shadow:0 0 8px var(--acc)}
+#hint{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);color:var(--sub);font-size:14px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+body.typing #hint,body.used #hint{opacity:0}
+#dot{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--sub);font:22px/1 serif;cursor:pointer;opacity:.55;transition:opacity .5s;z-index:3}
+#dot:hover,#dot:focus-visible{opacity:1;background:var(--line)}
+body.typing #dot{opacity:.12}
+#panel{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(66px,calc(env(safe-area-inset-bottom) + 56px));width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto;padding:16px 18px 14px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 .5px var(--line),0 18px 40px -14px rgba(0,0,0,.35);font-size:15px;transform:translateY(10px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:3}
+#panel.on{opacity:1;transform:none;pointer-events:auto}
+.sec{padding:10px 0 12px;border-bottom:.5px solid var(--line)}
+.sec:last-of-type{border-bottom:0}
+.head{display:flex;align-items:center;gap:10px;min-height:40px}
+.head h3{flex:1;margin:0;font-size:16px;font-weight:650}
+.sec p{margin:0 0 8px;color:var(--sub);font-size:13px}
+.sec.off .row{opacity:.4;pointer-events:none}
+.sw{position:relative;width:46px;height:28px;border:0;border-radius:99px;background:var(--line);cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--acc)}
+.sw[aria-checked=true]::after{transform:translateX(18px)}
+.row{display:grid;grid-template-columns:5.6em minmax(0,1fr);align-items:center;gap:10px;min-height:42px}
+.row b{font-weight:400;color:var(--sub);font-size:14px}
+.seg{display:flex;gap:3px;padding:2px;border-radius:10px;background:var(--line)}
+.seg button{flex:1;min-height:34px;border:0;border-radius:8px;background:transparent;color:var(--sub);font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stat{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.note{margin-top:10px;font-size:12.5px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){#flow.ease{transition:none}}
+</style>
+</head>
+<body>
+<div id="sheet" aria-label="종이"><div id="flow" class="ease" aria-live="off"></div></div>
+<div id="dusk" aria-hidden="true"></div>
+<div id="flowline" aria-hidden="true"></div>
+<textarea id="ta" aria-label="글 쓰기" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+<div id="hint">아무 데나 누르고 써 보세요 · 왼쪽 아래 ⋯ 에서 켜고 끄기</div>
+<button id="dot" aria-label="조절 열기" aria-expanded="false">⋯</button>
+<div id="panel" role="dialog" aria-label="몰입 기능 조절">
+  <div class="sec" id="s-fog">
+    <div class="head"><h3>안개</h3><button class="sw" role="switch" data-k="fog" aria-label="안개"></button></div>
+    <p>쓰는 줄이 아닌 글은 잠시 뒤 옅어져요. 화면을 위아래로 끌면 안개가 걷혀요.</p>
+    <div class="row"><b>흐려지기까지</b><div class="seg" data-k="fogDelay"><button data-v="2">2초</button><button data-v="5">5초</button><button data-v="10">10초</button></div></div>
+    <div class="row"><b>옅기</b><div class="seg" data-k="fogMin"><button data-v=".45">조금</button><button data-v=".22">많이</button><button data-v=".07">아주 많이</button></div></div>
+  </div>
+  <div class="sec" id="s-dusk">
+    <div class="head"><h3>저무는 화면</h3><button class="sw" role="switch" data-k="dusk" aria-label="저무는 화면"></button></div>
+    <p>손이 멈추면 가장자리부터 천천히 어두워져요. 다시 치면 바로 밝아져요.</p>
+    <div class="row"><b>멈추고 나서</b><div class="seg" data-k="duskStart"><button data-v="5">5초</button><button data-v="10">10초</button><button data-v="20">20초</button></div></div>
+    <div class="row"><b>깊이</b><div class="seg" data-k="duskDepth"><button data-v=".4">은은하게</button><button data-v=".65">보통</button><button data-v=".9">깊게</button></div></div>
+  </div>
+  <div class="sec" id="s-line">
+    <div class="head"><h3>흐름 줄</h3><button class="sw" role="switch" data-k="line" aria-label="흐름 줄"></button></div>
+    <p>끊기지 않고 쓰는 동안 맨 아래 가는 줄이 자라요. 8초 넘게 멈추면 천천히 줄어들어요.</p>
+    <div class="row"><b>가득 차는 데</b><div class="seg" data-k="lineMin"><button data-v="1">1분</button><button data-v="5">5분</button><button data-v="15">15분</button><button data-v="25">25분</button></div></div>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="row"><b>글자 크기</b><input type="range" id="fs" min="16" max="40" step="2" aria-label="글자 크기"></div>
+  <div class="acts"><button id="clear">새 종이</button></div>
+  <div class="note">1분은 빨리 보기용이에요. 쓴 글은 이 기기에만 남아요.</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const flow=$('flow'),ta=$('ta'),body=document.body,panel=$('panel'),dot=$('dot'),dusk=$('dusk'),fline=$('flowline'),sheet=$('sheet');
+const SAMPLE='비가 그친 골목에는 아직 물 냄새가 남아 있었다. 그는 젖은 담벼락에 손을 대 보고서야, 겨울이 벌써 이 도시의 가장 낮은 곳까지 내려와 있다는 걸 알았다.\n계단 끝에서 누군가 그의 이름을 불렀다.\n';
+const DEF={fog:true,fogDelay:5,fogMin:.22,dusk:true,duskStart:10,duskDepth:.65,line:true,lineMin:5,fs:24};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const opt=Object.assign({},DEF,ls.get('focus-opt')||{});
+let text='',spans=[],pan=0;
+const caret=document.createElement('span');caret.id='caret';
+
+/* ---------- 글 · 커서 (바뀐 가운데만 새로) ---------- */
+function mk(ch){const s=document.createElement('span');s.className='c';s.textContent=ch;return s}
+function setText(nv){
+  const ov=text;let p=0;while(p<ov.length&&p<nv.length&&ov[p]===nv[p])p++;
+  let q=0;while(q<ov.length-p&&q<nv.length-p&&ov[ov.length-1-q]===nv[nv.length-1-q])q++;
+  spans.splice(p,ov.length-p-q).forEach(s=>s.remove());
+  const add=[...nv.slice(p,nv.length-q)].map(mk),frag=document.createDocumentFragment();add.forEach(s=>frag.append(s));
+  flow.insertBefore(frag,spans[p]||null);spans.splice(p,0,...add);text=nv;
+}
+function placeCaret(){const i=Math.min(ta.selectionStart,spans.length);flow.insertBefore(caret,spans[i]||null);follow();fogUpdate()}
+function follow(){      // 쓰는 줄이 화면 가운데 높이 (끌어서 둘러보는 만큼 pan)
+  const y=caret.offsetTop+caret.offsetHeight/2;flow.style.transform=`translate(-50%,${Math.round(innerHeight*.45-y+pan)}px)`;
+}
+/* ---------- 1. 안개: 쓰는 줄(커서가 있는 줄)이 아닌 글자에 far ---------- */
+function fogUpdate(){
+  const t=caret.offsetTop,h=caret.offsetHeight;
+  for(const s of spans){const far=Math.abs(s.offsetTop-t)>h*.6;if(s.classList.contains('far')!==far)s.classList.toggle('far',far)}
+}
+/* ---------- 쓰기 ---------- */
+let tt=0,lastKey=0,typed=false;
+function typing(){
+  body.classList.add('typing','used');clearTimeout(tt);tt=setTimeout(()=>body.classList.remove('typing'),1600);
+  const now=performance.now();if(typed&&now-lastKey<LINE_GRACE)flowSec+=Math.min(now-lastKey,LINE_GRACE)/1000;      // 흐름: 쉬지 않고 쓴 시간
+  lastKey=now;typed=true;
+  if(pan){pan=0;body.classList.remove('peek')}
+  dusk.style.opacity=0;
+}
+ta.addEventListener('input',()=>{typing();setText(ta.value);placeCaret();ls.set('focus-text',ta.value)});
+['keyup','select','click'].forEach(t=>ta.addEventListener(t,placeCaret));
+document.addEventListener('selectionchange',()=>{if(document.activeElement===ta)placeCaret()});
+
+/* ---------- 누르면 커서 · 위아래로 끌면 둘러보기(안개가 걷힘) ---------- */
+let drag=null;
+sheet.addEventListener('pointerdown',e=>{if(e.button)return;drag={id:e.pointerId,y:e.clientY,y0:e.clientY,moved:false};closePanel()});
+sheet.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.moved){if(Math.abs(e.clientY-drag.y0)<8)return;drag.moved=true;sheet.setPointerCapture(e.pointerId);flow.classList.remove('ease');body.classList.add('peek')}
+  pan+=e.clientY-drag.y;drag.y=e.clientY;clampPan();follow();
+});
+sheet.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;flow.classList.add('ease');
+  if(d.moved)return;
+  let i=ta.value.length;const t=e.target;      // 누른 글자 앞 · 뒤에 커서
+  if(t.parentNode===flow&&t!==caret){const k=spans.indexOf(t);if(k>=0){const r=t.getBoundingClientRect();i=k+(e.clientX>r.left+r.width/2?1:0)}}
+  pan=0;body.classList.remove('peek');ta.focus({preventScroll:true});ta.setSelectionRange(i,i);placeCaret();
+});
+sheet.addEventListener('wheel',e=>{e.preventDefault();body.classList.add('peek');pan-=e.deltaY;clampPan();follow()},{passive:false});
+function clampPan(){const y=caret.offsetTop;pan=Math.max(-(flow.offsetHeight-y),Math.min(y,pan))}
+
+/* ---------- 2. 저무는 화면 · 3. 흐름 줄: 0.2초마다 ---------- */
+const LINE_GRACE=8000;let flowSec=0,best=ls.get('focus-best')||0,lastT=performance.now();
+function tick(){
+  const now=performance.now(),dt=(now-lastT)/1000,idle=now-lastKey;lastT=now;
+  if(opt.dusk&&typed&&!panel.classList.contains('on')&&!document.hidden){
+    const u=Math.max(0,Math.min(1,(idle/1000-opt.duskStart)/20));      // 멈춘 뒤 duskStart 초부터 20초에 걸쳐
+    dusk.style.opacity=(u*u*(3-2*u)*opt.duskDepth).toFixed(3);
+  }else if(!opt.dusk)dusk.style.opacity=0;
+  if(typed&&idle>LINE_GRACE)flowSec=Math.max(0,flowSec-dt);      // 오래 멈추면 멈춘 만큼 줄어듦
+  if(flowSec>best){best=flowSec;if(Math.round(best)%5===0)ls.set('focus-best',Math.round(best))}
+  const full=flowSec>=opt.lineMin*60;
+  fline.style.width=opt.line?Math.min(100,flowSec/(opt.lineMin*60)*100).toFixed(2)+'%':'0';fline.classList.toggle('full',opt.line&&full);
+  if(panel.classList.contains('on'))$('stat').textContent=`지금 흐름 ${mmss(flowSec)} · 가장 길게 ${mmss(best)}`;
+}
+const mmss=s=>{s=Math.floor(s);return `${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`};
+setInterval(tick,200);
+
+/* ---------- 조절 ---------- */
+function applyOpt(){
+  body.classList.toggle('fog',opt.fog);flow.style.setProperty('--fogdelay',opt.fogDelay+'s');flow.style.setProperty('--fogmin',opt.fogMin);flow.style.setProperty('--fs',opt.fs+'px');
+  for(const b of document.querySelectorAll('.sw')){const on=!!opt[b.dataset.k];b.setAttribute('aria-checked',String(on));b.closest('.sec').classList.toggle('off',!on)}
+  for(const g of document.querySelectorAll('.seg'))for(const b of g.children)b.classList.toggle('on',+b.dataset.v===opt[g.dataset.k]);
+  if(!opt.dusk)dusk.style.opacity=0;
+  ls.set('focus-opt',opt);requestAnimationFrame(()=>{follow();fogUpdate()});
+}
+for(const b of document.querySelectorAll('.sw'))b.addEventListener('click',()=>{opt[b.dataset.k]=!opt[b.dataset.k];applyOpt()});
+for(const g of document.querySelectorAll('.seg'))g.addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.v;if(v){opt[g.dataset.k]=+v;applyOpt()}});
+const fs=$('fs');fs.value=opt.fs;fs.addEventListener('input',()=>{opt.fs=+fs.value;applyOpt()});
+function closePanel(){if(!panel.classList.contains('on'))return;panel.classList.remove('on');dot.setAttribute('aria-expanded','false');lastKey=performance.now()}      // 패널을 닫은 때부터 다시 셈
+dot.addEventListener('click',()=>{const on=panel.classList.toggle('on');dot.setAttribute('aria-expanded',String(on));if(on){dusk.style.opacity=0;tick()}else{lastKey=performance.now();ta.focus({preventScroll:true})}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+$('clear').addEventListener('click',()=>{ta.value='';setText('');ls.set('focus-text','');pan=0;placeCaret();closePanel();ta.focus()});
+addEventListener('resize',()=>requestAnimationFrame(()=>{follow();fogUpdate()}));
+
+const start=ls.get('focus-text');
+ta.value=typeof start==='string'?start:SAMPLE;
+flow.append(caret);setText(ta.value);ta.setSelectionRange(ta.value.length,ta.value.length);applyOpt();placeCaret();
+}
+</script>
+</body>
+</html>
