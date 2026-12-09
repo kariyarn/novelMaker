@@ -837,11 +837,16 @@ test('집중 모드 기차: 글자는 날아와 붙고 · 문장을 끝내면 �
     await p.waitForFunction(()=>ZV.tapes.length>=2,null,{timeout:8000});      // 떠난 문장은 테이프로
     await p.waitForTimeout(900);
     if(shot)await p.screenshot({path:shot+'/train-tapes.png'});
+    await p.evaluate(()=>{UIP.zenTrain={glyph:'clip'}});      // 오려 붙인 글자
+    await type(' 그는 대답 대신 걸음을 옮겼다. 하린',70);
+    await p.waitForTimeout(500);
+    if(shot)await p.screenshot({path:shot+'/train-clip.png'});
+    await p.evaluate(()=>{UIP.zenTrain={}});
     const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
     await p.keyboard.press('Control+KeyN');
     await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='train',id);
     assert.ok(await p.evaluate(()=>ZV.tapes.length>0&&ZV.tapes.every(r=>r.out)),'⌘N: 테이프를 걷어 냄');
-    assert.equal(await p.evaluate(()=>ZV.trains.length),1,'쓰던 줄은 기차로 떠남');
+    assert.ok(await p.evaluate(()=>ZV.trains.some(T=>T.text.includes('하린'))),'쓰던 줄은 기차로 떠남');
     await p.waitForFunction(()=>!ZV.tapes.some(r=>r.out),null,{timeout:5000}).catch(()=>{});
     assert.ok(await p.evaluate(id=>cardById(id).text.includes('골목 끝을'),id),'앞 카드 글은 그대로 저장');
     assert.deepEqual(A.problems,[]);

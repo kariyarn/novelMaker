@@ -21,7 +21,7 @@ const ZGRID=[['line','줄'],['grid','원고지'],['none','없음']];
 const ZTBG=[['line','줄'],['grid','모눈'],['dot','점'],['ms','원고지'],['none','없음']];
 const ZSPAN={rain:[6,40,18],type:[10,60,30],evap:[10,60,24]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
 const ZIRIS_SHAPE=[['blade','조리개날'],['round','동그라미']],ZIRIS_DEPTH=[[.45,'살짝'],[.75,'보통'],[1,'깊게']];      // 조리개 모양 · 빨리 쓸 때 얼마나 좁아질지
-const ZTRAIN_TAPE=[[1,'켬'],[0,'끔']];      // 기차: 떠난 문장 테이프
+const ZTRAIN_TAPE=[[1,'켬'],[0,'끔']],ZTRAIN_GLYPH=[['plain','보통'],['clip','오려 붙인 글자']];      // 기차: 떠난 문장 테이프 · 글자 모양
 const ZSWIRL=[['in','빨려 들기 (바깥 → 안)'],['out','퍼지기 (안 → 바깥)']];
 const ZINK_BLEED=[[0,'끄기'],[2,'옅게'],[5,'보통'],[8,'진하게']],ZINK_DRY=[[3,'빨리'],[6,'보통'],[12,'천천히']];      // 빗줄기 · 타자기의 먹 번짐: 번지는 정도(0 끄기) · 마르는 시간(초)
 const ZFS_DEF={note:26,rain:34,type:26,spiral:28,evap:28,iris:30,train:30};      // 보기마다 어울리는 글자 크기가 달라서 따로 기억
@@ -43,7 +43,7 @@ const zvInkBleed=()=>ZINK_BLEED.some(x=>x[0]===UIP.zenInkB)?UIP.zenInkB:0;
 const zvInkDry=()=>ZINK_DRY.some(x=>x[0]===UIP.zenInkT)?UIP.zenInkT:6;
 const zvIrisShape=()=>UIP.zenIris&&UIP.zenIris.shape==='round'?'round':'blade';
 const zvIrisDepth=()=>{const d=UIP.zenIris&&UIP.zenIris.depth;return ZIRIS_DEPTH.some(x=>x[0]===d)?d:.75};
-const zvTrainTape=()=>!(UIP.zenTrain&&UIP.zenTrain.tape===0);
+const zvTrainTape=()=>!(UIP.zenTrain&&UIP.zenTrain.tape===0),zvTrainClip=()=>!!(UIP.zenTrain&&UIP.zenTrain.glyph==='clip');
 const zvCurView=()=>ZEN&&!ZEN.phone?zvView():'note';
 const zvVertical=()=>!!ZV&&ZV.v==='rain';      // 세로쓰기: 앞 카드가 오른쪽 → ⌥→ 가 앞 카드
 const zvFsDef=()=>{const v=zvCurView();return v==='note'?26:ZFS_DEF[v]};      // 보기마다 처음 글자 크기
@@ -65,7 +65,7 @@ function zvOpts(){
   if(cur==='type')return [seg('바탕',ZTBG,zvTypeBg(),k=>{UIP.zenTypeBg=k;saveUIP()}),...ink];
   if(cur==='iris'){const set=o=>{UIP.zenIris={...(UIP.zenIris||{}),...o};saveUIP()};
     return [seg('모양',ZIRIS_SHAPE,zvIrisShape(),k=>set({shape:k})),seg('좁아지는 정도',ZIRIS_DEPTH,zvIrisDepth(),k=>set({depth:k}))]}
-  if(cur==='train')return [seg('테이프',ZTRAIN_TAPE,zvTrainTape()?1:0,k=>{UIP.zenTrain={...(UIP.zenTrain||{}),tape:k};saveUIP()})];
+  if(cur==='train'){const set=o=>{UIP.zenTrain={...(UIP.zenTrain||{}),...o};saveUIP()};return [seg('글자',ZTRAIN_GLYPH,zvTrainClip()?'clip':'plain',k=>set({glyph:k})),seg('테이프',ZTRAIN_TAPE,zvTrainTape()?1:0,k=>set({tape:k}))]}
   if(cur==='spiral')return [seg('방향',ZSWIRL.map(([k,n])=>[k,n.replace(/ \(.*\)/,'')]),zvSwirl(),k=>{UIP.zenSwirl=k;redraw()})];
   return [];
 }
@@ -113,7 +113,7 @@ function zvMount(ta,rid){
     const was=old&&old.v==='train';ZV.trains=was?old.trains:[];ZV.tapes=was?old.tapes:[];ZV.tk=was?old.tk:0;ZV.tsc=was&&old.rid===rid?old.tsc:0;ZV.tl=was?old.tl:null;
     if(was&&old.rid!==rid){      // 새 카드 · 카드 넘기기: 테이프를 차례로 걷어 내고, 쓰던 줄은 기차로 떠남
       ZV.tapes.forEach((r,k)=>{if(!r.out)r.out=now+k*60});
-      const line=old.text.slice(zvTrainStart(old.text));if(line.trim())ZV.pend={text:line,x:old.tx??null};
+      const ls=zvTrainStart(old.text),line=old.text.slice(ls);if(line.trim())ZV.pend={text:line,x:old.tx??null,s:ls};
     }
     if(!was||old.rid!==rid){const t=ta.value.slice(0,zvTrainStart(ta.value)).split(/(?<=[.!?…。]["'”’)」』]*)\s+|\n+/).map(x=>x.trim()).filter(Boolean);ZV.seed=t.slice(-4)}      // 이 카드의 앞 문장들은 테이프로
   }
@@ -153,7 +153,7 @@ function zvInput(){
   const ot=ZV.times;ZV.times=ot.slice(0,p).concat(Array(nv.length-p-s).fill(now),ot.slice(ov.length-s));
   if(ZV.v==='train'){
     if(nv.length===ov.length&&nv.length-p-s===1)ZV.times[p]=ot[p];      // 한글 조합으로 글자만 바뀜: 다시 날아오지 않게
-    const a=zvTrainStart(ov),b=zvTrainStart(nv);if(b>a&&nv.slice(a,b).trim())ZV.pend={text:nv.slice(a,b),x:ZV.tx??null};      // 문장을 끝냄: 기차 출발
+    const a=zvTrainStart(ov),b=zvTrainStart(nv);if(b>a&&nv.slice(a,b).trim())ZV.pend={text:nv.slice(a,b),x:ZV.tx??null,s:a};      // 문장을 끝냄: 기차 출발
   }
   if(ZV.v==='iris'&&nv.length>ov.length&&nv.slice(p,nv.length-s).includes('\n'))zvShutter(now,zvIrisLine(ov,p),false);      // Enter: 셔터
   ZV.text=nv;ZV.last=now;ZV.pan=0;zenQuiet();zvRender();
@@ -603,18 +603,36 @@ function zvTapes(now,W,H,fs,yl){
   x.fillStyle=g;x.fillRect(0,yl-fs*3,W,fs*6);x.globalCompositeOperation='source-over';
   c2.setTransform(1,0,0,1,0,0);c2.globalAlpha=.2;c2.drawImage(L,0,0);c2.globalAlpha=1;
 }
+/* 오려 붙인 글자: 신문 · 잡지에서 한 자씩 오려 낸 듯. 글자 자리마다 늘 같은 모양 (종이 · 글꼴 · 기울기) */
+const ZCLIP_PAPER=[['#f3efe4','#1c1c1c'],['#e6dcc4','#24211b'],['#d6d2c8','#1a1a1a'],['#1f1f1f','#efebe2'],['#c8d2d4','#1b262b'],['#e5d2c4','#2a1f19'],['#f3efe4','#1c1c1c']];      // [종이, 글자]: 신문지 · 바랜 신문지 · 회색 신문지 · 잡지 헤드라인 · 바랜 하늘색 · 바랜 살구색
+const ZCLIP_SERIF='"Noto Serif KR","AppleMyungjo","Batang",serif';
+function zvClip(i,fs){
+  const h=k=>zvHash(i*7.13+k*1.91),fam=h(1)<.45?ZCLIP_SERIF:ZV.font,wt=['400','700','800','900'][Math.floor(h(2)*4)],sc=.86+h(3)*.4;
+  return {font:`${wt} ${Math.round(fs*sc)}px ${fam}`,f:fs*sc,paper:ZCLIP_PAPER[Math.floor(h(4)*ZCLIP_PAPER.length)],rot:(h(5)-.5)*.22,dy:(h(6)-.5)*fs*.18,dots:h(7)<.3,h};
+}
+function zvClipW(ch,i,fs){if(/\s/.test(ch))return fs*.38;const c=zvClip(i,fs);ZV.ctx.font=c.font;return ZV.ctx.measureText(ch).width+c.f*.36+2}
+function zvClipPut(ch,i,x,y,rot,alpha,fs){      // x: 조각의 가운데
+  if(/\s/.test(ch))return;const c2=ZV.ctx,D=ZV.dpr,c=zvClip(i,fs),h=c.h;c2.font=c.font;const w=c2.measureText(ch).width+c.f*.36,hh=c.f*1.3;
+  c2.setTransform(D,0,0,D,0,0);c2.globalAlpha=alpha;c2.translate(x,y+c.dy);c2.rotate(c.rot+rot);
+  const P=[[-w/2,-hh/2],[w/2,-hh/2],[w/2,hh/2],[-w/2,hh/2]].map(([px,py],k)=>[px+(h(10+k)-.5)*c.f*.16,py+(h(20+k)-.5)*c.f*.12]);      // 가위로 자른 듯 삐뚤한 테두리
+  const path=()=>{c2.beginPath();c2.moveTo(P[0][0],P[0][1]);for(let k=1;k<4;k++){const [ax,ay]=P[k-1],[bx,by]=P[k];c2.lineTo((ax+bx)/2+(h(30+k)-.5)*2.5,(ay+by)/2+(h(40+k)-.5)*2.5);c2.lineTo(bx,by)}c2.closePath()};
+  c2.save();c2.translate(1.5,2);path();c2.fillStyle='rgba(0,0,0,.16)';c2.fill();c2.restore();      // 그림자
+  path();c2.fillStyle=c.paper[0];c2.fill();
+  if(c.dots){c2.save();path();c2.clip();c2.fillStyle=c.paper[1];c2.globalAlpha=alpha*.07;const g=3.2;for(let yy=-hh/2;yy<hh/2;yy+=g)for(let xx=-w/2+((yy/g)%2?g/2:0);xx<w/2;xx+=g){c2.beginPath();c2.arc(xx,yy,.8,0,6.283);c2.fill()}c2.restore();c2.globalAlpha=alpha}      // 인쇄 망점
+  c2.fillStyle=c.paper[1];c2.textAlign='center';c2.textBaseline='middle';c2.fillText(ch,0,c.f*.05);
+}
 function zvTrain(now,W,H){
   const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),t=ZV.text,lh=fs*1.9,y=Math.round(H*.5),x0=Math.round(W*.16),dt=Math.min(50,now-(ZV.trT||now));ZV.trT=now;
   if(ZV.seed){ZV.seed.forEach((s,k)=>zvTapeAdd(s,now+200+k*180));ZV.seed=null}
   zvTapes(now,W,H,fs,y);
   /* 쓰는 문장: 오른쪽에서 날아와 붙음 */
   let s0=zvTrainStart(t);const sel=zvSel();
-  const xs=[];let w=0;for(let i=s0;i<t.length;i++){xs.push(w);w+=zvMeasure(t[i],fs)}xs.push(w);
+  const clip=zvTrainClip(),cw_=(ch,i)=>clip?zvClipW(ch,i,fs):zvMeasure(ch,fs);const xs=[];let w=0;for(let i=s0;i<t.length;i++){xs.push(w);w+=cw_(t[i],i)}xs.push(w);
   ZV.tsc+=((w>W*.68?w-W*.68:0)-ZV.tsc)*(1-Math.exp(-dt/120));
   let bump=0;for(let i=Math.max(s0,t.length-6);i<t.length;i++){const k=(now-ZV.times[i]-240)/140;if(k>0&&k<1)bump+=Math.sin(k*Math.PI)*(1-k)}      // 붙을 때 줄이 살짝 밀림
   const bx=x0-ZV.tsc-bump*fs*.1;ZV.tx=bx;
   if(ZV.pend){      // 기차 출발: 방금 끝낸 문장 (글자 자리는 지금 그려진 그대로)
-    const str=ZV.pend.text.replace(/\s+$/,''),cs=[];let px=0;for(const ch of str){cs.push([ch,px]);px+=zvMeasure(ch,fs)}
+    const str=ZV.pend.text.replace(/\s+$/,''),cs=[],ps=ZV.pend.s||0;let px=0;[...str].forEach((ch,k)=>{const cw=cw_(ch,ps+k);cs.push([ch,px,ps+k,cw]);px+=cw});
     ZV.trains.push({cs,w:px,x:ZV.pend.x??bx,y,t0:now,off:0,v:0,dy:0,text:str});ZV.pend=null;if(ZV.trains.length>4)ZV.trains.shift();
   }
   zvText(fs,ZV.ink);
@@ -622,12 +640,14 @@ function zvTrain(now,W,H){
     if(u<280)T.dy=lh*.95*(1-Math.pow(1-u/280,3));else{T.v+=.0018*dt;T.off-=T.v*dt}      // 선로를 옮겨 천천히 출발해 점점 빨라짐
     if(T.x+T.off+T.w<-60){ZV.trains.splice(q,1);zvTapeAdd(T.text,now);continue}
     const ty=y+T.dy,al=u<280?1:Math.max(.2,1-T.v*.22);
-    if(T.v>.25){const n=Math.min(8,Math.floor(T.v*6));for(let g=n;g>=1;g--)for(const [ch,px] of T.cs)zvPut(ch,T.x+T.off+px+g*T.v*7+fs*.5,ty,0,1,.06*(1-g/(n+1)))}      // 잔상
-    for(const [ch,px] of T.cs)zvPut(ch,T.x+T.off+px+zvMeasure(ch,fs)/2,ty,0,1,al);
+    const put=(ch,px,i,cw,dx,a)=>{if(clip)zvClipPut(ch,i,T.x+T.off+px+cw/2+dx,ty,0,a,fs);else{zvText(fs,ZV.ink);zvPut(ch,T.x+T.off+px+cw/2+dx,ty,0,1,a)}};
+    if(T.v>.25){const n=Math.min(clip?4:8,Math.floor(T.v*6));for(let g=n;g>=1;g--)for(const [ch,px,i,cw] of T.cs)put(ch,px,i,cw,g*T.v*7,.06*(1-g/(n+1)))}      // 잔상
+    for(const [ch,px,i,cw] of T.cs)put(ch,px,i,cw,0,al);
   }
-  for(let i=s0;i<t.length;i++){const ch=t[i];if(ch==='\n')continue;const cw=zvMeasure(ch,fs),tx=bx+xs[i-s0];
+  for(let i=s0;i<t.length;i++){const ch=t[i];if(ch==='\n')continue;const cw=cw_(ch,i),tx=bx+xs[i-s0];
     const u=Math.min(1,Math.max(0,(now-ZV.times[i])/320)),sx=W+40,ov=fs*.22,xx=u<.72?sx+(tx-ov-sx)*(1-Math.pow(1-u/.72,3)):tx-ov*(1-zvEase3((u-.72)/.28)),r=zvHash(i)-.5,yy=y-(1-u)*(1-u)*r*fs*2;
-    if(u<.85)for(let g=5;g>=1;g--)zvPut(ch,xx+cw/2+g*fs*.3*(1-u),yy,0,1,.06*(1-g/6));
+    if(clip){zvClipPut(ch,i,xx+cw/2,yy,(1-u)*r*.8,1,fs);continue}
+    zvText(fs,ZV.ink);if(u<.85)for(let g=5;g>=1;g--)zvPut(ch,xx+cw/2+g*fs*.3*(1-u),yy,0,1,.06*(1-g/6));
     zvPut(ch,xx+cw/2,yy,(1-u)*r*.8,1,1)}
   const cxp=bx+xs[Math.max(0,Math.min(xs.length-1,sel-s0))];zvCaretBar(cxp+1,y,0,fs*1.1);
 }
