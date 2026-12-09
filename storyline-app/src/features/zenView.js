@@ -491,7 +491,7 @@ function zvSwirlOut(now,W,H){
 /* --- 조리개: 쓰는 줄 하나만, 커서는 화면 한가운데. 빨리 칠수록 바깥이 어둠으로 닫혀 들어옴 ---
    빠르기는 최근 2.5초 동안 친 글자 수. 닫힐 때는 따라가듯(약 1초), 열릴 때는 천천히(약 2.5초)
    셔터(Enter · ⌘N · 카드 넘기기): 0.16초에 끝까지 닫힘 → 0.1초 멈춤 → 0.7초에 걸쳐 활짝 (처음 열 때는 여는 것만) */
-const ZIRIS_CLOSE=160,ZIRIS_HOLD=100,ZIRIS_OPEN=700;
+const ZIRIS_CLOSE=160,ZIRIS_HOLD=100,ZIRIS_OPEN=1500;      // 셔터: 빨리 닫히고 천천히 열림 (눈을 뜨듯)
 function zvIrisLine(t,at){const a=t.lastIndexOf('\n',at-1)+1;return t.slice(a,at)}      // at 자리까지 쓰던 줄
 function zvShutter(now,line,openOnly){if(!ZV)return;ZV.ix=null;ZV.shut={t0:openOnly?now-ZIRIS_CLOSE-ZIRIS_HOLD:now,r0:ZV.ir||0,line:line&&line.trim()?line:null}}
 function zvIrisRate(now){      // 1초에 몇 글자
@@ -506,13 +506,13 @@ function zvIris(now,W,H){
     const u=now-sh.t0;
     if(u<ZIRIS_CLOSE){const k=u/ZIRIS_CLOSE;r=sh.r0*(1-k*k);line=sh.line}
     else if(u<ZIRIS_CLOSE+ZIRIS_HOLD)r=0;
-    else if(u<ZIRIS_CLOSE+ZIRIS_HOLD+ZIRIS_OPEN){const k=(u-ZIRIS_CLOSE-ZIRIS_HOLD)/ZIRIS_OPEN;r=full*(1-Math.pow(1-k,3))}
+    else if(u<ZIRIS_CLOSE+ZIRIS_HOLD+ZIRIS_OPEN){const k=(u-ZIRIS_CLOSE-ZIRIS_HOLD)/ZIRIS_OPEN;r=full*(.5-Math.cos(Math.PI*k)/2)}      // 처음과 끝은 느리게: 확 열리지 않고 서서히 밝아짐
     else{ZV.shut=null;r=full}
     ZV.ir=r;
   }else{
     const k=Math.min(1,zvIrisRate(now)/6),want=full-(full-min)*zvIrisDepth()*Math.pow(k,.7);
     if(!ZV.ir)ZV.ir=full;
-    ZV.ir+=(want-ZV.ir)*(1-Math.exp(-dt/(want<ZV.ir?900:2500)));r=ZV.ir;
+    ZV.ir+=(want-ZV.ir)*(1-Math.exp(-dt/(want<ZV.ir?900:4500)));r=ZV.ir;
   }
   /* 쓰는 줄: 커서 앞 글은 왼쪽으로, 커서 뒤 글(자동으로 닫힌 따옴표 등)은 오른쪽으로 */
   zvText(fs);
