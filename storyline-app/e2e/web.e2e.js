@@ -848,3 +848,83 @@ test('집중 모드 밀물: 목표면 화면 거의 가득 · 넘기면 +몇 장
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('집중 모드 편의: 기호 바꾸기 · 옆 메모 · 인물 슬쩍 보기 · 보드 바꾸기 · 카드 찾기 · 마친 뒤 정리', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_IRIS_SHOTS;
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1300,height:850}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    const doyun=await p.evaluate(()=>S.characters.find(c=>c.name==='이도윤').id);
+    await p.evaluate(id=>{UIP.zenView='note';UI.sel=id;renderAll();zenOpen();zenNew()},doyun);
+    await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
+    const val=()=>p.evaluate(()=>ZEN.el.querySelector('.zta').value);
+    // 기호 바꾸기 (한 글자씩 친 것처럼)
+    await p.keyboard.type('서하린은--그래...');
+    assert.equal(await val(),'서하린은—그래…');
+    await p.keyboard.type('-');await p.keyboard.type('-');
+    assert.equal(await val(),'서하린은—그래…—');
+    await p.keyboard.press('Enter');await p.keyboard.type('---');
+    assert.ok(await p.evaluate(()=>ZEN.el.querySelector('.zta').value.endsWith('\n'+ZDIV)),'줄 처음 --- 는 그대로 구분선');
+    await p.keyboard.press('Control+KeyZ');await p.keyboard.press('Control+KeyZ');      // 구분선은 지우고
+    await p.evaluate(()=>{const t=ZEN.el.querySelector('.zta');t.value='서하린은—그래…';t.dispatchEvent(new Event('input'));t.setSelectionRange(t.value.length,t.value.length)});
+    // 옆 메모
+    const n0=await p.evaluate(()=>S.cards.length),ids0=await p.evaluate(()=>ZEN.ids.length);
+    await p.keyboard.press('Alt+KeyM');
+    await p.locator('.zmemo input').waitFor();
+    await p.keyboard.type('나중에: 우산 복선');await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>!document.querySelector('.zmemo'));
+    assert.equal(await p.evaluate(()=>S.cards.length),n0+1);
+    assert.equal(await p.evaluate(()=>ZEN.ids.length),ids0,'넘기는 순서에는 안 끼움');
+    assert.ok(await p.evaluate(()=>{const c=S.cards.find(x=>x.text==='나중에: 우산 복선');return c&&kindDest(kindOf(c.kind))==='wiki'}),'메모 분류로');
+    assert.ok(await p.evaluate(()=>document.activeElement.classList.contains('zta')),'쓰던 자리로');
+    // 인물 슬쩍 보기: 커서 가까이 나온 서하린이 먼저
+    await p.keyboard.press('Alt+KeyI');
+    await p.locator('.zpeek').waitFor();
+    assert.equal(await p.locator('.zpeek .zphead b').textContent(),'서하린');
+    assert.match(await p.locator('.zpeek .zpbody').textContent(),/상속녀/);
+    if(shot)await p.screenshot({path:shot+'/zen-peek.png'});
+    await p.locator('.zpeek .zpchips button',{hasText:'이도윤'}).click();
+    assert.equal(await p.locator('.zpeek .zphead b').textContent(),'이도윤');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.zpeek').count(),0);
+    assert.ok(await p.evaluate(()=>!!ZEN),'Esc 는 슬쩍 보기만 닫음');
+    // 카드 찾기
+    await p.evaluate(()=>{zenNew();const t=ZEN.el.querySelector('.zta');t.value='빗속의 골목에서 만난 사람';t.dispatchEvent(new Event('input'))});
+    await p.evaluate(()=>zenNew());
+    await p.keyboard.press('Alt+KeyJ');
+    await p.locator('.zjump input').waitFor();
+    await p.keyboard.type('그래');
+    if(shot){await p.waitForTimeout(200);await p.screenshot({path:shot+'/zen-jump.png'});await p.locator('.zjump input').focus()}
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>!document.querySelector('.zjump')&&ZEN.el.querySelector('.zta').value.startsWith('서하린은'));
+    await p.waitForTimeout(80);
+    assert.equal(await p.evaluate(()=>ZEN.el.querySelector('.zta').selectionStart),5,'찾은 글자 자리에 커서');
+    // 보드 바꾸기
+    await p.keyboard.press('Alt+ArrowDown');
+    await p.waitForFunction(id=>ZEN.key!==id,doyun);
+    const k1=await p.evaluate(()=>ZEN.key);
+    await p.mouse.move(300,300);await p.mouse.move(330,330);      // 쓰는 동안 숨은 위쪽 막대를 마우스를 움직여 다시
+    await p.locator('#zen .zinfo').click();
+    await p.locator('.pop .pi',{hasText:'이도윤'}).click();
+    await p.waitForFunction(id=>ZEN.key===id,doyun);
+    assert.notEqual(k1,doyun);
+    // 마친 뒤 정리
+    await p.keyboard.press('Escape');
+    await p.locator('.zsum').waitFor();
+    assert.equal(await p.evaluate(()=>!!ZEN),false);
+    const rows=await p.locator('.zsum .zsrow2').count();
+    assert.ok(rows>=3,`이번에 쓴 카드 (${rows})`);
+    if(shot)await p.screenshot({path:shot+'/zen-summary.png'});
+    await p.locator('.zsum .zsrow2',{hasText:'빗속의 골목'}).locator('.zsstar').click();
+    assert.ok(await p.evaluate(()=>S.cards.find(c=>c.text==='빗속의 골목에서 만난 사람').star));
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.zsum').count(),0);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

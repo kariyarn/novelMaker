@@ -307,3 +307,53 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .ztb.over .tv{color:var(--acc);font-weight:700}
 .ztb .tv{min-width:0}
 @media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell,.ztide.spill .zspill{animation:none;transition:none}}
+/* 집중 모드 편의 도구 (features/zenTools.js) */
+button.zinfo{font:inherit;font-size:.9em;cursor:pointer;min-width:0}
+button.zinfo:hover{color:var(--ink)}
+.zinfo .zbsw{font-size:.85em;opacity:.55;margin-left:-3px}
+.zmemo{position:absolute;left:0;right:0;margin:0 auto;bottom:64px;z-index:6;display:flex;align-items:center;gap:10px;width:min(620px,calc(100vw - 40px));padding:8px 10px 8px 16px;border-radius:14px;background:var(--panel);box-shadow:0 16px 44px rgba(0,0,0,.22),0 0 0 .5px var(--line);animation:popin .14s var(--ease)}
+.zmemo b{font-size:.88em;color:var(--acc);white-space:nowrap}
+.zmemo input{flex:1;min-width:0;border:0;background:transparent;font-size:1em;padding:6px 2px;outline:none}
+.zth{font-size:.78em;color:var(--sub);white-space:nowrap}
+.zpeek{position:absolute;top:70px;right:20px;z-index:5;width:min(320px,calc(100vw - 40px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 16px 44px rgba(0,0,0,.18),0 0 0 .5px var(--line);font-size:.9em;animation:popin .14s var(--ease)}
+#zen.zstack .zpeek{top:112px}
+.zphead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
+.zphead i,.zpchips i{width:9px;height:9px;border-radius:50%;flex:none}
+.zphead b{font-size:1.05em}
+.zprole{color:var(--sub);font-size:.9em}
+.zpx{background:transparent;padding:2px 6px;min-width:0;color:var(--sub)}
+.zpchips{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 8px}
+.zpchips button{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:.88em;background:transparent;box-shadow:0 0 0 .5px var(--line);min-width:0}
+.zpchips button.on{background:var(--acc);color:#fff;box-shadow:none}
+.zpbody{overflow:auto;padding:2px 16px 14px;line-height:1.55}
+.zpbody p{margin:0 0 8px;white-space:pre-wrap}
+.zpal{color:var(--sub);font-size:.9em;margin-bottom:8px}
+.zpt{font-size:.8em;font-weight:600;color:var(--sub);margin:10px 0 3px}
+.zpf{margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.zpf dt{color:var(--sub);font-size:.88em;white-space:nowrap}
+.zpf dd{margin:0;white-space:pre-wrap}
+.zpw{color:var(--ink)}
+.zpempty{color:var(--sub)}
+.zjump{position:absolute;left:0;right:0;margin:0 auto;top:14vh;z-index:6;width:min(560px,calc(100vw - 40px));max-height:62vh;display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.28),0 0 0 .5px var(--line);animation:popin .14s var(--ease)}
+.zjh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:.5px solid var(--line)}
+.zjh input{flex:1;min-width:0;border:0;background:transparent;font-size:1.05em;padding:6px 2px;outline:none}
+.zjl{overflow:auto;padding:6px}
+.zji{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;background:transparent;min-width:0;color:var(--ink)}
+.zji.zsel{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.zjn{color:var(--sub);font-size:.82em;font-variant-numeric:tabular-nums;min-width:2em;text-align:right}
+.zjt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zjt mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px}
+.zjc{font-size:.78em;color:var(--acc)}
+.zje{padding:14px;color:var(--sub);text-align:center}
+.zfoot>span:first-child{flex:none;white-space:nowrap}      /* 몇 번째 · 글자 수는 한 줄로 (안내 줄이 길어도) */
+.zsum{position:fixed;right:20px;bottom:20px;z-index:80;width:min(420px,calc(100vw - 40px));max-height:min(520px,70vh);display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.25),0 0 0 .5px var(--line);font-size:.92em;animation:popin .18s var(--ease)}
+.zshd{display:flex;align-items:center;padding:12px 12px 8px 16px}
+.zslist{overflow:auto;padding:0 8px}
+.zsrow2{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px}
+.zsrow2:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.zskind{display:inline-flex;align-items:center;gap:5px;flex:none;padding:2px 9px;border-radius:99px;font-size:.86em;background:transparent;box-shadow:0 0 0 .5px var(--line);min-width:0;color:var(--ink)}
+.zskind i{width:9px;height:9px;border-radius:50%}
+.zstx{flex:1;min-width:0;text-align:left;background:transparent;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.zsstar{background:transparent;min-width:0;padding:2px 6px;color:var(--sub);font-size:1.05em}
+.zsstar.on{color:#e0a100}
+.zsft{display:flex;align-items:center;gap:10px;padding:10px 12px 12px 16px;color:var(--sub);font-size:.88em;border-top:.5px solid var(--line);margin-top:6px}

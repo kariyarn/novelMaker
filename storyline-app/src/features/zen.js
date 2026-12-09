@@ -2,7 +2,7 @@
 let ZEN=null;
 const zenCards=()=>ZEN.ids.map(cardById).filter(Boolean);
 function zenOpen(startId){
-  if(ZEN)return;
+  if(ZEN)return;zenSumClose();      // 지난번 마친 뒤 정리가 떠 있으면 닫음
   if(!onBoard()||UI.folderView)return toast('집중 모드는 코르크보드에서 쓸 수 있어요');
   if(UI.mode==='all')return toast('전체 보기에서는 쓸 수 없어요 — 인물 보드에서 열어 주세요');
   const key=UI.sel;if(!(key==='none'||charById(key)))return;
