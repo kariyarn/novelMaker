@@ -510,7 +510,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),6);
+    assert.equal(await p.locator('#zen .zvch').count(),7);
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -807,6 +807,43 @@ test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 ·
     await p.keyboard.press('Control+KeyN');
     await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='iris'&&!!ZV.shut,id);      // ⌘N: 새 카드 · 셔터
     assert.ok(await p.evaluate(id=>cardById(id).text.includes('동그라미로'),id),'앞 카드 글은 그대로 저장');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집중 모드 창밖: 다 친 글자는 위에서 떨어져 맺힘 · 조합 중인 글자는 기다림 · ⌘N 은 와이퍼', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_IRIS_SHOTS;
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='glass';UIP.zenGlass={rain:2};zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='glass'&&document.activeElement===ZV.ta&&!ZV.wipe);      // 앞 카드를 닦는 와이퍼가 끝난 뒤
+    for(const ch of '창밖에는 비가 내리고 있었다')await p.keyboard.insertText(ch);
+    await p.waitForTimeout(150);
+    if(shot)await p.screenshot({path:shot+'/glass-fall.png'});
+    const st=await p.evaluate(()=>({n:ZV.drop.length,ok:ZV.drop.every(d=>typeof d==='number'),falling:ZV.drop.filter(d=>performance.now()-d<ZDROP).length}));
+    assert.equal(st.n,15);assert.ok(st.ok,'다 친 글자는 떨어지기 시작');assert.ok(st.falling>0,'막 친 글자는 아직 떨어지는 중');
+    await p.evaluate(()=>{ZV.comp=true;const ta=ZV.ta;ta.value+='ㄱ';ta.dispatchEvent(new Event('input'))});      // 한글 조합 중인 글자
+    await p.waitForTimeout(60);
+    assert.equal(await p.evaluate(()=>ZV.drop[ZV.drop.length-1]),null,'조합 중인 글자는 기다림');
+    await p.evaluate(()=>{ZV.comp=false});
+    await p.waitForTimeout(60);
+    assert.equal(await p.evaluate(()=>typeof ZV.drop[ZV.drop.length-1]),'number','조합이 끝나면 떨어짐');
+    await p.waitForTimeout(600);
+    if(shot)await p.screenshot({path:shot+'/glass-rest.png'});
+    const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
+    await p.keyboard.press('Control+KeyN');
+    await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='glass'&&!!ZV.wipe,id);      // ⌘N: 새 카드 · 와이퍼
+    await p.waitForTimeout(300);
+    if(shot)await p.screenshot({path:shot+'/glass-wipe.png'});
+    await p.waitForFunction(()=>!ZV.wipe);
+    assert.ok(await p.evaluate(id=>cardById(id).text.includes('창밖에는'),id),'앞 카드 글은 그대로 저장');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
