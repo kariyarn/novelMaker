@@ -810,3 +810,41 @@ test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 ·
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('집중 모드 밀물: 목표면 화면 거의 가득 · 넘기면 +몇 장과 넘침 · ⌘+ ⌘− ⌘0 글자 크기', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_IRIS_SHOTS;
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    const g=await p.evaluate(()=>{const g=zTideCount()+3;UIP.zenView='note';UIP.zenTide={on:true,goal:g};zenOpen();zenNew();return g});      // 예제 작품에 오늘 만든 카드가 있어서 그만큼 더해 목표로
+    const write=async t=>{await p.keyboard.insertText(t);await p.keyboard.press('Control+KeyN');await p.waitForTimeout(80)};
+    await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
+    for(let i=0;i<3;i++)await write(`장면 ${i}`);
+    await p.waitForTimeout(1600);
+    const tide=()=>p.evaluate(()=>{const w=ZEN.el.querySelector('.ztide');return{h:w.getBoundingClientRect().height,over:w.classList.contains('over'),tv:ZEN.el.querySelector('.ztb .tv').textContent}});
+    const a=await tide();
+    assert.ok(a.h>800*.8,`목표면 화면 거의 가득 (${a.h})`);assert.equal(a.over,false);assert.equal(a.tv,`${g}/${g}`);
+    await p.keyboard.insertText('넘친 장면');
+    assert.ok(await p.evaluate(()=>ZEN.el.querySelector('.ztide').classList.contains('spill')),'목표를 넘긴 카드에 글을 쓰면 넘침');
+    if(shot){await p.waitForTimeout(350);await p.screenshot({path:shot+'/tide-over.png'})}
+    await p.keyboard.press('Control+KeyN');await p.waitForTimeout(80);
+    const b=await tide();
+    assert.equal(b.over,true);assert.equal(b.tv,`${g}/${g} +1`);
+    // 글자 크기 단축키
+    const fs0=await p.evaluate(()=>zvFsGet());
+    await p.keyboard.press('Control+Equal');await p.keyboard.press('Control+Equal');
+    assert.equal(await p.evaluate(()=>zvFsGet()),fs0+4);
+    await p.keyboard.press('Control+Minus');
+    assert.equal(await p.evaluate(()=>zvFsGet()),fs0+2);
+    assert.match(await p.locator('#toast').textContent(),/글자 크기/);
+    await p.keyboard.press('Control+Digit0');
+    assert.equal(await p.evaluate(()=>zvFsGet()),26);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

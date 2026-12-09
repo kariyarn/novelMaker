@@ -289,11 +289,21 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 @media (pointer: coarse){.zctl .zvch{height:36px;min-width:36px}.zseg button{min-height:34px}}
 @media (prefers-reduced-motion:reduce){.zvc{animation:none}}
 /* 밀물 (features/zenTide.js): 바닥에서 차오르는 물. 배경(.zbk) 안이라 글 · 포스트잇 아래에 깔림 */
-.ztide{--tide:0;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 42vh + 6px);pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--acc) 20%,transparent),color-mix(in srgb,var(--acc) 9%,transparent));transition:height 1.4s cubic-bezier(.3,.7,.2,1)}
-.ztide .zwave{position:absolute;left:0;right:0;top:-13px;height:14px;background:color-mix(in srgb,var(--acc) 9%,transparent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;animation:ztw 7s linear infinite}
-.ztide .zwave.z2{opacity:.7;-webkit-mask-size:180px 14px;mask-size:180px 14px;animation-duration:11s;animation-direction:reverse}
-@keyframes ztw{to{-webkit-mask-position:360px 0;mask-position:360px 0}}
+.ztide{--tide:0;--wv:14px;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 86vh + 6px);pointer-events:none;transition:height 1.4s cubic-bezier(.3,.7,.2,1)}      /* 목표에 닿으면 화면 거의 가득 (위쪽 막대 아래까지) */
+/* 물결 두 겹: 겹마다 물결 꼭대기부터 바닥까지 한 덩어리라 물결과 물 사이에 이음매(직선)가 생기지 않음 */
+.ztide .zwave{position:absolute;left:0;right:0;bottom:0;top:calc(1px - var(--wv));background:linear-gradient(to top,color-mix(in srgb,var(--acc) 12%,transparent),color-mix(in srgb,var(--acc) 6%,transparent));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px var(--wv),linear-gradient(#000,#000) 0 calc(var(--wv) - 1px)/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px var(--wv),linear-gradient(#000,#000) 0 calc(var(--wv) - 1px)/100% 100% no-repeat;animation:ztw 7s linear infinite}
+.ztide .zwave.z2{opacity:.75;-webkit-mask-size:180px var(--wv),100% 100%;mask-size:180px var(--wv),100% 100%;animation-duration:11s;animation-direction:reverse}
+@keyframes ztw{to{-webkit-mask-position:360px 0,0 calc(var(--wv) - 1px);mask-position:360px 0,0 calc(var(--wv) - 1px)}}
 .ztide.swell{animation:zswell 1.6s ease-out}
 @keyframes zswell{30%{filter:brightness(1.25) saturate(1.4);transform:translateY(-10px)}100%{filter:none;transform:none}}
+/* 넘침: 목표를 넘기면 물결이 높고 빨라지고, 한 장 더 쓸 때마다 위로 찰랑 넘쳐흐름 */
+.ztide.over{--wv:22px}
+.ztide.over .zwave{animation-duration:4s}.ztide.over .zwave.z2{animation-duration:6s}
+.ztide .zspill{position:absolute;left:0;right:0;top:0;height:36px;opacity:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--acc) 22%,transparent),transparent)}
+.ztide.spill .zspill{animation:zspill 1.8s ease-out}
+@keyframes zspill{20%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translateY(-2px)}}
+.ztb.over .tv{color:var(--acc);font-weight:700}
 .ztb .tv{min-width:0}
-@media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell,.ztide.spill .zspill{animation:none;transition:none}}

@@ -91,7 +91,7 @@ function zenSetPanel(){
   const v=zvCurView(),op=UIP.zenOp===undefined?94:UIP.zenOp,row=(name,...kids)=>h('div',{class:'zsrow'},h('span',{class:'zcl'},name),h('div',{class:'zsv'},...kids));
   const span=zvSpanCtl();
   return h('div',{class:'zset',role:'dialog','aria-label':'집중 모드 설정',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
-    row('글자 크기',h('button',{title:'글자 작게 (⌘−)',onclick:()=>zenSetFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},zvFsGet()),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>zenSetFs(zvFsGet()+2)},'A＋')),
+    row('글자 크기',h('button',{title:'글자 작게 (⌘− · ⌘0 처음 크기)',onclick:()=>zenSetFs(zvFsGet()-2)},'A−'),h('b',{class:'zfsv'},zvFsGet()),h('button',{title:'글자 크게 (⌘＋)',onclick:()=>zenSetFs(zvFsGet()+2)},'A＋')),
     span?row(v==='rain'?'한 줄 높이':'한 줄 너비',span):null,
     v==='note'?row('배경',h('input',{type:'range',min:30,max:100,step:2,value:op,title:'포스트잇 바깥(배경)이 얼마나 가려질지 · 오른쪽으로 갈수록 진해요',oninput:e=>{UIP.zenOp=+e.target.value;zenVars()},onchange:()=>saveUIP()})):null,
     ...zvOpts().map(o=>row(o.title,h('div',{class:'zseg'},...o.items.map(([,n,on,fn])=>h('button',{class:on?'on':'',onclick:e=>{fn();const seg=e.currentTarget.parentNode;[...seg.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},n))))));
@@ -131,7 +131,8 @@ document.addEventListener('keydown',e=>{
   if(e.altKey&&k==='KeyR'){e.preventDefault();e.stopPropagation();zenRandom();return}
   if(e.altKey&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();e.stopPropagation();const d=k==='ArrowLeft'?-1:1;zenGo(ZEN.i+(zvVertical()?-d:d));return}      // 세로쓰기 보기에서는 앞 카드가 오른쪽에 있어서 반대로 (⌥→ 앞 카드)
   if(((e.metaKey||e.ctrlKey)||altNewKey(e))&&k==='KeyN'){e.preventDefault();e.stopPropagation();zenNew();return}
-  if((e.metaKey||e.ctrlKey)&&(k==='Equal'||k==='NumpadAdd'||k==='Minus'||k==='NumpadSubtract')){e.preventDefault();e.stopPropagation();zenSetFs(zvFsGet()+(k==='Equal'||k==='NumpadAdd'?2:-2));return}
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&/^(Equal|NumpadAdd|Minus|NumpadSubtract|Digit0|Numpad0)$/.test(k)){      // ⌘+ · ⌘− 글자 크기 · ⌘0 처음 크기
+    e.preventDefault();e.stopPropagation();zenSetFs(/0$/.test(k)?zvFsDef():zvFsGet()+(k==='Equal'||k==='NumpadAdd'?2:-2));toast(`글자 크기 ${zvFsGet()}`);return}
   if((e.metaKey||e.ctrlKey)&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();e.stopPropagation();const rid=ZEN.ids[ZEN.i],U=zUnit(rid);if(!U.length)return;
     (async()=>{const any=U.some(c=>(c.text||'').trim());
       if(any&&!await askConfirm(U.length>1?`이어 쓴 카드 ${U.length}장을 모두 삭제할까요? 휴지통에서 되살릴 수 있어요.`:'이 카드를 삭제할까요? 휴지통에서 되살릴 수 있어요.',{ok:'삭제',danger:true}))return;
