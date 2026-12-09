@@ -510,7 +510,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),5);
+    assert.equal(await p.locator('#zen .zvch').count(),6);
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -769,6 +769,44 @@ test('웹: claude.ai 커넥터가 서버 제안함에 넣은 제안이 지금 �
     await new Promise(r=>setTimeout(r,500));      // 지우기 요청이 끝날 때까지
     assert.deepEqual(sb.db('u1').inbox.map(r=>r.work),['다른작품']);      // 지금 작품 것만 받아서 지움 · 다른 작품 것은 남김
     assert.equal(await A.page.evaluate(()=>S.cards.some(c=>c.text==='다른 작품 제안')),false);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 · Enter · ⌘N 은 셔터 · 커서는 화면 한가운데', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_IRIS_SHOTS;      // 화면을 눈으로 볼 때: 사진을 남길 폴더
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='iris';zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='iris'&&!ZV.shut);      // 처음 열 때: 닫힌 데서 활짝
+    const full=await p.evaluate(()=>ZV.ir);
+    assert.ok(full>700,`처음엔 활짝 (${full})`);
+    const type=async(str,ms)=>{for(const ch of str){await p.keyboard.insertText(ch);await p.waitForTimeout(ms)}};
+    await type('비가 오는 밤이었다 그는 우산을 접고 골목으로 들어섰다 아무도 따라오지 않았다',45);
+    const narrow=await p.evaluate(()=>ZV.ir);
+    assert.ok(narrow<full*.6,`빨리 치면 좁아짐 (${narrow})`);
+    if(shot)await p.screenshot({path:shot+'/iris-narrow.png'});
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(200);
+    assert.ok(await p.evaluate(()=>ZV.ir<5&&!!ZV.shut),'Enter: 셔터가 끝까지 닫힘');
+    await p.waitForFunction(()=>!ZV.shut&&ZV.ir>700);      // 다시 활짝
+    await type('새 줄',40);
+    assert.equal(await p.evaluate(()=>ZV.ta.value.split('\n').pop()),'새 줄');
+    await p.waitForTimeout(3500);
+    assert.ok(await p.evaluate(()=>ZV.ir)>narrow+100,'쉬면 다시 열림');
+    await p.evaluate(()=>{UIP.zenIris={shape:'round'};});await type('동그라미로 바꿔서 조금 더 빨리 써 보는 중',40);
+    if(shot)await p.screenshot({path:shot+'/iris-round.png'});
+    const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
+    await p.keyboard.press('Control+KeyN');
+    await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='iris'&&!!ZV.shut,id);      // ⌘N: 새 카드 · 셔터
+    assert.ok(await p.evaluate(id=>cardById(id).text.includes('동그라미로'),id),'앞 카드 글은 그대로 저장');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
