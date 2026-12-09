@@ -521,7 +521,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zmore').click();await p.locator('#zen .zset').waitFor();
     const rowN=()=>p.locator('#zen .zset .zcl',{hasText:'마르는 시간'}).count();
     assert.equal(await rowN(),1);
-    await p.locator('#zen .zset').getByRole('button',{name:'끄기'}).click();
+    await p.locator('#zen .zset .zsrow',{has:p.locator('.zcl',{hasText:'먹 번짐'})}).getByRole('button',{name:'끄기'}).click();      // ‘기호 바꾸기’ 줄에도 끄기가 있어서 먹 번짐 줄에서
     assert.equal(await p.evaluate(()=>UIP.zenInkB),0);assert.equal(await rowN(),0);
     await p.locator('#zen .zset').getByRole('button',{name:'진하게'}).click();
     assert.equal(await p.evaluate(()=>UIP.zenInkB),8);assert.equal(await rowN(),1);
