@@ -289,11 +289,71 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 @media (pointer: coarse){.zctl .zvch{height:36px;min-width:36px}.zseg button{min-height:34px}}
 @media (prefers-reduced-motion:reduce){.zvc{animation:none}}
 /* 밀물 (features/zenTide.js): 바닥에서 차오르는 물. 배경(.zbk) 안이라 글 · 포스트잇 아래에 깔림 */
-.ztide{--tide:0;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 42vh + 6px);pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--acc) 20%,transparent),color-mix(in srgb,var(--acc) 9%,transparent));transition:height 1.4s cubic-bezier(.3,.7,.2,1)}
-.ztide .zwave{position:absolute;left:0;right:0;top:-13px;height:14px;background:color-mix(in srgb,var(--acc) 9%,transparent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px 14px;animation:ztw 7s linear infinite}
-.ztide .zwave.z2{opacity:.7;-webkit-mask-size:180px 14px;mask-size:180px 14px;animation-duration:11s;animation-direction:reverse}
-@keyframes ztw{to{-webkit-mask-position:360px 0;mask-position:360px 0}}
+.ztide{--tide:0;--wv:14px;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 86vh + 6px);pointer-events:none;transition:height 1.4s cubic-bezier(.3,.7,.2,1)}      /* 목표에 닿으면 화면 거의 가득 (위쪽 막대 아래까지) */
+/* 물결 두 겹: 겹마다 물결 꼭대기부터 바닥까지 한 덩어리라 물결과 물 사이에 이음매(직선)가 생기지 않음 */
+.ztide .zwave{position:absolute;left:0;right:0;bottom:0;top:calc(1px - var(--wv));background:linear-gradient(to top,color-mix(in srgb,var(--acc) 12%,transparent),color-mix(in srgb,var(--acc) 6%,transparent));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px var(--wv),linear-gradient(#000,#000) 0 calc(var(--wv) - 1px)/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 7 Q30 0 60 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") repeat-x 0 0/120px var(--wv),linear-gradient(#000,#000) 0 calc(var(--wv) - 1px)/100% 100% no-repeat;animation:ztw 7s linear infinite}
+.ztide .zwave.z2{opacity:.75;-webkit-mask-size:180px var(--wv),100% 100%;mask-size:180px var(--wv),100% 100%;animation-duration:11s;animation-direction:reverse}
+@keyframes ztw{to{-webkit-mask-position:360px 0,0 calc(var(--wv) - 1px);mask-position:360px 0,0 calc(var(--wv) - 1px)}}
 .ztide.swell{animation:zswell 1.6s ease-out}
 @keyframes zswell{30%{filter:brightness(1.25) saturate(1.4);transform:translateY(-10px)}100%{filter:none;transform:none}}
+/* 넘침: 목표를 넘기면 물결이 높고 빨라지고, 한 장 더 쓸 때마다 위로 찰랑 넘쳐흐름 */
+.ztide.over{--wv:22px}
+.ztide.over .zwave{animation-duration:4s}.ztide.over .zwave.z2{animation-duration:6s}
+.ztide .zspill{position:absolute;left:0;right:0;top:0;height:36px;opacity:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--acc) 22%,transparent),transparent)}
+.ztide.spill .zspill{animation:zspill 1.8s ease-out}
+@keyframes zspill{20%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translateY(-2px)}}
+.ztb.over .tv{color:var(--acc);font-weight:700}
 .ztb .tv{min-width:0}
-@media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell,.ztide.spill .zspill{animation:none;transition:none}}
+/* 집중 모드 편의 도구 (features/zenTools.js) */
+button.zinfo{font:inherit;font-size:.9em;cursor:pointer;min-width:0}
+button.zinfo:hover{color:var(--ink)}
+.zinfo .zbsw{font-size:.85em;opacity:.55;margin-left:-3px}
+.zmemo{position:absolute;left:0;right:0;margin:0 auto;bottom:64px;z-index:6;display:flex;align-items:center;gap:10px;width:min(620px,calc(100vw - 40px));padding:8px 10px 8px 16px;border-radius:14px;background:var(--panel);box-shadow:0 16px 44px rgba(0,0,0,.22),0 0 0 .5px var(--line);animation:popin .14s var(--ease)}
+.zmemo b{font-size:.88em;color:var(--acc);white-space:nowrap}
+.zmemo input{flex:1;min-width:0;border:0;background:transparent;font-size:1em;padding:6px 2px;outline:none}
+.zth{font-size:.78em;color:var(--sub);white-space:nowrap}
+.zpeek{position:absolute;top:70px;right:20px;z-index:5;width:min(320px,calc(100vw - 40px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 16px 44px rgba(0,0,0,.18),0 0 0 .5px var(--line);font-size:.9em;animation:popin .14s var(--ease)}
+#zen.zstack .zpeek{top:112px}
+.zphead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
+.zphead i,.zpchips i{width:9px;height:9px;border-radius:50%;flex:none}
+.zphead b{font-size:1.05em}
+.zprole{color:var(--sub);font-size:.9em}
+.zpx{background:transparent;padding:2px 6px;min-width:0;color:var(--sub)}
+.zpchips{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 8px}
+.zpchips button{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:.88em;background:transparent;box-shadow:0 0 0 .5px var(--line);min-width:0}
+.zpchips button.on{background:var(--acc);color:#fff;box-shadow:none}
+.zpbody{overflow:auto;padding:2px 16px 14px;line-height:1.55}
+.zpbody p{margin:0 0 8px;white-space:pre-wrap}
+.zpal{color:var(--sub);font-size:.9em;margin-bottom:8px}
+.zpt{font-size:.8em;font-weight:600;color:var(--sub);margin:10px 0 3px}
+.zpf{margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.zpf dt{color:var(--sub);font-size:.88em;white-space:nowrap}
+.zpf dd{margin:0;white-space:pre-wrap}
+.zpw{color:var(--ink)}
+.zpempty{color:var(--sub)}
+.zjump{position:absolute;left:0;right:0;margin:0 auto;top:14vh;z-index:6;width:min(560px,calc(100vw - 40px));max-height:62vh;display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.28),0 0 0 .5px var(--line);animation:popin .14s var(--ease)}
+.zjh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:.5px solid var(--line)}
+.zjh input{flex:1;min-width:0;border:0;background:transparent;font-size:1.05em;padding:6px 2px;outline:none}
+.zjl{overflow:auto;padding:6px}
+.zji{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;background:transparent;min-width:0;color:var(--ink)}
+.zji.zsel{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.zjn{color:var(--sub);font-size:.82em;font-variant-numeric:tabular-nums;min-width:2em;text-align:right}
+.zjt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zjt mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px}
+.zjc{font-size:.78em;color:var(--acc)}
+.zje{padding:14px;color:var(--sub);text-align:center}
+.zfoot>span:first-child{flex:none;white-space:nowrap}      /* 몇 번째 · 글자 수는 한 줄로 (안내 줄이 길어도) */
+.zsum{position:fixed;right:20px;bottom:20px;z-index:80;width:min(420px,calc(100vw - 40px));max-height:min(520px,70vh);display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.25),0 0 0 .5px var(--line);font-size:.92em;animation:popin .18s var(--ease)}
+.zshd{display:flex;align-items:center;padding:12px 12px 8px 16px}
+.zslist{overflow:auto;padding:0 8px}
+.zsrow2{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px}
+.zsrow2:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.zskind{display:inline-flex;align-items:center;gap:5px;flex:none;padding:2px 9px;border-radius:99px;font-size:.86em;background:transparent;box-shadow:0 0 0 .5px var(--line);min-width:0;color:var(--ink)}
+.zskind i{width:9px;height:9px;border-radius:50%}
+.zstx{flex:1;min-width:0;text-align:left;background:transparent;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.zsstar{background:transparent;min-width:0;padding:2px 6px;color:var(--sub);font-size:1.05em}
+.zsstar.on{color:#e0a100}
+.zsft{display:flex;align-items:center;gap:10px;padding:10px 12px 12px 16px;color:var(--sub);font-size:.88em;border-top:.5px solid var(--line);margin-top:6px}
