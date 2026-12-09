@@ -510,7 +510,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),6);
+    assert.equal(await p.locator('#zen .zvch').count(),7);
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -807,6 +807,43 @@ test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 ·
     await p.keyboard.press('Control+KeyN');
     await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='iris'&&!!ZV.shut,id);      // ⌘N: 새 카드 · 셔터
     assert.ok(await p.evaluate(id=>cardById(id).text.includes('동그라미로'),id),'앞 카드 글은 그대로 저장');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집중 모드 기차: 글자는 날아와 붙고 · 문장을 끝내면 기차처럼 떠나 테이프로 펼쳐짐 · 조합 중에는 다시 날아오지 않음 · ⌘N 은 테이프를 걷어 냄', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_IRIS_SHOTS;
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='train';zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='train'&&document.activeElement===ZV.ta);
+    await p.evaluate(()=>{ZV.tapes.length=0;ZV.trains.length=0});
+    const type=async(str,ms)=>{for(const ch of str){await p.keyboard.insertText(ch);await p.waitForTimeout(ms)}};
+    await type('비가 그쳤다.',60);
+    assert.equal(await p.evaluate(()=>ZV.trains.length),0,'마침표만으로는 아직');
+    await type(' ',30);await p.waitForTimeout(50);
+    assert.equal(await p.evaluate(()=>ZV.trains.length),1,'마침표 뒤 띄어쓰기: 기차 출발');
+    await type('골목 끝을 오래 바라보았다. 아무도',60);
+    if(shot)await p.screenshot({path:shot+'/train-go.png'});
+    await p.evaluate(()=>{const ta=ZV.ta;ta.value=ta.value.slice(0,-1)+'돈';ta.dispatchEvent(new Event('input'))});      // 한글 조합: 마지막 글자만 바뀜
+    assert.ok(await p.evaluate(()=>performance.now()-ZV.times[ZV.times.length-1]>40),'조합으로 바뀐 글자는 다시 날아오지 않음');
+    await p.waitForFunction(()=>ZV.tapes.length>=2,null,{timeout:8000});      // 떠난 문장은 테이프로
+    await p.waitForTimeout(900);
+    if(shot)await p.screenshot({path:shot+'/train-tapes.png'});
+    const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
+    await p.keyboard.press('Control+KeyN');
+    await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='train',id);
+    assert.ok(await p.evaluate(()=>ZV.tapes.length>0&&ZV.tapes.every(r=>r.out)),'⌘N: 테이프를 걷어 냄');
+    assert.equal(await p.evaluate(()=>ZV.trains.length),1,'쓰던 줄은 기차로 떠남');
+    await p.waitForFunction(()=>!ZV.tapes.some(r=>r.out),null,{timeout:5000}).catch(()=>{});
+    assert.ok(await p.evaluate(id=>cardById(id).text.includes('골목 끝을'),id),'앞 카드 글은 그대로 저장');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
