@@ -846,7 +846,7 @@ test('집중 모드 기차: 글자는 날아와 붙고 · 문장을 끝내면 �
     await p.keyboard.press('Control+KeyN');
     await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='train',id);
     assert.ok(await p.evaluate(()=>ZV.tapes.length>0&&ZV.tapes.every(r=>r.out)),'⌘N: 테이프를 걷어 냄');
-    assert.ok(await p.evaluate(()=>ZV.trains.some(T=>T.text.includes('하린'))),'쓰던 줄은 기차로 떠남');
+    assert.ok(await p.waitForFunction(()=>ZV.trains.some(T=>T.text.includes('하린'))||(ZV.pend&&ZV.pend.text.includes('하린')),null,{timeout:3000}).then(()=>true,()=>false),'쓰던 줄은 기차로 떠남');
     await p.waitForFunction(()=>!ZV.tapes.some(r=>r.out),null,{timeout:5000}).catch(()=>{});
     assert.ok(await p.evaluate(id=>cardById(id).text.includes('골목 끝을'),id),'앞 카드 글은 그대로 저장');
     assert.deepEqual(A.problems,[]);

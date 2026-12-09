@@ -115,7 +115,7 @@ function zvMount(ta,rid){
       ZV.tapes.forEach((r,k)=>{if(!r.out)r.out=now+k*60});
       const ls=zvTrainStart(old.text),line=old.text.slice(ls);if(line.trim())ZV.pend={text:line,x:old.tx??null,s:ls};
     }
-    if(!was||old.rid!==rid){const t=ta.value.slice(0,zvTrainStart(ta.value)).split(/(?<=[.!?…。]["'”’)」』]*)\s+|\n+/).map(x=>x.trim()).filter(Boolean);ZV.seed=t.slice(-4)}      // 이 카드의 앞 문장들은 테이프로
+    if(!was||old.rid!==rid){const t=ta.value.slice(0,zvTrainStart(ta.value)).replace(/([.!?…。]["'”’)」』]*)\s+|\n+/g,'$1\n').split('\n').map(x=>x.trim()).filter(Boolean);ZV.seed=t.slice(-4)}      // 이 카드의 앞 문장들은 테이프로
   }
   ta.addEventListener('input',zvInput);
   ta.addEventListener('keydown',zvKey);
@@ -622,7 +622,7 @@ function zvClipPut(ch,i,x,y,rot,alpha,fs){      // x: 조각의 가운데
   c2.fillStyle=c.paper[1];c2.textAlign='center';c2.textBaseline='middle';c2.fillText(ch,0,c.f*.05);
 }
 function zvTrain(now,W,H){
-  const c2=ZV.ctx,D=ZV.dpr,fs=zvFsGet(),t=ZV.text,lh=fs*1.9,y=Math.round(H*.5),x0=Math.round(W*.16),dt=Math.min(50,now-(ZV.trT||now));ZV.trT=now;
+  const fs=zvFsGet(),t=ZV.text,lh=fs*1.9,y=Math.round(H*.5),x0=Math.round(W*.16),dt=Math.min(50,now-(ZV.trT||now));ZV.trT=now;
   if(ZV.seed){ZV.seed.forEach((s,k)=>zvTapeAdd(s,now+200+k*180));ZV.seed=null}
   zvTapes(now,W,H,fs,y);
   /* 쓰는 문장: 오른쪽에서 날아와 붙음 */
