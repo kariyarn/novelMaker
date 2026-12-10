@@ -796,7 +796,7 @@ test('집중 모드 지우개 부스러기: 지운 글자가 부서져 떨어짐
   }finally{await browser.close();srv.close()}
 });
 
-test('집중 모드 잠수: 쓴 글자만큼 블루홀 속으로 · 내려다보기 · 올려다보기 · 바탕에 맞춘 글자색 · 목표면 1,000m · 밀물과 바꾸기', {timeout:120000}, async()=>{
+test('집중 모드 잠수: 소용돌이에서만 · 이번 세션에 쓴 만큼 블루홀 속으로 · 내려다보기 · 올려다보기 · 바탕에 맞춘 글자색 · 바닥 200m', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
   const sb=fakeSupabase({key:CLOUD.key});
@@ -807,7 +807,7 @@ test('집중 모드 잠수: 쓴 글자만큼 블루홀 속으로 · 내려다보
     const p=A.page;
     await login(p);await appReady(p);await skipTour(p);
     await p.locator('#top').getByText('구상',{exact:true}).click();
-    const g=await p.evaluate(()=>{const g=zDiveChars()+40;UIP.zenView='type';UIP.zenTide={on:true,kind:'dive',dgoal:g};zenOpen();zenNew();return g});      // 예제 작품에 오늘 쓴 글자가 있어서 그만큼 더해 목표로
+    await p.evaluate(()=>{UIP.zenView='spiral';UIP.zenTide={on:true,kind:'dive',sgoal:120};zenOpen();zenNew()});      // 목표 120 = 새 카드 한 장(50) + 70자
     await p.locator('#zen .zdive canvas').waitFor();
     assert.equal(await p.locator('#zen .ztb .zti').textContent(),'🤿');
     await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
@@ -815,16 +815,18 @@ test('집중 모드 잠수: 쓴 글자만큼 블루홀 속으로 · 내려다보
     for(const ch of line.repeat(2))await p.keyboard.insertText(ch);
     await p.waitForTimeout(250);
     assert.ok(await p.evaluate(()=>ZD.v>0),'쓰는 동안 가라앉는 중');
+    assert.equal(await p.evaluate(()=>zDiveProg()),50+46,'이번 세션: 새 카드 한 장 50 + 공백 뺀 글자');
     if(shot)await p.screenshot({path:shot+'/dive-sinking.png'});
-    await p.waitForFunction(()=>ZD.f>.9995,null,{timeout:8000});
-    assert.match(await p.locator('#zen .zdepth').textContent(),/1,0\d\dm|1,000m/);
+    for(const ch of line.repeat(2))await p.keyboard.insertText(ch);
+    await p.waitForFunction(()=>ZD.f>1.05,null,{timeout:8000});
+    assert.match(await p.locator('#zen .zdepth').textContent(),/^− 2\d\dm$/,'바닥 200m 를 넘김');
+    assert.match(await p.locator('#toast').textContent(),/바닥 200m/);
     assert.ok(await p.evaluate(()=>ZEN.el.classList.contains('zdeep')),'깊으면 어두운 바탕');
     assert.equal(await p.evaluate(()=>ZV.ink),'#e4edf4','글자는 밝게');
-    assert.match(await p.locator('#toast').textContent(),/1,000m/);
-    for(const ch of line.repeat(1))await p.keyboard.insertText(ch);
-    await p.waitForTimeout(2500);
+    const corner=await p.evaluate(()=>{const c=ZEN.el.querySelector('.zdive canvas'),d=c.getContext('2d').getImageData(1,1,1,1).data;return (.2126*d[0]+.7152*d[1]+.0722*d[2])/255});
+    assert.ok(corner<.3,`깊을 때 화면 구석으로 밝은 바다가 비치지 않음 (${corner.toFixed(2)})`);
     if(shot)await p.screenshot({path:shot+'/dive-abyss.png'});
-    // 올려다보기: 처음엔 밝은 수면이 가득(어두운 글자) · 깊으면 빛이 작아짐(밝은 글자)
+    // 올려다보기: 깊으면 빛이 작아짐(밝은 글자) · 수면 가까이면 밝은 수면이 가득(어두운 글자)
     await p.mouse.move(300,300);await p.mouse.move(330,330);
     await p.locator('#zen .ztb').click();
     await p.locator('.pop .pi',{hasText:'올려다보기'}).click();
@@ -832,22 +834,31 @@ test('집중 모드 잠수: 쓴 글자만큼 블루홀 속으로 · 내려다보
     await p.waitForTimeout(300);
     assert.ok(await p.evaluate(()=>ZEN.el.classList.contains('zdeep')),'올려다보기 · 깊으면 밝은 글자');
     if(shot)await p.screenshot({path:shot+'/up-deep.png'});
-    await p.evaluate(()=>zTideSet({dgoal:zDiveChars()*40}));      // 목표를 크게 → 수면 가까이로 떠오름
+    await p.evaluate(()=>zTideSet({sgoal:zDiveProg()*40}));      // 목표를 크게 → 수면 가까이로 떠오름
     await p.waitForFunction(()=>ZD.f<.03&&ZEN.el.classList.contains('zlight'),null,{timeout:8000});
     assert.equal(await p.evaluate(()=>ZV.ink),'#1b1e24','밝은 수면 아래에서는 어두운 글자');
     if(shot){
       await p.screenshot({path:shot+'/up-surface.png'});
-      const at=async(f,v,name)=>{await p.evaluate(([f,v])=>{UIP.zenTide.dview=v;zTideSet({dgoal:Math.round(zDiveChars()/f)})},[f,v]);await p.waitForTimeout(4500);await p.screenshot({path:shot+'/'+name+'.png'})};
-      await at(.12,'up','up-120');await at(.4,'up','up-400');
-      await at(.025,'down','down-surface');await at(.12,'down','down-120');await at(.4,'down','down-400');await at(1.3,'down','down-1300');
+      const at=async(f,v,name)=>{await p.evaluate(([f,v])=>{UIP.zenTide.dview=v;zTideSet({sgoal:Math.round(zDiveProg()/f)})},[f,v]);await p.waitForTimeout(4500);await p.screenshot({path:shot+'/'+name+'.png'})};
+      await at(.3,'up','up-60');await at(.8,'up','up-160');
+      await at(.03,'down','down-surface');await at(.3,'down','down-60');await at(.8,'down','down-160');await at(1.3,'down','down-260');
     }
-    // 밀물로 바꾸기
+    // 다른 보기는 늘 밀물 (잠수를 고를 수 없음)
+    await p.evaluate(()=>zvSet('type'));
+    await p.waitForFunction(()=>!!ZEN.el.querySelector('.ztide')&&!ZEN.el.querySelector('.zdive')&&!ZEN.el.classList.contains('zdeep'));
+    assert.equal(await p.locator('#zen .ztb .zti').textContent(),'🌊');
+    await p.mouse.move(300,300);await p.mouse.move(330,330);
+    await p.locator('#zen .ztb').click();
+    assert.equal(await p.locator('.pop .pi',{hasText:'잠수'}).count(),0,'타자기에서는 잠수가 메뉴에 없음');
+    await p.keyboard.press('Escape');
+    // 소용돌이로 돌아오면 다시 잠수 · 메뉴에서 밀물로 바꾸기
+    await p.evaluate(()=>zvSet('spiral'));
+    await p.locator('#zen .zdive canvas').waitFor();
     await p.mouse.move(300,300);await p.mouse.move(330,330);
     await p.locator('#zen .ztb').click();
     await p.locator('.pop .pi',{hasText:'밀물'}).first().click();
-    await p.waitForFunction(()=>!!ZEN.el.querySelector('.ztide')&&!ZEN.el.querySelector('.zdive')&&!ZEN.el.classList.contains('zdeep'));
+    await p.waitForFunction(()=>!!ZEN.el.querySelector('.ztide')&&!ZEN.el.querySelector('.zdive'));
     assert.equal(await p.locator('#zen .ztb .zti').textContent(),'🌊');
-    assert.ok(g>0);
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });

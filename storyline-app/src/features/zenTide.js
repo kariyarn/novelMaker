@@ -3,11 +3,11 @@
    - 셈: 이 작품에서 오늘(자정부터) 만든, 글이 있는 카드 장수 (버린 카드 빼고). 카드를 만든 날짜로 세서 집중 모드를 껐다 켜도 이어지고, 자정에 0부터
    - 물은 어느 보기에서나 바닥에서 차오르고(목표면 화면 거의 가득), 목표에 닿으면 물결이 한 번 크게 일고 알림 (하루 한 번)
    - 넘침: 목표를 넘기면 버튼에 +몇 장, 물결이 높고 빨라지고, 한 장 더 쓸 때마다 위로 찰랑 넘쳐흐름
-   같은 버튼에서 '잠수'로 바꿀 수 있음 (UIP.zenTide.kind = 'tide' | 'dive'): 쓴 글자만큼 깊은 바다로 가라앉음 (아래 '잠수') */
-const ZTIDE_GOALS=[5,10,20,30],ZDIVE_GOALS=[1000,2000,3000,5000];
+   소용돌이 보기에서는 같은 버튼에서 '잠수'로 바꿀 수 있음 (UIP.zenTide.kind = 'tide' | 'dive'): 이번 세션에 쓴 만큼 블루홀 속으로 (아래 '잠수') */
+const ZTIDE_GOALS=[5,10,20,30],ZDIVE_GOALS=[500,1000,2000],ZDIVE_CARD=50,ZDIVE_BOTTOM=200;      // 잠수: 이번 세션 목표(글자) · 새 카드 한 장 = 50자 · 목표 = 바닥 200m
 const zTideOn=()=>!!(UIP.zenTide&&UIP.zenTide.on);
-const zDiveKind=()=>!!(UIP.zenTide&&UIP.zenTide.kind==='dive');
-const zDiveGoal=()=>(UIP.zenTide&&UIP.zenTide.dgoal)||2000;
+const zDiveKind=()=>!!(UIP.zenTide&&UIP.zenTide.kind==='dive')&&typeof zvCurView==='function'&&zvCurView()==='spiral';      // 잠수는 소용돌이 보기에서만 (다른 보기는 늘 밀물)
+const zDiveGoal=()=>{const g=UIP.zenTide&&UIP.zenTide.sgoal;return g>0?g:1000};
 const zTideGoal=()=>(UIP.zenTide&&UIP.zenTide.goal)||10;
 const zTideDay=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function zTideCount(){const t0=new Date().setHours(0,0,0,0);return S.cards.filter(c=>!c.discarded&&(c.created||0)>=t0&&(c.text||'').trim()).length}
@@ -19,15 +19,16 @@ function zenTideBtn(){
 }
 function zenTideMenu(btn){
   const on=zTideOn(),dive=zDiveKind(),g=dive?zDiveGoal():zTideGoal();
-  const kinds=[{title:'모양'},
+  const spiral=typeof zvCurView==='function'&&zvCurView()==='spiral';
+  const kinds=!spiral?[]:[{title:'모양 (소용돌이 보기에서만 고를 수 있어요)'},
     {label:'🌊 밀물 — 쓴 카드 장수만큼 물이 차오름',on:on&&!dive,fn:()=>zTideSet({on:true,kind:'tide'})},
     {label:'🤿 잠수 — 쓴 글자만큼 블루홀 속으로',on:on&&dive,fn:()=>zTideSet({on:true,kind:'dive'})},
     ...(dive?[{title:'보는 방식'},
       {label:'⬇ 내려다보기 — 해저를 보며 구멍 속으로',on:on&&zDiveView()==='down',fn:()=>zTideSet({on:true,dview:'down'})},
       {label:'⬆ 올려다보기 — 멀어지는 수면을 보며',on:on&&zDiveView()==='up',fn:()=>zTideSet({on:true,dview:'up'})}]:[]),'sep'];
-  const goals=dive?[{title:on?`잠수 · 오늘 ${zDiveChars().toLocaleString()} / ${g.toLocaleString()}자 · 목표면 심해 1,000m`:'잠수 · 오늘 목표 글자 수'},
-      ...ZDIVE_GOALS.map(n=>({label:`${n.toLocaleString()}자`,on:on&&g===n,fn:()=>zTideSet({on:true,dgoal:n})})),
-      {label:'직접 입력…',fn:async()=>{const n=parseInt(await askText('오늘 몇 자를 쓸까요? (공백 빼고 · 숫자)',String(g)),10);if(n>0)zTideSet({on:true,dgoal:Math.min(n,200000)})}}]
+  const goals=dive?[{title:on?`잠수 · 이번에 ${zDiveProg().toLocaleString()} / ${g.toLocaleString()} · 바닥 ${ZDIVE_BOTTOM}m`:'잠수 · 이번 세션 목표'},{title:`글자 수 + 새 카드 한 장에 ${ZDIVE_CARD}자 · 집중 모드를 열 때마다 수면부터`},
+      ...ZDIVE_GOALS.map(n=>({label:`${n.toLocaleString()}자`,on:on&&g===n,fn:()=>zTideSet({on:true,sgoal:n})})),
+      {label:'직접 입력…',fn:async()=>{const n=parseInt(await askText('이번에 몇 자를 쓸까요? (공백 빼고 · 새 카드 한 장은 50자로 셈)',String(g)),10);if(n>0)zTideSet({on:true,sgoal:Math.min(n,100000)})}}]
     :[{title:on?`밀물 · 오늘 ${zTideCount()} / ${g}장`:'밀물 · 오늘 목표 장수'},
       ...ZTIDE_GOALS.map(n=>({label:`${n}장`,on:on&&g===n,fn:()=>zTideSet({on:true,goal:n})})),
       {label:'직접 입력…',fn:async()=>{const n=parseInt(await askText('오늘 몇 장을 쓸까요? (숫자)',String(g)),10);if(n>0)zTideSet({on:true,goal:Math.min(n,500)})}}];
@@ -56,7 +57,8 @@ function zenTideUpdate(){
 }
 
 /* ============ 잠수: 오늘 쓴 글자만큼 블루홀 속으로 ============
-   - 셈: 오늘 만든 카드(밀물과 같음)의 글자 수 (공백 빼고). 목표 글자 수 = 수심 1,000m. 오른쪽 아래에 수심 숫자 하나
+   - 소용돌이 보기에서만 고를 수 있음 (다른 보기에서는 늘 밀물)
+   - 셈: 이번 세션(집중 모드를 열고 닫을 때까지)에 늘어난 글자 수 + 새 카드 한 장에 50자. 목표 = 바닥 200m (넘기면 더 깊이). 오른쪽 아래에 수심 숫자 하나
    - 화면 한가운데에 둥근 구멍(블루홀). 구멍 벽은 울퉁불퉁한 고리가 겹겹이 (원근: 먼 고리일수록 작게). 물빛은 테마 강조색: 얕은 곳은 밝게, 깊을수록 어둡게
    - 보는 방식 (UIP.zenTide.dview)
      · 내려다보기('down', 처음 값): 해저를 보며 들어감. 처음엔 위에서 구멍을 내려다보다가, 쓸수록 구멍 속으로. 벽 고리가 바깥으로 밀려나 사라지고 가운데는 늘 어두운 깊이
@@ -67,9 +69,14 @@ function zenTideUpdate(){
 let ZD=null;      // {f, v, n, parts, bubbles, raf, el, ...} 화면을 다시 그려도 이어 감
 const ZDH={R:30,S:6,near:2.2,far:170,lens:.2,top:13,surf:3};      // 구멍 반지름(m) · 고리 간격 · 보이는 거리 · 렌즈(화면 반대각선에 곱함) · 내려다보기 처음 높이 · 올려다보기 처음 깊이
 const zDiveView=()=>UIP.zenTide&&UIP.zenTide.dview==='up'?'up':'down';
-function zDiveChars(){const t0=new Date().setHours(0,0,0,0);let n=0;for(const c of S.cards)if(!c.discarded&&(c.created||0)>=t0&&c.text)n+=c.text.replace(/\s/g,'').length;return n}
+/* 이번 세션(집중 모드를 연 뒤)의 셈: 늘어난 글자 수(features/zenTools.js zenStatIn · 붙여 넣은 글 빼고) + 글이 있는 새 카드 한 장에 50자 */
+function zDiveProg(){
+  if(!ZEN||!ZEN.st)return 0;let cards=0;
+  for(const id of ZEN.made){const c=cardById(id);if(c&&!c.discarded&&(c.text||'').trim())cards++}
+  return Math.max(0,ZEN.st.add)+cards*ZDIVE_CARD;
+}
 /* 물빛 (테마 강조색): 수심(m) → 색. 얕으면 흰색을 섞어 밝게, 깊으면 어둡게. [수심, 흰색 섞기(+) · 어둡게(−)] */
-const ZDIVE_STOPS=[[0,.62],[60,.38],[200,.08],[450,-.45],[1000,-.8],[1600,-.93]];
+const ZDIVE_STOPS=[[0,.62],[12,.38],[40,.08],[90,-.45],[200,-.8],[320,-.93]];
 function zDiveColor(m){
   const S0=ZD.stops;if(m<=0)return S0[0][1];
   for(let k=1;k<S0.length;k++){const [m1,c1]=S0[k];if(m<=m1){const [m0,c0]=S0[k-1],u=(m-m0)/(m1-m0);return c0.map((v,j)=>v+(c1[j]-v)*u)}}
@@ -79,7 +86,7 @@ const zMix=(a,b,k)=>a.map((v,j)=>v+(b[j]-v)*k);
 const zRgb=c=>`rgb(${c.map(Math.round)})`;
 function zenDiveOff(){if(!ZEN)return;const w=ZEN.el.querySelector('.zdive');if(w)w.remove();ZEN.el.classList.remove('zdeep','zlight');if(ZD&&ZD.raf){cancelAnimationFrame(ZD.raf);ZD.raf=0}}
 function zenDiveUpdate(){
-  const el=ZEN.el,n=zDiveChars(),g=zDiveGoal(),tv=el.querySelector('.ztb .tv');
+  const el=ZEN.el,n=zDiveProg(),g=zDiveGoal(),tv=el.querySelector('.ztb .tv');
   if(ZD&&ZD.zen!==ZEN){if(ZD.raf)cancelAnimationFrame(ZD.raf);ZD=null}      // 집중 모드를 새로 열 때마다 수면에서 시작해 지금 수심까지 가라앉음
   if(!ZD){const cs=getComputedStyle(el),bgc=document.createElement('canvas').getContext('2d');
     const rgb=(v,d)=>{bgc.fillStyle=d;bgc.fillStyle=v||d;const f=bgc.fillStyle,m=f.match(/[\d.]+/g);return f[0]==='#'?[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)):(m||[0,0,0]).slice(0,3).map(Number)};
@@ -88,12 +95,12 @@ function zenDiveUpdate(){
       parts:[],bubbles:[],raf:0,ink:'',still:matchMedia('(prefers-reduced-motion: reduce)').matches}}
   const add=n-ZD.n;ZD.n=n;ZD.g=g;
   if(add>0&&!ZD.still)for(let k=0;k<Math.min(3,Math.ceil(add/3));k++)if(Math.random()<.6)ZD.bubbles.push({a:Math.random()*Math.PI*2,rf:.1+Math.random()*.6,z:null,r:.05+Math.random()*.1,ph:Math.random()*6,sp:1.6+Math.random()*1.2});
-  if(tv)tv.textContent=`${Math.round(n/g*1000).toLocaleString()}m`;
+  if(tv)tv.textContent=`${Math.round(n/g*ZDIVE_BOTTOM).toLocaleString()}m`;
   let w=el.querySelector('.zdive');
   if(!w){const bk=el.querySelector('.zbk');if(!bk)return;
     w=h('div',{class:'zdive','aria-hidden':'true'},h('canvas',{}),h('div',{class:'zdepth'}));bk.append(w);
     if(ZD.raf)cancelAnimationFrame(ZD.raf);ZD.el=w;ZD.t=0;ZD.raf=requestAnimationFrame(zDiveLoop)}
-  if(n>=g&&UIP.zenTide.dhit!==zTideDay()){UIP.zenTide={...UIP.zenTide,dhit:zTideDay()};saveUIP();toast(`🤿 수심 1,000m — 오늘 목표 ${g.toLocaleString()}자를 채웠어요`)}
+  if(n>=g&&!ZEN.diveHit){ZEN.diveHit=true;toast(`🤿 바닥 ${ZDIVE_BOTTOM}m — 이번 목표를 채웠어요`)}      // 세션마다 한 번
 }
 /* 고리 하나의 울퉁불퉁한 둘레 (고리마다 늘 같은 모양) */
 function zDiveRing(c,cx,cy,r,k){
@@ -111,16 +118,17 @@ function zDiveLoop(now){
   const c=cv.getContext('2d');c.setTransform(D,0,0,D,0,0);
   /* 수심: 쓴 만큼 부드럽게 내려감 · 내려가는 빠르기(v, m/초) */
   const want=ZD.n/ZD.g,f0=ZD.f;ZD.f+=(want-ZD.f)*(1-Math.exp(-dt/.7));if(ZD.still)ZD.f=want;
-  const sink=dt?(ZD.f-f0)*1000/dt:0;ZD.v+=(sink-ZD.v)*(1-Math.exp(-dt/.35));
-  const up=zDiveView()==='up',M=Math.max(0,ZD.f)*1000,Z=up?ZDH.surf+M:M-ZDH.top;      // Z: 눈의 수심(m) · 내려다보기는 처음에 수면 위에서
+  const sink=dt?(ZD.f-f0)*ZDIVE_BOTTOM/dt:0;ZD.v+=(sink-ZD.v)*(1-Math.exp(-dt/.35));
+  const up=zDiveView()==='up',M=Math.max(0,ZD.f)*ZDIVE_BOTTOM,Z=up?ZDH.surf+M:M-ZDH.top;      // Z: 눈의 수심(m) · 내려다보기는 처음에 수면 위에서
   const cx=W/2,cy=H/2,RS=Math.hypot(W,H)/2,F=RS*ZDH.lens,proj=d=>ZDH.R*F/d,cr=Math.min(W,H)*.16;
   const ok=k=>Math.sin(k*.9)*.06,sx=(k,r)=>cx+ok(k)*r,sy=(k,r)=>cy+ok(k+7)*r*.8;      // 고리마다 조금씩 어긋나 굽은 동굴처럼
   let mid=null;      // 글이 놓이는 가운데의 바탕색
   const fill=(col,cover)=>{c.fillStyle=zRgb(col);c.fill();if(cover)mid=col};
   if(!up){
     /* 내려다보기: 구멍 밖(수면의 얕은 바다) → 가까운 고리부터 먼 고리까지 (먼 고리일수록 작고 어두움) */
-    c.fillStyle=zRgb(zDiveColor(0));c.fillRect(0,0,W,H);mid=zDiveColor(0);
     const fog=d=>1-Math.exp(-d/70),dark=zMix(zDiveColor(M+ZDH.far),[0,0,0],.55);
+    const base=Z<0?zDiveColor(0):zMix(zDiveColor(Z),dark,fog(ZDH.near));      // 바탕: 수면 위면 얕은 바다, 구멍 속이면 바로 옆 벽 (고리 사이로 밝은 바다가 비치지 않게)
+    c.fillStyle=zRgb(base);c.fillRect(0,0,W,H);mid=base;
     const k0=Math.max(0,Math.ceil((Z+ZDH.near)/ZDH.S)),k1=Math.floor((Z+ZDH.far)/ZDH.S);
     for(let k=k0;k<=k1;k++){const z=k*ZDH.S,d=z-Z,r=proj(d);if(r<1.5)break;
       const col=zMix(zDiveColor(z),dark,fog(d));zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
@@ -133,7 +141,7 @@ function zDiveLoop(now){
     for(let k=k0;k>=1;k--){const z=k*ZDH.S,d=Z-z,r=proj(d);if(r<2)break;
       const col=zDiveColor(z-ZDH.S/2);zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
       if(r<RS*1.3){c.strokeStyle='rgba(0,0,0,.08)';c.lineWidth=1;c.stroke()}}
-    const ro=proj(Math.max(.5,Z)),sky=zMix(zDiveColor(0),[255,255,255],.55),fade=Math.exp(-M/600);
+    const ro=proj(Math.max(.5,Z)),sky=zMix(zDiveColor(0),[255,255,255],.55),fade=Math.exp(-M/120);
     const halo=Math.max(ro*2.6,RS*.05);      // 수면 빛: 멀어질수록 작고 흐려짐
     const hg=c.createRadialGradient(cx,cy,ro*.6,cx,cy,halo);hg.addColorStop(0,`rgba(${sky.map(Math.round)},${(.55*fade+.12).toFixed(3)})`);hg.addColorStop(1,`rgba(${sky.map(Math.round)},0)`);
     c.fillStyle=hg;c.beginPath();c.arc(cx,cy,halo,0,Math.PI*2);c.fill();
