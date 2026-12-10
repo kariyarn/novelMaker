@@ -773,7 +773,7 @@ test('웹: claude.ai 커넥터가 서버 제안함에 넣은 제안이 지금 �
   }finally{await browser.close();srv.close()}
 });
 
-test('집중 모드 지우개 부스러기: 지운 글자가 부서져 떨어짐 · 한글 조합 중 자모 지우기는 빼고', {timeout:120000}, async()=>{
+test('집중 모드 지우개 부스러기: 지운 글자가 부서져 떨어짐', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
   const sb=fakeSupabase({key:CLOUD.key});
@@ -796,7 +796,7 @@ test('집중 모드 지우개 부스러기: 지운 글자가 부서져 떨어짐
   }finally{await browser.close();srv.close()}
 });
 
-test('집중 모드 잠수: 쓴 글자만큼 가라앉음 · 깊으면 글자가 밝게 · 목표면 1,000m · 밀물과 바꾸기', {timeout:120000}, async()=>{
+test('집중 모드 잠수: 쓴 글자만큼 블루홀 속으로 · 내려다보기 · 올려다보기 · 바탕에 맞춘 글자색 · 목표면 1,000m · 밀물과 바꾸기', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
   const sb=fakeSupabase({key:CLOUD.key});
@@ -824,6 +824,23 @@ test('집중 모드 잠수: 쓴 글자만큼 가라앉음 · 깊으면 글자가
     for(const ch of line.repeat(1))await p.keyboard.insertText(ch);
     await p.waitForTimeout(2500);
     if(shot)await p.screenshot({path:shot+'/dive-abyss.png'});
+    // 올려다보기: 처음엔 밝은 수면이 가득(어두운 글자) · 깊으면 빛이 작아짐(밝은 글자)
+    await p.mouse.move(300,300);await p.mouse.move(330,330);
+    await p.locator('#zen .ztb').click();
+    await p.locator('.pop .pi',{hasText:'올려다보기'}).click();
+    assert.equal(await p.evaluate(()=>zDiveView()),'up');
+    await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(()=>ZEN.el.classList.contains('zdeep')),'올려다보기 · 깊으면 밝은 글자');
+    if(shot)await p.screenshot({path:shot+'/up-deep.png'});
+    await p.evaluate(()=>zTideSet({dgoal:zDiveChars()*40}));      // 목표를 크게 → 수면 가까이로 떠오름
+    await p.waitForFunction(()=>ZD.f<.03&&ZEN.el.classList.contains('zlight'),null,{timeout:8000});
+    assert.equal(await p.evaluate(()=>ZV.ink),'#1b1e24','밝은 수면 아래에서는 어두운 글자');
+    if(shot){
+      await p.screenshot({path:shot+'/up-surface.png'});
+      const at=async(f,v,name)=>{await p.evaluate(([f,v])=>{UIP.zenTide.dview=v;zTideSet({dgoal:Math.round(zDiveChars()/f)})},[f,v]);await p.waitForTimeout(4500);await p.screenshot({path:shot+'/'+name+'.png'})};
+      await at(.12,'up','up-120');await at(.4,'up','up-400');
+      await at(.025,'down','down-surface');await at(.12,'down','down-120');await at(.4,'down','down-400');await at(1.3,'down','down-1300');
+    }
     // 밀물로 바꾸기
     await p.mouse.move(300,300);await p.mouse.move(330,330);
     await p.locator('#zen .ztb').click();

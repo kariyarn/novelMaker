@@ -12,7 +12,7 @@ const zTideGoal=()=>(UIP.zenTide&&UIP.zenTide.goal)||10;
 const zTideDay=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function zTideCount(){const t0=new Date().setHours(0,0,0,0);return S.cards.filter(c=>!c.discarded&&(c.created||0)>=t0&&(c.text||'').trim()).length}
 function zTideSet(o){UIP.zenTide={...(UIP.zenTide||{}),...o};saveUIP();zenTideUpdate();const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.focus()}
-const zTideTitle=()=>zDiveKind()?'잠수 — 오늘 쓴 글자가 목표에 가까워질수록 더 깊은 바다로 가라앉아요':'밀물 — 오늘 쓴 카드가 목표 장수에 가까워질수록 바닥에서 물이 차올라요';
+const zTideTitle=()=>zDiveKind()?'잠수 — 오늘 쓴 글자가 목표에 가까워질수록 블루홀 깊이 들어가요':'밀물 — 오늘 쓴 카드가 목표 장수에 가까워질수록 바닥에서 물이 차올라요';
 function zenTideBtn(){
   const b=h('button',{class:'ztm ztb','data-pop':'1',title:zTideTitle(),onclick:()=>zenTideMenu(b)},h('span',{class:'zti'},zDiveKind()?'🤿':'🌊'),h('span',{class:'tv'}));
   return b;
@@ -21,7 +21,10 @@ function zenTideMenu(btn){
   const on=zTideOn(),dive=zDiveKind(),g=dive?zDiveGoal():zTideGoal();
   const kinds=[{title:'모양'},
     {label:'🌊 밀물 — 쓴 카드 장수만큼 물이 차오름',on:on&&!dive,fn:()=>zTideSet({on:true,kind:'tide'})},
-    {label:'🤿 잠수 — 쓴 글자만큼 깊은 바다로',on:on&&dive,fn:()=>zTideSet({on:true,kind:'dive'})},'sep'];
+    {label:'🤿 잠수 — 쓴 글자만큼 블루홀 속으로',on:on&&dive,fn:()=>zTideSet({on:true,kind:'dive'})},
+    ...(dive?[{title:'보는 방식'},
+      {label:'⬇ 내려다보기 — 해저를 보며 구멍 속으로',on:on&&zDiveView()==='down',fn:()=>zTideSet({on:true,dview:'down'})},
+      {label:'⬆ 올려다보기 — 멀어지는 수면을 보며',on:on&&zDiveView()==='up',fn:()=>zTideSet({on:true,dview:'up'})}]:[]),'sep'];
   const goals=dive?[{title:on?`잠수 · 오늘 ${zDiveChars().toLocaleString()} / ${g.toLocaleString()}자 · 목표면 심해 1,000m`:'잠수 · 오늘 목표 글자 수'},
       ...ZDIVE_GOALS.map(n=>({label:`${n.toLocaleString()}자`,on:on&&g===n,fn:()=>zTideSet({on:true,dgoal:n})})),
       {label:'직접 입력…',fn:async()=>{const n=parseInt(await askText('오늘 몇 자를 쓸까요? (공백 빼고 · 숫자)',String(g)),10);if(n>0)zTideSet({on:true,dgoal:Math.min(n,200000)})}}]
@@ -52,33 +55,39 @@ function zenTideUpdate(){
   }
 }
 
-/* ============ 잠수: 오늘 쓴 글자만큼 깊은 바다로 ============
-   - 셈: 오늘 만든 카드(밀물과 같음)의 글자 수 (공백 빼고). 쓰는 동안 한 글자마다 조금씩 내려감
-   - 목표 글자 수 = 수심 1,000m (심해). 오른쪽 아래에 수심 숫자 하나
-   - 깊어질수록: 물빛이 테마 강조색의 밝은 빛 → 강조색 → 어두운 강조색 → 거의 검정, 위에서 내리던 빛줄기가 사라지고 가장자리가 어두워짐
-   - 가라앉는 느낌: 물속 부유물이 평소엔 천천히 내려오다가, 글을 쓰면(내려가면) 위로 스쳐 올라감. 쓸 때마다 기포가 올라감
-   - 목표를 넘기면 심해: 부유물 몇 개가 강조색으로 빛남 (하루 한 번 알림)
-   - 바탕이 어두워지면 글자를 밝은색으로 (#zen.zdeep) · 움직임 줄이기면 색만 바뀜 */
+/* ============ 잠수: 오늘 쓴 글자만큼 블루홀 속으로 ============
+   - 셈: 오늘 만든 카드(밀물과 같음)의 글자 수 (공백 빼고). 목표 글자 수 = 수심 1,000m. 오른쪽 아래에 수심 숫자 하나
+   - 화면 한가운데에 둥근 구멍(블루홀). 구멍 벽은 울퉁불퉁한 고리가 겹겹이 (원근: 먼 고리일수록 작게). 물빛은 테마 강조색: 얕은 곳은 밝게, 깊을수록 어둡게
+   - 보는 방식 (UIP.zenTide.dview)
+     · 내려다보기('down', 처음 값): 해저를 보며 들어감. 처음엔 위에서 구멍을 내려다보다가, 쓸수록 구멍 속으로. 벽 고리가 바깥으로 밀려나 사라지고 가운데는 늘 어두운 깊이
+     · 올려다보기('up'): 수면을 보며 가라앉음. 처음엔 밝은 수면이 화면 가득, 쓸수록 구멍 끝의 빛이 작아지고 흐려져 먼 점 하나로
+   - 움직임: 물속 부유물이 3차원으로 떠 있어서, 내려가는 동안 내려다보기면 가운데에서 바깥으로, 올려다보기면 바깥에서 가운데로 스쳐 감.
+     쓸 때마다 기포가 수면 쪽으로 올라감. 목표를 넘기면 부유물 몇 개가 강조색으로 빛남 (하루 한 번 알림)
+   - 가운데(글이 놓이는 곳) 바탕이 어두우면 글자를 밝게(#zen.zdeep), 밝으면 어둡게(#zen.zlight) · 움직임 줄이기면 움직임 없이 그림만 */
 let ZD=null;      // {f, v, n, parts, bubbles, raf, el, ...} 화면을 다시 그려도 이어 감
+const ZDH={R:30,S:6,near:2.2,far:170,lens:.2,top:13,surf:3};      // 구멍 반지름(m) · 고리 간격 · 보이는 거리 · 렌즈(화면 반대각선에 곱함) · 내려다보기 처음 높이 · 올려다보기 처음 깊이
+const zDiveView=()=>UIP.zenTide&&UIP.zenTide.dview==='up'?'up':'down';
 function zDiveChars(){const t0=new Date().setHours(0,0,0,0);let n=0;for(const c of S.cards)if(!c.discarded&&(c.created||0)>=t0&&c.text)n+=c.text.replace(/\s/g,'').length;return n}
-/* 물빛은 테마 강조색(--acc)으로: 얕을 땐 밝고 옅게, 깊을수록 같은 색이 어둡게 가라앉음. [진행률, 흰색을 섞는 양(+) · 어둡게 하는 양(−), 덮는 정도] */
-const ZDIVE_STOPS=[[0,.55,.2],[.2,.25,.6],[.45,0,.94],[.7,-.55,1],[1,-.82,1],[1.6,-.93,1]];
-function zDiveStops(acc){return ZDIVE_STOPS.map(([f,k,a])=>[f,acc.map(v=>k>=0?v+(255-v)*k:v*(1+k)),a])}
-function zDiveColor(f){
-  const S0=ZD.stops;if(f<=0)return [S0[0][1],S0[0][2]];
-  for(let k=1;k<S0.length;k++){const [f1,c1,a1]=S0[k];if(f<=f1){const [f0,c0,a0]=S0[k-1],u=(f-f0)/(f1-f0);return [c0.map((v,j)=>v+(c1[j]-v)*u),a0+(a1-a0)*u]}}
-  return [S0[S0.length-1][1],1];
+/* 물빛 (테마 강조색): 수심(m) → 색. 얕으면 흰색을 섞어 밝게, 깊으면 어둡게. [수심, 흰색 섞기(+) · 어둡게(−)] */
+const ZDIVE_STOPS=[[0,.62],[60,.38],[200,.08],[450,-.45],[1000,-.8],[1600,-.93]];
+function zDiveColor(m){
+  const S0=ZD.stops;if(m<=0)return S0[0][1];
+  for(let k=1;k<S0.length;k++){const [m1,c1]=S0[k];if(m<=m1){const [m0,c0]=S0[k-1],u=(m-m0)/(m1-m0);return c0.map((v,j)=>v+(c1[j]-v)*u)}}
+  return S0[S0.length-1][1];
 }
-function zenDiveOff(){if(!ZEN)return;const w=ZEN.el.querySelector('.zdive');if(w)w.remove();ZEN.el.classList.remove('zdeep');if(ZD&&ZD.raf){cancelAnimationFrame(ZD.raf);ZD.raf=0}}
+const zMix=(a,b,k)=>a.map((v,j)=>v+(b[j]-v)*k);
+const zRgb=c=>`rgb(${c.map(Math.round)})`;
+function zenDiveOff(){if(!ZEN)return;const w=ZEN.el.querySelector('.zdive');if(w)w.remove();ZEN.el.classList.remove('zdeep','zlight');if(ZD&&ZD.raf){cancelAnimationFrame(ZD.raf);ZD.raf=0}}
 function zenDiveUpdate(){
   const el=ZEN.el,n=zDiveChars(),g=zDiveGoal(),tv=el.querySelector('.ztb .tv');
   if(ZD&&ZD.zen!==ZEN){if(ZD.raf)cancelAnimationFrame(ZD.raf);ZD=null}      // 집중 모드를 새로 열 때마다 수면에서 시작해 지금 수심까지 가라앉음
   if(!ZD){const cs=getComputedStyle(el),bgc=document.createElement('canvas').getContext('2d');
     const rgb=(v,d)=>{bgc.fillStyle=d;bgc.fillStyle=v||d;const f=bgc.fillStyle,m=f.match(/[\d.]+/g);return f[0]==='#'?[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)):(m||[0,0,0]).slice(0,3).map(Number)};
-    const bg=rgb(cs.getPropertyValue('--bg').trim(),'#ffffff'),acc=rgb(cs.getPropertyValue('--acc').trim(),'#2f5b86');
-    ZD={zen:ZEN,f:0,v:0,n,bg,acc,stops:zDiveStops(acc),glow:acc.map(v=>Math.round(v+(255-v)*.6)).join(','),parts:[],bubbles:[],raf:0,deep:false,still:matchMedia('(prefers-reduced-motion: reduce)').matches}}
+    const acc=rgb(cs.getPropertyValue('--acc').trim(),'#2f5b86');
+    ZD={zen:ZEN,f:0,v:0,n,acc,stops:ZDIVE_STOPS.map(([m,k])=>[m,acc.map(v=>k>=0?v+(255-v)*k:v*(1+k))]),glow:acc.map(v=>Math.round(v+(255-v)*.6)).join(','),
+      parts:[],bubbles:[],raf:0,ink:'',still:matchMedia('(prefers-reduced-motion: reduce)').matches}}
   const add=n-ZD.n;ZD.n=n;ZD.g=g;
-  if(add>0&&!ZD.still)for(let k=0;k<Math.min(3,Math.ceil(add/3));k++)if(Math.random()<.6)ZD.bubbles.push({x:Math.random(),y:1.02+Math.random()*.05,r:1.5+Math.random()*3.5,ph:Math.random()*6,sp:45+Math.random()*35});
+  if(add>0&&!ZD.still)for(let k=0;k<Math.min(3,Math.ceil(add/3));k++)if(Math.random()<.6)ZD.bubbles.push({a:Math.random()*Math.PI*2,rf:.1+Math.random()*.6,z:null,r:.05+Math.random()*.1,ph:Math.random()*6,sp:1.6+Math.random()*1.2});
   if(tv)tv.textContent=`${Math.round(n/g*1000).toLocaleString()}m`;
   let w=el.querySelector('.zdive');
   if(!w){const bk=el.querySelector('.zbk');if(!bk)return;
@@ -86,50 +95,78 @@ function zenDiveUpdate(){
     if(ZD.raf)cancelAnimationFrame(ZD.raf);ZD.el=w;ZD.t=0;ZD.raf=requestAnimationFrame(zDiveLoop)}
   if(n>=g&&UIP.zenTide.dhit!==zTideDay()){UIP.zenTide={...UIP.zenTide,dhit:zTideDay()};saveUIP();toast(`🤿 수심 1,000m — 오늘 목표 ${g.toLocaleString()}자를 채웠어요`)}
 }
+/* 고리 하나의 울퉁불퉁한 둘레 (고리마다 늘 같은 모양) */
+function zDiveRing(c,cx,cy,r,k){
+  c.beginPath();
+  for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=1+.05*Math.sin(a*3+k*1.3)+.03*Math.sin(a*7+k*2.1)+.018*Math.sin(a*13+k*.7);
+    const x=cx+Math.cos(a)*r*q,y=cy+Math.sin(a)*r*q;i?c.lineTo(x,y):c.moveTo(x,y)}
+  c.closePath();
+}
 function zDiveLoop(now){
   const w=ZD&&ZD.el;if(!ZEN||!w||!w.isConnected||!zTideOn()||!zDiveKind()){if(ZD)ZD.raf=0;return}
   ZD.raf=requestAnimationFrame(zDiveLoop);
   const dt=ZD.t?Math.min(80,now-ZD.t)/1000:0;ZD.t=now;
   const cv=w.firstChild,W=cv.clientWidth,H=cv.clientHeight,D=Math.min(2,devicePixelRatio||1);if(!W||!H)return;
   if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){cv.width=Math.round(W*D);cv.height=Math.round(H*D)}
-  const c=cv.getContext('2d');c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
-  /* 수심: 쓴 만큼 부드럽게 내려감 · 내려가는 빠르기(v)가 가라앉는 느낌을 만듦 */
+  const c=cv.getContext('2d');c.setTransform(D,0,0,D,0,0);
+  /* 수심: 쓴 만큼 부드럽게 내려감 · 내려가는 빠르기(v, m/초) */
   const want=ZD.n/ZD.g,f0=ZD.f;ZD.f+=(want-ZD.f)*(1-Math.exp(-dt/.7));if(ZD.still)ZD.f=want;
-  const sink=dt?Math.max(0,(ZD.f-f0)/dt):0;ZD.v+=(sink-ZD.v)*(1-Math.exp(-dt/.35));
-  const f=Math.max(0,ZD.f),fd=Math.min(f,1);
-  /* 물빛: 위는 조금 밝게(빛이 내려옴), 아래는 어둡게 */
-  const [col,al]=zDiveColor(f);
-  const top=col.map(v=>Math.round(v+(255-v)*.18*(1-fd))),bot=col.map(v=>Math.round(v*.82));
-  const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,`rgba(${top},${al})`);gr.addColorStop(1,`rgba(${bot},${al})`);c.fillStyle=gr;c.fillRect(0,0,W,H);
-  /* 빛줄기: 얕을 때만, 천천히 흔들림 */
-  const ra=Math.max(0,(.55-f)/.55)*.09;
-  if(ra>.003){const tt=ZD.still?0:now/1000;c.save();c.globalCompositeOperation='lighter';
-    for(let k=0;k<5;k++){const x=W*(.12+k*.2)+Math.sin(tt*.25+k*1.7)*W*.04,sp=W*(.05+.03*Math.sin(k*2.3+tt*.18));
-      const lg=c.createLinearGradient(0,0,0,H*.85);lg.addColorStop(0,`rgba(255,255,255,${ra})`);lg.addColorStop(1,'rgba(255,255,255,0)');
-      c.fillStyle=lg;c.beginPath();c.moveTo(x-sp*.3,0);c.lineTo(x+sp*.3,0);c.lineTo(x+sp+W*.08,H*.85);c.lineTo(x-sp+W*.08,H*.85);c.closePath();c.fill()}
-    c.restore()}
-  /* 부유물: 평소엔 천천히 내려오고, 가라앉는 동안은 위로 스쳐 지나감 */
-  const P=ZD.parts,NP=Math.round(40+50*fd);while(P.length<NP)P.push({x:Math.random(),y:Math.random(),s:.6+Math.random()*1.6,z:.4+Math.random()*.6,ph:Math.random()*6,glow:Math.random()<.18});
-  const vy=(9-ZD.v*H*.9*2.2)/H;      // 화면 높이 비율 / 초 (내려가면 음수 = 위로)
-  const deepGlow=Math.max(0,Math.min(1,(f-1)/.5));
-  for(const p of P){
-    if(!ZD.still){p.y+=vy*p.z*dt;p.x+=Math.sin(now/1000*.6+p.ph)*.004*dt;if(p.y<-.02){p.y=1.02;p.x=Math.random()}else if(p.y>1.02){p.y=-.02;p.x=Math.random()}}
-    const x=p.x*W,y=p.y*H,streak=Math.min(12,ZD.v*H*.9*.035*p.z);
-    const a=(.12+.32*fd)*p.z;
-    if(p.glow&&deepGlow>0){c.fillStyle=`rgba(${ZD.glow},${(.35+.5*Math.abs(Math.sin(now/900+p.ph)))*deepGlow})`;c.shadowColor=`rgba(${ZD.glow},.9)`;c.shadowBlur=8;c.beginPath();c.arc(x,y,p.s*1.3,0,Math.PI*2);c.fill();c.shadowBlur=0;continue}
-    c.fillStyle=`rgba(235,245,250,${a})`;
-    if(streak>1.5)c.fillRect(x-p.s/2,y,p.s,streak);else{c.beginPath();c.arc(x,y,p.s/2+.3,0,Math.PI*2);c.fill()}
+  const sink=dt?(ZD.f-f0)*1000/dt:0;ZD.v+=(sink-ZD.v)*(1-Math.exp(-dt/.35));
+  const up=zDiveView()==='up',M=Math.max(0,ZD.f)*1000,Z=up?ZDH.surf+M:M-ZDH.top;      // Z: 눈의 수심(m) · 내려다보기는 처음에 수면 위에서
+  const cx=W/2,cy=H/2,RS=Math.hypot(W,H)/2,F=RS*ZDH.lens,proj=d=>ZDH.R*F/d,cr=Math.min(W,H)*.16;
+  const ok=k=>Math.sin(k*.9)*.06,sx=(k,r)=>cx+ok(k)*r,sy=(k,r)=>cy+ok(k+7)*r*.8;      // 고리마다 조금씩 어긋나 굽은 동굴처럼
+  let mid=null;      // 글이 놓이는 가운데의 바탕색
+  const fill=(col,cover)=>{c.fillStyle=zRgb(col);c.fill();if(cover)mid=col};
+  if(!up){
+    /* 내려다보기: 구멍 밖(수면의 얕은 바다) → 가까운 고리부터 먼 고리까지 (먼 고리일수록 작고 어두움) */
+    c.fillStyle=zRgb(zDiveColor(0));c.fillRect(0,0,W,H);mid=zDiveColor(0);
+    const fog=d=>1-Math.exp(-d/70),dark=zMix(zDiveColor(M+ZDH.far),[0,0,0],.55);
+    const k0=Math.max(0,Math.ceil((Z+ZDH.near)/ZDH.S)),k1=Math.floor((Z+ZDH.far)/ZDH.S);
+    for(let k=k0;k<=k1;k++){const z=k*ZDH.S,d=z-Z,r=proj(d);if(r<1.5)break;
+      const col=zMix(zDiveColor(z),dark,fog(d));zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
+      if(r<RS*1.3){c.strokeStyle=`rgba(255,255,255,${(.07*(1-fog(d))).toFixed(3)})`;c.lineWidth=1;c.stroke()}}
+    c.fillStyle=zRgb(dark);c.beginPath();c.arc(cx,cy,Math.max(1.5,proj(ZDH.far)),0,Math.PI*2);c.fill();
+  }else{
+    /* 올려다보기: 가까운(깊은) 벽부터 위쪽 고리 → 마지막에 구멍 끝의 밝은 수면 */
+    c.fillStyle=zRgb(zMix(zDiveColor(Z),[0,0,0],.25));c.fillRect(0,0,W,H);mid=zDiveColor(Z);
+    const k0=Math.floor((Z-ZDH.near)/ZDH.S);
+    for(let k=k0;k>=1;k--){const z=k*ZDH.S,d=Z-z,r=proj(d);if(r<2)break;
+      const col=zDiveColor(z-ZDH.S/2);zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
+      if(r<RS*1.3){c.strokeStyle='rgba(0,0,0,.08)';c.lineWidth=1;c.stroke()}}
+    const ro=proj(Math.max(.5,Z)),sky=zMix(zDiveColor(0),[255,255,255],.55),fade=Math.exp(-M/600);
+    const halo=Math.max(ro*2.6,RS*.05);      // 수면 빛: 멀어질수록 작고 흐려짐
+    const hg=c.createRadialGradient(cx,cy,ro*.6,cx,cy,halo);hg.addColorStop(0,`rgba(${sky.map(Math.round)},${(.55*fade+.12).toFixed(3)})`);hg.addColorStop(1,`rgba(${sky.map(Math.round)},0)`);
+    c.fillStyle=hg;c.beginPath();c.arc(cx,cy,halo,0,Math.PI*2);c.fill();
+    const lit=zMix(zDiveColor(Z),sky,.35+.65*fade);zDiveRing(c,sx(0,ro),sy(0,ro),ro,0);fill(lit,ro>cr);
   }
-  /* 기포: 쓸 때마다 몇 개, 흔들리며 위로 */
+  /* 부유물 (3차원): 눈에서 거리 d 에 떠 있다가 지나가면 반대쪽에서 다시 */
+  const P=ZD.parts,NP=70,deepGlow=Math.max(0,Math.min(1,(ZD.f-1)/.5)),spawn=(p,init)=>{p.a=Math.random()*Math.PI*2;p.rf=.12+Math.random()*.85;p.s=.6+Math.random()*1.5;p.ph=Math.random()*6;p.glow=Math.random()<.18;
+    const dmin=ZDH.near+.5,dmax=up?Math.max(dmin+1,Math.min(ZDH.far,Z)):ZDH.far;
+    const d=init?dmin+Math.random()*(dmax-dmin):(up?dmin+Math.random()*3:dmax-Math.random()*20);p.z=up?Z-d:Z+d};
+  while(P.length<NP){const p={};spawn(p,true);P.push(p)}
+  const vz=ZD.v;      // m/초 (내려가는 빠르기)
+  for(const p of P){
+    if(!ZD.still)p.z+=.25*dt;      // 평소엔 천천히 가라앉는 바다눈
+    let d=up?Z-p.z:p.z-Z;if(d<ZDH.near||d>(up?Math.min(ZDH.far,Math.max(ZDH.near+1,Z)):ZDH.far)+.5){spawn(p,false);d=up?Z-p.z:p.z-Z}
+    const r=p.rf*proj(d),x=cx+Math.cos(p.a)*r,y=cy+Math.sin(p.a)*r;if(r>RS*1.2)continue;
+    const near=Math.min(1,ZDH.R*.35/d),sz=p.s*(.5+near*1.6);
+    if(p.glow&&deepGlow>0){c.fillStyle=`rgba(${ZD.glow},${((.35+.5*Math.abs(Math.sin(now/900+p.ph)))*deepGlow).toFixed(3)})`;c.shadowColor=`rgba(${ZD.glow},.9)`;c.shadowBlur=8;c.beginPath();c.arc(x,y,sz,0,Math.PI*2);c.fill();c.shadowBlur=0;continue}
+    const al=(.15+.5*near)*(up?1:Math.exp(-d/90));c.fillStyle=c.strokeStyle=`rgba(235,245,250,${al.toFixed(3)})`;
+    const st=Math.min(10,r/d*vz*.06);      // 움직이는 동안 지나가는 쪽으로 길게
+    if(st>1){c.lineWidth=sz;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(p.a)*st*(up?-1:1),y+Math.sin(p.a)*st*(up?-1:1));c.stroke()}
+    else{c.beginPath();c.arc(x,y,sz/2+.3,0,Math.PI*2);c.fill()}
+  }
+  /* 기포: 쓸 때마다 몇 개, 흔들리며 수면 쪽으로 (내려다보기면 다가와 커지며 지나가고, 올려다보기면 빛 쪽으로 작아지며 멀어짐) */
   c.lineWidth=1;
-  ZD.bubbles=ZD.bubbles.filter(b=>b.y>-.05);
-  for(const b of ZD.bubbles){b.y-=(b.sp/H)*dt;const x=b.x*W+Math.sin(now/300+b.ph)*3,y=b.y*H;
-    c.strokeStyle=`rgba(255,255,255,${.22+.2*fd})`;c.beginPath();c.arc(x,y,b.r,0,Math.PI*2);c.stroke();
-    c.fillStyle=`rgba(255,255,255,${.25+.2*fd})`;c.beginPath();c.arc(x-b.r*.35,y-b.r*.35,b.r*.28,0,Math.PI*2);c.fill()}
-  /* 가장자리 어둠: 깊을수록 */
-  const vg=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.hypot(W,H)/2);vg.addColorStop(0,'rgba(0,0,10,0)');vg.addColorStop(1,`rgba(0,0,10,${.12+.38*fd})`);c.fillStyle=vg;c.fillRect(0,0,W,H);
-  /* 수심 숫자 · 어두워지면 글자를 밝게 */
-  const m=Math.round(f*1000),dp=w.lastChild,txt=`− ${m.toLocaleString()}m`;if(dp.textContent!==txt)dp.textContent=txt;
-  const eff=col.map((v,j)=>v*al+ZD.bg[j]*(1-al)),lum=(.2126*eff[0]+.7152*eff[1]+.0722*eff[2])/255,deep=lum<.42;
-  if(deep!==ZD.deep||ZEN.el.classList.contains('zdeep')!==deep){ZD.deep=deep;ZEN.el.classList.toggle('zdeep',deep);if(typeof zvColors==='function'&&ZV){zvColors();if(ZV.spans)ZV.spans.forEach(s=>{s._p=-1})}}
+  ZD.bubbles=ZD.bubbles.filter(b=>{
+    if(b.z===null)b.z=up?Z-(ZDH.near+1+Math.random()*2):Z+10+Math.random()*12;
+    b.z-=b.sp*dt;const d=up?Z-b.z:b.z-Z;if(d<ZDH.near||d>ZDH.far||b.z<0)return false;
+    const k=proj(d),x=cx+Math.cos(b.a)*b.rf*k+Math.sin(now/300+b.ph)*3,y=cy+Math.sin(b.a)*b.rf*k,rr=Math.max(.8,b.r*k*.12);
+    c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(x,y,rr,0,Math.PI*2);c.stroke();
+    c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.arc(x-rr*.35,y-rr*.35,rr*.28,0,Math.PI*2);c.fill();return true});
+  /* 수심 숫자 · 가운데 바탕에 맞춰 글자색 (조금 겹치게 바꿔 깜빡이지 않게) */
+  const txt=`− ${Math.round(M).toLocaleString()}m`,dp=w.lastChild;if(dp.textContent!==txt)dp.textContent=txt;
+  const lum=(.2126*mid[0]+.7152*mid[1]+.0722*mid[2])/255,ink=ZD.ink==='zdeep'?(lum>.56?'zlight':'zdeep'):ZD.ink==='zlight'?(lum<.44?'zdeep':'zlight'):(lum<.5?'zdeep':'zlight');
+  if(ink!==ZD.ink||!ZEN.el.classList.contains(ink)){ZD.ink=ink;ZEN.el.classList.toggle('zdeep',ink==='zdeep');ZEN.el.classList.toggle('zlight',ink==='zlight');
+    if(typeof zvColors==='function'&&ZV){zvColors();if(ZV.spans)ZV.spans.forEach(s=>{s._p=-1})}}
 }
