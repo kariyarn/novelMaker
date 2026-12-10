@@ -808,6 +808,45 @@ test('집중 모드 한 단어: 낱말은 가운데 · 띄어쓰기면 본문으
   }finally{await browser.close();srv.close()}
 });
 
+test('집중 모드 잠수: 쓴 글자만큼 가라앉음 · 깊으면 글자가 밝게 · 목표면 1,000m · 밀물과 바꾸기', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_DIVE_SHOTS;      // 화면을 눈으로 볼 때: 사진을 남길 폴더
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    const g=await p.evaluate(()=>{const g=zDiveChars()+40;UIP.zenView='type';UIP.zenTide={on:true,kind:'dive',dgoal:g};zenOpen();zenNew();return g});      // 예제 작품에 오늘 쓴 글자가 있어서 그만큼 더해 목표로
+    await p.locator('#zen .zdive canvas').waitFor();
+    assert.equal(await p.locator('#zen .ztb .zti').textContent(),'🤿');
+    await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
+    const line='비가 오는 밤이었다 그는 우산을 접고 골목으로 들어섰다 ';
+    for(const ch of line.repeat(2))await p.keyboard.insertText(ch);
+    await p.waitForTimeout(250);
+    assert.ok(await p.evaluate(()=>ZD.v>0),'쓰는 동안 가라앉는 중');
+    if(shot)await p.screenshot({path:shot+'/dive-sinking.png'});
+    await p.waitForFunction(()=>ZD.f>.9995,null,{timeout:8000});
+    assert.match(await p.locator('#zen .zdepth').textContent(),/1,0\d\dm|1,000m/);
+    assert.ok(await p.evaluate(()=>ZEN.el.classList.contains('zdeep')),'깊으면 어두운 바탕');
+    assert.equal(await p.evaluate(()=>ZV.ink),'#e4edf4','글자는 밝게');
+    assert.match(await p.locator('#toast').textContent(),/1,000m/);
+    for(const ch of line.repeat(1))await p.keyboard.insertText(ch);
+    await p.waitForTimeout(2500);
+    if(shot)await p.screenshot({path:shot+'/dive-abyss.png'});
+    // 밀물로 바꾸기
+    await p.mouse.move(300,300);await p.mouse.move(330,330);
+    await p.locator('#zen .ztb').click();
+    await p.locator('.pop .pi',{hasText:'밀물'}).first().click();
+    await p.waitForFunction(()=>!!ZEN.el.querySelector('.ztide')&&!ZEN.el.querySelector('.zdive')&&!ZEN.el.classList.contains('zdeep'));
+    assert.equal(await p.locator('#zen .ztb .zti').textContent(),'🌊');
+    assert.ok(g>0);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 · Enter · ⌘N 은 셔터 · 커서는 화면 한가운데', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

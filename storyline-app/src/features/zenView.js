@@ -126,7 +126,8 @@ function zvMount(ta,rid){
   setTimeout(()=>{if(!ZV)return;ZV.ta.focus()},30);
 }
 function zvColors(){
-  if(!ZV)return;const cs=getComputedStyle(ZEN.el),c=document.createElement('canvas').getContext('2d');
+  if(!ZV)return;const cs=getComputedStyle(ZV.lay||ZEN.el),c=      /* .zviz 에서 읽음: 잠수가 깊어지면 글자색이 바뀜 (#zen.zdeep) */
+    document.createElement('canvas').getContext('2d');
   ZV.ink=cs.getPropertyValue('--ink').trim()||'#1d1d1f';ZV.acc=cs.getPropertyValue('--acc').trim()||'#2f5b86';
   c.fillStyle=ZV.ink;const f=c.fillStyle;      // #rrggbb 또는 rgba(…) 로 바뀜
   const rgbOf=f=>(f[0]==='#'?[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)):(f.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number));
