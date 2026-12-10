@@ -307,6 +307,13 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .ztb.over .tv{color:var(--acc);font-weight:700}
 .ztb .tv{min-width:0}
 @media (prefers-reduced-motion:reduce){.ztide,.ztide .zwave,.ztide.swell,.ztide.spill .zspill{animation:none;transition:none}}
+/* 잠수 (features/zenTide.js): 배경(.zbk) 안의 캔버스 한 장 + 오른쪽 아래 수심 숫자 */
+.zdive{position:absolute;inset:0;pointer-events:none}
+.zdive canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zdepth{position:absolute;right:22px;bottom:16px;font:600 .95em/1 var(--fr-ui,inherit);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--ink);opacity:.45;transition:color 1.2s}
+#zen.zdeep .zdepth{color:#dbe8f2}
+/* 깊어져서 바탕이 어두우면 보기의 글자 · 힌트를 밀게 (포스트잇 보기는 종이 위라 그대로) */
+#zen.zdeep .zviz{--ink:#e4edf4;--bg:#0c0e14;--sub:rgba(220,232,242,.55)}
 /* 집중 모드 편의 도구 (features/zenTools.js) */
 button.zinfo{font:inherit;font-size:.9em;cursor:pointer;min-width:0}
 button.zinfo:hover{color:var(--ink)}
@@ -348,6 +355,7 @@ button.zinfo:hover{color:var(--ink)}
 .zfoot>span:first-child{flex:none;white-space:nowrap}      /* 몇 번째 · 글자 수는 한 줄로 (안내 줄이 길어도) */
 .zsum{position:fixed;right:20px;bottom:20px;z-index:80;width:min(420px,calc(100vw - 40px));max-height:min(520px,70vh);display:flex;flex-direction:column;border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.25),0 0 0 .5px var(--line);font-size:.92em;animation:popin .18s var(--ease)}
 .zshd{display:flex;align-items:center;padding:12px 12px 8px 16px}
+.zsstat{padding:0 16px 8px;color:var(--sub);font-size:.9em;font-variant-numeric:tabular-nums}
 .zslist{overflow:auto;padding:0 8px}
 .zsrow2{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px}
 .zsrow2:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
