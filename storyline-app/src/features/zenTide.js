@@ -55,15 +55,17 @@ function zenTideUpdate(){
 /* ============ 잠수: 오늘 쓴 글자만큼 깊은 바다로 ============
    - 셈: 오늘 만든 카드(밀물과 같음)의 글자 수 (공백 빼고). 쓰는 동안 한 글자마다 조금씩 내려감
    - 목표 글자 수 = 수심 1,000m (심해). 오른쪽 아래에 수심 숫자 하나
-   - 깊어질수록: 물빛이 하늘색 → 파랑 → 남색 → 거의 검정, 위에서 내리던 빛줄기가 사라지고 가장자리가 어두워짐
+   - 깊어질수록: 물빛이 테마 강조색의 밝은 빛 → 강조색 → 어두운 강조색 → 거의 검정, 위에서 내리던 빛줄기가 사라지고 가장자리가 어두워짐
    - 가라앉는 느낌: 물속 부유물이 평소엔 천천히 내려오다가, 글을 쓰면(내려가면) 위로 스쳐 올라감. 쓸 때마다 기포가 올라감
-   - 목표를 넘기면 심해: 부유물 몇 개가 푸르게 빛남 (하루 한 번 알림)
+   - 목표를 넘기면 심해: 부유물 몇 개가 강조색으로 빛남 (하루 한 번 알림)
    - 바탕이 어두워지면 글자를 밝은색으로 (#zen.zdeep) · 움직임 줄이기면 색만 바뀜 */
 let ZD=null;      // {f, v, n, parts, bubbles, raf, el, ...} 화면을 다시 그려도 이어 감
 function zDiveChars(){const t0=new Date().setHours(0,0,0,0);let n=0;for(const c of S.cards)if(!c.discarded&&(c.created||0)>=t0&&c.text)n+=c.text.replace(/\s/g,'').length;return n}
-const ZDIVE_STOPS=[[0,[170,215,235],.2],[.2,[88,158,196],.6],[.45,[30,88,124],.94],[.7,[13,37,58],1],[1,[6,11,22],1],[1.6,[2,3,9],1]];
+/* 물빛은 테마 강조색(--acc)으로: 얕을 땐 밝고 옅게, 깊을수록 같은 색이 어둡게 가라앉음. [진행률, 흰색을 섞는 양(+) · 어둡게 하는 양(−), 덮는 정도] */
+const ZDIVE_STOPS=[[0,.55,.2],[.2,.25,.6],[.45,0,.94],[.7,-.55,1],[1,-.82,1],[1.6,-.93,1]];
+function zDiveStops(acc){return ZDIVE_STOPS.map(([f,k,a])=>[f,acc.map(v=>k>=0?v+(255-v)*k:v*(1+k)),a])}
 function zDiveColor(f){
-  const S0=ZDIVE_STOPS;if(f<=0)return [S0[0][1],S0[0][2]];
+  const S0=ZD.stops;if(f<=0)return [S0[0][1],S0[0][2]];
   for(let k=1;k<S0.length;k++){const [f1,c1,a1]=S0[k];if(f<=f1){const [f0,c0,a0]=S0[k-1],u=(f-f0)/(f1-f0);return [c0.map((v,j)=>v+(c1[j]-v)*u),a0+(a1-a0)*u]}}
   return [S0[S0.length-1][1],1];
 }
@@ -71,9 +73,10 @@ function zenDiveOff(){if(!ZEN)return;const w=ZEN.el.querySelector('.zdive');if(w
 function zenDiveUpdate(){
   const el=ZEN.el,n=zDiveChars(),g=zDiveGoal(),tv=el.querySelector('.ztb .tv');
   if(ZD&&ZD.zen!==ZEN){if(ZD.raf)cancelAnimationFrame(ZD.raf);ZD=null}      // 집중 모드를 새로 열 때마다 수면에서 시작해 지금 수심까지 가라앉음
-  if(!ZD){const bgc=document.createElement('canvas').getContext('2d');bgc.fillStyle=getComputedStyle(el).getPropertyValue('--bg').trim()||'#fff';
-    const m=bgc.fillStyle.match(/[\d.]+/g),bg=bgc.fillStyle[0]==='#'?[1,3,5].map(i=>parseInt(bgc.fillStyle.slice(i,i+2),16)):(m||[255,255,255]).slice(0,3).map(Number);
-    ZD={zen:ZEN,f:0,v:0,n,bg,parts:[],bubbles:[],raf:0,deep:false,still:matchMedia('(prefers-reduced-motion: reduce)').matches}}
+  if(!ZD){const cs=getComputedStyle(el),bgc=document.createElement('canvas').getContext('2d');
+    const rgb=(v,d)=>{bgc.fillStyle=d;bgc.fillStyle=v||d;const f=bgc.fillStyle,m=f.match(/[\d.]+/g);return f[0]==='#'?[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)):(m||[0,0,0]).slice(0,3).map(Number)};
+    const bg=rgb(cs.getPropertyValue('--bg').trim(),'#ffffff'),acc=rgb(cs.getPropertyValue('--acc').trim(),'#2f5b86');
+    ZD={zen:ZEN,f:0,v:0,n,bg,acc,stops:zDiveStops(acc),glow:acc.map(v=>Math.round(v+(255-v)*.6)).join(','),parts:[],bubbles:[],raf:0,deep:false,still:matchMedia('(prefers-reduced-motion: reduce)').matches}}
   const add=n-ZD.n;ZD.n=n;ZD.g=g;
   if(add>0&&!ZD.still)for(let k=0;k<Math.min(3,Math.ceil(add/3));k++)if(Math.random()<.6)ZD.bubbles.push({x:Math.random(),y:1.02+Math.random()*.05,r:1.5+Math.random()*3.5,ph:Math.random()*6,sp:45+Math.random()*35});
   if(tv)tv.textContent=`${Math.round(n/g*1000).toLocaleString()}m`;
@@ -113,7 +116,7 @@ function zDiveLoop(now){
     if(!ZD.still){p.y+=vy*p.z*dt;p.x+=Math.sin(now/1000*.6+p.ph)*.004*dt;if(p.y<-.02){p.y=1.02;p.x=Math.random()}else if(p.y>1.02){p.y=-.02;p.x=Math.random()}}
     const x=p.x*W,y=p.y*H,streak=Math.min(12,ZD.v*H*.9*.035*p.z);
     const a=(.12+.32*fd)*p.z;
-    if(p.glow&&deepGlow>0){c.fillStyle=`rgba(120,230,255,${(.35+.5*Math.abs(Math.sin(now/900+p.ph)))*deepGlow})`;c.shadowColor='rgba(120,230,255,.9)';c.shadowBlur=8;c.beginPath();c.arc(x,y,p.s*1.3,0,Math.PI*2);c.fill();c.shadowBlur=0;continue}
+    if(p.glow&&deepGlow>0){c.fillStyle=`rgba(${ZD.glow},${(.35+.5*Math.abs(Math.sin(now/900+p.ph)))*deepGlow})`;c.shadowColor=`rgba(${ZD.glow},.9)`;c.shadowBlur=8;c.beginPath();c.arc(x,y,p.s*1.3,0,Math.PI*2);c.fill();c.shadowBlur=0;continue}
     c.fillStyle=`rgba(235,245,250,${a})`;
     if(streak>1.5)c.fillRect(x-p.s/2,y,p.s,streak);else{c.beginPath();c.arc(x,y,p.s/2+.3,0,Math.PI*2);c.fill()}
   }

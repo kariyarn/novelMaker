@@ -313,7 +313,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zdepth{position:absolute;right:22px;bottom:16px;font:600 .95em/1 var(--fr-ui,inherit);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--ink);opacity:.45;transition:color 1.2s}
 #zen.zdeep .zdepth{color:#dbe8f2}
 /* 깊어져서 바탕이 어두우면 보기의 글자 · 힌트를 밀게 (포스트잇 보기는 종이 위라 그대로) */
-#zen.zdeep .zviz{--ink:#e4edf4;--bg:#0a1726;--sub:rgba(220,232,242,.55)}
+#zen.zdeep .zviz{--ink:#e4edf4;--bg:#0c0e14;--sub:rgba(220,232,242,.55)}
 /* 집중 모드 편의 도구 (features/zenTools.js) */
 button.zinfo{font:inherit;font-size:.9em;cursor:pointer;min-width:0}
 button.zinfo:hover{color:var(--ink)}
