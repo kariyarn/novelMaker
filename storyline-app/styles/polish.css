@@ -312,8 +312,10 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zdive canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zdepth{position:absolute;right:22px;bottom:16px;font:600 .95em/1 var(--fr-ui,inherit);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--ink);opacity:.45;transition:color 1.2s}
 #zen.zdeep .zdepth{color:#dbe8f2}
-/* 깊어져서 바탕이 어두우면 보기의 글자 · 힌트를 밀게 (포스트잇 보기는 종이 위라 그대로) */
+#zen.zlight .zdepth{color:#1b1e24}
+/* 깊어져서 바탕이 어두우면 보기의 글자 · 힌트를 밝게 (포스트잇 보기는 종이 위라 그대로) */
 #zen.zdeep .zviz{--ink:#e4edf4;--bg:#0c0e14;--sub:rgba(220,232,242,.55)}
+#zen.zlight .zviz{--ink:#1b1e24;--bg:#f4f6f8;--sub:rgba(27,30,36,.55)}      /* 올려다보기 처음처럼 바탕이 밝으면 어두운 글자 */
 /* 집중 모드 편의 도구 (features/zenTools.js) */
 button.zinfo{font:inherit;font-size:.9em;cursor:pointer;min-width:0}
 button.zinfo:hover{color:var(--ink)}

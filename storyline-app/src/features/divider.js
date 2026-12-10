@@ -48,7 +48,7 @@ function zenDraw(){
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
   ZEN.dir=0;zenFit(ta);const at=ZEN.selAt??ta.value.length;delete ZEN.selAt;setTimeout(()=>{ta.focus();const p=Math.min(at,ta.value.length);ta.setSelectionRange(p,p)},20);      // selAt: 집중 모드 보기에서 앞 · 뒤 카드 글을 눌러 넘어왔을 때 그 자리
   zenTideUpdate();      // 밀물 (features/zenTide.js)
-  zvMount(ta,rid);      // 보기(빗줄기 · 타자기 · 먹 번짐 · 증발 · 소용돌이 · 조리개 · 한 단어)는 features/zenView.js
+  zvMount(ta,rid);      // 보기(빗줄기 · 타자기 · 먹 번짐 · 증발 · 소용돌이 · 조리개)는 features/zenView.js
   zenPeekMount();      // 인물 슬쩍 보기가 열려 있었으면 다시 (features/zenTools.js)
   zenBarFit();
 }
