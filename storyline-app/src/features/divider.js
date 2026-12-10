@@ -9,11 +9,11 @@ function zenRandom(){
 }
 function zenClose(){
   if(!ZEN||ZEN.phone)return;      // 폰 화면은 집중 모드 하나뿐이라 닫지 않음 (features/phone.js)
-  clearInterval(ZEN.tm);ZV=null;zenTidy(ZEN.ids[ZEN.i]);const el=ZEN.el,cur=ZEN.ids[ZEN.i],made=ZEN.made;ZEN=null;
+  clearInterval(ZEN.tm);ZV=null;zenTidy(ZEN.ids[ZEN.i]);const el=ZEN.el,cur=ZEN.ids[ZEN.i],made=ZEN.made,st=ZEN.st;ZEN=null;
   el.classList.add('out');el.inert=true;setTimeout(()=>el.remove(),160);      // 사라지는 0.16초 동안 버튼이 눌리지 않게 (ZEN 은 이미 비어 있어서 누르면 오류)
   idxClear();renderAll();
   if(cur&&cardById(cur))selectCard(cur);
-  setTimeout(()=>{if(!ZEN)zenSummary(made)},0);      // 마친 뒤 정리 (features/zenTools.js) · 닫은 Esc 가 정리 창까지 닫지 않게 한 틱 뒤에
+  setTimeout(()=>{if(!ZEN)zenSummary(made,st)},0);      // 마친 뒤 정리 (features/zenTools.js) · 닫은 Esc 가 정리 창까지 닫지 않게 한 틱 뒤에
 }
 function zenDraw(){
   if(!ZEN)return;if(ZEN.phone)return phoneDraw();      // 폰 화면은 따로 그림
@@ -29,8 +29,10 @@ function zenDraw(){
       if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 바꿈
         if((v.slice(ls,p)==='---'||v.slice(ls,p)==='—-')&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n')){ta.setRangeText(ZDIV,ls,p,'end')}}      // —-: 기호 바꾸기로 -- 가 — 가 된 뒤 - 하나 더
       zenSymFix(ta,e);      // -- → — · ... → … (features/zenTools.js)
+      zenStatIn(ta,e);      // 이번 집중의 셈 (features/zenTools.js)
       edit(()=>zenSync(rid,ta.value));zenFit(ta);zenMadeUpdate();zenLinkUpdate();zenQuiet()},
     onchange:()=>{zUnit(rid).forEach(x=>autoLinkCard(x));save();const ch=el.querySelector('.zch');if(ch)ch.replaceWith(zch())}},U0.map(x=>x.text||'').join('\n'+ZDIV+'\n'));
+  ta._zn=zCountOf(ta.value);
   const zch=()=>h('span',{class:'zch'},...eff(c).map(id=>charById(id)).filter(Boolean).map(x=>h('span',{class:'uchip'},h('i',{style:`background:${x.color}`}),x.name)));
   const zmir=h('div',{class:'kmir','aria-hidden':'true'});hlFill(zmir,ta.value);      // 말(따옴표)을 코르크보드와 같은 모양으로
   const zwrap=h('div',{class:'kwrap zwrap'},h('div',{class:'kblk'},h('div',{class:'kbi'})),zmir,ta);
@@ -46,7 +48,7 @@ function zenDraw(){
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
   ZEN.dir=0;zenFit(ta);const at=ZEN.selAt??ta.value.length;delete ZEN.selAt;setTimeout(()=>{ta.focus();const p=Math.min(at,ta.value.length);ta.setSelectionRange(p,p)},20);      // selAt: 집중 모드 보기에서 앞 · 뒤 카드 글을 눌러 넘어왔을 때 그 자리
   zenTideUpdate();      // 밀물 (features/zenTide.js)
-  zvMount(ta,rid);      // 보기(빗줄기 · 타자기 · 먹 번짐 · 증발 · 소용돌이 · 조리개)는 features/zenView.js
+  zvMount(ta,rid);      // 보기(빗줄기 · 타자기 · 먹 번짐 · 증발 · 소용돌이 · 조리개 · 한 단어)는 features/zenView.js
   zenPeekMount();      // 인물 슬쩍 보기가 열려 있었으면 다시 (features/zenTools.js)
   zenBarFit();
 }

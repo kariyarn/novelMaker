@@ -510,7 +510,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),6);
+    assert.equal(await p.locator('#zen .zvch').count(),7);
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -773,6 +773,41 @@ test('웹: claude.ai 커넥터가 서버 제안함에 넣은 제안이 지금 �
   }finally{await browser.close();srv.close()}
 });
 
+test('집중 모드 한 단어: 낱말은 가운데 · 띄어쓰기면 본문으로 날아감 · 빈 낱말에서 지우면 돌아옴 · 지우면 부스러기', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_WORD_SHOTS;      // 화면을 눈으로 볼 때: 사진을 남길 폴더
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='word';zenOpen();zenNew()});
+    await p.locator('#zen .zviz canvas').waitFor();
+    assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'한 단어');
+    await p.waitForTimeout(150);
+    await p.keyboard.type('비가 오는 밤이었다',{delay:30});
+    await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(()=>ZV.wl.str),'비가 오는 ','마친 낱말은 본문');
+    await p.keyboard.type(' ');
+    await p.waitForFunction(()=>!!ZV.fly&&ZV.fly.dir===1,null,{timeout:2000});      // 띄어쓰기: 낱말이 날아감 (다음 화면부터)
+    if(shot){await p.waitForTimeout(60);await p.screenshot({path:shot+'/word-fly.png'})}
+    await p.waitForFunction(()=>!ZV.fly);
+    await p.keyboard.type('그는',{delay:30});
+    if(shot){await p.waitForTimeout(200);await p.screenshot({path:shot+'/word.png'})}
+    for(let i=0;i<2;i++)await p.keyboard.press('Backspace');
+    await p.waitForTimeout(30);
+    assert.ok(await p.evaluate(()=>!!ZV.crumbs&&ZV.crumbs.some(c=>c.g)),'지우면 부스러기');
+    if(shot)await p.screenshot({path:shot+'/word-crumbs.png'});
+    await p.keyboard.press('Backspace');      // 빈 낱말에서 지움: 앞 낱말이 가운데로
+    await p.waitForFunction(()=>!!ZV.fly&&ZV.fly.dir===-1,null,{timeout:2000});      // 앞 낱말이 돌아옴
+    assert.equal(await p.evaluate(()=>ZV.ta.value),'비가 오는 밤이었다');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 · Enter · ⌘N 은 셔터 · 커서는 화면 한가운데', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
@@ -920,6 +955,7 @@ test('집중 모드 편의: 기호 바꾸기 · 옆 메모 · 인물 슬쩍 보�
     assert.equal(await p.evaluate(()=>!!ZEN),false);
     const rows=await p.locator('.zsum .zsrow2').count();
     assert.ok(rows>=3,`이번에 쓴 카드 (${rows})`);
+    assert.match(await p.locator('.zsum .zsstat').textContent(),/^[\d,]+자 · /,'쓴 글자 수 · 시간');
     if(shot)await p.screenshot({path:shot+'/zen-summary.png'});
     await p.locator('.zsum .zsrow2',{hasText:'빗속의 골목'}).locator('.zsstar').click();
     assert.ok(await p.evaluate(()=>S.cards.find(c=>c.text==='빗속의 골목에서 만난 사람').star));

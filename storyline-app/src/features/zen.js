@@ -7,7 +7,7 @@ function zenOpen(startId){
   if(UI.mode==='all')return toast('전체 보기에서는 쓸 수 없어요 — 인물 보드에서 열어 주세요');
   const key=UI.sel;if(!(key==='none'||charById(key)))return;
   let list=boardCards(key).filter(c=>!c.discarded).slice().sort((a,b)=>(a.created||0)-(b.created||0));list=zenHeads(list);
-  ZEN={key,ids:list.map(c=>c.id),i:0,seen:[],made:new Set(),timer:null};
+  ZEN={key,ids:list.map(c=>c.id),i:0,seen:[],made:new Set(),timer:null,st:{add:0,act:0,last:0}};      // st: 이번 집중의 셈 (features/zenTools.js zenStatIn)
   closePop();document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());
   const el=h('div',{id:'zen',role:'dialog','aria-modal':'true'});document.body.append(el);ZEN.el=el;zenVars();ZEN.tm=setInterval(zenTick,1000);
   if(startId&&ZEN.ids.includes(startId))ZEN.i=ZEN.ids.indexOf(startId);

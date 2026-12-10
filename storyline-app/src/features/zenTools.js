@@ -135,10 +135,23 @@ function zenToolKey(e){
   return false;
 }
 
-/* --- 마친 뒤 정리: zenClose 가 부름 (made: 이번에 만든 카드 id) --- */
+/* --- 이번 집중의 셈: 늘어난 글자 수(공백 · 구분선 빼고, 붙여 넣은 글은 빼고) · 쓴 시간(20초 넘게 쉰 동안은 빼고) --- */
+const zCountOf=v=>v.split('\n').filter(l=>!DIVRE.test(l)).join('').replace(/\s/g,'').length;
+function zenStatIn(ta,e){
+  if(!ZEN||!ZEN.st)return;const st=ZEN.st,n=zCountOf(ta.value),d=n-(ta._zn??n);ta._zn=n;
+  if(/^insertFrom(Paste|Drop)/.test(e.inputType||''))return;
+  st.add+=d;const now=Date.now();if(st.last&&now-st.last<20000)st.act+=now-st.last;st.last=now;
+}
+function zenStatLine(st){      // '1,240자 · 23분 · 분당 54자' (쓴 게 없으면 null)
+  if(!st||st.add<=0)return null;const m=st.act/60000,out=[`${st.add.toLocaleString()}자`,m<1?'1분 안':`${Math.round(m)}분`];
+  if(m>=.5)out.push(`분당 ${Math.round(st.add/m).toLocaleString()}자`);
+  return out.join(' · ');
+}
+
+/* --- 마친 뒤 정리: zenClose 가 부름 (made: 이번에 만든 카드 id · st: 이번 집중의 셈) --- */
 let ZSUM=null;
 function zenSumClose(){if(ZSUM){ZSUM.remove();ZSUM=null}}
-function zenSummary(made){
+function zenSummary(made,st){
   zenSumClose();if(!zenSumOn())return;
   const cards=[...made].map(cardById).filter(c=>c&&!c.discarded&&(c.text||'').trim());if(!cards.length)return;
   const row=c=>{
@@ -151,6 +164,7 @@ function zenSummary(made){
   };
   ZSUM=h('div',{class:'zsum',role:'dialog','aria-label':'이번에 쓴 카드'},
     h('div',{class:'zshd'},h('b',{},`이번에 쓴 카드 ${cards.length}장`),h('span',{class:'sp'}),h('button',{class:'zpx',title:'닫기 (Esc)',onclick:zenSumClose},'✕')),
+    zenStatLine(st)?h('div',{class:'zsstat',title:'공백 빼고 늘어난 글자 수 · 20초 넘게 쉰 시간은 빼고 잰 쓴 시간 · 붙여 넣은 글은 안 셈'},zenStatLine(st)):null,
     h('div',{class:'zslist'},...cards.map(row)),
     h('div',{class:'zsft'},h('span',{},'분류 · 별을 여기서 바로 붙여요'),h('span',{class:'sp'}),h('button',{class:'on',onclick:zenSumClose},'다 했어요')));
   document.body.append(ZSUM);
