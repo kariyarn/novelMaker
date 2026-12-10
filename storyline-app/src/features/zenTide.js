@@ -136,8 +136,8 @@ function zDiveLoop(now){
     c.fillStyle=zRgb(dark);c.beginPath();c.arc(cx,cy,Math.max(1.5,proj(ZDH.far)),0,Math.PI*2);c.fill();
   }else{
     /* 올려다보기: 가까운(깊은) 벽부터 위쪽 고리 → 마지막에 구멍 끝의 밝은 수면 */
-    c.fillStyle=zRgb(zMix(zDiveColor(Z),[0,0,0],.25));c.fillRect(0,0,W,H);mid=zDiveColor(Z);
-    const k0=Math.floor((Z-ZDH.near)/ZDH.S);
+    const k0=Math.floor((Z-ZDH.near)/ZDH.S),base=zDiveColor((k0+1)*ZDH.S-ZDH.S/2);      // 바탕: 바로 옆(한 칸 더 가까운) 벽 색. 어두운 바탕이면 가까운 고리가 작아질 때 구석이 어두워졌다가 다음 고리에 다시 밝아짐
+    c.fillStyle=zRgb(base);c.fillRect(0,0,W,H);mid=base;
     for(let k=k0;k>=1;k--){const z=k*ZDH.S,d=Z-z,r=proj(d);if(r<2)break;
       const col=zDiveColor(z-ZDH.S/2);zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
       if(r<RS*1.3){c.strokeStyle='rgba(0,0,0,.08)';c.lineWidth=1;c.stroke()}}
