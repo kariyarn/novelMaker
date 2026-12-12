@@ -510,7 +510,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),6);
+    assert.equal(await p.locator('#zen .zvch').count(),7);      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
