@@ -588,9 +588,19 @@ function zvCrumbs(now){
   c2.globalAlpha=1;
 }
 
+/* 화면 키보드 (아이패드 · 태블릿): 키보드가 가리는 아래쪽을 빼고, 보이는 영역 안에 보기를 맞춤 → 쓰는 줄이 보이는 곳 한가운데로.
+   물리 키보드면 보이는 영역이 거의 그대로라(단축키 막대 정도) 그대로 둠. 핀치로 확대한 동안도 그대로 */
+const ZKB_MIN=120;      // 이만큼 넘게 가려져야 화면 키보드로 봄
+function zvFitKeyboard(){
+  const vv=window.visualViewport;let top=0,h=0;
+  if(vv&&Math.abs(vv.scale-1)<.01&&innerHeight-vv.height>ZKB_MIN){top=Math.max(0,Math.round(vv.offsetTop));h=Math.round(Math.min(innerHeight-top,vv.height))}
+  const k=h?top+'|'+h:'';if(ZV.kb===k)return;ZV.kb=k;
+  const s=ZV.lay.style;if(h){s.top=top+'px';s.height=h+'px';s.bottom='auto'}else s.top=s.height=s.bottom='';
+}
 function zvLoop(now){
   if(!ZEN||!ZV||!ZV.ta.isConnected){if(ZV&&ZV.raf)cancelAnimationFrame(ZV.raf);ZV=null;return}
   ZV.raf=requestAnimationFrame(zvLoop);
+  if(ZV.lay)zvFitKeyboard();
   if(ZV.v==='evap')return zvEvapStep(now);
   const cv=ZV.cv,W=cv.clientWidth,H=cv.clientHeight,D=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){cv.width=Math.round(W*D);cv.height=Math.round(H*D)}
