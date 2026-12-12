@@ -510,7 +510,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),6);
+    assert.equal(await p.locator('#zen .zvch').count(),7);      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -897,6 +897,54 @@ test('집중 모드 조리개: 빨리 칠수록 좁아지고 · 쉬면 열림 ·
     await p.keyboard.press('Control+KeyN');
     await p.waitForFunction(id=>ZEN.ids[ZEN.i]!==id&&ZV&&ZV.v==='iris'&&!!ZV.shut,id);      // ⌘N: 새 카드 · 셔터
     assert.ok(await p.evaluate(id=>cardById(id).text.includes('동그라미로'),id),'앞 카드 글은 그대로 저장');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집중 모드 모스: 화면에는 점과 선 · 조합 중인 한 글자만 글자로 · 저장은 글 그대로 · 닫으면 글로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_MORSE_SHOTS;      // 화면을 눈으로 볼 때: 사진을 남길 폴더
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='iris';zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='iris');
+    await p.keyboard.press('Alt+KeyV');      // 조리개 → 다음 보기(모스)
+    await p.waitForFunction(()=>ZV&&ZV.v==='morse'&&!!ZV.cv);
+    assert.ok(await p.locator('#zen .zvch.on').textContent().then(t=>t.includes('모스')));
+    await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
+    const line='비가 오는 밤이었다. 그는 SOS를 쳤다 ';
+    for(const ch of line)await p.keyboard.insertText(ch);
+    await p.waitForTimeout(400);
+    const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
+    assert.equal(await p.evaluate(()=>ZV.ta.value),line,'편집창에는 글 그대로');
+    // 펜 자리 옆(왼쪽)의 테이프에 잉크가 찍힘
+    const inked=await p.evaluate(()=>{const c=ZV.cv,x=Math.round(ZV.cp.x*ZV.dpr),y=Math.round(ZV.cp.y*ZV.dpr),d=c.getContext('2d').getImageData(x-300,y-8,290,16).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>120)n++;return n});
+    assert.ok(inked>150,`점과 선이 찍힘 (${inked})`);
+    // 한글 조합 중: 그 한 글자만 글자로 (펜 자리가 글자 폭만큼 밀림)
+    const before=await p.evaluate(()=>ZV.mx);      // 테이프가 흘러간 거리 (펜은 화면 한 자리에 고정)
+    await p.evaluate(()=>{const t=ZV.ta;t.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));t.value+='한';t.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,inputType:'insertCompositionText',data:'한'}))});
+    await p.waitForTimeout(150);
+    assert.ok(await p.evaluate(()=>ZV.comp),'조합 중');
+    if(shot)await p.screenshot({path:shot+'/morse-composing.png'});
+    await p.evaluate(()=>{const t=ZV.ta;t.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'한'}));t.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:null}))});
+    await p.waitForTimeout(500);
+    assert.ok(!(await p.evaluate(()=>ZV.comp)),'조합이 끝나면 점과 선으로');
+    assert.ok(await p.evaluate(b=>ZV.mx>b+5,before),'한 글자만큼 테이프가 흘러감');
+    for(const ch of '\n둘째 줄 🙂 #')await p.keyboard.insertText(ch);
+    await p.waitForTimeout(400);
+    if(shot)await p.screenshot({path:shot+'/morse.png'});
+    await p.keyboard.press('Backspace');      // 지우기: 글자 모양 없이 부스러기만
+    await p.waitForTimeout(30);
+    assert.ok(!(await p.evaluate(()=>(ZV.crumbs||[]).some(c=>c.g))),'지운 글자 모양은 안 보임');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!ZEN);
+    assert.equal(await p.evaluate(id=>cardById(id).text,id),line+'한\n둘째 줄 🙂 ','닫으면 글 그대로');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
