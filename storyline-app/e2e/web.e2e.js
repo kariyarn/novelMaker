@@ -949,6 +949,54 @@ test('집중 모드 모스: 화면에는 점과 선 · 조합 중인 한 글자�
   }finally{await browser.close();srv.close()}
 });
 
+test('집중 모드 아이패드 화면 키보드: 가린 아래쪽을 빼고 보이는 곳 한가운데에 쓰는 줄 · 물리 키보드(단축키 막대)면 그대로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1024,height:1366},hasTouch:true});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    // 브라우저의 보이는 영역(visualViewport)을 흉내: kb 만큼 아래가 가려지고, top 만큼 위로 밀림
+    await p.evaluate(()=>{window.__vv={height:innerHeight,offsetTop:0,scale:1};Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>window.__vv})});
+    const kb=(cover,top=0,scale=1)=>p.evaluate(([c,t,s])=>{window.__vv={height:innerHeight-c,offsetTop:t,scale:s}},[cover,top,scale]);
+    const caret=()=>p.evaluate(()=>{const r=ZV.cv.getBoundingClientRect();return {y:r.top+ZV.cp.y,top:r.top,h:r.height}});
+    for(const v of ['type','morse','iris']){
+      await kb(0);
+      await p.evaluate(v=>{UIP.zenView=v;if(ZEN)zenClose();zenOpen();zenNew()},v);
+      await p.waitForFunction(v=>ZV&&ZV.v===v&&!!ZV.cv&&!ZV.shut,v);      // 조리개는 처음 셔터가 열린 뒤
+      for(const ch of '비가 오는 밤')await p.keyboard.insertText(ch);
+      await p.waitForFunction(()=>!!ZV.cp);
+      let c=await caret();
+      assert.ok(Math.abs(c.y-683)<60,`${v}: 키보드 없으면 화면 한가운데 (${c.y})`);
+      await kb(560);      // 화면 키보드: 아래 560px 가림 → 보이는 곳 0~806, 가운데 403
+      await p.waitForTimeout(150);
+      c=await caret();
+      assert.equal(Math.round(c.h),806,`${v}: 보기는 보이는 높이만큼`);
+      assert.ok(Math.abs(c.y-403)<60,`${v}: 쓰는 줄은 보이는 곳 한가운데 (${c.y})`);
+      await kb(560,120);      // 위로 밀린 채: 보이는 곳 120~926
+      await p.waitForTimeout(150);
+      c=await caret();
+      assert.ok(Math.round(c.top)===120&&Math.abs(c.y-523)<60,`${v}: 밀린 만큼 따라감 (${c.top}, ${c.y})`);
+      await kb(55);      // 물리 키보드의 단축키 막대 정도는 그대로
+      await p.waitForTimeout(150);
+      c=await caret();
+      assert.ok(Math.round(c.h)===1366&&Math.abs(c.y-683)<60,`${v}: 물리 키보드면 그대로 (${c.h}, ${c.y})`);
+      await kb(560,0,1.5);      // 핀치로 확대한 동안도 그대로
+      await p.waitForTimeout(150);
+      assert.equal(Math.round((await caret()).h),1366,`${v}: 확대 중에는 그대로`);
+    }
+    // 증발(글자를 화면에 바로 놓는 보기)도 같은 자리로
+    await kb(0);await p.evaluate(()=>{UIP.zenView='evap';zenClose();zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='evap');
+    await kb(560);await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(()=>Math.round(ZV.lay.getBoundingClientRect().height)),806,'증발도 보이는 높이만큼');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('집중 모드 밀물: 목표면 화면 거의 가득 · 넘기면 +몇 장과 넘침 · ⌘+ ⌘− ⌘0 글자 크기', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
