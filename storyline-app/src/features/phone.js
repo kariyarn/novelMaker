@@ -495,7 +495,7 @@ function phEntSheet(){
     charById(ZEN.key)?h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();const c=charById(ZEN.key);if(!c)return;phCommit();await renameEntity(c);PHONE.w=null;phoneDraw()}},h('span',{class:'phl'},`‘${phName(ZEN.key)}`),h('span',{class:'phl0'},'’ 이름 바꾸기')):null]);      // 긴 이름은 이름만 줄임표로 줄어들고 '이름 바꾸기'는 늘 보임      // 지금 쓰는 인물 · 설정 (PC 화면과 같음: 이름이 바뀌어도 글의 자동 연결은 다시 맞춤)
 }
 async function phNewEnt(kind){
-  const name=((await askName(kind==='setting'?'새 설정 이름':'새 인물 이름',''))||'').trim();if(!name)return;
+  const name=((await askName(kind==='setting'?'새 설정 이름':'새 인물 이름','',dupNameMsg()))||'').trim();if(!name||dupName(name))return;
   let id=null;
   act(()=>{const c=kind==='setting'?newSetting(name):newChar(name,PAL[S.characters.length%PAL.length]);S.characters.push(c);id=c.id;autoLinkAll()});
   PHONE.view='write';phoneZen(id);toast(`‘${name}’${jo(name,'을를')} 만들었어요`);
@@ -573,7 +573,7 @@ function phSetView(k,val){
     if(c){ta.value=phShow(zUnit(c.id).map(x=>x.text||'').join('\n'+ZDIV+'\n'));ta.setSelectionRange(ta.value.length,ta.value.length);phIndentEmpty()}}
   phMeta();
 }
-const phFontName=()=>{const f=S.settings.family||'';return ({'':'기본',sans:'고딕',serif:'명조'})[f]||(FONTS.find(x=>'u:'+x.id===f)||{name:'내 글꼴'}).name};
+const phFontName=()=>{const f=S.settings.family||'';return ({'':'기본',sans:'고딕',serif:'명조'})[f]||(f.startsWith('u:')&&fontLabel(f.slice(2)))||'내 글꼴'};
 /* 빈 카드에 들여쓰기 한 칸 (들여쓰기를 고른 사람: 첫 문단도 한 칸 비우고 시작) — 아무것도 안 쓰고 떠나면 빈 카드 그대로 */
 function phIndentEmpty(){
   const ta=PHONE&&PHONE.ta;if(!ta||ta.value!==''||phView().para!=='indent'||document.activeElement!==ta)return;
@@ -636,7 +636,7 @@ function phViewSheet(){
   const file=h('input',{type:'file',hidden:'',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await addFontFile(f);draw()}});      // 폰에서는 파일 종류를 거르지 않음 (iPhone 이 글꼴 파일을 회색으로 막는 일이 있어서) — 읽을 수 없으면 알려 줌
   const draw=()=>{
     const v=phView(),fam=S.settings.family||'';
-    const fonts=[['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])];
+    const fonts=[['','기본'],['sans','고딕'],['serif','명조'],...fontLabels().map(([id,n])=>['u:'+id,n])];
     const missing=fam.startsWith('u:')&&!FONTS.some(f=>'u:'+f.id===fam);
     rows.replaceChildren(...[
       line('글꼴',h('div',{class:'phfonts'},...fonts.map(([k,n])=>h('button',{class:'phfont'+(fam===k?' on':''),style:`font-family:${famCss(k)}`,onclick:()=>{setSetting('family',k);draw()}},n)),

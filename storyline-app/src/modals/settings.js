@@ -49,9 +49,20 @@ async function syncFonts(){
   }
   return added;
 }
+/* 글꼴 파일 이름 → 보기 좋은 이름: 확장자 · 굵기 꼬리표(-Regular 등)를 떼고, 잘 알려진 한글 글꼴은 한글 이름으로 */
+const FONT_KO={maruburi:'마루부리',nanummyeongjo:'나눔명조',nanumgothic:'나눔고딕',nanumsquare:'나눔스퀘어',nanumbarungothic:'나눔바른고딕',kopubbatang:'KoPub 바탕',kopubdotum:'KoPub 돋움',ridibatang:'리디바탕',notoserifkr:'Noto Serif KR',notosanskr:'Noto Sans KR'};
+function fontNameOf(file){
+  const n=file.replace(/\.[^.]+$/,'').replace(/[-_ ]?(Regular|Normal|Book|Roman|Medium|Light|ExtraLight|Thin|SemiBold|Bold|ExtraBold|Heavy|Black|Variable|VF)$/i,'').trim()||file;
+  return FONT_KO[n.toLowerCase().replace(/[^a-z0-9]/g,'')]||n;
+}
+/* 목록에 보일 이름: 예전에 같은 글꼴을 두 번 올렸거나 파일 이름 그대로 들어간 것도 다듬어 보임 (같은 이름은 뒤에 번호) */
+const fontLabels=()=>{const seen={};return FONTS.map(f=>{const n=fontNameOf(f.name),k=(seen[n]=(seen[n]||0)+1);return [f.id,k>1?`${n} (${k})`:n]})};
+const fontLabel=id=>(fontLabels().find(x=>x[0]===id)||[])[1]||'';
 async function addFontFile(file){
   if(!file)return;if(file.size>20*1024*1024)return notice('20MB 이하의 글꼴 파일만 올릴 수 있어요');
-  const f={id:uid(),name:file.name.replace(/\.[^.]+$/,''),data:await file.arrayBuffer()};
+  const name=fontNameOf(file.name),same=FONTS.find(x=>x.name===name);
+  if(same){setSetting('family','u:'+same.id);return toast(`‘${name}’ 글꼴은 이미 있어요 · 그 글꼴로 바꿨어요`)}      // 같은 글꼴을 두 번 올려 목록에 두 번 나오지 않게
+  const f={id:uid(),name,data:await file.arrayBuffer()};
   try{await registerFont(f)}catch(e){return notice('글꼴로 읽을 수 없는 파일이에요 (ttf / otf / woff / woff2)')}
   try{
     if(Repo.fonts){if(!await Repo.fonts.add(f.id,JSON.stringify({name:f.name,data:b64Of(f.data)})))throw new Error('저장 실패')}
@@ -135,13 +146,13 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
           sel([['global','기본 모양'],...SHAPES,['random','랜덤']],k.shape===undefined||k.shape===null?'global':k.shape,v=>{act(()=>{if(v==='global')delete k.shape;else k.shape=v});showSettings()}))))),
-      row('글자',null,h('button',{onclick:()=>setSetting('font',Math.max(11,size-1))},'A−'),h('b',{class:'val'},size+'px'),h('button',{onclick:()=>setSetting('font',Math.min(22,size+1))},'A＋'),h('span',{class:'vsep'}),seg([['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])],s.family||'',k=>setSetting('family',k))),
+      row('글자',null,h('button',{onclick:()=>setSetting('font',Math.max(11,size-1))},'A−'),h('b',{class:'val'},size+'px'),h('button',{onclick:()=>setSetting('font',Math.min(22,size+1))},'A＋'),h('span',{class:'vsep'}),seg([['','기본'],['sans','고딕'],['serif','명조'],...fontLabels().map(([id,n])=>['u:'+id,n])],s.family||'',k=>setSetting('family',k))),
       ...(SIMPLE?[]:more('look',
         row('보드 배경',null,h('div',{class:'swgrid'},...BOARDS.map(([k,n,col])=>h('button',{class:'swb'+((s.boardBg||'')===k?' on':''),onclick:()=>setSetting('boardBg',k)},h('span',{class:'tprev',style:`background:${col||'linear-gradient(90deg,#efede8 50%,#19191b 50%)'}`}),n))),seg(PATS,s.boardPat||'dot',k=>setSetting('boardPat',k))),
         row('핀',null,...PIN_COLORS.map(pc=>h('button',{class:'sw'+((s.pinColor||'black')===pc[0]?' on':''),style:`background:${pc[2]}`,title:pc[1],onclick:()=>setSetting('pinColor',pc[0])}))),
         row('핀 줄',null,seg([['1','보이기'],['0','숨기기']],s.showStrings===false?'0':'1',k=>setSetting('showStrings',k==='1')),seg([['thread','실'],['taut','팽팽'],['loose','느슨'],['dash','점선']],s.stringStyle||'thread',k=>setSetting('stringStyle',k)),seg([['s','가늘게'],['m','보통'],['l','굵게']],s.stringW||'m',k=>setSetting('stringW',k))),
         row('줄 색',null,...STRING_COLORS.map(([c,n])=>h('button',{class:'sw'+((s.stringColor||'#c8412b')===c?' on':''),style:`background:${c}`,title:n,onclick:()=>setSetting('stringColor',c)}))),
-        row('내 글꼴',Repo.fonts?'ttf · otf · woff · 올리면 다른 기기(앱 · 웹 · 폰)에도 같이 보여요':'ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...FONTS.map(f=>h('button',{onclick:()=>delFont(f.id)},f.name+' ✕')),
+        row('내 글꼴',Repo.fonts?'ttf · otf · woff · 올리면 다른 기기(앱 · 웹 · 폰)에도 같이 보여요':'ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...fontLabels().map(([id,n])=>h('button',{onclick:()=>delFont(id)},n+' ✕')),
           h('input',{id:'fontfile',type:'file',accept:'.ttf,.otf,.woff,.woff2,font/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';addFontFile(f)}}))))].filter(Boolean),
     write:[
       row('말 표시','따옴표 · 괄호 속 대사',seg([['off','끄기'],['inset','음각'],['raised','양각'],['bubble','말풍선']],s.hlStyle||DEF_HL,k=>setSetting('hlStyle',k))),
