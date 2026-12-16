@@ -183,9 +183,9 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     // 기호 줄 (괄호는 한 쌍 · 커서는 가운데)
     const ta=p.locator('.phta');
     await ta.tap();await p.evaluate(()=>{document.getElementById('phone').classList.add('kb');window.__ta=document.querySelector('.phta')});      // 키보드가 올라온 것처럼
-    await p.locator('.phsyms button',{hasText:'「」'}).dispatchEvent('pointerdown');
+    await p.locator('.phsyms button',{hasText:'「」'}).tap();
     await p.keyboard.type('밤');
-    await p.locator('.phsyms button',{hasText:'⋯'}).dispatchEvent('pointerdown');
+    await p.locator('.phsyms button',{hasText:'⋯'}).tap();
     assert.equal(await ta.inputValue(),'「밤⋯」');
     // 닫는 기호 바로 앞에서 Enter: 기호 밖으로 나가며 줄바꿈 → 되돌려 둠
     await p.keyboard.press('Enter');
@@ -200,22 +200,35 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     assert.equal(await p.locator('.phkind').getAttribute('title'),await p.evaluate(()=>kindOf(cardById(PHONE.rid).kind).name));
     // 구분선을 넣고 이어 쓰면 카드가 하나 더 (집중 모드와 같은 규칙)
     await p.keyboard.press('End');
-    await p.locator('.phsyms button',{hasText:'구분선'}).dispatchEvent('pointerdown');
+    await p.locator('.phsyms button',{hasText:'구분선'}).tap();
     await p.keyboard.type('둘째 장면');
     assert.deepEqual(await p.evaluate(()=>zUnit(ZEN.ids[ZEN.i]).map(c=>c.text)),['「밤⋯」','둘째 장면']);
     // 기호 줄의 ＋: 새 카드 · 쓰는 칸은 그대로(같은 칸 · 커서도 그대로) → 키보드가 내려가지 않음
-    await p.locator('.phsnew').dispatchEvent('pointerdown');
+    await p.locator('.phsnew').tap();
     assert.equal(await ta.inputValue(),'');
     assert.ok(await p.evaluate(()=>document.querySelector('.phta')===window.__ta&&document.activeElement===window.__ta),'같은 쓰는 칸에 커서가 있어야 함');
     await p.keyboard.type('세 번째');
     // 빈 카드에서 ＋ 를 또 누르면 그 카드 그대로
-    await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await ta.inputValue(),'');
-    await p.locator('.phsnew').dispatchEvent('pointerdown');assert.equal(await p.evaluate(()=>ZEN.ids.length),3);
+    await p.locator('.phsnew').tap();assert.equal(await ta.inputValue(),'');
+    await p.locator('.phsnew').tap();assert.equal(await p.evaluate(()=>ZEN.ids.length),3);
     // 타이프라이터: 줄이 많아져도 쓰는 줄은 칸 가운데
     await p.keyboard.type(Array.from({length:30},(_,i)=>'줄 '+i).join('\n'));
     await p.waitForFunction(()=>!PH_TWQ&&!PH_TWA);      // 가운데 맞추기는 다음 그림 때 · 가까우면 0.18초 동안 부드럽게 (끝날 때까지)
     const tw=await p.evaluate(()=>{const t=document.querySelector('.phta');return {off:phCaretTop(t)-t.scrollTop+phLineH(t)/2-t.clientHeight/2,line:phLineH(t),scroll:t.scrollTop,max:t.scrollHeight-t.clientHeight,pad:t.style.paddingTop,ch:t.clientHeight,caret:phCaretTop(t)}});
     assert.ok(tw.scroll>0&&Math.abs(tw.off)<=tw.line,'쓰는 줄이 가운데: '+JSON.stringify(tw));
+    // 타이프라이터가 켜져 있어도 기호 줄이 잘 먹힘: 누르는 동안은 화면을 안 움직이고(떼면 한 번에) · 옆으로 밀면 넣지 않고 · 눌러 넣으면 커서는 쓰는 칸에 그대로
+    {const len0=(await ta.inputValue()).length;
+      const st=await p.evaluate(()=>{const b=[...document.querySelectorAll('.phsyms button')].find(x=>x.textContent==='⋯'),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+        const fire=(type,dx)=>{const t=new Touch({identifier:7,target:b,clientX:x+dx,clientY:y});b.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]}))};
+        fire('touchstart',0);phoneFitViewport();phTypewriter();const held={hold:!!PH_HOLD,fit:!!(PH_HOLD&&PH_HOLD.fit),twq:PH_TWQ};
+        fire('touchmove',-40);fire('touchend',-40);return held});
+      assert.ok(st.hold&&st.fit&&!st.twq,'누르는 동안 화면 맞추기 · 타이프라이터를 미룸: '+JSON.stringify(st));
+      assert.equal((await ta.inputValue()).length,len0,'옆으로 밀면 기호를 넣지 않음');
+      await p.waitForFunction(()=>PH_HOLD===null);      // 떼면 미뤄 둔 맞추기를 한 번에
+      await p.evaluate(()=>{document.getElementById('phone').classList.add('kb');window.__ta.focus()});      // (시험 화면에는 진짜 키보드가 없어서 맞추기가 '키보드 없음'으로 되돌림 → 다시 올라온 것처럼)
+      await p.locator('.phsyms button',{hasText:'⋯'}).tap();
+      assert.equal((await ta.inputValue()).length,len0+1);
+      assert.ok(await p.evaluate(()=>document.activeElement===window.__ta),'기호를 넣어도 쓰는 칸에 커서가 그대로 (키보드가 안 내려감)')}
     await p.keyboard.press('Control+A');await p.keyboard.press('Backspace');      // 다시 빈 카드로
     // 폰에서 만든 카드들이 보드 한 자리에 겹치지 않음 (PC 에서 볼 때)
     const spots=await p.evaluate(()=>{const B=boardMap(ZEN.key);return cardsOf(ZEN.key).map(c=>B[c.id]&&B[c.id].x+','+B[c.id].y)});

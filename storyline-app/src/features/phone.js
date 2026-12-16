@@ -63,7 +63,8 @@ function phoneStop(){      // PC 화면으로
 }
 // 키보드가 올라오면 보이는 영역(visualViewport)에 맞춰 줄임: 기호 줄이 키보드 바로 위에 붙고 쓰는 칸이 가려지지 않게
 function phoneFitViewport(){
-  if(!PHONE)return;const vv=window.visualViewport,r=document.documentElement;
+  if(!PHONE)return;if(PH_HOLD){PH_HOLD.fit=true;return}      // 기호 줄을 누르고 있는 동안은 화면을 움직이지 않음 (손가락 밑에서 단추가 밀리지 않게) → 떼면 한 번에
+  const vv=window.visualViewport,r=document.documentElement;
   const hgt=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
   r.style.setProperty('--vvh',hgt+'px');PHONE.el.style.transform=top?`translateY(${top}px)`:'';
   PHONE.el.classList.toggle('kb',!!vv&&window.innerHeight-hgt>120);      // 키보드가 올라와 있음
@@ -272,7 +273,15 @@ function phCaretTop(ta){      // 커서가 있는 줄의 위쪽 (쓰는 칸 안 
   return PH_MIR.scrollHeight-phLineH(ta);
 }
 let PH_TWQ=0;
+/* 기호 줄을 누르는 동안: 타이프라이터 스크롤 · 키보드 영역 맞추기를 멈춰 둠 (아이폰은 누르는 사이 화면이 움직이면 누름을 스크롤로 보고 버림) */
+let PH_HOLD=null;
+function phHold(on){
+  if(on){clearTimeout(PH_HOLD&&PH_HOLD.t);PH_HOLD={fit:PH_HOLD?PH_HOLD.fit:false,tw:PH_HOLD?PH_HOLD.tw:false};phTwStop();return}
+  if(!PH_HOLD)return;clearTimeout(PH_HOLD.t);
+  PH_HOLD.t=setTimeout(()=>{const H=PH_HOLD;PH_HOLD=null;if(!H)return;if(H.fit)phoneFitViewport();else if(H.tw)phTypewriter()},120);      // 뗀 뒤 잠깐(두 번 연달아 누를 때도 그대로) 있다가 한 번에 맞춤
+}
 function phTypewriter(){      // 다음 그림 때 한 번만
+  if(PH_HOLD){PH_HOLD.tw=true;return}
   if(PH_TWQ)return;
   PH_TWQ=requestAnimationFrame(()=>{PH_TWQ=0;
     const ta=PHONE&&PHONE.ta;if(!ta||document.activeElement!==ta||!phView().tw)return;
@@ -328,7 +337,14 @@ function phoneAfterChange(){
 /* 기호 줄: 누르면 커서 자리에 (괄호는 한 쌍을 넣고 가운데로) · 쓰는 칸에서 손을 떼지 않게 누르는 순간 넣음
    오른쪽 끝(밀리지 않음): ＋ 새 카드 · ⌄ 키보드 내리기 */
 function phSymBar(){
-  const tap=fn=>({onpointerdown:e=>{e.preventDefault();fn()},onclick:e=>e.preventDefault()});
+  // 손가락: 뗄 때 넣음 (옆으로 밀면 줄만 넘어가고 안 넣음) · touchend 를 막아 쓰는 칸에서 포커스가 빠지지 않게(키보드가 안 내려감) · 마우스 · 펜은 클릭으로
+  const tap=fn=>{let x0=0,y0=0,moved=false,byTouch=false;return {
+    ontouchstart:e=>{byTouch=true;moved=false;const t=e.touches[0];x0=t.clientX;y0=t.clientY;phHold(true)},
+    ontouchmove:e=>{const t=e.touches[0];if(Math.abs(t.clientX-x0)>10||Math.abs(t.clientY-y0)>10)moved=true},
+    ontouchend:e=>{if(e.cancelable)e.preventDefault();if(!moved)fn();phHold(false)},
+    ontouchcancel:()=>phHold(false),
+    onpointerdown:e=>{if(e.pointerType!=='touch')e.preventDefault()},onmousedown:e=>e.preventDefault(),
+    onclick:e=>{e.preventDefault();if(!byTouch)fn();byTouch=false}}};
   return h('div',{class:'phsym',role:'toolbar','aria-label':'자주 쓰는 기호'},
     h('div',{class:'phsyms'},...PH_SYMS.map(([a,b,label])=>h('button',{'aria-label':label||a+(b||''),...tap(()=>phInsert(a,b||''))},label||a+(b||'')))),
     h('button',{class:'phsnew','aria-label':'새 카드',...tap(()=>phNewCard())},'＋'),
