@@ -9,7 +9,7 @@ function showRestore(){
       h('span',{class:'l'},h('b',{},fmtFull(b.mtime)),i===0?h('span',{class:'placed',style:'margin-left:8px'},'가장 최근'):null,
         h('div',{class:'muted'},b.ok?`인물·설정 ${b.chars} · 카드 ${b.cards} · ${b.eps}화 · ${Math.max(1,Math.round(b.size/1024))}KB`:'읽을 수 없는 백업')),
       h('button',{disabled:!b.ok,onclick:()=>restoreBackup(b)},'이 시점으로 복구'))),
-    closeRow(h('button',{onclick:()=>Repo.openFolder('backups')},'백업 폴더 열기')));
+    closeRow(h('button',{onclick:async()=>{await keepNow();if($('modal').classList.contains('on'))showRestore()}},'지금 시점 백업'),h('button',{onclick:()=>Repo.openFolder('backups')},'백업 폴더 열기')));
 }
 async function restoreBackup(b){
   if(!await askConfirm(`${fmtFull(b.mtime)} 백업으로 복구할까요?\n(지금 상태는 백업으로 따로 남겨 둬요)`))return;
@@ -40,7 +40,7 @@ async function showCloudRestore(){
       h('span',{class:'l'},h('b',{},fmtFull(v.at||v.kept)),i===0?h('span',{class:'placed',style:'margin-left:8px'},'가장 최근'):null,
         h('div',{class:'muted'},`${v.device?v.device+'에서 올린 글 · ':''}${Math.max(1,Math.round(v.size/1024))}KB`)),
       h('button',{onclick:()=>restoreCloud(v,rel)},'이 시점으로 복구'))),
-    closeRow());
+    closeRow(h('button',{onclick:async()=>{await keepNow();showCloudRestore()}},'지금 시점 백업')));
 }
 async function restoreCloud(v,rel){
   const B=cloudBk();if(!B)return;
@@ -56,4 +56,22 @@ async function restoreCloud(v,rel){
   try{if(Repo.backups)Repo.backups.force(JSON.stringify(S))}catch(e){logErr('복구 전 백업',e)}
   snap();replaceWork(d,{demo:false});autoLinkAll();fixSel();
   UI.noSave=false;UI.tooNew=false;saveNow();closeModal();renderAll();toast('서버 백업으로 복구했어요');
+}
+
+/* ---------- 1-2) 지금 시점 백업: 큰 수정 전에 손으로 (자동 백업은 10분 · 서버는 1시간에 하나라 그 사이를 놓치지 않게) ----------
+   이 기기 자동 백업(앱) · 서버 백업(로그인했으면) 둘 다에 남김 · 둘 다 없으면(웹 · 로그인 안 함) 백업 파일로 */
+const canKeepNow=()=>!!(Repo.backups||cloudBk());
+async function keepNow(){
+  if(!canKeepNow())return exportJson();
+  const done=[];let err='';
+  if(Repo.backups){try{if(Repo.backups.force(JSON.stringify(S)))done.push('이 기기')}catch(e){logErr('지금 시점 백업',e);err='이 기기 백업을 만들지 못했어요'}}
+  const B=cloudBk();
+  if(B&&LIB){
+    toast('서버에 올리는 중…');flushWork();
+    const s=await Shell.sync.now();
+    if(!s.ok)err='서버와 맞추지 못했어요: '+s.error;
+    else{const k=await B.keep(workRel());if(k.ok)done.push('서버');else err='서버 백업을 만들지 못했어요: '+k.error}
+  }
+  if(err)return notice((done.length?`${done.join(' · ')}에는 남겼지만, `:'')+err);
+  toast(`지금 시점을 백업했어요 (${done.join(' · ')}) · 백업에서 복구 창에서 되돌릴 수 있어요`);
 }

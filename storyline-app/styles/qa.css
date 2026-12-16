@@ -1,0 +1,25 @@
+/* QA 반영 (사용 편의성) */
+/* 타임라인: 위키로 가는 분류(메모 등)는 화에 못 넣으니 끌기 전부터 흐리게 */
+#pool .towiki{opacity:.42;filter:saturate(.5)}
+#pool .towiki:hover{opacity:.7}
+/* 왼쪽 목록: 인물이 생겨도 '＋ 새 인물'이 늘 보이게 */
+.lboard .fadd.lmore{display:block;font:inherit;font-size:.86em;color:var(--acc);background:none;border:0;padding:2px 6px;margin:2px 0 4px;border-radius:5px;cursor:pointer;opacity:.75}
+.lboard .fadd.lmore:hover{opacity:1;background:var(--fill)}
+/* 긴 이름: 시트 제목도 말줄임 (목록은 pins.css) */
+.shead .nm{text-overflow:ellipsis}
+/* 긴 포스트잇: 설정 → '글 길이에 맞추기'면 보드에서 잘리지 않음 */
+.notefull .kcard.board .ktext{max-height:none}
+/* 전체 검색: 범위(무엇을 · 어느 인물의 카드) · 카드 안에서 찾은 자리로 바로 */
+.sfilt{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:8px 12px;border-bottom:.5px solid var(--line)}
+.sfc{font:inherit;font-size:.84em;padding:3px 10px;border-radius:99px;background:transparent;border:0;color:var(--sub);cursor:pointer}
+.sfc:hover{background:var(--fill)}
+.sfc.on{background:var(--acc);color:#fff}
+.sfwho{font-size:.84em;max-width:12em}
+.socc{flex:none;display:inline-flex;align-items:center;gap:2px;align-self:center}
+.socc button{font:inherit;font-size:11px;min-width:20px;min-height:0;padding:1px 5px;border-radius:5px;background:var(--fill);border:0;color:var(--ink);cursor:pointer}
+.socc button:hover{background:var(--acc);color:#fff}
+.socc small{font-size:11px;color:var(--sub)}
+/* 시트 칸: 검색에서 고르면 반짝 */
+.frow.flash{animation:cflash 1.7s ease-out;border-radius:8px}
+/* 동기화 충돌: 두 글에서 다른 곳 */
+mark.dfx{background:rgba(255,196,0,.45);color:inherit;border-radius:3px;padding:0 1px}

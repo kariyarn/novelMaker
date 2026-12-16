@@ -89,7 +89,7 @@ function kcard(card,mode,opt={}){
     // 편집 중이 아닐 때는 카드의 어느 부분을 잡아도 끌 수 있고, 더블클릭하면 편집
     el.addEventListener('pointerdown',e=>{if(e.button===0&&!e.target.closest('select,button,label,.stars'))selectCard(card.id)});
     el.draggable=true;
-    el.addEventListener('dragstart',e=>{if(e.target!==el)return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);setTimeout(()=>el.classList.add('dragging'))});
+    el.addEventListener('dragstart',e=>{if(e.target!==el)return;if(mode==='pool'&&tlWikiStop(e,card))return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);setTimeout(()=>el.classList.add('dragging'))});
     el.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.dragging,.drop-before,.drop-after,.over').forEach(x=>x.classList.remove('dragging','drop-before','drop-after','over'))});
     // 타임라인(칸반 · 한 줄 · 보관): 한 번 누르면 포스트잇 보기 창에서 고치기, 두 번 누르면 집중 (두 번 누르기와 겹치지 않게 잠깐 기다림)
     if(mode==='tl')el.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||el.classList.contains('editing')||e.target.closest('select,button,label,.stars,input,a'))return;

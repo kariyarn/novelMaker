@@ -1,11 +1,11 @@
-/* ============ 카드 무덤: 만들고 n일(기본 7일) 동안 화 · 보관 칸에 안 넣은 카드는 저절로 무덤으로 ============
+/* ============ 카드 무덤: 켜 두면(설정 → 글쓰기 · 기본은 끔) 만들고 n일 동안 화 · 보관 칸에 안 넣은 카드는 저절로 무덤으로 ============
    - 타이머는 카드의 clock(시작 시각)부터. 만들 때 · 화나 보관 칸에서 빠져 돌아올 때 · 무덤에서 되살릴 때 새로 시작하고, 글을 고쳐도 그대로
    - 별(꼭 쓸 것) 붙인 카드 · 화나 보관 칸에 든 카드는 안 감
    - 무덤 3일 전부터 흐려지고 D-3 · D-2 · D-1 표시
    - 무덤(discarded)에서는 직접 되살리거나 화 · 보관 칸에 넣을 때만 나옴. 폐기도 무덤으로 바로 보내기
    - 무덤 카드는 인물 보드 · 오른쪽 목록에서 숨고, 무덤 보드(왼쪽 목록 맨 아래)와 오른쪽 목록 맨 아래 '무덤'에서만 보임 */
 const DAY=864e5,GRAVE_WARN=3;
-const graveDays=()=>{if(S.settings.simple)return 0;const v=S.settings.graveDays;return v===0?0:(+v||7)};      // 0 이면 끔 · 간단하게면 끔
+const graveDays=()=>{if(S.settings.simple)return 0;return +S.settings.graveDays||0};      // 기본은 끔 (구상 중인 카드가 모르는 사이에 옮겨지지 않게) · 0 이면 끔 · 간단하게면 끔
 const placedCard=c=>!!(episodeOf(c.id)||shelfOf(c.id)||c.filed);      // 위키에 넣은 메모(filed)도 정리된 것
 const graveCards=()=>S.cards.filter(c=>c.discarded);
 /* 무덤까지 남은 날: 카운트다운 중(1~3)이면 그 수, 아니면 0 */

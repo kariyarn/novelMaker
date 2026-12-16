@@ -97,7 +97,8 @@ function graphData(upTo){
   cards.forEach(c=>{if(c.discarded)return;const ids=eff(c).filter(id=>idset.has(id));ids.forEach(id=>cnt[id]=(cnt[id]||0)+1);pairs(ids,pc)});
   episodes.forEach(ep=>{const set=new Set();ep.cardIds.forEach(id=>{const c=cardById(id);if(c&&!c.discarded)eff(c).forEach(x=>{if(idset.has(x))set.add(x)})});
     [...set].forEach(id=>eps[id]=(eps[id]||0)+1);pairs([...set],pe)});
-  const nodes=ents.filter(e=>cnt[e.id]>0).map(e=>({id:e.id,e,n:cnt[e.id],eps:eps[e.id]||0}));
+  const typedIds=new Set();ents.forEach(e=>(e.relations||[]).forEach(r=>{if(relTs(r).length&&idset.has(r.to)&&r.to!==e.id){typedIds.add(e.id);typedIds.add(r.to)}}));      // 관계를 직접 이은 사이는 포스트잇에 아직 안 나왔어도 노드로
+  const nodes=ents.filter(e=>cnt[e.id]>0||typedIds.has(e.id)).map(e=>({id:e.id,e,n:cnt[e.id]||0,eps:eps[e.id]||0}));
   const ok=new Set(nodes.map(n=>n.id)),edges=[];
   const ks=new Set([...Object.keys(pc),...Object.keys(pe)]);
   ents.forEach(e=>(e.relations||[]).forEach(r=>{if(relTs(r).length&&ok.has(e.id)&&ok.has(r.to)&&r.to!==e.id)ks.add(key(e.id,r.to))}));      // 관계를 정해 두면 함께 나온 적이 없어도 가는 선으로
@@ -297,6 +298,10 @@ function renderGraph(m){
           h('button',{class:'grtag'+(t?'':' grtag0'),style:t?`--rc:${t.c}`:'',title:'관계 정하기',onclick:ev=>{ev.stopPropagation();const r=ev.currentTarget.getBoundingClientRect();relEditor(f,o.id,r.left+r.width/2,r.bottom)}},t?t.l+(ks.length>1?` +${ks.length-1}`:''):'＋ 관계'),
           h('small',{},e.cards?`${e.cards}장${e.eps?` · ${e.eps}화`:''}`:'정한 관계'))}),
       list.length>6?h('div',{class:'muted',style:'font-size:.8em'},`외 ${list.length-6}`):null,
+      (()=>{const b=h('button',{class:'quiet glink','data-pop':'1',title:'포스트잇에 함께 나온 적이 없어도 관계를 직접 이어요 (연인 · 라이벌 · 직접 만든 이름)',onclick:ev=>{ev.stopPropagation();
+        const near=new Set(list.map(x=>x.o.id)),gt=UIP.gtype||'all',others=S.characters.filter(e=>e.id!==f&&(gt==='all'||(gt==='setting'?e.kind==='setting':e.kind!=='setting'))).sort((x,y)=>(near.has(x.id)-near.has(y.id))||x.name.localeCompare(y.name,'ko'));
+        if(!others.length)return toast('이을 인물 · 설정이 없어요');
+        const r=b.getBoundingClientRect();popMenu(b,[{title:`${n.e.name}${jo(n.e.name,"과와")} 이을 상대`},...others.slice(0,40).map(e=>({label:e.name+(near.has(e.id)?' (이미 이어짐)':''),fn:()=>setTimeout(()=>relEditor(f,e.id,r.left+r.width/2,r.bottom),0)}))])}},'＋ 다른 인물과 관계 잇기');return b})(),
       h('div',{class:'row',style:'margin-top:8px;gap:6px;flex-wrap:wrap'},
         h('button',{class:'quiet',title:'인물 시트와 코르크보드',onclick:()=>{UI.mode='story';setSel(n.id)}},'구상에서 열기'),
         modeOn('tl')?h('button',{class:'quiet',title:'타임라인에서 여기가 나오는 카드만',onclick:()=>{UI.tlChar=n.id;UIP.tlScope=null;goMode('tl')}},'타임라인에서 보기'):null,

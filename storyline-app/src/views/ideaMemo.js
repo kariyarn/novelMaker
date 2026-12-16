@@ -26,7 +26,7 @@ function renderWorkBoard(m){
 }
 function renderSettingSheet(p,c){
   p.append(h('div',{class:'shead'},
-    h('input',{class:'nm',value:c.name,placeholder:'설정 이름',onchange:e=>{
+    h('input',{class:'nm',value:c.name,placeholder:'설정 이름',maxlength:NAME_MAX,title:c.name,onchange:e=>{
       const v=e.target.value.trim(),d=v&&dupName(v,c.id);
       if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}
       act(()=>{c.name=v;autoLinkAll()})}}),

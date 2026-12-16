@@ -21,6 +21,10 @@ function draftOnly(ids){
   if(no.length)toast(`‘${kindOf(no[0].kind).name}’ 분류는 위키로 가요 · 위쪽 ‘위키’ 탭에서 정리해요 (설정 → 글쓰기에서 바꿀 수 있어요)`);
   return ids.filter(id=>!no.some(c=>c.id===id));
 }
+/* 타임라인에서 화 · 보관 칸에 못 넣는 카드(위키로 가는 분류): 끌기 전부터 흐리게 보이고, 끌면 바로 알려 줌 */
+const tlWikiOnly=c=>UI.mode==='tl'&&!!c&&isWikiKind(c.kind)&&!episodeOf(c.id)&&!shelfOf(c.id);
+function tlWikiMark(el,c){if(tlWikiOnly(c)){el.classList.add('towiki');el.title=`‘${kindOf(c.kind).name}’ 분류는 화에 넣지 않고 위키에서 정리해요`}return el}
+function tlWikiStop(e,c){if(!tlWikiOnly(c))return false;e.preventDefault();draftOnly([c.id]);return true}
 /* 위키 행 찾기 (features/wiki.js) */
 const wikiRows=()=>S.wiki||(S.wiki=[]);
 const rowById=id=>id?wikiRows().find(r=>r.id===id):null;

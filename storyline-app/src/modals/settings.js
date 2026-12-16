@@ -49,9 +49,20 @@ async function syncFonts(){
   }
   return added;
 }
+/* 글꼴 파일 이름 → 보기 좋은 이름: 확장자 · 굵기 꼬리표(-Regular 등)를 떼고, 잘 알려진 한글 글꼴은 한글 이름으로 */
+const FONT_KO={maruburi:'마루부리',nanummyeongjo:'나눔명조',nanumgothic:'나눔고딕',nanumsquare:'나눔스퀘어',nanumbarungothic:'나눔바른고딕',kopubbatang:'KoPub 바탕',kopubdotum:'KoPub 돋움',ridibatang:'리디바탕',notoserifkr:'Noto Serif KR',notosanskr:'Noto Sans KR'};
+function fontNameOf(file){
+  const n=file.replace(/\.[^.]+$/,'').replace(/[-_ ]?(Regular|Normal|Book|Roman|Medium|Light|ExtraLight|Thin|SemiBold|Bold|ExtraBold|Heavy|Black|Variable|VF)$/i,'').trim()||file;
+  return FONT_KO[n.toLowerCase().replace(/[^a-z0-9]/g,'')]||n;
+}
+/* 목록에 보일 이름: 예전에 같은 글꼴을 두 번 올렸거나 파일 이름 그대로 들어간 것도 다듬어 보임 (같은 이름은 뒤에 번호) */
+const fontLabels=()=>{const seen={};return FONTS.map(f=>{const n=fontNameOf(f.name),k=(seen[n]=(seen[n]||0)+1);return [f.id,k>1?`${n} (${k})`:n]})};
+const fontLabel=id=>(fontLabels().find(x=>x[0]===id)||[])[1]||'';
 async function addFontFile(file){
   if(!file)return;if(file.size>20*1024*1024)return notice('20MB 이하의 글꼴 파일만 올릴 수 있어요');
-  const f={id:uid(),name:file.name.replace(/\.[^.]+$/,''),data:await file.arrayBuffer()};
+  const name=fontNameOf(file.name),same=FONTS.find(x=>x.name===name);
+  if(same){setSetting('family','u:'+same.id);return toast(`‘${name}’ 글꼴은 이미 있어요 · 그 글꼴로 바꿨어요`)}      // 같은 글꼴을 두 번 올려 목록에 두 번 나오지 않게
+  const f={id:uid(),name,data:await file.arrayBuffer()};
   try{await registerFont(f)}catch(e){return notice('글꼴로 읽을 수 없는 파일이에요 (ttf / otf / woff / woff2)')}
   try{
     if(Repo.fonts){if(!await Repo.fonts.add(f.id,JSON.stringify({name:f.name,data:b64Of(f.data)})))throw new Error('저장 실패')}
@@ -82,6 +93,7 @@ function applySettings(){
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
     m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f5f5f7')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
   r.style.setProperty('--fs',(s.font||DEF_FONT)+'px');
+  r.classList.toggle('notefull',s.noteFull==='full');      // 긴 포스트잇: 보드에서 잘리지 않고 글 길이만큼
   const hs=s.hlStyle||DEF_HL;r.classList.toggle('hl-on',hs!=='off');r.classList.toggle('hl-inset',hs==='inset');r.classList.toggle('hl-raised',hs==='raised');r.classList.toggle('hl-bubble',hs==='bubble');
   ['1','2','3'].forEach(n=>r.classList.toggle('bub-'+n,(s.bubbleLv||'1')===n));
   {const dm=(getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)||[255,255,255]).map(Number);r.classList.toggle('dk',(.299*dm[0]+.587*dm[1]+.114*dm[2])<110)}
@@ -91,7 +103,7 @@ function applySettings(){
   applyView();
   r.style.setProperty('--ff',famCss(s.family||''));
 }
-function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor')renderAll()}
+function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor'||k==='noteFull')renderAll()}
 const THEMES=[['auto','자동','linear-gradient(90deg,#f5f5f7 50%,#2e3440 50%)'],['light','밝게','#f5f5f7'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
     ['snow','눈','#f7f9fb'],['sky','하늘','linear-gradient(135deg,#eef5fb 55%,#165a96 55%)'],['mint','민트','#d6efe3'],['peach','복숭아','#f8d9c8'],['sepia','세피아','#e7d8bb'],['solarized','솔라','linear-gradient(135deg,#fdf6e3 55%,#185a89 55%)'],['olive','올리브','linear-gradient(135deg,#f2f2e6 55%,#505b1b 55%)'],
     ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)'],
@@ -135,13 +147,13 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
           sel([['global','기본 모양'],...SHAPES,['random','랜덤']],k.shape===undefined||k.shape===null?'global':k.shape,v=>{act(()=>{if(v==='global')delete k.shape;else k.shape=v});showSettings()}))))),
-      row('글자',null,h('button',{onclick:()=>setSetting('font',Math.max(11,size-1))},'A−'),h('b',{class:'val'},size+'px'),h('button',{onclick:()=>setSetting('font',Math.min(22,size+1))},'A＋'),h('span',{class:'vsep'}),seg([['','기본'],['sans','고딕'],['serif','명조'],...FONTS.map(f=>['u:'+f.id,f.name])],s.family||'',k=>setSetting('family',k))),
+      row('글자',null,h('button',{onclick:()=>setSetting('font',Math.max(11,size-1))},'A−'),h('b',{class:'val'},size+'px'),h('button',{onclick:()=>setSetting('font',Math.min(22,size+1))},'A＋'),h('span',{class:'vsep'}),seg([['','기본'],['sans','고딕'],['serif','명조'],...fontLabels().map(([id,n])=>['u:'+id,n])],s.family||'',k=>setSetting('family',k))),
       ...(SIMPLE?[]:more('look',
         row('보드 배경',null,h('div',{class:'swgrid'},...BOARDS.map(([k,n,col])=>h('button',{class:'swb'+((s.boardBg||'')===k?' on':''),onclick:()=>setSetting('boardBg',k)},h('span',{class:'tprev',style:`background:${col||'linear-gradient(90deg,#efede8 50%,#19191b 50%)'}`}),n))),seg(PATS,s.boardPat||'dot',k=>setSetting('boardPat',k))),
         row('핀',null,...PIN_COLORS.map(pc=>h('button',{class:'sw'+((s.pinColor||'black')===pc[0]?' on':''),style:`background:${pc[2]}`,title:pc[1],onclick:()=>setSetting('pinColor',pc[0])}))),
         row('핀 줄',null,seg([['1','보이기'],['0','숨기기']],s.showStrings===false?'0':'1',k=>setSetting('showStrings',k==='1')),seg([['thread','실'],['taut','팽팽'],['loose','느슨'],['dash','점선']],s.stringStyle||'thread',k=>setSetting('stringStyle',k)),seg([['s','가늘게'],['m','보통'],['l','굵게']],s.stringW||'m',k=>setSetting('stringW',k))),
         row('줄 색',null,...STRING_COLORS.map(([c,n])=>h('button',{class:'sw'+((s.stringColor||'#c8412b')===c?' on':''),style:`background:${c}`,title:n,onclick:()=>setSetting('stringColor',c)}))),
-        row('내 글꼴',Repo.fonts?'ttf · otf · woff · 올리면 다른 기기(앱 · 웹 · 폰)에도 같이 보여요':'ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...FONTS.map(f=>h('button',{onclick:()=>delFont(f.id)},f.name+' ✕')),
+        row('내 글꼴',Repo.fonts?'ttf · otf · woff · 올리면 다른 기기(앱 · 웹 · 폰)에도 같이 보여요':'ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...fontLabels().map(([id,n])=>h('button',{onclick:()=>delFont(id)},n+' ✕')),
           h('input',{id:'fontfile',type:'file',accept:'.ttf,.otf,.woff,.woff2,font/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';addFontFile(f)}}))))].filter(Boolean),
     write:[
       row('말 표시','따옴표 · 괄호 속 대사',seg([['off','끄기'],['inset','음각'],['raised','양각'],['bubble','말풍선']],s.hlStyle||DEF_HL,k=>setSetting('hlStyle',k))),
@@ -152,6 +164,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       row('새 포스트잇 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),
         sel(S.kinds.map(k=>[k.id,k.name]),defKindPick(p),v=>{setNewKind(p,v);showSettings()})))),
       row('새 포스트잇 크기',null,h('span',{class:'muted'},'가로'),seg([['s','소'],['m','중'],['l','대']],s.noteWk||'m',k=>setSetting('noteWk',k)),h('span',{class:'muted'},'세로'),seg([['s','소'],['m','중'],['l','대']],s.noteHk||'s',k=>setSetting('noteHk',k))),
+      row('긴 포스트잇','글이 길어 잘린 포스트잇(⋯)을 보드에서 어떻게 보일지',seg([['','잘라 보이기'],['full','글 길이에 맞추기']],s.noteFull||'',k=>setSetting('noteFull',k))),
       ...more('write',
         h('div',{class:'srow'},h('div',{class:'sl'},'카드 분류 · 색 · 단축키',h('span',{class:'muted'},'⌘ + 키로 그 분류의 포스트잇을 바로 만들어요')),
 
@@ -162,7 +175,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         act(()=>S.kinds.push({id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:free}));showSettings();
       }},'＋ 분류 추가'))))].filter(Boolean),
     data:[
-      row('백업',null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null),
+      row('백업',canKeepNow()?'큰 수정 전에 ‘지금 시점 백업’을 눌러 두면 그 시점으로 언제든 돌아갈 수 있어요':null,canKeepNow()?h('button',{onclick:keepNow},'지금 시점 백업'):null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null),
       ...syncRows(row),
       ...appUpdRows(row),
       row('내보내기',null,h('button',{onclick:()=>showManuscriptExport([0,S.episodes.length])},'원고 .txt'),h('button',{onclick:exportTimelineMd},'타임라인 .md'),h('button',{onclick:()=>exportWikiMd()},'위키 .md'),h('button',{onclick:exportSheetsMd},'인물 · 설정 .md'),h('button',{onclick:exportBoardPng},'코르크보드 .png')),

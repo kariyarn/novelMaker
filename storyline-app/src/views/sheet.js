@@ -23,7 +23,7 @@ function renderSheet0(){
   if(!c){p.append(h('div',{class:'empty'},UI.sel==='none'?'미분류 보드예요. 왼쪽에서 인물을 고르면 시트가 열려요.':UI.sel==='grave'?'무덤이에요. 화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 모여요.':'아직 인물이 없어요.',h('br'),h('button',{class:'on',style:'margin-top:12px',onclick:()=>addEntity('char')},'＋ 인물 만들기')));return}
   if(isSet)return renderSettingSheet(p,c);
   const head=h('div',{class:'shead'},
-    h('input',{class:'nm',value:c.name,placeholder:'이름',onchange:e=>{
+    h('input',{class:'nm',value:c.name,placeholder:'이름',maxlength:NAME_MAX,title:c.name,onchange:e=>{
       const v=e.target.value.trim(),d=v&&dupName(v,c.id);
       if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}
       act(()=>{c.name=v;autoLinkAll()})}}),
@@ -44,11 +44,18 @@ function renderSheet0(){
       h('button',{class:'x gdel',title:'이 묶음 삭제',onclick:async e=>{e.stopPropagation();const mine=c.fields.filter(f=>f.group===g),filled=mine.filter(f=>(f.value||'').trim()).length;
         if(!await askConfirm(`'${g}' 묶음을 삭제할까요?\n칸 ${mine.length}개${filled?` (적어 둔 내용이 ${filled}칸 있어요)`:''}가 함께 사라져요. 되돌리기(⌘Z)로 복구할 수 있어요.`,{ok:'삭제',danger:true}))return;
         act(()=>{c.fields=c.fields.filter(f=>f.group!==g)});toast(`'${g}' 묶음을 삭제했어요`,{undo:true})}},'✕')));
-    if(open)c.fields.filter(f=>f.group===g).forEach(f=>box.append(h('div',{class:'frow'},
+    if(open)c.fields.filter(f=>f.group===g).forEach(f=>box.append(h('div',{class:'frow','data-fid':f.id},
       h('div',{class:'fhead'},h('input',{class:'flabel',value:f.label,title:'칸 이름 (눌러서 고치기)',oninput:e=>edit(()=>f.label=e.target.value)}),h('button',{class:'x',title:'칸 삭제',onclick:()=>act(()=>c.fields=c.fields.filter(x=>x!==f))},'✕')),
       h('textarea',{class:'fval autofit',rows:1,placeholder:f.hint||'',oninput:e=>{edit(()=>f.value=e.target.value);fitOne(e.target)}},f.value))));
     p.append(box);
   });
   p.append(h('div',{class:'sgrp'},h('button',{class:'quiet',onclick:async()=>{const g=((await askName('새 묶음 이름 (예: 능력, 비밀)'))||'').trim();if(!g)return;const l=((await askText('첫 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},'＋ 묶음 추가')));
   p.append(h('div',{class:'sgrp',style:'padding:10px 20px 30px'},h('button',{class:'quiet',style:'color:var(--warn)',onclick:async()=>{if(await askConfirm(`'${c.name}' 인물을 휴지통으로 보낼까요? (카드는 남아요)`)){act(()=>{S.trash.push({id:uid(),type:'char',data:c,at:Date.now()});S.characters=S.characters.filter(x=>x!==c);UI.sel=firstEntity()});toast('휴지통으로 보냈어요',{undo:true})}}},'이 인물 삭제')));
+}
+/* 검색에서 고른 칸으로: 접힌 묶음이면 펴고, 그 칸을 보여 주며 반짝 */
+function revealField(fid){
+  const c=charById(UI.sel),f=c&&(c.fields||[]).find(x=>x.id===fid);if(!f)return;
+  if(UIP.gc&&UIP.gc[c.id+':'+f.group]){UIP.gc[c.id+':'+f.group]=false;saveUIP();renderSheet();fitAll($('sheet'))}
+  const el=document.querySelector(`#sheet .frow[data-fid="${fid}"]`);if(!el)return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});flashEl(el);
 }

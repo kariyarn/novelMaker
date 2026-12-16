@@ -44,7 +44,7 @@ function entMenu(e,c){
   popMenu(a,entItems(c));a.remove();
 }
 async function renameEntity(c){
-  const v=((await askName(c.kind==='setting'?'설정 노트 이름':'인물 이름',c.name))||'').trim();if(!v||v===c.name)return;
+  const v=((await askName(c.kind==='setting'?'설정 노트 이름':'인물 이름',c.name,dupNameMsg(c.id)))||'').trim();if(!v||v===c.name)return;
   const d=dupName(v,c.id);if(d)return toast(`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`);
   act(()=>{c.name=v;autoLinkAll()});
 }
@@ -52,7 +52,7 @@ const folderSel=c=>h('div',{class:'row'},h('span',{class:'muted'},'폴더'),
   sel([['',c.kind==='setting'?'(기본: 설정)':'(폴더 없음)'],...S.folders.map(f=>[f.id,folderPath(f)])],c.folder||'',v=>act(()=>{if(v)c.folder=v;else delete c.folder})),
   (()=>{const b=h('button',{class:'quiet','data-pop':'1',title:'아이콘 바꾸기',style:'padding:0 8px',onclick:()=>pickIcon(b,c.icon,v=>setEntIcon(c,v))},c.icon||'아이콘 ＋');return b})());
 async function addEntity(kind,folder){
-  const name=((await askName(kind==='setting'?'새 설정 노트 이름 (예: 반지하, 세계관)':'새 인물 이름'))||'').trim();if(!name)return;
+  const name=((await askName(kind==='setting'?'새 설정 노트 이름 (예: 반지하, 세계관)':'새 인물 이름',undefined,dupNameMsg()))||'').trim();if(!name)return;
   const d=dupName(name);if(d){setSel(d.id);return toast(`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}
   let id;
   act(()=>{const c=kind==='setting'?newSetting(name):newChar(name,PAL[S.characters.length%PAL.length]);if(folder){c.folder=folder;UIP.fo[folder]=false}S.characters.push(c);id=c.id;autoLinkAll()});
@@ -218,7 +218,7 @@ function renderLeft0(){
       (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'인물 메뉴',onclick:stop(()=>popMenu(mb,[
         {label:'새 인물',fn:()=>addEntity('char')},{label:'새 폴더',fn:()=>addFolder()},'sep',
         {label:'인물 폴더 모두 펴기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),true)},{label:'인물 폴더 모두 접기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),false)}]))},'⋯');return mb})()],
-    ()=>[rootChars.length?h('div',{class:'lchips'},...rootChars.map(chip)):(!rootFolders.length?h('div',{class:'fhint'},'아직 인물이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('char'))},'＋ 새 인물')):null),...rootFolders.map(f=>sub(f,1))].filter(Boolean),
+    ()=>[rootChars.length?h('div',{class:'lchips'},...rootChars.map(chip)):(!rootFolders.length?h('div',{class:'fhint'},'아직 인물이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('char'))},'＋ 새 인물')):null),...rootFolders.map(f=>sub(f,1)),(rootChars.length||rootFolders.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('char'))},'＋ 새 인물'):null].filter(Boolean),      // 인물이 생겨도 '새 인물'이 늘 보이게 (제목 줄 아이콘은 마우스를 올려야 보임)
     ()=>{if(DRAGE){const c=charById(DRAGE);DRAGE=null;dragOn(false);if(c)act(()=>{delete c.folder})}else if(DRAGF){const id=DRAGF;DRAGF=null;dragOn(false);moveFolder(id,null)}}));
   // 설정: 기본 설정 폴더(그 안의 폴더는 더 작은 판)
   const sf=folderById('f_setting');
@@ -228,7 +228,7 @@ function renderLeft0(){
         h('button',{class:'cbtn mk',title:'새 폴더',onclick:stop(()=>addFolder(sf.id))},icon('folderplus')),
         h('button',{class:'cbtn',title:'표로 보기',onclick:stop(()=>openFolderTable(sf.id))},'▦'),
         (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'폴더 메뉴',onclick:stop(()=>folderMenu(sf,mb))},'⋯');return mb})()],
-      ()=>[items.length?h('div',{class:'lchips'},...items.map(chip)):(!subs.length?h('div',{class:'fhint'},q?'일치하는 항목이 없어요':['아직 설정이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('setting',sf.id))},'＋ 새 설정 노트')]):null),...subs.map(f=>sub(f,1))].filter(Boolean),
+      ()=>[items.length?h('div',{class:'lchips'},...items.map(chip)):(!subs.length?h('div',{class:'fhint'},q?'일치하는 항목이 없어요':['아직 설정이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('setting',sf.id))},'＋ 새 설정 노트')]):null),...subs.map(f=>sub(f,1)),(items.length||subs.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('setting',sf.id))},'＋ 새 설정 노트'):null].filter(Boolean),
       ()=>{if(DRAGE){const c=charById(DRAGE);DRAGE=null;dragOn(false);if(c)act(()=>{c.folder=sf.id})}else if(DRAGF){const id=DRAGF;DRAGF=null;dragOn(false);moveFolder(id,sf.id)}}))}
   // 미분류: 어느 인물·설정에도 안 이어진 카드
   if(!q&&S.work)wrap.insertBefore(h('div',{class:'lboard lwork'+(UI.sel==='work'?' act':''),title:'소설 전체의 컨셉 · 목표 · 연재 진행 · 아이디어',onclick:()=>{if(UI.mode!=='story'){UI.mode='story'}setSel('work')}},

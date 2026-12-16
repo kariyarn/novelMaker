@@ -162,17 +162,31 @@ function resolveConflict(c,how){
     if(!S.syncConflicts.length)delete S.syncConflicts;
   });
 }
+/* 두 글에서 다른 곳만 칠하기 (낱말 단위 · 너무 길면 칠하지 않고 그대로) → [이 기기 조각, 다른 기기 조각] */
+function diffMark(a,b){
+  const A=String(a||'').split(/(\s+)/),B=String(b||'').split(/(\s+)/),n=A.length,m=B.length;
+  if(n*m>400000)return null;
+  const L=Array.from({length:n+1},()=>new Uint32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const fa=document.createDocumentFragment(),fb=document.createDocumentFragment(),put=(f,t,on)=>f.append(on&&t.trim()?h('mark',{class:'dfx'},t):t);
+  let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){put(fa,A[i]);put(fb,B[j]);i++;j++}else if(L[i+1][j]>=L[i][j+1])put(fa,A[i++],1);else put(fb,B[j++],1)}
+  while(i<n)put(fa,A[i++],1);while(j<m)put(fb,B[j++],1);
+  return [fa,fb];
+}
 function showSyncConflicts(){
   const list=pendingConflicts();if(!list.length)return closeModal();
   const c=list[0],t=conflictTarget(c.path),now=t?t.obj[t.key]:c.mine,isCard=c.path[0]==='cards';
   const isHtml=c.path[0]==='wiki'&&c.path[c.path.length-1]==='body';      // 위키 본문: 태그 대신 보이는 모양 그대로
-  const box=(title,text)=>{const v=h('div',{class:isHtml?'wkpv on':'',style:'white-space:'+(isHtml?'normal':'pre-wrap')+';max-height:40vh;overflow:auto;padding:10px;border-radius:8px;background:var(--acc-soft);font-size:.95em'},isHtml?null:(text||'(비어 있음)'));
+  const dm=!isHtml&&typeof now==='string'&&typeof c.theirs==='string'?diffMark(now,c.theirs):null;      // 다른 곳을 칠해서 한눈에
+  const box=(title,text,frag)=>{const v=h('div',{class:isHtml?'wkpv on':'',style:'white-space:'+(isHtml?'normal':'pre-wrap')+';max-height:40vh;overflow:auto;padding:10px;border-radius:8px;background:var(--acc-soft);font-size:.95em'},isHtml?null:(text?(frag||text):'(비어 있음)'));
     if(isHtml){v.innerHTML=wkClean(text)||'<p>(비어 있음)</p>';wkLinksFix(v)}
     return h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600;margin-bottom:4px'},title),v)};
   const pick=how=>{resolveConflict(c,how);showSyncConflicts()};
   openModal(mtitle('양쪽 기기에서 다르게 고친 글'),
     h('p',{class:'muted',style:'white-space:pre-line'},`${c.label}${list.length>1?` · 남은 것 ${list.length}곳`:''}\n어느 쪽을 쓸지 골라 주세요. 고르기 전까지는 이 기기 글이 들어가 있어요.`),
-    h('div',{style:'display:flex;gap:12px;flex-wrap:wrap'},box('이 기기',now),box('다른 기기',c.theirs)),
+    dm?h('p',{class:'muted',style:'font-size:.86em;margin:0 0 6px'},'칠한 곳이 서로 다른 부분이에요.'):null,
+    h('div',{style:'display:flex;gap:12px;flex-wrap:wrap'},box('이 기기',now,dm&&dm[0]),box('다른 기기',c.theirs,dm&&dm[1])),
     h('div',{class:'row',style:'margin-top:14px'},
       h('button',{class:'quiet',onclick:closeModal},'나중에'),h('span',{class:'sp'}),
       h('button',{onclick:()=>pick('mine')},'이 기기 것'),

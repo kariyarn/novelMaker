@@ -199,7 +199,7 @@ function renderPool0(){
   if(ICON)list.classList.add('frics');      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
   secs.forEach(sec=>{
     if(sec.label&&sec.cls!=='just'&&(sec.cls==='near'||(UIP.pgroup==='char'&&!poolMine())||secs.filter(x=>x.cls!=='just').length>1))list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
-    const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return el};
+    const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return tlWikiMark(el,cardById(el.dataset.id))};
     if(ICON){sec.cards.forEach(c=>list.append(mark(frIcon(c))));return}
     const mrow=h('div',{class:'mrow'}),cards=sec.cards.map(c=>{const el=mark(kcard(c,'pool'));if(sec.cls==='just'){const b=el.querySelector('.khead');if(b)b.insertBefore(h('span',{class:'kjust',title:'방금 보드에 쓴 카드 — 보드와 같은 카드예요'},'방금'),b.children[1]||null)}return el});      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)
     if(cards.length){list.append(mrow);list._groups.push({mrow,cards})}

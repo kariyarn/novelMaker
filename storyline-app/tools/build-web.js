@@ -64,9 +64,12 @@ function build(){
   fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
     name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f5f5f7',theme_color:'#f5f5f7',lang:'ko',
     icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.svg',sizes:'any',type:'image/svg+xml'},{src:'/web/icon-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'},{src:'/web/icon-180.png',sizes:'180x180',type:'image/png'}]},null,1));
-  const entry=path.join(APP,'web/boot.js');
-  fs.writeFileSync(path.join(OUT,'web/storage.bundle.js'),bundle(entry,{[path.join(APP,'web/app-scripts.js')]:`module.exports=${JSON.stringify(scripts)};`}));
   for(const s of scripts)if(!fs.existsSync(path.join(OUT,s)))throw new Error('빠진 파일: '+s);
+  // 화면 코드 60여 개를 파일 하나로 이어 붙임: 하나씩 받으면 첫 로딩이 길어짐 ('작품을 받는 중…'). 원래도 같은 전역에서 순서대로 돌던 보통 스크립트라 이어 붙여도 같음
+  const app=scripts.map(s=>`/* ${s} */\n${fs.readFileSync(path.join(APP,s),'utf8')}\n;`).join('\n');
+  fs.writeFileSync(path.join(OUT,'web/app.bundle.js'),'// 만든 파일: tools/build-web.js 가 index.html 의 화면 코드를 순서대로 이어 붙임 (직접 고치지 말 것)\n'+app);
+  const entry=path.join(APP,'web/boot.js');
+  fs.writeFileSync(path.join(OUT,'web/storage.bundle.js'),bundle(entry,{[path.join(APP,'web/app-scripts.js')]:`module.exports=${JSON.stringify(['web/app.bundle.js'])};`}));
   // 서비스 워커: 만든 파일을 모두 담아 둠 (인터넷이 없어도 열리게). 버전은 파일 내용으로 → 올릴 때마다 바뀜
   const files=walk(OUT).sort(),hash=crypto.createHash('sha1');
   for(const f of files)hash.update(f+'\0').update(fs.readFileSync(path.join(OUT,f)));

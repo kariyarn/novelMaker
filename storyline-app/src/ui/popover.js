@@ -3,7 +3,15 @@ let POP=null;
 function closePop(){if(POP){POP.remove();POP=null}}
 document.addEventListener('pointerdown',e=>{if(POP&&!POP.contains(e.target)&&!e.target.closest('[data-pop]'))closePop()},true);
 addEventListener('blur',closePop);
-function popMenu(btn,items){
+document.addEventListener('keydown',e=>{      // 키보드로 메뉴 고르기: ↑ · ↓ 로 옮기고 Enter 로 고름 · Esc 닫기
+  if(!POP||!document.contains(POP)||e.isComposing)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const b=POP._btn;closePop();if(b&&b.focus&&document.contains(b))try{b.focus()}catch(_){}return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const L=[...POP.querySelectorAll('button.pi')];if(!L.length)return;
+  e.preventDefault();e.stopPropagation();const i=L.indexOf(document.activeElement);
+  L[i<0?(e.key==='ArrowDown'?0:L.length-1):(i+(e.key==='ArrowDown'?1:L.length-1))%L.length].focus();
+},true);
+function popMenu(btn,items,opt={}){      // opt.focus: 키보드로 연 메뉴면 첫 항목에 바로 포커스
   if(POP&&POP._btn===btn){closePop();return}
   closePop();
   const m=h('div',{class:'pop'});m._btn=btn;
@@ -22,4 +30,5 @@ function popMenu(btn,items){
   const mh=m.offsetHeight,up=r.bottom+6+mh>innerHeight-8&&r.top-6-mh>8;      // 아래 자리가 없으면 위로
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,btn.closest&&btn.closest('.bdock')?r.left+r.width/2-mw/2:r.right-mw))+'px';m.style.top=(up?r.top-6-mh:r.bottom+6)+'px';
   POP=m;
+  if(opt.focus){const f=m.querySelector('button.pi');if(f)f.focus()}
 }

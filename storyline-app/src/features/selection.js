@@ -52,13 +52,13 @@ async function msShelve(ids,shelfId,after){
   act(()=>{if(add)S.shelves.push(add);detach(list);sh.cardIds.push(...list);if(after)after()});      // 새 칸도 같은 되돌리기 안에서 (한 번 되돌리면 빈 칸이 남지 않게)
   MSEL.clear();toast(`${list.length}장을 ‘${sh.name}’ 칸에 보관했어요`,{undo:true});msRender();
 }
-async function msMenu(btn,only){
+async function msMenu(btn,only,opt){      // opt.focus: 키보드(⌥E)로 열면 첫 항목에 포커스
   const ids=only||[...MSEL],E=S.episodes,here=[...new Set(ids.map(id=>{const e=episodeOf(id);return e?e.i:-1}).filter(i=>i>=0))].sort((a,b)=>a-b);
   const items=only?[{title:only.length>1?`${only.length}장을 보낼 화`:'이 카드를 보낼 화'}]:[];
   {const nm=nearMenuItems(ids);if(nm.length)items.push(...nm,'sep')}      // 연필 자리: 화에 넣지 않고 '몇 화쯤'만 (features/near.js)
   {const wk=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));      // 위키로 가는 메모: 화 대신 위키로 (features/wiki.js)
    if(wk.length){const at={x:PTR.x,y:PTR.y};items.unshift({label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu(at,wk.map(c=>c.id)),0)},'sep');
-     if(wk.length===ids.length)return popMenu(btn,items.slice(0,1))}}
+     if(wk.length===ids.length)return popMenu(btn,items.slice(0,1),opt)}}
   if(here.length)items.push({label:`${here[here.length-1]+1}화 다음에 새 화로`,fn:()=>msMove(ids,{newAfter:here[here.length-1]})});
   items.push({label:'맨 뒤에 새 화로',fn:()=>msMove(ids,{newEnd:true})},{label:'화 번호 입력…',fn:async()=>{
       const v=parseInt(await askText(`몇 화로 보낼까요? (1~${E.length||1})`,String(here[0]!=null?here[0]+1:E.length)),10);
@@ -69,7 +69,14 @@ async function msMenu(btn,only){
   if(!simpleOn())items.push({label:'새 보관 칸…',fn:()=>msShelve(ids,'__ask')});}
   const show=[...new Set([...here,...E.map((_,i)=>i).slice(-8)])].filter(i=>E[i]).sort((a,b)=>b-a).slice(0,12);
   if(show.length){items.push('sep',{title:'바로 보내기'});show.forEach(i=>items.push({label:`${i+1}화${E[i].title?' · '+E[i].title:''}`,fn:()=>msMove(ids,{ep:i})}))}
-  popMenu(btn,items);
+  popMenu(btn,items,opt);
+}
+/* ⌥E: 고른 카드(여러 장이면 모두)를 화 · 보관 칸으로 보내는 메뉴를 키보드로 — 끌어놓기 없이 */
+function msMenuKey(){
+  const ids=MSEL.size?[...MSEL]:(SELCARD&&cardById(SELCARD)?[SELCARD]:[]);if(!ids.length)return toast('먼저 카드를 눌러 골라 주세요');
+  const el=document.querySelector(`.kcard[data-id="${ids[0]}"],.frico[data-id="${ids[0]}"]`),r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+  const a=h('div',{style:`position:fixed;left:${Math.max(0,Math.min(innerWidth-1,r.left+r.width/2))}px;top:${Math.max(0,Math.min(innerHeight-1,r.top+Math.min(r.height,40)))}px;width:1px;height:1px`});document.body.append(a);
+  msMenu(a,ids,{focus:true});a.remove();
 }
 function msRender(){
   syncShelfSel();
