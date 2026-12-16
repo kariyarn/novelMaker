@@ -5,8 +5,8 @@ const assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path'),vm=require('vm');
 
 const DAY=864e5,CODE=fs.readFileSync(path.join(__dirname,'../src/features/grave.js'),'utf8');
-function load({cards,days,placed=[]}){
-  const ctx={S:{cards,settings:days===undefined?{}:{graveDays:days}},UI:{},toasts:[],
+function load({cards,days=7,placed=[]}){      // 무덤은 기본이 끔: 규칙 테스트는 7일로 켜 둔 채
+  const ctx={S:{cards,settings:days===null?{}:{graveDays:days}},UI:{},toasts:[],
     episodeOf:id=>placed.includes(id)?{i:0}:null,shelfOf:()=>null,idxClear(){},
     setTimeout:fn=>fn(),setInterval(){},Date};
   ctx.toast=m=>ctx.toasts.push(m);
@@ -15,7 +15,7 @@ function load({cards,days,placed=[]}){
 }
 const ago=d=>Date.now()-d*DAY;
 
-test('만들고 7일(기본)이 지나면 무덤으로 · 안 지났으면 그대로', ()=>{
+test('만들고 7일이 지나면 무덤으로 · 안 지났으면 그대로', ()=>{
   const old={id:'a',clock:ago(7.1)},young={id:'b',clock:ago(6.9)};
   const g=load({cards:[old,young]});
   assert.equal(g.graveTick(),true);
@@ -59,6 +59,11 @@ test('D-3 카운트다운: 남은 날이 1~3일 때만', ()=>{
   assert.equal(g.graveLeft({id:'a',clock:ago(6.5)}),1);
   assert.equal(g.graveLeft({id:'a',clock:ago(6.5),star:true}),0);
   assert.equal(g.graveLeft({id:'a',clock:ago(6.5),discarded:true}),0);
+});
+
+test('기본은 끔: 설정을 안 건드렸으면 기한이 지나도 안 감', ()=>{
+  const a={id:'a',clock:ago(30)};
+  assert.equal(load({cards:[a],days:null}).graveTick(),true);assert.equal(a.discarded,undefined);assert.equal(a.clock,undefined);
 });
 
 test('기간은 설정을 따르고 0 이면 끔', ()=>{

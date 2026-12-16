@@ -93,6 +93,7 @@ function applySettings(){
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
     m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f5f5f7')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
   r.style.setProperty('--fs',(s.font||DEF_FONT)+'px');
+  r.classList.toggle('notefull',s.noteFull==='full');      // 긴 포스트잇: 보드에서 잘리지 않고 글 길이만큼
   const hs=s.hlStyle||DEF_HL;r.classList.toggle('hl-on',hs!=='off');r.classList.toggle('hl-inset',hs==='inset');r.classList.toggle('hl-raised',hs==='raised');r.classList.toggle('hl-bubble',hs==='bubble');
   ['1','2','3'].forEach(n=>r.classList.toggle('bub-'+n,(s.bubbleLv||'1')===n));
   {const dm=(getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)||[255,255,255]).map(Number);r.classList.toggle('dk',(.299*dm[0]+.587*dm[1]+.114*dm[2])<110)}
@@ -102,7 +103,7 @@ function applySettings(){
   applyView();
   r.style.setProperty('--ff',famCss(s.family||''));
 }
-function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor')renderAll()}
+function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor'||k==='noteFull')renderAll()}
 const THEMES=[['auto','자동','linear-gradient(90deg,#f5f5f7 50%,#2e3440 50%)'],['light','밝게','#f5f5f7'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
     ['snow','눈','#f7f9fb'],['sky','하늘','linear-gradient(135deg,#eef5fb 55%,#165a96 55%)'],['mint','민트','#d6efe3'],['peach','복숭아','#f8d9c8'],['sepia','세피아','#e7d8bb'],['solarized','솔라','linear-gradient(135deg,#fdf6e3 55%,#185a89 55%)'],['olive','올리브','linear-gradient(135deg,#f2f2e6 55%,#505b1b 55%)'],
     ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)'],
@@ -163,6 +164,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       row('새 포스트잇 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),
         sel(S.kinds.map(k=>[k.id,k.name]),defKindPick(p),v=>{setNewKind(p,v);showSettings()})))),
       row('새 포스트잇 크기',null,h('span',{class:'muted'},'가로'),seg([['s','소'],['m','중'],['l','대']],s.noteWk||'m',k=>setSetting('noteWk',k)),h('span',{class:'muted'},'세로'),seg([['s','소'],['m','중'],['l','대']],s.noteHk||'s',k=>setSetting('noteHk',k))),
+      row('긴 포스트잇','글이 길어 잘린 포스트잇(⋯)을 보드에서 어떻게 보일지',seg([['','잘라 보이기'],['full','글 길이에 맞추기']],s.noteFull||'',k=>setSetting('noteFull',k))),
       ...more('write',
         h('div',{class:'srow'},h('div',{class:'sl'},'카드 분류 · 색 · 단축키',h('span',{class:'muted'},'⌘ + 키로 그 분류의 포스트잇을 바로 만들어요')),
 
@@ -173,7 +175,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         act(()=>S.kinds.push({id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:free}));showSettings();
       }},'＋ 분류 추가'))))].filter(Boolean),
     data:[
-      row('백업',null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null),
+      row('백업',canKeepNow()?'큰 수정 전에 ‘지금 시점 백업’을 눌러 두면 그 시점으로 언제든 돌아갈 수 있어요':null,canKeepNow()?h('button',{onclick:keepNow},'지금 시점 백업'):null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null),
       ...syncRows(row),
       ...appUpdRows(row),
       row('내보내기',null,h('button',{onclick:()=>showManuscriptExport([0,S.episodes.length])},'원고 .txt'),h('button',{onclick:exportTimelineMd},'타임라인 .md'),h('button',{onclick:()=>exportWikiMd()},'위키 .md'),h('button',{onclick:exportSheetsMd},'인물 · 설정 .md'),h('button',{onclick:exportBoardPng},'코르크보드 .png')),

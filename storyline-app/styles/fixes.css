@@ -81,8 +81,8 @@
 .ltext .lchip .eic,.ltext .lchip small{display:none}
 .ltext .lchip::before{content:'';flex:none;width:1px;height:.8em;margin:0 7px;background:var(--ink);opacity:.25}      /* 이름 사이: 흐리지만 분명한 가는 세로줄 */
 .ltext .lchip.rs::before{display:none}
-.ltext .lchip .cn{position:relative;display:inline-block;padding:0 2px;font-weight:500;transform-origin:50% 70%;transition:transform .16s var(--ease,ease),color .16s}
-.ltext .lchip .cn::after{content:'';position:absolute;left:50%;bottom:-3px;width:0;height:2px;border-radius:2px;background:var(--acc);transform:translateX(-50%);transition:width .18s var(--ease,ease)}
+.ltext .lchip .cn{position:relative;display:inline-block;padding:0 2px 3px;margin-bottom:-3px;font-weight:500;transform-origin:50% 70%;transition:transform .16s var(--ease,ease),color .16s}
+.ltext .lchip .cn::after{content:'';position:absolute;left:50%;bottom:0;width:0;height:2px;border-radius:2px;background:var(--acc);transform:translateX(-50%);transition:width .18s var(--ease,ease)}
 .ltext .lchip:hover .cn{transform:scale(1.08);color:var(--acc)}
 .ltext .lchip.act .cn{color:var(--acc);font-weight:650}
 .ltext .lchip.act .cn::after{width:14px}      /* 고른 인물: 이름 아래 짧은 밑줄 */

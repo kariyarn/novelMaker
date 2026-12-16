@@ -352,7 +352,7 @@ function frIcon(card){
   el.addEventListener('click',()=>{selectCard(card.id);frPeekHide();if(!panToBoardCard(card.id))frOpen(card.id,'left')});      // 보드에 있는 카드면 보드에서 보여 줌 (따로 띄우지 않음)
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();frOpen(card.id,'left')}});
   el.addEventListener('contextmenu',e=>{e.preventDefault();const a=h('div',{style:`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`});document.body.append(a);msMenu(a,MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id]);a.remove()});
-  el.addEventListener('dragstart',e=>{frPeekHide();DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';
+  el.addEventListener('dragstart',e=>{frPeekHide();if(tlWikiStop(e,card))return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';
     const g=h('div',{class:'frdragimg',style:`background:${cardColor(card)}`},(card.text||'').slice(0,160));document.body.append(g);e.dataTransfer.setDragImage(g,40,24);setTimeout(()=>g.remove(),0);      // 끌면 원래 크기 포스트잇이 따라옴
     setTimeout(()=>el.classList.add('dragging'))});
   el.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.dragging,.drop-before,.drop-after,.over').forEach(x=>x.classList.remove('dragging','drop-before','drop-after','over'))});

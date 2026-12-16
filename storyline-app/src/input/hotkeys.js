@@ -9,6 +9,9 @@ document.addEventListener('keydown',e=>{
     const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'&&!a.readOnly))){e.preventDefault();const k=e.code.slice(3);
       if(k==='F')fitView(UI.sel,true);else if(k==='T')tidyBoard();else if(k==='R')scatterBoard('random');else scatterBoard('spread');return}
   }
+  if(e.altKey&&!e.metaKey&&!e.ctrlKey&&e.code==='KeyE'&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg')){      // ⌥E: 고른 카드를 화 · 보관 칸으로 (메뉴를 ↑ · ↓ · Enter 로)
+    const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'&&!a.readOnly||a.isContentEditable))){e.preventDefault();msMenuKey();return}
+  }
   if(e.ctrlKey||e.metaKey){
     if(webKindKey(e)){const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kind=m&&S.kinds.find(x=>x.key===m[1]);if(kind){e.preventDefault();newNoteShortcut(kind.id)}return}
     if(e.altKey)return;

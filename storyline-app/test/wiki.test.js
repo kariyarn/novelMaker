@@ -86,7 +86,7 @@ test('없는 행을 가리키는 ‘정리됨’ 표시는 지움 (메모가 오
 
 test('위키에 넣은 메모는 기한이 지나도 무덤에 안 감', ()=>{
   const DAY=864e5,c={id:'m',clock:Date.now()-30*DAY,filed:'r1'},free={id:'f',clock:Date.now()-30*DAY};
-  const ctx={S:{cards:[c,free],settings:{}},UI:{},episodeOf:()=>null,shelfOf:()=>null,idxClear(){},toast(){},setTimeout:fn=>fn(),setInterval(){},Date};
+  const ctx={S:{cards:[c,free],settings:{graveDays:7}},UI:{},episodeOf:()=>null,shelfOf:()=>null,idxClear(){},toast(){},setTimeout:fn=>fn(),setInterval(){},Date};
   vm.createContext(ctx);vm.runInContext(src('src/features/grave.js')+';this.graveTick=graveTick;',ctx);
   ctx.graveTick();
   assert.equal(c.discarded,undefined);assert.equal(c.clock,undefined);      // 정리된 동안은 타이머 없음
