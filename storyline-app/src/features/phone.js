@@ -276,7 +276,8 @@ let PH_TWQ=0;
 /* 기호 줄을 누르는 동안: 타이프라이터 스크롤 · 키보드 영역 맞추기를 멈춰 둠 (아이폰은 누르는 사이 화면이 움직이면 누름을 스크롤로 보고 버림) */
 let PH_HOLD=null;
 function phHold(on){
-  if(on){clearTimeout(PH_HOLD&&PH_HOLD.t);PH_HOLD={fit:PH_HOLD?PH_HOLD.fit:false,tw:PH_HOLD?PH_HOLD.tw:false};phTwStop();return}
+  if(on){clearTimeout(PH_HOLD&&PH_HOLD.t);const q=!!PH_TWQ;if(PH_TWQ){cancelAnimationFrame(PH_TWQ);PH_TWQ=0}      // 이미 걸어 둔 타이프라이터 맞추기도 뗀 뒤로
+    PH_HOLD={fit:PH_HOLD?PH_HOLD.fit:false,tw:q||(PH_HOLD?PH_HOLD.tw:false)};phTwStop();return}
   if(!PH_HOLD)return;clearTimeout(PH_HOLD.t);
   PH_HOLD.t=setTimeout(()=>{const H=PH_HOLD;PH_HOLD=null;if(!H)return;if(H.fit)phoneFitViewport();else if(H.tw)phTypewriter()},120);      // 뗀 뒤 잠깐(두 번 연달아 누를 때도 그대로) 있다가 한 번에 맞춤
 }
