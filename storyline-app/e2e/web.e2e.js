@@ -211,18 +211,16 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     // 빈 카드에서 ＋ 를 또 누르면 그 카드 그대로
     await p.locator('.phsnew').tap();assert.equal(await ta.inputValue(),'');
     await p.locator('.phsnew').tap();assert.equal(await p.evaluate(()=>ZEN.ids.length),3);
-    // 타이프라이터: 줄이 많아져도 쓰는 줄은 칸 가운데
+    // 폰에서는 타이프라이터를 쓰지 않음: 줄이 많아져도 쓰는 칸 위 · 아래에 가운데 맞춤용 여백이 생기지 않음
     await p.keyboard.type(Array.from({length:30},(_,i)=>'줄 '+i).join('\n'));
-    await p.waitForFunction(()=>!PH_TWQ&&!PH_TWA);      // 가운데 맞추기는 다음 그림 때 · 가까우면 0.18초 동안 부드럽게 (끝날 때까지)
-    const tw=await p.evaluate(()=>{const t=document.querySelector('.phta');return {off:phCaretTop(t)-t.scrollTop+phLineH(t)/2-t.clientHeight/2,line:phLineH(t),scroll:t.scrollTop,max:t.scrollHeight-t.clientHeight,pad:t.style.paddingTop,ch:t.clientHeight,caret:phCaretTop(t)}});
-    assert.ok(tw.scroll>0&&Math.abs(tw.off)<=tw.line,'쓰는 줄이 가운데: '+JSON.stringify(tw));
-    // 타이프라이터가 켜져 있어도 기호 줄이 잘 먹힘: 누르는 동안은 화면을 안 움직이고(떼면 한 번에) · 옆으로 밀면 넣지 않고 · 눌러 넣으면 커서는 쓰는 칸에 그대로
+    assert.equal(await p.evaluate(()=>document.querySelector('.phta').style.paddingTop),'','타이프라이터 여백이 없어야 함');
+    // 기호 줄이 잘 먹힘: 누르는 동안은 화면을 안 움직이고(떼면 한 번에) · 옆으로 밀면 넣지 않고 · 눌러 넣으면 커서는 쓰는 칸에 그대로
     {const len0=(await ta.inputValue()).length;
       const st=await p.evaluate(()=>{const b=[...document.querySelectorAll('.phsyms button')].find(x=>x.textContent==='⋯'),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
         const fire=(type,dx)=>{const t=new Touch({identifier:7,target:b,clientX:x+dx,clientY:y});b.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]}))};
-        fire('touchstart',0);phoneFitViewport();phTypewriter();const held={hold:!!PH_HOLD,fit:!!(PH_HOLD&&PH_HOLD.fit),twq:PH_TWQ};
+        fire('touchstart',0);phoneFitViewport();const held={hold:!!PH_HOLD,fit:!!(PH_HOLD&&PH_HOLD.fit)};
         fire('touchmove',-40);fire('touchend',-40);return held});
-      assert.ok(st.hold&&st.fit&&!st.twq,'누르는 동안 화면 맞추기 · 타이프라이터를 미룸: '+JSON.stringify(st));
+      assert.ok(st.hold&&st.fit,'누르는 동안 화면 맞추기를 미룸: '+JSON.stringify(st));
       assert.equal((await ta.inputValue()).length,len0,'옆으로 밀면 기호를 넣지 않음');
       await p.waitForFunction(()=>PH_HOLD===null);      // 떼면 미뤄 둔 맞추기를 한 번에
       await p.evaluate(()=>{document.getElementById('phone').classList.add('kb');window.__ta.focus()});      // (시험 화면에는 진짜 키보드가 없어서 맞추기가 '키보드 없음'으로 되돌림 → 다시 올라온 것처럼)
@@ -690,12 +688,10 @@ test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한
     assert.equal(await p.evaluate(()=>cardById(PHONE.rid).text),'비가 온다\n우산\n가\n나');
     await p.evaluate(()=>{const t=PHONE.ta;t.value='　비가 온다\n　우산';t.dispatchEvent(new Event('input'))});
     assert.match(await p.locator('.phpos').innerText(),/· 7자\s*오늘 \+6$/,'공백 포함 (들여쓰기는 빼고) · 오늘 쓴 글자 수 (공백 빼고)');
-    // 위 글 흐리게: 키보드가 올라와 있을 때만 · Aa 에서 끄면 없음
-    const mask=()=>p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.phta'));return (c.maskImage||c.webkitMaskImage||'none')!=='none'});
-    await p.evaluate(()=>PHONE.el.classList.remove('kb'));assert.equal(await mask(),false,'키보드가 없으면 그대로');
-    await p.evaluate(()=>PHONE.el.classList.add('kb'));assert.equal(await mask(),true,'쓰는 동안 위 글 흐리게');
-    await p.evaluate(()=>phSetView('fade',false));assert.equal(await mask(),false,'끄면 없음');
-    await p.evaluate(()=>{phSetView('fade',true);PHONE.el.classList.remove('kb')});
+    // 폰에서는 타이프라이터 · 위 글 흐리게를 쓰지 않음: 키보드가 올라와 있어도 글이 흐려지지 않고, Aa 에도 그 설정이 없음
+    await p.evaluate(()=>PHONE.el.classList.add('kb'));
+    assert.equal(await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.phta'));return c.maskImage||c.webkitMaskImage||'none'}),'none');
+    await p.evaluate(()=>PHONE.el.classList.remove('kb'));
     // 어두운 테마: 브라우저에도 어둡다고 알림 (iPhone 키보드 · 스크롤 막대) · 폰 브라우저 막대 색은 앱 바탕색
     const cs=t=>p.evaluate(t=>{setSetting('theme',t);return [getComputedStyle(document.documentElement).colorScheme,document.querySelector('meta[name=theme-color]').content]},t);
     assert.deepEqual(await cs('nord'),['dark','#2e3440']);
