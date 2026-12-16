@@ -62,7 +62,7 @@ function relEditor(a,b,cx,cy){
           oncontextmenu:t.mine?async e=>{e.preventDefault();if(!await askConfirm(`'${t.l}' 관계를 목록에서 지울까요?\n이 관계를 붙인 선에서도 함께 빠져요. 되돌리기(⌘Z)로 복구할 수 있어요.`,{ok:'지우기',danger:true}))return;
             act(()=>{S.relTags=S.relTags.filter(x=>x.k!==t.k);S.characters.forEach(c=>(c.relations||[]).forEach(r=>{if(r.types){r.types=r.types.filter(x=>x!==t.k);if(!r.types.length)delete r.types}}))});build()}:null,
           onclick:()=>fn(relTog(cur,t.k))},t.l,cur.length>1&&i>=0?h('small',{},String(i+1)):null)}),
-        g==='직접'?h('button',{class:'grc grc0',title:'목록에 없는 관계를 직접 만들어요',onclick:async()=>{const l=((await askText('새 관계 이름 (예: 맞수, 의형제, 정략혼)'))||'').trim();if(!l)return;
+        g==='직접'?h('button',{class:'grc grc0',title:'목록에 없는 관계를 직접 만들어요',onclick:async()=>{const l=((await askName('새 관계 이름 (예: 맞수, 의형제, 정략혼)'))||'').trim();if(!l)return;
           const ex=relAll().find(t=>t.l===l);if(ex){fn(cur.includes(ex.k)?cur:[...cur,ex.k]);return}
           const k='u_'+uid(),c=RELC[(S.relTags||[]).length%RELC.length];act(()=>{S.relTags=S.relTags||[];S.relTags.push({k,l,c})});fn([...cur,k]);if(!m.isConnected)relEditor(a,b,cx,cy)}},'＋ 직접 추가'):null)))});      // 이름 묻는 창을 닫으며 이 창도 닫혔으면 다시 엶
     box.append(h('div',{class:'grfoot'},cur.length>1?h('span',{class:'muted'},'숫자: 고른 순서 · 1번 색으로 선을 그려요'):h('span'),h('button',{class:'grc grc0'+(!cur.length?' on':''),title:'관계 모두 지우기',onclick:()=>fn([])},'미정')));

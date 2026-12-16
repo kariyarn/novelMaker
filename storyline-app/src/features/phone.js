@@ -54,7 +54,7 @@ function phNoFocusZoom(on){
 function phoneStop(){      // PC 화면으로
   if(!PHONE)return;
   phCommit();if(ZEN)zenTidy(ZEN.ids[ZEN.i]);ZEN=null;
-  phSheetClose();clearInterval(PHONE.tmi);PHONE.el.remove();PHONE=null;
+  phSheetClose();clearInterval(PHONE.tmi);clearTimeout(PHONE.hq);if(PHONE.hist)history.back();PHONE.el.remove();PHONE=null;      // 뒤로가기용으로 넣어 둔 기록은 거둠
   if(window.visualViewport){visualViewport.removeEventListener('resize',phoneFitViewport);visualViewport.removeEventListener('scroll',phoneFitViewport)}
   document.documentElement.classList.remove('phone');document.documentElement.style.removeProperty('--vvh');phNoFocusZoom(false);
   if(window.appShell&&appShell.web)phPref.set(phoneFits()?'off':null);
@@ -132,7 +132,7 @@ function phoneDraw(){
   if(!PHONE||!ZEN)return;
   if(PHONE.view==='list')phDrawList();
   else{if(!PHONE.w)phBuildWrite();phLoadCard()}
-  phSyncMark();
+  phSyncMark();phHistSoon();
 }
 /* 쓰기 화면: 한 번만 만들고, 카드를 바꿀 때는 내용만 바꿈 */
 function phBuildWrite(){
@@ -389,12 +389,39 @@ function phOpen(i){      // 목록에서 카드를 누르면: 쓰기 화면 (읽
   PHONE.view='write';PHONE.w=null;ZEN.i=i;ZEN.dir=0;phoneDraw();
 }
 
+/* ---------- 뒤로가기 · Esc: 한 단계씩 (시트 닫기 → 목록에서 쓰기 화면으로) ----------
+   시트가 열려 있거나 목록일 때만 브라우저 기록에 한 칸을 넣어 둠 → 뒤로가기는 그 칸을 지우며 한 단계 닫음 (앱 밖으로 나가지 않음).
+   쓰기 화면이 맨 바닥: 여기서 뒤로가기는 브라우저 그대로. 화면 단추로 닫으면 넣어 둔 칸도 거둬서 뒤로가기를 한 번 헛누르지 않게 */
+const phLayered=()=>!!(PHONE&&(PHONE.sheet||PHONE.view==='list'));
+function phHistSoon(){if(PHONE&&!PHONE.hq)PHONE.hq=setTimeout(phHistSync,0)}      // 시트를 바꿔 열 때처럼 닫았다 바로 여는 건 한 번에
+function phHistSync(){
+  if(!PHONE)return;PHONE.hq=0;const need=phLayered();
+  if(need&&!PHONE.hist){history.pushState({ph:1},'');PHONE.hist=true}
+  else if(!need&&PHONE.hist){PHONE.hist=false;PHONE.skip=(PHONE.skip||0)+1;history.back()}
+}
+function phStepBack(){      // 한 단계 닫기 · 닫을 게 있었으면 true
+  if(!PHONE)return false;
+  if(PHONE.sheet){phSheetClose();return true}
+  if(PHONE.view==='list'){PHONE.view='write';PHONE.w=null;phoneDraw();return true}
+  return false;
+}
+addEventListener('popstate',()=>{
+  if(!PHONE)return;
+  if(PHONE.skip){PHONE.skip--;return}      // 화면 단추로 닫아서 거둔 칸
+  if(!PHONE.hist)return;PHONE.hist=false;
+  phStepBack();phHistSync();      // 아직 열린 게 있으면(목록 위의 시트를 닫은 뒤의 목록) 다시 한 칸
+});
+addEventListener('keydown',e=>{      // 앞에서(capture) 받음: 앱 전체 Esc 처리보다 먼저
+  if(!PHONE||e.key!=='Escape'||e.isComposing||document.querySelector('.dlg'))return;      // 앱 대화상자는 그쪽이 닫음
+  if(phStepBack()){e.preventDefault();e.stopPropagation()}
+},true);
+
 /* ---------- 아래에서 올라오는 목록 ---------- */
-function phSheetClose(){if(PHONE&&PHONE.sheet){PHONE.sheet.remove();PHONE.sheet=null}}
+function phSheetClose(){if(PHONE&&PHONE.sheet){PHONE.sheet.remove();PHONE.sheet=null;phHistSoon()}}
 function phSheet(title,body,cls){
   phSheetClose();if(PHONE.ta)PHONE.ta.blur();
   const wrap=h('div',{class:'phsheetw'+(cls?' '+cls:'')},h('div',{class:'phsbg',onclick:phSheetClose}),h('div',{class:'phsheet',role:'dialog','aria-label':title},h('div',{class:'phgrip'}),h('div',{class:'phst'},title),h('div',{class:'phrows'},...body)));
-  PHONE.sheet=wrap;document.body.append(wrap);
+  PHONE.sheet=wrap;document.body.append(wrap);phHistSoon();
   phSheetDrag(wrap.querySelector('.phsheet'));
 }
 /* 시트를 아래로 끌어 닫기 (손잡이 · 제목, 또는 목록이 맨 위일 때 어디든) */
@@ -414,8 +441,8 @@ const phRow=({label,sub,dot,on,fn,cls})=>h('button',{class:'phrow'+(on?' sel':''
 const phSec=t=>h('div',{class:'phsec'},t);
 // 작품 (서재): 찾기 · 정렬 칩 · 고정 / 모든 작품 · 줄마다 ⋯ (고정 · 표지 색 · 이름 · 보관)
 let PH_SHELF={q:'',sort:'recent'};
-function phWorkSheet(){
-  if(!Repo.novels||!LIB)return;
+function phWorkSheet(keep){
+  if(!Repo.novels||!LIB)return;if(keep!==true)PH_SHELF.q='';      // 새로 열면 찾기는 비움 (지난 검색어가 남아 목록이 빈 것처럼 보이지 않게) · 작품 메뉴에서 돌아올 때는 그대로
   const reopen=()=>{ZEN=null;PHONE.rid=null;PHONE.view='write';phoneZen(phoneDefaultKey())};
   const open=n=>{phSheetClose();if(n.id===LIB.current)return;phCommit();switchNovel(n.id);reopen()};
   const rows=h('div',{class:'phshb'});
@@ -438,7 +465,7 @@ function phWorkSheet(){
     h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();phCommit();const before=LIB.current;await newNovel();refreshLib();if(LIB.current!==before)reopen()}},'＋ 새 작품')],'phshelf');
 }
 function phWorkMenu(n){
-  const back=()=>phWorkSheet();
+  const back=()=>phWorkSheet(true);
   phSheet(n.name,[
     phRow({label:n.pin?'고정 풀기':'고정',fn:()=>{togglePin(n);back()}}),
     phRow({label:'표지 색 바꾸기',fn:()=>phCoverSheet(n)}),
@@ -465,13 +492,13 @@ function phEntSheet(){
     phSec('인물'),...phEnts().map(row),add('char'),
     phSec('설정'),...phSets().map(row),add('setting'),
     phSec('그 밖에'),phRow({label:'미분류',dot:'var(--sub)',sub:phCount('none')+'장',on:ZEN.key==='none',fn:go('none')}),
-    charById(ZEN.key)?h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();const c=charById(ZEN.key);if(!c)return;phCommit();await renameEntity(c);PHONE.w=null;phoneDraw()}},`‘${phName(ZEN.key)}’ 이름 바꾸기`):null]);      // 지금 쓰는 인물 · 설정 (PC 화면과 같음: 이름이 바뀌어도 글의 자동 연결은 다시 맞춤)
+    charById(ZEN.key)?h('button',{class:'phrow phadd',onclick:async()=>{phSheetClose();const c=charById(ZEN.key);if(!c)return;phCommit();await renameEntity(c);PHONE.w=null;phoneDraw()}},h('span',{class:'phl'},`‘${phName(ZEN.key)}`),h('span',{class:'phl0'},'’ 이름 바꾸기')):null]);      // 긴 이름은 이름만 줄임표로 줄어들고 '이름 바꾸기'는 늘 보임      // 지금 쓰는 인물 · 설정 (PC 화면과 같음: 이름이 바뀌어도 글의 자동 연결은 다시 맞춤)
 }
 async function phNewEnt(kind){
-  const name=((await askText(kind==='setting'?'새 설정 이름':'새 인물 이름',''))||'').trim();if(!name)return;
+  const name=((await askName(kind==='setting'?'새 설정 이름':'새 인물 이름',''))||'').trim();if(!name)return;
   let id=null;
   act(()=>{const c=kind==='setting'?newSetting(name):newChar(name,PAL[S.characters.length%PAL.length]);S.characters.push(c);id=c.id;autoLinkAll()});
-  PHONE.view='write';phoneZen(id);toast(`‘${name}’을(를) 만들었어요`);
+  PHONE.view='write';phoneZen(id);toast(`‘${name}’${jo(name,'을를')} 만들었어요`);
 }
 function phCardSheet(c){      // 목록의 ⋯: 분류 · 꼭 쓸 것
   phSheet('카드',[

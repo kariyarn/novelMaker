@@ -134,7 +134,7 @@ function renderShelf(m){
   wrap.addEventListener('drop',e=>{if(!DRAG||e.target.closest('.shelf'))return;e.preventDefault();
     const shs=[...wrap.querySelectorAll('.shelf')];let best=null,bd=1e9;shs.forEach(el=>{const r=el.getBoundingClientRect(),d=e.clientY<r.top?r.top-e.clientY:(e.clientY>r.bottom?e.clientY-r.bottom:0);if(d<bd){bd=d;best=el}});
     if(best){const id=DRAG.id;DRAG=null;shelfPlace(id,best.dataset.sh,null)}});
-  wrap.append(h('div',{class:'addcol shadd',onclick:async()=>{const name=((await askText('새 보관 칸 이름 (예: 30화 이후)','보관'))||'').trim();if(!name)return;act(()=>S.shelves.push({id:uid(),name,cardIds:[]}))}},'＋ 보관 칸 추가'));
+  wrap.append(h('div',{class:'addcol shadd',onclick:async()=>{const name=((await askName('새 보관 칸 이름 (예: 30화 이후)','보관'))||'').trim();if(!name)return;act(()=>S.shelves.push({id:uid(),name,cardIds:[]}))}},'＋ 보관 칸 추가'));
   syncShelfSel();
 }
 /* 화 통째로: 순서 옮기기 · 이웃 화와 합치기 · 카드 전부 다른 화/보관 칸으로 */

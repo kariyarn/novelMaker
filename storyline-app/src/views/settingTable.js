@@ -50,7 +50,7 @@ function renderFolderTable(m){
     emptyN?h('button',{class:'quiet',title:'정의 · 메모 · 별칭 · 카드가 모두 없는 항목을 한 번에 정리',onclick:()=>cleanEmpty(ids)},`빈 항목 ${emptyN}개 정리`):null,
     h('button',{class:'quiet',onclick:()=>{UI.folderView=null;renderAll()}},'보드로 ›')));
   const sortTh=(label,key)=>h('th',{class:'sortable',onclick:()=>{UI.tsort=(st&&st.key===key)?(st.dir===1?{key,dir:-1}:null):{key,dir:1};renderMid()}},label,st&&st.key===key?(st.dir===1?' ▲':' ▼'):'');
-  const rename=(c,e)=>{const v=e.target.value.trim(),d=v&&dupName(v,c.id);if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'은(는) 이미 있는 이름이에요`)}act(()=>{c.name=v;autoLinkAll()})};
+  const rename=(c,e)=>{const v=e.target.value.trim(),d=v&&dupName(v,c.id);if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}act(()=>{c.name=v;autoLinkAll()})};
   const memoRow=c=>h('tr',{class:'mrow'},h('td',{colspan:6},h('textarea',{class:'fval autofit',rows:2,placeholder:'메모 (세계관 · 규칙 · 자유롭게)',style:'resize:none;overflow:hidden;width:100%;box-sizing:border-box',oninput:e=>{edit(()=>c.memo=e.target.value);fitOne(e.target)}},c.memo||'')));
   const rowsOut=()=>{
     const mk=c=>UI.tmemo===c.id?[row(c),memoRow(c)]:[row(c)];
@@ -62,7 +62,7 @@ function renderFolderTable(m){
       const col=!!UI.tcol[id];
       out.push(h('tr',{class:'grp'+(d?'':' top')},h('td',{colspan:6,style:`padding-left:${8+d*16}px`},
         h('div',{class:'grow',onclick:()=>{UI.tcol[id]=!col;renderMid()}},h('span',{class:'car'},col?'▸':'▾'),h('span',{},fo.icon?fo.icon+' ':EM('📁 ','folder'),d?fo.name:fo.name+' (바로 아래)'),h('small',{},items.length+'개'),h('span',{class:'sp'}),
-          h('button',{class:'quiet gadd',title:'이 폴더에 새 항목 추가',onclick:async e=>{e.stopPropagation();const nm=((await askText('새 항목 이름 (이름 : 한 줄 정의 도 돼요)'))||'').trim();if(nm){const r=createEntries([nm],id);if(r.skipped)toast('이미 있는 이름이에요')}}},'＋')))));
+          h('button',{class:'quiet gadd',title:'이 폴더에 새 항목 추가',onclick:async e=>{e.stopPropagation();const nm=((await askName('새 항목 이름 (이름 : 한 줄 정의 도 돼요)'))||'').trim();if(nm){const r=createEntries([nm],id);if(r.skipped)toast('이미 있는 이름이에요')}}},'＋')))));
       if(!col)items.forEach(c=>out.push(...mk(c)));
     });
     return out;

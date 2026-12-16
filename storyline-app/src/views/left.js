@@ -44,26 +44,26 @@ function entMenu(e,c){
   popMenu(a,entItems(c));a.remove();
 }
 async function renameEntity(c){
-  const v=((await askText(c.kind==='setting'?'설정 노트 이름':'인물 이름',c.name))||'').trim();if(!v||v===c.name)return;
-  const d=dupName(v,c.id);if(d)return toast(`'${d.name}'은(는) 이미 있는 이름이에요`);
+  const v=((await askName(c.kind==='setting'?'설정 노트 이름':'인물 이름',c.name))||'').trim();if(!v||v===c.name)return;
+  const d=dupName(v,c.id);if(d)return toast(`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`);
   act(()=>{c.name=v;autoLinkAll()});
 }
 const folderSel=c=>h('div',{class:'row'},h('span',{class:'muted'},'폴더'),
   sel([['',c.kind==='setting'?'(기본: 설정)':'(폴더 없음)'],...S.folders.map(f=>[f.id,folderPath(f)])],c.folder||'',v=>act(()=>{if(v)c.folder=v;else delete c.folder})),
   (()=>{const b=h('button',{class:'quiet','data-pop':'1',title:'아이콘 바꾸기',style:'padding:0 8px',onclick:()=>pickIcon(b,c.icon,v=>setEntIcon(c,v))},c.icon||'아이콘 ＋');return b})());
 async function addEntity(kind,folder){
-  const name=((await askText(kind==='setting'?'새 설정 노트 이름 (예: 반지하, 세계관)':'새 인물 이름'))||'').trim();if(!name)return;
-  const d=dupName(name);if(d){setSel(d.id);return toast(`'${d.name}'은(는) 이미 있는 이름이에요`)}
+  const name=((await askName(kind==='setting'?'새 설정 노트 이름 (예: 반지하, 세계관)':'새 인물 이름'))||'').trim();if(!name)return;
+  const d=dupName(name);if(d){setSel(d.id);return toast(`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}
   let id;
   act(()=>{const c=kind==='setting'?newSetting(name):newChar(name,PAL[S.characters.length%PAL.length]);if(folder){c.folder=folder;UIP.fo[folder]=false}S.characters.push(c);id=c.id;autoLinkAll()});
   setSel(id);
 }
 async function addFolder(parent){
-  const name=((await askText(parent?'새 하위 폴더 이름':'새 폴더 이름'))||'').trim();if(!name)return;
+  const name=((await askName(parent?'새 하위 폴더 이름':'새 폴더 이름'))||'').trim();if(!name)return;
   if(S.folders.some(f=>parentOf(f)===(parent||null)&&nameKey(f.name)===nameKey(name)))return toast('같은 곳에 같은 이름의 폴더가 있어요');
   act(()=>{const f={id:uid(),name,builtin:false};if(parent){f.parent=parent;UIP.fo[parent]=false}S.folders.push(f)});
 }
-async function renameFolder(f){const n=((await askText('폴더 이름',f.name))||'').trim();if(n&&!S.folders.some(x=>x!==f&&parentOf(x)===parentOf(f)&&nameKey(x.name)===nameKey(n)))act(()=>{f.name=n})}
+async function renameFolder(f){const n=((await askName('폴더 이름',f.name))||'').trim();if(n&&!S.folders.some(x=>x!==f&&parentOf(x)===parentOf(f)&&nameKey(x.name)===nameKey(n)))act(()=>{f.name=n})}
 async function deleteFolder(f){
   if(!await askConfirm(`'${f.name}' 폴더를 지울까요? 안에 있는 폴더와 항목은 한 단계 위로 나와요.`))return;
   act(()=>{S.folders.forEach(x=>{if(x.parent===f.id){if(f.parent)x.parent=f.parent;else delete x.parent}});S.characters.forEach(c=>{if(c.folder===f.id){if(f.parent)c.folder=f.parent;else delete c.folder}});S.folders=S.folders.filter(x=>x!==f)});

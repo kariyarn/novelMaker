@@ -14,6 +14,14 @@ const altNewKey=e=>IS_WEB()&&e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.co
 const webKindKey=e=>IS_WEB()&&(e.metaKey||e.ctrlKey)&&e.altKey&&!e.shiftKey;
 const keyText=s=>{if(typeof s!=='string')return s;if(IS_WEB())s=s.replace(/⌘N/g,'⌥N').replace(/⌘(\d)/g,'⌘⌥$1');return IS_MAC?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''))};
 const modKey=e=>IS_MAC?e.metaKey:e.ctrlKey;      // 맥 ⌘ · Windows Ctrl
+/* 조사: 앞 낱말 끝에 받침이 있으면 앞쪽, 없으면 뒤쪽 (jo('하린','을를') → '을'). 'ㄹ' 받침의 '으로'는 따로 안 다룸.
+   한글이 아니면 숫자는 읽는 소리로, 그 밖(영어 등)은 '을(를)'처럼 둘 다 */
+function jo(word,pair){
+  const t=String(word||'').replace(/[\s'"’”)\]」』]+$/,''),ch=t.slice(-1),k=ch.charCodeAt(0),[a,b]=[pair.slice(0,pair.length/2),pair.slice(pair.length/2)];
+  if(k>=0xAC00&&k<=0xD7A3)return (k-0xAC00)%28?a:b;
+  if(/\d/.test(ch))return '013678'.includes(ch)?a:b;
+  return `${a}(${b})`;
+}
 /* 더 새 버전에서 고친 작품 · 파일을 만났을 때 안내: 앱은 업데이트 · 웹은 새로고침 (웹엔 '앱 업데이트' 메뉴가 없음) */
 const appUpdateHint=()=>window.appShell&&appShell.web?'새로고침해 주세요 (그래도 같으면 웹 버전에 새 버전이 올라간 뒤에 다시)':'앱을 업데이트해 주세요 (설정 → 데이터 → 앱 업데이트)';
 /* 터치: 꾹 누르면 오른쪽 클릭 메뉴 (아이패드 · 터치 화면엔 오른쪽 클릭이 없어서) — 움직이면 취소 (끌기는 그대로) */

@@ -25,7 +25,7 @@ function renderSheet0(){
   const head=h('div',{class:'shead'},
     h('input',{class:'nm',value:c.name,placeholder:'이름',onchange:e=>{
       const v=e.target.value.trim(),d=v&&dupName(v,c.id);
-      if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'은(는) 이미 있는 이름이에요`)}
+      if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}
       act(()=>{c.name=v;autoLinkAll()})}}),
     h('input',{class:'ghost role',value:c.role,placeholder:'역할 (주인공, 상대역 …)',oninput:e=>edit(()=>c.role=e.target.value)}),
     h('label',{class:'fl',title:'쉼표로 구분 · 글에 이름이 나오면 카드가 자동으로 연결돼요'},'별칭',h('span',{class:'muted'},'쉼표로 구분 · 글에 이름이 나오면 카드가 자동으로 연결돼요')),
@@ -40,7 +40,7 @@ function renderSheet0(){
     const open=UIP.gc[c.id+':'+g]===false;      // 칸 묶음은 기본으로 접혀 있음
     const box=h('div',{class:'sgrp'});
     box.append(h('div',{class:'sgh',onclick:()=>{UIP.gc[c.id+':'+g]=open?true:false;saveUIP();renderSheet();fitAll($('sheet'))}},icon(open?'chevD':'chevR'),h('span',{},g),h('small',{class:'gcnt'},c.fields.filter(f=>f.group===g).length),h('span',{class:'sp'}),
-      h('button',{class:'quiet gadd2',title:'이 묶음에 칸 추가','aria-label':'이 묶음에 칸 추가',onclick:async e=>{e.stopPropagation();const l=((await askText('새 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},icon('plus')),
+      h('button',{class:'quiet gadd2',title:'이 묶음에 칸 추가','aria-label':'이 묶음에 칸 추가',onclick:async e=>{e.stopPropagation();const l=((await askName('새 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},icon('plus')),
       h('button',{class:'x gdel',title:'이 묶음 삭제',onclick:async e=>{e.stopPropagation();const mine=c.fields.filter(f=>f.group===g),filled=mine.filter(f=>(f.value||'').trim()).length;
         if(!await askConfirm(`'${g}' 묶음을 삭제할까요?\n칸 ${mine.length}개${filled?` (적어 둔 내용이 ${filled}칸 있어요)`:''}가 함께 사라져요. 되돌리기(⌘Z)로 복구할 수 있어요.`,{ok:'삭제',danger:true}))return;
         act(()=>{c.fields=c.fields.filter(f=>f.group!==g)});toast(`'${g}' 묶음을 삭제했어요`,{undo:true})}},'✕')));
@@ -49,6 +49,6 @@ function renderSheet0(){
       h('textarea',{class:'fval autofit',rows:1,placeholder:f.hint||'',oninput:e=>{edit(()=>f.value=e.target.value);fitOne(e.target)}},f.value))));
     p.append(box);
   });
-  p.append(h('div',{class:'sgrp'},h('button',{class:'quiet',onclick:async()=>{const g=((await askText('새 묶음 이름 (예: 능력, 비밀)'))||'').trim();if(!g)return;const l=((await askText('첫 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},'＋ 묶음 추가')));
+  p.append(h('div',{class:'sgrp'},h('button',{class:'quiet',onclick:async()=>{const g=((await askName('새 묶음 이름 (예: 능력, 비밀)'))||'').trim();if(!g)return;const l=((await askText('첫 칸 이름'))||'').trim();if(l)act(()=>c.fields.push({id:uid(),group:g,label:l,hint:'',value:''}))}},'＋ 묶음 추가')));
   p.append(h('div',{class:'sgrp',style:'padding:10px 20px 30px'},h('button',{class:'quiet',style:'color:var(--warn)',onclick:async()=>{if(await askConfirm(`'${c.name}' 인물을 휴지통으로 보낼까요? (카드는 남아요)`)){act(()=>{S.trash.push({id:uid(),type:'char',data:c,at:Date.now()});S.characters=S.characters.filter(x=>x!==c);UI.sel=firstEntity()});toast('휴지통으로 보냈어요',{undo:true})}}},'이 인물 삭제')));
 }

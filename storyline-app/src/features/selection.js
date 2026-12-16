@@ -47,7 +47,7 @@ async function msShelve(ids,shelfId,after){
   const list=draftOnly(ids.filter(cardById));if(!list.length)return;
   let sh=S.shelves.find(x=>x.id===shelfId),add=null;
   if(shelfId==='__ask'||shelfId==='__new'||!sh){
-    let name='보관';if(shelfId==='__ask'){name=((await askText('보관 칸 이름 (예: 25화쯤, 30화 이후)','보관'))||'').trim();if(!name)return}
+    let name='보관';if(shelfId==='__ask'){name=((await askName('보관 칸 이름 (예: 25화쯤, 30화 이후)','보관'))||'').trim();if(!name)return}
     sh=add={id:uid(),name,cardIds:[]}}
   act(()=>{if(add)S.shelves.push(add);detach(list);sh.cardIds.push(...list);if(after)after()});      // 새 칸도 같은 되돌리기 안에서 (한 번 되돌리면 빈 칸이 남지 않게)
   MSEL.clear();toast(`${list.length}장을 ‘${sh.name}’ 칸에 보관했어요`,{undo:true});msRender();

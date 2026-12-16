@@ -250,7 +250,7 @@ function wkRename(el,r){      // 이어진 문서는 인물 · 설정 이름을 
   const inp=h('input',{class:'wkrn',value:cur,placeholder:c?'이름':'제목'});t.replaceWith(inp);inp.focus();inp.select();
   let done=false;const fin=ok=>{if(done)return;done=true;el._rn=false;const v=inp.value.trim().slice(0,200);
     if(!ok||v===cur)return renderMid();
-    if(c){const d=v&&dupName(v,c.id);if(!v||d){toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'은(는) 이미 있는 이름이에요`);return renderMid()}act(()=>{c.name=v;r.title=v;autoLinkAll()})}
+    if(c){const d=v&&dupName(v,c.id);if(!v||d){toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`);return renderMid()}act(()=>{c.name=v;r.title=v;autoLinkAll()})}
     else act(()=>{r.title=v;r.updated=Date.now()})};
   inp.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();e.stopPropagation();fin(true)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(false)}e.stopPropagation()});
   inp.addEventListener('blur',()=>fin(true));inp.addEventListener('click',e=>e.stopPropagation());
@@ -359,7 +359,7 @@ function wkBackEl(row){
   const rowLink=r=>h('button',{class:'wkbl',onclick:()=>goWikiRow(r.id)},wkTrail(r));
   return h('div',{class:'wkback'},
     h('div',{},h('b',{},ent?'이 인물 · 설정을 가리키는 행':'이 행을 가리키는 행'),back.length?h('div',{class:'wkbls'},...back.slice(0,12).map(rowLink)):h('span',{class:'muted'},'아직 없어요 · 다른 행에서 [[ 로 연결해요')),
-    ent&&modeOn('tl')?h('div',{},h('b',{},`${wkOwnerName(ent)}이(가) 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
+    ent&&modeOn('tl')?h('div',{},h('b',{},`${wkOwnerName(ent)}${jo(wkOwnerName(ent),'이가')} 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
 }
 function wkCrumb(p,extra){
   const segs=[h('button',{class:'wkcb',onclick:()=>wkSetPath([])},wkWorkName())];

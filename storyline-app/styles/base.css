@@ -277,6 +277,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .dlgbox{background:var(--panel);color:var(--ink);padding:22px 22px 16px;border-radius:16px;width:min(400px,90vw);box-shadow:0 24px 70px rgba(0,0,0,.35)}
 .dlgmsg{white-space:pre-line;line-height:1.6;margin-bottom:14px}
 .dlgin{width:100%;padding:8px 11px;margin-bottom:14px}
+.dlgerr{color:var(--warn);font-size:.88em;margin:-8px 0 12px}.dlgerr:empty{display:none}.dlgin[aria-invalid=true]{border-color:var(--warn)}
 .dlgrow{display:flex;gap:8px;justify-content:flex-end}
 .dlgrow button{min-width:72px;padding:6px 14px}
 .msrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
