@@ -4,7 +4,7 @@ const kdark=col=>`color-mix(in srgb,${col} 62%,#555)`;      // 흰 배경에서�
 function kindSelect(card){
   const s=lazySel(()=>[...S.kinds.map(k=>[k.id,k.name]),['__new','＋ 분류 추가…']],card.kind,async v=>{
     if(v==='__new'){
-      const name=((await askText('새 카드 분류 이름'))||'').trim();if(!name)return renderAll();
+      const name=((await askName('새 카드 분류 이름'))||'').trim();if(!name)return renderAll();
       if(S.kinds.some(k=>nameKey(k.name)===nameKey(name))){toast('이미 있는 분류예요');return renderAll()}
       act(()=>{const kk={id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:HOTKEYS.find(x=>x&&!S.kinds.some(k=>k.key===x))||''};S.kinds.push(kk);card.kind=kk.id});
     }else{ensureKindVisible(v);act(()=>{stamp(card);card.kind=v;delete card.color;if(kindOf(v).colorMode==='random')card.color=randomCardColor()})}

@@ -550,6 +550,70 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+test('폰: 뒤로가기 · Esc 는 한 단계씩 (시트 → 목록 → 쓰기, 앱 밖으로 안 나감) · 빈 이름은 창을 닫지 않고 알림 · 긴 이름 · 조사', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const p=P.page;
+    await login(p);
+    await p.locator('#phone .phtop').waitFor({timeout:20000});
+    const where=()=>p.evaluate(()=>({view:PHONE.view,sheet:!!PHONE.sheet,url:location.href}));
+    const start=await where();
+    // 쓰기 → 목록 → 시트, 뒤로가기 두 번이면 쓰기 화면으로 (주소는 그대로 · 앱 안)
+    await p.getByRole('button',{name:'카드 목록'}).tap();
+    await p.locator('.phls').waitFor();
+    await p.locator('.phtop').getByRole('button',{name:'메뉴'}).tap();
+    await p.locator('.phsheet').waitFor();
+    await p.waitForTimeout(50);
+    await p.goBack({waitUntil:'commit'}).catch(()=>{});
+    await p.waitForFunction(()=>!PHONE.sheet);
+    assert.deepEqual(await where(),{...start,view:'list'},'뒤로가기: 시트만 닫힘');
+    await p.waitForTimeout(50);
+    await p.goBack({waitUntil:'commit'}).catch(()=>{});
+    await p.waitForFunction(()=>PHONE.view==='write');
+    assert.equal((await where()).url,start.url,'뒤로가기: 목록에서 쓰기 화면으로 (앱 밖으로 안 나감)');
+    await p.locator('.phta').waitFor();
+    // 화면 단추로 닫으면 넣어 둔 기록도 거둠 → 다음 뒤로가기가 헛돌지 않음
+    const len0=await p.evaluate(()=>history.length);
+    await p.getByRole('button',{name:'카드 목록'}).tap();await p.locator('.phls').waitFor();await p.waitForTimeout(50);
+    await p.locator('.phli .phlb').first().tap();await p.locator('.phta').waitFor();await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(()=>PHONE.hist),false,'목록에서 카드를 열면 기록 칸을 거둠');
+    // Esc: 시트 → 목록 → 쓰기
+    await p.getByRole('button',{name:'카드 목록'}).tap();await p.locator('.phls').waitFor();
+    await p.locator('.phtop').getByRole('button',{name:'메뉴'}).tap();await p.locator('.phsheet').waitFor();
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await p.evaluate(()=>[PHONE.view,!!PHONE.sheet]),['list',false]);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>PHONE.view==='write');
+    await p.waitForTimeout(100);
+    assert.ok(await p.evaluate(l=>history.length<=l+2&&!PHONE.hist,len0),'다 닫으면 남은 기록 칸 없음');
+    // 새 인물: 이름을 비워 두고 확인 → 창은 그대로 · 안내 문구 · 취소하면 조용히 닫힘
+    await p.locator('.phent').tap();
+    await p.getByRole('button',{name:'＋ 새 인물'}).tap();
+    await p.locator('.dlg .dlgin').waitFor();
+    await p.locator('.dlg').getByRole('button',{name:'확인'}).tap();
+    assert.equal(await p.locator('.dlg .dlgerr').innerText(),'이름을 입력해 주세요');
+    assert.equal(await p.locator('.dlg .dlgin').getAttribute('aria-invalid'),'true');
+    await p.locator('.dlg .dlgin').fill('아주 아주 긴 이름을 가진 등장인물 하나 둘 셋 넷 다섯 여섯 일곱');
+    assert.equal(await p.locator('.dlg .dlgerr').innerText(),'','쓰기 시작하면 안내는 사라짐');
+    await p.locator('.dlg .dlgin').press('Enter');
+    await p.locator('.dlg').waitFor({state:'detached'});
+    assert.match(await p.locator('#toast').innerText(),/일곱’을 만들었어요/,'받침 있으면 을');
+    // 긴 이름: ‘이름 바꾸기’ 줄은 이름만 줄임표로 · '이름 바꾸기'는 다 보임
+    await p.locator('.phent').tap();
+    const rn=p.locator('.phsheet .phrow.phadd',{hasText:'이름 바꾸기'});
+    const fit=await rn.evaluate(b=>{const n=b.querySelector('.phl'),t=b.querySelector('.phl0'),r=b.getBoundingClientRect(),tr=t.getBoundingClientRect();return {cut:n.scrollWidth>n.clientWidth,inside:tr.right<=r.right+1}});
+    assert.ok(fit.cut&&fit.inside,`긴 이름은 줄고 '이름 바꾸기'는 보임 ${JSON.stringify(fit)}`);
+    await rn.tap();
+    await p.locator('.dlg .dlgin').fill('하나');await p.locator('.dlg .dlgin').press('Enter');
+    await p.locator('.phent',{hasText:'하나'}).waitFor();
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊기면 위 줄에 표시', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

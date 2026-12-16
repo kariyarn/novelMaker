@@ -30,28 +30,28 @@ function switchNovel(id,opts){
   flushWork();
   if(!Repo.novels.open(id))return toast('작품을 열 수 없어요');
   closePop();closeSearch();closeModal();
-  enterWork(opts);toast(`‘${workName()}’을(를) 열었어요`);
+  enterWork(opts);toast(`‘${workName()}’${jo(workName(),'을를')} 열었어요`);
 }
 async function newNovel(){
-  const name=((await askText('새 작품 이름','새 작품'))||'').trim();if(!name)return;
+  const name=((await askName('새 작품 이름','새 작품'))||'').trim();if(!name)return;
   flushWork();const id=Repo.novels.create(name);if(!id)return toast('작품을 만들 수 없어요');
   Repo.novels.open(id);closePop();closeModal();enterWork({blank:true});saveNow();saveUIPNow(true);toast(`‘${workName()}’ 작품을 만들었어요`);
 }
 async function renameNovel(){
-  const n=curNovel(),v=((await askText('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;
+  const n=curNovel(),v=((await askName('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;
   Repo.novels.rename(n.id,v);afterWorkChange();renderTop();
 }
 async function dupNovel(){
   const n=curNovel();flushWork();const id=Repo.novels.duplicate(n.id,n.name+' (복사)');
   if(!id)return toast('복제하지 못했어요');
-  Repo.novels.open(id);closePop();enterWork();toast(`‘${n.name}’을(를) 복제했어요`);
+  Repo.novels.open(id);closePop();enterWork();toast(`‘${n.name}’${jo(n.name,'을를')} 복제했어요`);
 }
 async function archiveCurrent(){
   const n=curNovel();refreshLib();
   if(!LIB||LIB.novels.filter(x=>!x.archived).length<2)return toast('마지막 작품은 보관할 수 없어요. 먼저 새 작품을 만들어 주세요');
   if(!await askConfirm(`‘${n.name}’ 작품을 보관함으로 보낼까요?\n지우는 게 아니라서 보관함에서 언제든 복구할 수 있어요.`))return;
   flushWork();if(!Repo.novels.archive(n.id))return toast('보관하지 못했어요');
-  closePop();enterWork();toast(`‘${n.name}’을(를) 보관함으로 보냈어요`);
+  closePop();enterWork();toast(`‘${n.name}’${jo(n.name,'을를')} 보관함으로 보냈어요`);
 }
 function showArchive(){showShelf('archive')}
 function dlBlob(name,blob){const a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove()}

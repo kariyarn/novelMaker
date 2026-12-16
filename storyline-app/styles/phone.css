@@ -55,7 +55,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phsym .phsnew{background:var(--acc)!important;color:#fff!important;font-size:24px!important}
 .phsym .phsdone{font-size:20px!important}
 /* 목록: 카드를 큼직하게 */
-.phls{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 0 96px}
+.phls{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 0 calc(96px + env(safe-area-inset-bottom))}      /* 아래 여백: ＋ 단추가 마지막 카드를 덮지 않게 (홈 막대 자리까지) */
 .phlh{font-size:13px;font-weight:600;color:var(--sub);padding:4px 4px 2px}
 .phlw{position:relative;border-radius:14px;flex:none}
 .phlw.phswipe{background:var(--warn)}      /* 빨간 '휴지통' 바탕은 밀 때만 (늘 깔아 두면 둥근 모서리로 비쳐 카드 테두리가 분홍빛) */
@@ -91,6 +91,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phrow small{color:var(--sub);font-size:13px;flex:none}
 .phrow b{color:var(--acc);flex:none}
 .phrow.phadd{color:var(--acc);font-weight:600}
+.phrow.phadd .phl{flex:0 1 auto;color:inherit}.phrow.phadd .phl0{flex:none;margin-left:-12px}      /* ‘긴 이름…’ 이름 바꾸기: 이름만 줄어듦 (gap 만큼 붙임) */
 .phrow.warn .phl{color:var(--warn)}
 /* 폰에서 뜨는 대화상자 · 알림 */
 html.phone #modal .box{width:calc(100vw - 24px)!important;padding:20px 18px 16px!important}
@@ -112,7 +113,7 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 #phone .phsync[hidden]{display:none}
 .phsnote{margin:4px 14px 12px;color:var(--sub);font-size:15px;line-height:1.6}
 /* 카드 목록 찾기 */
-.phqw{flex:none;padding:2px 0 4px}
+.phqw{flex:none;padding:2px 0 4px;position:sticky;top:-2px;z-index:2;background:var(--bg)}      /* 카드 찾기는 목록을 내려도 위에 붙어 있음 */
 .phq{width:100%;box-sizing:border-box;height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--fill2);color:var(--ink);font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
 .phq:focus{box-shadow:0 0 0 2px var(--acc)}
 .phq::placeholder{color:var(--sub)}

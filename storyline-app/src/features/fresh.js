@@ -138,7 +138,7 @@ document.addEventListener('contextmenu',e=>{
 
 /* 원고 맨 아래: 보관 — 몇 화에 쓸지 아직 안 정한 장면 (보관 탭과 같은 칸) */
 function frShelves(sheet,side){
-  const shs=S.shelves||[],newShelf=async()=>{const name=((await askText('새 보관 칸 이름 (예: 30화 이후)','보관'))||'').trim();if(name)act(()=>S.shelves.push({id:uid(),name,cardIds:[]}))};
+  const shs=S.shelves||[],newShelf=async()=>{const name=((await askName('새 보관 칸 이름 (예: 30화 이후)','보관'))||'').trim();if(name)act(()=>S.shelves.push({id:uid(),name,cardIds:[]}))};
   if(simpleOn()&&!shelfInUse()&&!side)return;      // 간단하게: 비어 있으면 안 보임
   if(!shs.length&&!side){sheet.append(h('button',{class:'fradd frshadd',onclick:newShelf},'＋ 보관 칸 · 몇 화에 쓸지 안 정한 장면'));return}
   sheet.append(h('div',{class:'frshdiv'},h('b',{},'보관'),h('span',{},'몇 화에 쓸지 아직 안 정한 장면'),side?h('button',{class:'cbtn frshx',title:'보관함 닫기',onclick:()=>{UIP.frshs=false;saveUIP();renderMid()}},'✕'):null));

@@ -28,7 +28,7 @@ function renderSettingSheet(p,c){
   p.append(h('div',{class:'shead'},
     h('input',{class:'nm',value:c.name,placeholder:'설정 이름',onchange:e=>{
       const v=e.target.value.trim(),d=v&&dupName(v,c.id);
-      if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'은(는) 이미 있는 이름이에요`)}
+      if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}
       act(()=>{c.name=v;autoLinkAll()})}}),
     h('label',{class:'fl'},'한 줄 정의',h('span',{class:'muted'},'사전처럼 한 줄이면 충분해요')),
     h('textarea',{class:'ghost box autofit',rows:1,placeholder:'한 줄 정의',style:'resize:none;overflow:hidden',oninput:e=>{edit(()=>c.summary=e.target.value);fitOne(e.target)}},c.summary),

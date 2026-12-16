@@ -41,25 +41,25 @@ const statLine=n=>n.stats?`인물 ${n.stats.p} · ${fmtLen(n.stats.n)}자`:(n.fr
 
 /* 작품 하나에 하는 일 (지금 연 작품이 아니어도) */
 function shelfAfter(){refreshLib();renderTop();if(SHELF)SHELF.draw();if(PHONE&&PHONE.sheet&&PHONE.sheet.classList.contains('phshelf'))phWorkSheet()}
-function togglePin(n){Repo.novels.meta(n.id,{pin:!n.pin});shelfAfter();toast(n.pin?`‘${n.name}’ 고정을 풀었어요`:`‘${n.name}’을(를) 고정했어요`)}
+function togglePin(n){Repo.novels.meta(n.id,{pin:!n.pin});shelfAfter();toast(n.pin?`‘${n.name}’ 고정을 풀었어요`:`‘${n.name}’${jo(n.name,'을를')} 고정했어요`)}
 async function renameWork(n){
-  const v=((await askText('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;
+  const v=((await askName('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;
   Repo.novels.rename(n.id,v);if(n.id===LIB.current)afterWorkChange();shelfAfter();
 }
 function dupWork(n){
   if(n.id===LIB.current)flushWork();
   const id=Repo.novels.duplicate(n.id,n.name+' (복사)');if(!id)return toast('복제하지 못했어요');
-  shelfAfter();toast(`‘${n.name}’을(를) 복제했어요`);
+  shelfAfter();toast(`‘${n.name}’${jo(n.name,'을를')} 복제했어요`);
 }
 async function archiveWork(n){
   if(n.id===LIB.current){await archiveCurrent();shelfAfter();return}
   if(!await askConfirm(`‘${n.name}’ 작품을 보관함으로 보낼까요?\n지우는 게 아니라서 보관함에서 언제든 복구할 수 있어요.`))return;
   if(!Repo.novels.archive(n.id))return toast('보관하지 못했어요');
-  shelfAfter();toast(`‘${n.name}’을(를) 보관함으로 보냈어요`);
+  shelfAfter();toast(`‘${n.name}’${jo(n.name,'을를')} 보관함으로 보냈어요`);
 }
-function restoreWork(n){Repo.novels.restore(n.id);shelfAfter();toast(`‘${n.name}’을(를) 복구했어요`)}
+function restoreWork(n){Repo.novels.restore(n.id);shelfAfter();toast(`‘${n.name}’${jo(n.name,'을를')} 복구했어요`)}
 async function purgeWork(n){
-  if(!await askConfirm(`‘${n.name}’을(를) 영구 삭제할까요?\n파일까지 완전히 지워져서 되돌릴 수 없어요.`))return;
+  if(!await askConfirm(`‘${n.name}’${jo(n.name,'을를')} 영구 삭제할까요?\n파일까지 완전히 지워져서 되돌릴 수 없어요.`))return;
   if(!await askConfirm('정말 영구 삭제할까요? 이 작품의 노트와 백업이 모두 사라져요.',{ok:'영구 삭제',danger:true}))return;
   Repo.novels.remove(n.id);shelfAfter();toast('영구 삭제했어요');
 }

@@ -156,7 +156,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         h('div',{class:'srow'},h('div',{class:'sl'},'카드 분류 · 색 · 단축키',h('span',{class:'muted'},'⌘ + 키로 그 분류의 포스트잇을 바로 만들어요')),
 
         h('div',{class:'klist'},...kinds,h('button',{class:'kadd2',onclick:async()=>{
-        const name=((await askText('새 분류 이름'))||'').trim();if(!name)return;
+        const name=((await askName('새 분류 이름'))||'').trim();if(!name)return;
         if(S.kinds.some(k=>nameKey(k.name)===nameKey(name)))return toast('이미 있는 분류예요');
         const free=HOTKEYS.find(x=>x&&!S.kinds.some(k=>k.key===x))||'';
         act(()=>S.kinds.push({id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:free}));showSettings();
