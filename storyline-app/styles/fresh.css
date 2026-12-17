@@ -55,6 +55,7 @@
 /* 아래 줄: 인물 첫 글자 동그라미 · 갈래 표시 */
 .frrow{display:flex;align-items:center;gap:8px;min-height:20px;padding:4px 16px 10px}
 .frcast{display:inline-flex}
+.frcast .frcn{display:none}
 .frcast i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:600;font-style:normal;color:#fff;background:var(--c);box-shadow:0 0 0 2px var(--card);margin-right:-4px}
 .brbadge.frbr{font-size:11px;padding:1px 8px}
 /* 메모: 이야기와 다르게 점선 · 작은 글씨 */

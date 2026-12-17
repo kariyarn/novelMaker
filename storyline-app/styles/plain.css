@@ -32,9 +32,9 @@
 :root.plain .modebtn{border-radius:2px!important;background:transparent!important;color:var(--sub)!important;box-shadow:inset 0 0 0 1px var(--pl-line)!important}
 :root.plain .modebtn.on{color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important}
 /* 카드 위 꼬리표 (분류 · 인물 · 별 · 미사용): 흰 알약 대신 그냥 작은 글자 */
-:root.plain :is(.kpill,.stars,.kchip,select.kadd,.uchip,.zkind,.zuse,.wkkind,.wkto,.demotag,.robadge){border-radius:0!important;background:transparent!important;box-shadow:none!important}
+:root.plain :is(.kpill,.stars,.kchip,select.kadd,.uchip,.zkind,.zuse,.wkkind,.wkto,.demotag,.robadge,.placed){border-radius:0!important;background:transparent!important;box-shadow:none!important}
 :root.plain :is(.kchip,.uchip,.zkind) i{border-radius:1px!important}
-:root.plain :is(.stars,.zstars){color:var(--pl-star)!important}
+:root.plain :is(.stars,.zstars,.placed.use){color:var(--pl-star)!important}
 /* 화면 색 견본: 동그라미 → 작은 네모 */
 :root.plain .tsw i{border-radius:2px!important}
 :root.plain .tdots i.on{border-radius:1px!important}
@@ -69,3 +69,9 @@
 :root.plain #zen .zside .zst{border-radius:2px!important;box-shadow:none!important}
 :root.plain #zen .zgh{border-radius:2px!important}
 :root.plain #zen .zctl .zvch{height:28px}
+
+/* ---------- 7. 타임라인 카드의 인물: 첫 글자 동그라미 → 이름 + 인물 색 밑줄 ---------- */
+:root.plain .frcast{gap:2px 10px;flex-wrap:wrap}
+:root.plain .frcast i{width:auto;height:auto;display:inline;border-radius:0;background:none;color:var(--sub);font-weight:400;font-size:var(--td-xs,12px);margin-right:0;padding-bottom:1px;box-shadow:inset 0 -1.5px 0 var(--c)!important}
+:root.plain .frcast .frci{display:none}
+:root.plain .frcast .frcn{display:inline}

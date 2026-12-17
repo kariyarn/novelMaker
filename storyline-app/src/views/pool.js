@@ -184,7 +184,7 @@ function renderPool0(){
   qi.placeholder='한 줄 쓰고 Enter';qi.title=`Enter → ${kindOf(quickKind()).name}`;
   const si=UI.psOpen||UI.pq?h('input',{class:'psearch',placeholder:'이 목록에서 찾기 (Esc 닫기)',value:UI.pq,oninput:e=>{UI.pq=e.target.value;clearTimeout(renderPool.t);renderPool.t=setTimeout(()=>{const a=document.activeElement===e.target,s=e.target.selectionStart;renderPool();if(a){const i=document.querySelector('#pool .psearch');if(i){i.focus();i.setSelectionRange(s,s)}}},220)},
     onkeydown:e=>{if(e.key==='Escape'&&!e.isComposing){e.stopPropagation();UI.pq='';UI.psOpen=false;renderPool()}}}):null;
-  p.append(h('div',{class:'pquick'},qi,si,h('div',{class:'ptabrow'},tabs([['unused',`미사용 ${left}`],['used','사용'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),mine),kindChips()));
+  p.append(h('div',{class:'pquick'},qi,si,h('div',{class:'ptabrow'},tabs([['unused',`안 쓴 ${left}`],['used','쓴'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),mine),kindChips()));
   const list=h('div',{class:'plist'});
   const sig=`${poolKinds().join()}|${JSON.stringify(poolOwn())}|${poolSort().by}${poolSort().dir}|${poolCharF()}|${UIP.pgroup||''}|${UI.pused}|${UI.pq}`;if(renderPool.sig!==sig){UI.poolLimit=POOL_FIRST;renderPool.sig=sig}      // 필터가 바뀌면 처음부터
   const ICON=frIcons(),lim=ICON?Math.max(UI.poolLimit||POOL_FIRST,300):UI.poolLimit||POOL_FIRST;      // 새단장 아이콘은 가벼워서 한 번에 더 많이

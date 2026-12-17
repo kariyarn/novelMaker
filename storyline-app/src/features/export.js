@@ -149,7 +149,7 @@ async function renderBoardCanvas(){
     let cx=10;const cy=h2-26;g.font=`11px ${ff}`;
     for(const id of eff(c)){const e=charById(id);if(!e)continue;const tw=g.measureText(e.name).width+22;if(cx+tw>p.w-8)break;
       g.fillStyle='rgba(255,255,255,.62)';rr(cx,cy,tw,18,9);g.fill();g.fillStyle=e.color;g.beginPath();g.arc(cx+9,cy+9,3.2,0,Math.PI*2);g.fill();g.fillStyle='#3a3a3c';g.fillText(e.name,cx+16,cy+3);cx+=tw+4}
-    if(used){const t=`${used.i+1}화 사용`,tw=g.measureText(t).width+14;if(cx+tw<=p.w-6){g.fillStyle='#e5484d';rr(cx,cy,tw,18,9);g.fill();g.fillStyle='#fff';g.fillText(t,cx+7,cy+3)}}
+    if(used){const t=`${used.i+1}화에 씀`,tw=g.measureText(t).width+14;if(cx+tw<=p.w-6){g.fillStyle='#e5484d';rr(cx,cy,tw,18,9);g.fill();g.fillStyle='#fff';g.fillText(t,cx+7,cy+3)}}
     if(c.pin){const im=await getPinImg(c.pinColor||S.settings.pinColor||'black');g.save();g.translate(p.w/2,-29+37.2);g.rotate((c.pinAngle||0)*Math.PI/180);g.drawImage(im,-11,-37.2,22,38);g.restore()}
     g.restore();
   }
