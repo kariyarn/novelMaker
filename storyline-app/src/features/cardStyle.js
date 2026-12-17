@@ -38,7 +38,7 @@ function kcard(card,mode,opt={}){
   const el=h('div',{class:'kcard '+mode+(card.claude?' byai':'')+(pl&&mode!=='tl'?' used':'')+(SELCARD===card.id?' selc':''),'data-id':card.id,'data-stars':card.star?1:0,'data-sl':card.star?'★':'',style:`--kc0:${cardColor(card)}`});
   if(MSEL.has(card.id))el.classList.add('msel');
   const bar=h('div',{class:isB?'kbar':'khead'},isB?null:h('span',{class:'grip',title:'카드 어디든 잡고 끌어서 옮길 수 있어요'},'⠿'),kindSelect(card),starsEl(card),card.claude?h('span',{class:'kai',title:`Claude 가 제안한 카드${card.claude.at?` · ${new Date(card.claude.at).getMonth()+1}월 ${new Date(card.claude.at).getDate()}일`:''} · 고르지 않으면 카드 무덤 규칙대로 사라져요`},'✦ Claude'):null,isB?null:brBadge(card,opt),h('span',{class:'sp'}),
-    pl&&mode==='pool'?h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화 사용`):null,
+    pl&&mode==='pool'?h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화에 씀`):null,
     !pl&&mode==='pool'?ddayEl(card):null,
     mode==='tl'&&opt.epId&&!simpleOn()?h('button',{class:'cbtn brmk',title:'갈래 만들기 — 지금 글을 복사해서 다르게 써 보기',onclick:()=>brMake(card.id)},'⑂'):null,
     h('button',{class:'x',title:'삭제 (휴지통)',onclick:()=>delCard(card.id)},'✕'));
@@ -57,7 +57,7 @@ function kcard(card,mode,opt={}){
     el.append(frDefLayer(card));      // 작게 보기에서만 보이는 모양 층
     if(card.discarded){el.classList.add('disc');el.prepend(h('i',{class:'kx','aria-hidden':'true'}))}      // 무덤 카드: 바탕에 붉은 X (글자 아래)
     else{const d=ddayEl(card);if(d){el.classList.add('wilt');el.append(d)}}      // 무덤 3일 전부터 흐려지며 모서리에 D-3 · D-2 · D-1
-    if(pl)el.querySelector('.kfoot').append(h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화 사용`));
+    if(pl)el.querySelector('.kfoot').append(h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화에 씀`));
     el.append(h('div',{class:'rz',title:'좌우로 끌어서 너비 조절'}),h('div',{class:'rzb',title:'위아래로 끌어서 높이 조절 · 더블클릭하면 내용에 맞춤'}),h('div',{class:'rzc',title:'끌어서 가로·세로 조절 · 더블클릭하면 높이를 내용에 맞춤'}));
     const pinB=h('button',{class:'pin',title:card.pin?'핀 빼기 · 핀 머리를 다른 핀 쪽으로 끌면 줄로 연결 · 꾹 누르면 연결된 것만 강조':'핀 꽂기 — 꽂으면 배치(정리·랜덤 등)에서 안 움직여요 · 직접 끌어서는 옮길 수 있어요 (핀 머리를 끌면 줄로 연결)'});
     pinB.innerHTML=pinSvg(card.pinColor||S.settings.pinColor||'black');pinB.style.setProperty('--pa',(card.pinAngle||0)+'deg');

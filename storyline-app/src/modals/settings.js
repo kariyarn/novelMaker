@@ -86,6 +86,7 @@ const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f
 function applySettings(){
   const s=S.settings,r=document.documentElement;
   document.body.classList.add('tidy');      // 화면 다듬기 (styles/tidy.css): 글자 · 버튼 · 모서리 · 그림자를 몇 단계로 맞춤
+  r.classList.toggle('plain',s.plain!==false);      // 덜어낸 모양 (styles/plain.css): 둥근 상자 · 그림자 · 알약 버튼을 빼고 선 · 글자로. 모든 테마 · 집중 모드에 같이 (2026-12)
   if(s.look)delete s.look;      // 없앤 '예전 모양' 설정 (2026-12)
   if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
   else r.setAttribute('data-theme',s.theme);
@@ -143,6 +144,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
           setSetting('hideModes',next);renderAll()}},on?'✓ ':'',n)}))),
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
+      row('덜어낸 모양','둥근 상자 · 그림자 · 알약 버튼 대신 선과 글자로 · 모든 화면 색에 같이 적용',segOld([['1','켜기'],['0','끄기']],S.settings.plain===false?'0':'1',k=>setSetting('plain',k==='1'))),
       row('화면 색',cur[1],h('div',{class:'tdots'},h('span',{class:'tlab'},'자동'),dot(TH[0]),h('span',{class:'tlab tlab2'},'라이트'),...TH.filter(t=>t[0]!=='auto'&&!DARK.has(t[0])).map(dot)),h('div',{class:'tdots'},h('span',{class:'tlab'},'다크'),...TH.filter(t=>DARK.has(t[0])).map(dot))),
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
@@ -158,7 +160,6 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     write:[
       row('말 표시','따옴표 · 괄호 속 대사',seg([['off','끄기'],['inset','음각'],['raised','양각'],['bubble','말풍선']],s.hlStyle||DEF_HL,k=>setSetting('hlStyle',k))),
       (s.hlStyle||DEF_HL)==='bubble'?row('말풍선 세기','기본은 은은하게',seg([['1','은은하게'],['2','보통'],['3','뚜렷하게']],s.bubbleLv||'1',k=>setSetting('bubbleLv',k))):null,
-      row('보드에 보일 포스트잇',null,seg([['all','전체'],['unused','미사용'],['used','사용']],useMode(),k=>setSetting('useFilter',k))),
       SIMPLE?null:row('카드 무덤','화나 보관 칸에 안 넣은 카드는 이 기간이 지나면 무덤으로 가요 · 3일 전부터 D-3 표시 · 별 붙인 카드는 안 가요',seg([['3','3일'],['7','7일'],['14','14일'],['30','30일'],['0','끄기']],String(graveDays()),k=>{setSetting('graveDays',+k);if(graveTick())save();renderAll()})),
       row('화마다 분량','타임라인 화 머리 아래에 목표까지 얼마나 썼는지 얇은 막대로 · 공백 빼고 글자 수 · 이 작품에만',seg([['0','끄기'],['3000','3천 자'],['5000','5천 자'],['7000','7천 자'],['10000','1만 자']],String(+s.epGoal||0),k=>{setSetting('epGoal',+k);renderAll()})),
       row('새 포스트잇 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),

@@ -14,7 +14,7 @@ function markNodes(text,toks){
   hits.forEach(([a,b])=>{if(a<i)return;if(a>i)frag.append(text.slice(i,a));frag.append(h('mark',{},text.slice(a,b)));i=b});
   if(i<text.length)frag.append(text.slice(i));return frag;
 }
-const cardWhere=c=>{const e=episodeOf(c.id);return e?`${e.i+1}화`:shelfOf(c.id)?'보관':c.discarded?'무덤':c.filed?'위키':'미사용'};      // 검색 결과 줄 끝에: 이 카드가 지금 어디 있는지
+const cardWhere=c=>{const e=episodeOf(c.id);return e?`${e.i+1}화`:shelfOf(c.id)?'보관':c.discarded?'무덤':c.filed?'위키':'안 씀'};      // 검색 결과 줄 끝에: 이 카드가 지금 어디 있는지
 /* 검색 범위: 무엇을(전체 · 카드 · 인물/설정 · 위키 · 화) · 어느 인물의 카드만 */
 const SGRP=[['','전체'],['card','카드'],['ent','인물 · 설정'],['wiki','위키'],['ep','화']];
 const occOf=(text,toks)=>{const lo=normQ(text),o=[];toks.forEach(k=>{let p=0;while(k&&(p=lo.indexOf(k,p))>=0){o.push([p,k.length]);p+=k.length}});return o.sort((a,b)=>a[0]-b[0]).slice(0,9)};      // 카드 안에서 찾은 자리들 (앞에서부터 9곳까지)
@@ -73,7 +73,7 @@ function openSearch(){
       const row=h('div',{class:'sr'+(i===cur?' on':''),onmousemove:()=>{if(cur===i)return;cur=i;      /* 마우스를 실제로 움직일 때만 (가만히 있는 커서 밑에 결과가 새로 그려져도 고른 줄이 바뀌지 않게 → Enter 가 엉뚱한 데로 가지 않게) */[...list.children].forEach((x,j)=>x.classList.toggle('on',j===i))},onclick:()=>{closeSearch();r.go()}},
         h('i',{class:'sdot',style:`background:${r.color}`}),h('span',{class:'stag'},r.kind),
         h('span',{class:'sbody'},h('span',{class:'stitle'},markNodes(r.title,toks)),r.sub?h('span',{class:'ssub'},markNodes(r.sub,toks)):null),r.occ&&r.occ.length>1?h('span',{class:'socc',title:'카드 안에서 찾은 자리 — 눌러서 그 자리로'},...r.occ.map((o,k)=>h('button',{onclick:e=>{e.stopPropagation();closeSearch();goToCard(r.card.id,o)}},String(k+1))),r.hits>r.occ.length?h('small',{},'…'):null):null,
-        r.where?h('span',{class:'swhere'+(r.where==='미사용'?' no':'')},r.where):null);
+        r.where?h('span',{class:'swhere'+(r.where==='안 씀'?' no':'')},r.where):null);
       list.append(row);
     });
     if(all>res.length)list.append(h('div',{class:'sempty'},`${all}개 중 ${res.length}개만 보여요 — 위에서 범위를 좁히거나 말을 더 넣어 보세요`));

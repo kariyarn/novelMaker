@@ -42,7 +42,7 @@ function zenDraw(){
   ta.addEventListener('scroll',()=>{zmir.scrollTop=ta.scrollTop;zwrap.querySelector('.kbi').style.transform=`translateY(${-zmir.scrollTop}px)`});
   requestAnimationFrame(()=>hlBlocks(zwrap));
   const main=h('div',{class:'zmain'+(ZEN.dir>0?' fromr':ZEN.dir<0?' froml':''),style:`--kc0:${cardColor(c)}`},
-    h('div',{class:'zhead'},kb,zch(),h('span',{class:'zlink',title:'구분선으로 이어 쓴 카드 — 핀이 꽂히고 줄로 이어져요',hidden:U0.length<2},`${U0.length}장 이어짐`),h('span',{class:'sp'}),h('span',{class:'zuse'+(episodeOf(c.id)?' used':''),title:episodeOf(c.id)?'타임라인에 배치된 카드':'아직 화에 쓰지 않은 카드'},episodeOf(c.id)?`${episodeOf(c.id).i+1}화 사용`:'미사용'),stars),zwrap,
+    h('div',{class:'zhead'},kb,zch(),h('span',{class:'zlink',title:'구분선으로 이어 쓴 카드 — 핀이 꽂히고 줄로 이어져요',hidden:U0.length<2},`${U0.length}장 이어짐`),h('span',{class:'sp'}),h('span',{class:'zuse'+(episodeOf(c.id)?' used':''),title:episodeOf(c.id)?'타임라인에 배치된 카드':'아직 화에 쓰지 않은 카드'},episodeOf(c.id)?`${episodeOf(c.id).i+1}화에 씀`:'안 씀'),stars),zwrap,
     h('div',{class:'zfoot'},zpos,h('span',{class:'sp'}),h('span',{class:'zhint'},'⌘N 새 카드 · --- 이어 쓰기 · ⌥M 옆 메모 · ⌥I 인물 · ⌥J 찾기 · ⌥V 보기 · ⌥←→ · ⌥↑↓ 보드 · Esc')));
   el.textContent='';
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
@@ -65,7 +65,7 @@ const zenMadeText=()=>{const n=ZEN?zenMadeN():0;return n?`이번에 +${n}장`:''
 function zenMadeUpdate(){if(!ZEN)return;const m=ZEN.el.querySelector('.zmade');if(m)m.textContent=zenMadeText();const c=ZEN.el.querySelector('.zcnt');if(c)c.textContent=`${ZEN.ids.length}장`;zenTideUpdate()}
 function zenInfo(list){      // 왼쪽 위: 지금 어느 인물(노트) 보드이고 몇 장인지
   const ent=charById(ZEN.key),name=ent?ent.name:'미분류',col=ent?ent.color:'var(--sub)',uf=useMode(),on=kindsOn();
-  const flt=[uf!=='all'?{unused:'미사용만',used:'사용만'}[uf]:null,on.length?on.map(id=>kindOf(id).name).join('·'):null].filter(Boolean);
+  const flt=[uf!=='all'?{unused:'안 쓴 것만',used:'쓴 것만'}[uf]:null,on.length?on.map(id=>kindOf(id).name).join('·'):null].filter(Boolean);
   const box=h('button',{class:'zinfo','data-pop':'1',title:keyText('보드 바꾸기 — 누르면 다른 인물 보드로 (⌥↑ ⌥↓)'),onclick:()=>zenBoardMenu(box)},h('i',{style:`background:${col}`}),h('b',{},name),h('span',{class:'zcnt'},`${list.length}장`),h('span',{class:'zmade',title:'이번 집중 모드에서 새로 쓴 카드'},zenMadeText()),flt.length?h('span',{class:'zfl'},flt.join(' · ')):null,h('span',{class:'zbsw','aria-hidden':'true'},'⌄'));
   return box;
 }
