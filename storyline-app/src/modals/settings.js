@@ -86,6 +86,7 @@ const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f
 function applySettings(){
   const s=S.settings,r=document.documentElement;
   document.body.classList.add('tidy');      // 화면 다듬기 (styles/tidy.css): 글자 · 버튼 · 모서리 · 그림자를 몇 단계로 맞춤
+  r.classList.toggle('plain',s.plain!==false);      // 덜어낸 모양 (styles/plain.css): 둥근 상자 · 그림자 · 알약 버튼을 빼고 선 · 글자로. 모든 테마 · 집중 모드에 같이 (2026-12)
   if(s.look)delete s.look;      // 없앤 '예전 모양' 설정 (2026-12)
   if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
   else r.setAttribute('data-theme',s.theme);
@@ -143,6 +144,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
           setSetting('hideModes',next);renderAll()}},on?'✓ ':'',n)}))),
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
+      row('덜어낸 모양','둥근 상자 · 그림자 · 알약 버튼 대신 선과 글자로 · 모든 화면 색에 같이 적용',segOld([['1','켜기'],['0','끄기']],S.settings.plain===false?'0':'1',k=>setSetting('plain',k==='1'))),
       row('화면 색',cur[1],h('div',{class:'tdots'},h('span',{class:'tlab'},'자동'),dot(TH[0]),h('span',{class:'tlab tlab2'},'라이트'),...TH.filter(t=>t[0]!=='auto'&&!DARK.has(t[0])).map(dot)),h('div',{class:'tdots'},h('span',{class:'tlab'},'다크'),...TH.filter(t=>DARK.has(t[0])).map(dot))),
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
