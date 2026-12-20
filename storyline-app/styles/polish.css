@@ -255,6 +255,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #zen:is([data-zv=rain],[data-zv=type]) .zviz{touch-action:none}      /* 손가락으로 끌면 글을 둘러봄 (브라우저가 화면을 밀지 않게) */
+#zen[data-zv=star] .zviz{--ink:#f3f6fc;--sub:rgba(200,214,240,.6);--zs-star:#f4c96b;--acc:#f4c96b;cursor:default}      /* 별자리: 테마와 상관없이 밤하늘 (글자 · 안내는 밝게) */
 .zviz.zvpan{cursor:grabbing}
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
 .zvtyping .zvhint{opacity:0}

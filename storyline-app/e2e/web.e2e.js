@@ -521,7 +521,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvch.on').getAttribute('aria-label'),'빗줄기');
-    assert.equal(await p.locator('#zen .zvch').count(),7);      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스
+    assert.equal(await p.locator('#zen .zvch').count(),8);      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스 · 별자리
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -1018,6 +1018,55 @@ test('집중 모드 모스: 화면에는 점과 선 · 조합 중인 한 글자�
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!ZEN);
     assert.equal(await p.evaluate(id=>cardById(id).text,id),line+'한\n둘째 줄 🙂 ','닫으면 글 그대로');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집중 모드 별자리: 다 쓴 문장은 별 · 지금 문장만 지평선 위 · 별을 누르면 그 문장으로 · 저장은 글 그대로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  const shot=process.env.ZEN_STAR_SHOTS;      // 화면을 눈으로 볼 때: 사진을 남길 폴더
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1280,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.evaluate(()=>{UIP.zenView='morse';zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='morse');
+    await p.keyboard.press('Alt+KeyV');      // 모스 → 다음 보기(별자리)
+    await p.waitForFunction(()=>ZV&&ZV.v==='star'&&!!ZV.cv);
+    assert.ok(await p.locator('#zen .zvch.on').textContent().then(t=>t.includes('별자리')));
+    await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
+    const line='비가 그친 골목은 조용했다. 우산을 접는 소리가 두 번 울렸다. 그 애는 “이름을 부를 때마다 끝을 올렸어.” 돌아보면 아무도 없었는데';
+    for(const ch of line)await p.keyboard.insertText(ch);
+    await p.waitForTimeout(1300);      // 떠오르는 움직임이 끝날 때까지
+    const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
+    assert.equal(await p.evaluate(()=>ZV.ta.value),line,'편집창에는 글 그대로');
+    assert.equal(await p.evaluate(()=>ZV.zsHit.length),3,'다 쓴 문장 셋이 별');
+    assert.ok(await p.evaluate(()=>ZV.cp.y>560),'쓰는 자리는 지평선 아래쪽');
+    if(shot)await p.screenshot({path:shot+'/star.png'});
+    await p.keyboard.insertText('.');
+    await p.waitForFunction(()=>ZV.zsHit.length===4,null,{timeout:3000});      // 마침표 → 별 하나 더
+    await p.waitForTimeout(1200);
+    // 별에 올리면 말풍선 · 누르면 그 문장 끝으로 커서
+    const st=await p.evaluate(()=>{const r=ZV.cv.getBoundingClientRect(),s=ZV.zsHit[1];return {x:r.left+s.x,y:r.top+s.y,e:s.e-1}});
+    await p.mouse.move(st.x,st.y);
+    await p.waitForFunction(()=>ZV.zsHov!=null);
+    if(shot)await p.screenshot({path:shot+'/star-hover.png'});
+    await p.mouse.click(st.x,st.y);
+    await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(()=>ZV.ta.selectionStart),st.e,'누른 별의 문장 마침표 앞으로');
+    await p.keyboard.insertText(' 또');
+    await p.waitForTimeout(1300);
+    assert.equal(await p.evaluate(()=>ZV.zsHit.length),3,'고치는 문장은 지평선으로 내려옴');
+    await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(()=>ZV.ta.value.includes('울렸다 또.')),'그 문장을 고침');
+    if(shot)await p.screenshot({path:shot+'/star-edit.png'});
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>!ZEN);
+    assert.ok(await p.evaluate(id=>cardById(id).text.startsWith('비가 그친 골목은 조용했다. 우산을 접는 소리가 두 번 울렸다 또.'),id),'닫으면 글 그대로');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
