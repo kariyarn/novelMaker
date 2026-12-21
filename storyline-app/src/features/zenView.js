@@ -63,7 +63,6 @@ function zvOpts(){
   if(cur==='type')return [seg('바탕',ZTBG,zvTypeBg(),k=>{UIP.zenTypeBg=k;saveUIP()}),...ink];
   if(cur==='iris'){const set=o=>{UIP.zenIris={...(UIP.zenIris||{}),...o};saveUIP()};
     return [seg('모양',ZIRIS_SHAPE,zvIrisShape(),k=>set({shape:k})),seg('좁아지는 정도',ZIRIS_DEPTH,zvIrisDepth(),k=>set({depth:k}))]}
-  if(cur==='star')return [seg('선',ZSTAR_LINE,zsLineOn()?'on':'off',k=>{UIP.zenStarLine=k;saveUIP()}),seg('하늘',ZSTAR_SKY,zsSky(),k=>{UIP.zenStarSky=k;saveUIP()})];
   if(cur==='spiral')return [seg('방향',ZSWIRL.map(([k,n])=>[k,n.replace(/ \(.*\)/,'')]),zvSwirl(),k=>{UIP.zenSwirl=k;redraw()})];
   return [];
 }

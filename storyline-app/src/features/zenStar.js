@@ -3,14 +3,26 @@
    - 화면 아래 지평선 위에는 지금 쓰는 문장 하나만. 마침표(. ? ! … 。)를 찍고 넘어가면(띄어쓰기 · 줄바꿈 · 다음 글자) 그 문장이 하늘로 떠올라 별 하나가 됨
      · 따옴표 안의 마침표는 닫는 따옴표까지 쳐야 끝 (“…했어.” ) · 마침표 없이 줄을 바꿔도 그 줄이 별 하나 · 구분선(---)은 별이 아님
      · 숫자 속 점(3.5)은 끝이 아님: 마침표 뒤에 띄어쓰기 · 줄바꿈 · 따옴표가 오거나 글 끝일 때만
-   - 문장이 길수록 크고 밝은 별. 같은 카드의 별은 쓴 순서대로 가는 선으로 이어져 별자리 하나 (⋯ 에서 선 끄기)
+   - 문장이 길수록 크고 밝은 별. 같은 카드의 별은 쓴 순서대로 가는 선으로 이어져 별자리 하나
+   - 분광형: 별 색이 문장의 성질 — 서술은 노란 G형 · 대사(따옴표로 시작)는 푸른 B형 · 물음(?)은 붉은 M형
+   - 바이어 이름: 별자리에서 가장 긴 문장이 α, 다음이 β · γ … (24개 넘으면 숫자). 별자리 이름은 첫 문장의 첫 낱말(조사를 뗀 것) + '자리'
+   - 유성: 별이 된 문장을 통째로 지우면 그 별이 유성이 되어 긋고 사라짐 (끝을 지워 지평선으로 내린 뒤 다 지워도)
    - 별 자리는 카드와 문장 순서로 정해져서 다시 열어도 늘 같은 하늘. 지난 카드들은 하늘 가장자리에 옅고 작게
    - 별에 마우스를 올리면 그 문장이 뜨고, 누르면 그 문장이 지평선으로 내려와 고칠 수 있음. 빈 하늘을 누르면 다시 글 끝으로
      지난 카드의 별자리를 누르면 그 카드로 (⌥←→ 와 같음)
-   - 하늘은 테마와 상관없이 밤(또는 새벽) 색. 움직임 줄이기면 반짝임 · 떠오르는 움직임 없이 그 자리에 */
-const ZSTAR_LINE=[['on','잇기'],['off','안 잇기']],ZSTAR_SKY=[['night','밤'],['dawn','새벽']];
-const zsLineOn=()=>UIP.zenStarLine!=='off';
-const zsSky=()=>UIP.zenStarSky==='dawn'?'dawn':'night';
+   - 하늘은 테마와 상관없이 밤색, 새벽 4~6시에는 지평선이 밝아오는 새벽 하늘 (고를 거리 없음). 움직임 줄이기면 반짝임 · 떠오름 · 유성 없이 */
+const zsSky=()=>{const h=new Date().getHours();return h>=4&&h<6?'dawn':'night'};
+const ZS_GREEK='αβγδεζηθικλμνξοπρστυφχψω';
+const ZS_COL={G:'#f3d98e',B:'#9ec9ff',M:'#ff9c8c'},ZS_KIND={G:'서술',B:'대사',M:'물음'};
+/* 분광형: 물음(?로 끝) → M · 따옴표로 시작하는 대사 → B · 나머지 서술 → G */
+function zsType(t){let k=t.length;while(k>0&&ZS_CLOSE.test(t[k-1]))k--;if(/[?？]/.test(t[k-1]||'')||/[?？]$/.test(t.replace(/[.…!！]+$/,'')))return 'M';return /^["“‘「『']/.test(t)?'B':'G'}
+/* 별자리 이름: 첫 문장에서 조사가 붙은 첫 낱말의 앞부분 (없으면 첫 낱말) + 자리 */
+const ZS_JOSA=/(에서|에게|한테|으로|부터|까지|처럼|보다|은|는|이|가|을|를|의|에|로|와|과|도|만)$/;
+function zsName(text){
+  const w=(text||'').replace(/["“”‘’「」『』'()\[\]]/g,' ').split(/[\s.,!?…·]+/).filter(Boolean);if(!w.length)return '';
+  for(const x of w.slice(0,6)){const m=x.match(ZS_JOSA);if(m&&x.length>m[0].length){const st=x.slice(0,-m[0].length);if(st.length<=5)return st+'자리'}}
+  return w[0].slice(0,4)+'자리';
+}
 const ZS_END=/[.?!…。？！]/,ZS_CLOSE=/[”’"'」』)\]〉》]/,ZS_OPEN=/[“‘「『(\[〈《]/;
 
 /* 글 → 문장들 [{s, e, t}] (e: 끝 · 뒤 띄어쓰기 빼고). done: 별이 된 문장인지 (마침표를 찍고 넘어갔거나 줄이 바뀜) */
@@ -107,33 +119,40 @@ function zvStar(now,W,H){
     const SS=zsSplit(o.text).filter(x=>x.done||x.t);if(!SS.length)return;
     const [sx,sy]=spots[j],bw=W*.18,bh=Math.min(H*.26,hz*.34),bx=sx*W,by=Math.max(14,sy*H+14);
     const Q=zsShape(o.id,SS.length).map(([x,y])=>[bx+x*bw,by+y*bh]),a=.42-j*.04;
-    if(zsLineOn()&&Q.length>1){c2.globalAlpha=a*.55;c2.strokeStyle='#8fa3c7';c2.lineWidth=1;c2.beginPath();Q.forEach(([x,y],k)=>k?c2.lineTo(x,y):c2.moveTo(x,y));c2.stroke()}
+    if(Q.length>1){c2.globalAlpha=a*.55;c2.strokeStyle='#8fa3c7';c2.lineWidth=1;c2.beginPath();Q.forEach(([x,y],k)=>k?c2.lineTo(x,y):c2.moveTo(x,y));c2.stroke()}
     c2.fillStyle='#fff';Q.forEach(([x,y],k)=>{c2.globalAlpha=a;c2.beginPath();c2.arc(x,y,zsSize(SS[k].t.length)*.55,0,Math.PI*2);c2.fill()});
-    const lb=o.text.replace(/\s+/g,' ').slice(0,14)+(o.text.length>14?'…':'');
-    c2.globalAlpha=a*.9;c2.font=`12px ${ZV.font}`;c2.textAlign='left';c2.textBaseline='top';c2.fillStyle='#9aabcf';
+    const lb=zsName(o.text);
+    c2.globalAlpha=a*.9;c2.font=`13px ${ZV.font}`;c2.textAlign='left';c2.textBaseline='top';c2.fillStyle='#9aabcf';
     const ly=Math.max(...Q.map(q=>q[1]))+10,lx=Math.min(...Q.map(q=>q[0]));c2.fillText(lb,lx,ly);
     ZV.zsOld.push({id:o.id,Q});
   });
   /* 선: 쓴 순서대로 (지평선 위 문장은 건너뜀) */
   const drawn=stars.map(x=>({x,p:at(x)}));
-  if(zsLineOn()&&drawn.length>1){
+  if(drawn.length>1){
     c2.strokeStyle=acc;c2.lineWidth=1.2;
     for(let k=1;k<drawn.length;k++){const A=drawn[k-1].p,B=drawn[k].p;c2.globalAlpha=.5*Math.min(A[2],B[2]);c2.beginPath();c2.moveTo(A[0],A[1]);c2.lineTo(B[0],B[1]);c2.stroke()}
   }
   /* 별 */
   ZV.zsHit=[];
+  const rank=drawn.map((d,k)=>k).sort((a,b)=>drawn[b].x.t.length-drawn[a].x.t.length||a-b),bay=[];
+  rank.forEach((k,i)=>{bay[k]=i<ZS_GREEK.length?ZS_GREEK[i]:String(i+1)});      // 가장 긴 문장이 α
+  const cname=zsName((S[0]&&S[0].t)||'');ZV.zsName=cname;
   drawn.forEach(({x,p},k)=>{
-    const r=zsSize(x.t.length),tw=calm?1:.78+.22*Math.sin(now/650+x.s*1.7),hov=ZV.zsHov===x.s;
-    c2.globalAlpha=Math.min(1,p[2]*1.5)*tw;
-    c2.shadowColor=acc;c2.shadowBlur=(r*3+(hov?10:0))*D;c2.fillStyle='#fff';c2.beginPath();c2.arc(p[0],p[1],r+(hov?1.5:0),0,Math.PI*2);c2.fill();c2.shadowBlur=0;
-    ZV.zsHit.push({x:p[0],y:p[1],s:x.s,e:x.e,t:x.t,n:k+1});
+    const r=zsSize(x.t.length),tw=calm?1:.78+.22*Math.sin(now/650+x.s*1.7),hov=ZV.zsHov===x.s,ty=zsType(x.t),col=ZS_COL[ty],al=Math.min(1,p[2]*1.5);
+    c2.globalAlpha=al*tw;
+    c2.shadowColor=col;c2.shadowBlur=(r*3+(hov?10:0))*D;c2.fillStyle=col;c2.beginPath();c2.arc(p[0],p[1],r+(hov?1.5:0),0,Math.PI*2);c2.fill();
+    c2.shadowBlur=0;c2.fillStyle='#fff';c2.globalAlpha=al*tw*.75;c2.beginPath();c2.arc(p[0],p[1],r*.45,0,Math.PI*2);c2.fill();      // 하얀 속
+    c2.globalAlpha=al*.85;c2.font=`italic 14px Georgia,'Times New Roman',serif`;c2.textAlign='left';c2.textBaseline='bottom';c2.fillStyle='#8f9bb8';c2.fillText(bay[k],p[0]+r+4,p[1]-r-2);
+    ZV.zsHit.push({x:p[0],y:p[1],s:x.s,e:x.e,t:x.t,n:k+1,b:bay[k],ty,col});
   });
   /* 고치는 중인 문장의 자리: 빈 동그라미 */
   if(cur>=0&&cur<S.length-1){const p=pos[cur];c2.globalAlpha=.8;c2.strokeStyle=acc;c2.lineWidth=1.2;c2.beginPath();c2.arc(p[0],p[1],zsSize(S[cur].t.length)+3,0,Math.PI*2);c2.stroke()}
   c2.globalAlpha=1;
-  /* 별자리 이름 (별 n개) */
-  if(drawn.length){c2.font=`500 13px ${ZV.font}`;c2.textAlign='center';c2.textBaseline='bottom';c2.fillStyle=acc;c2.globalAlpha=.85;
-    c2.fillText(`별 ${drawn.length}개`,W/2,Math.max(...[box.y,Math.min(...drawn.map(d=>d.p[1]))-14].filter(Boolean)));c2.globalAlpha=1}
+  /* 별자리 이름: 별들 아래 가운데 */
+  if(drawn.length&&cname){const xs=drawn.map(d=>d.p[0]),ys=drawn.map(d=>d.p[1]);
+    c2.font=`15px ${ZV.font}`;c2.textAlign='center';c2.textBaseline='top';c2.fillStyle=acc;c2.globalAlpha=.8;
+    c2.fillText(cname,(Math.min(...xs)+Math.max(...xs))/2,Math.min(hz-40,Math.max(...ys)+26));c2.globalAlpha=1}
+  zsMeteors(now,S,stars,drawn,t,calm);
   /* 지평선 위: 지금 문장 */
   const C=cur>=0?S[cur]:null,s0=C?C.s:sel,e0=C?Math.max(C.e,sel):sel,wmax=Math.min(W-120,fs*30);
   c2.font=`${fs}px ${ZV.font}`;c2.textBaseline='middle';c2.textAlign='left';c2.fillStyle='#f3f6fc';
@@ -165,9 +184,30 @@ function zsTip(hv,W,acc){
   c2.globalAlpha=.94;c2.fillStyle='#0e1426';c2.strokeStyle='#33456b';c2.lineWidth=1;
   c2.beginPath();c2.roundRect?c2.roundRect(x,y,bw,bh,12):c2.rect(x,y,bw,bh);c2.fill();c2.stroke();c2.globalAlpha=1;
   c2.textAlign='left';c2.textBaseline='top';c2.font=`11px ${ZV.font}`;c2.fillStyle='#8fa3c7';
-  c2.fillText(`별 ${hv.n} · ${hv.t.length}자 · 누르면 이 문장으로`,x+pad,y+pad);
+  c2.fillText(`${hv.b} ${ZV.zsName||''} · ${ZS_KIND[hv.ty]} · ${hv.t.length}자 · 누르면 이 문장으로`,x+pad,y+pad);
   c2.font=`${fs}px ${ZV.font}`;c2.fillStyle='#e6ecf7';
   lines.forEach((l,k)=>c2.fillText(l,x+pad,y+pad+20+k*fs*1.6));
+}
+
+/* 유성: 별이던 문장이 통째로 사라지면 그 자리에서 긋고 사라짐.
+   한 번에 지운 경우(선택해서 지우기 · 잘라내기)는 바로, 끝부터 지워 지평선으로 내린 경우는 다 지웠을 때 */
+function zsMeteors(now,S,stars,drawn,t,calm){
+  const pos=new Map(drawn.map(d=>[d.x.t,{x:d.p[0],y:d.p[1],t:d.x.t}])),L=t.length,pL=ZV.zsLen===undefined?L:ZV.zsLen,prev=ZV.zsPos;
+  ZV.zsLen=L;ZV.zsPos=pos;
+  const M=ZV.zsMet||(ZV.zsMet=[]),fire=v=>{if(!calm)M.push({x:v.x,y:v.y,t0:now,a:Math.PI*(.62+Math.random()*.16)})};
+  if(prev)for(const [k,v] of prev){
+    if(pos.has(k)||t.includes(k))continue;
+    if(pL-L>=k.length*.8)fire(v);
+    else if(L<pL)ZV.zsFall={...v,L0:pL};      // 끝을 지워 지평선으로 내려옴: 다 지우는지 지켜봄
+  }
+  const f=ZV.zsFall;
+  if(f){if(L>pL)ZV.zsFall=null;else if(L<=f.L0-f.t.length*.8){fire(f);ZV.zsFall=null}}
+  if(!M.length)return;
+  const c2=ZV.ctx;ZV.zsMet=M.filter(m=>now-m.t0<900);
+  for(const m of ZV.zsMet){const u=(now-m.t0)/900,e=1-Math.pow(1-u,2),d=e*320,hx=m.x+Math.cos(m.a)*d,hy=m.y+Math.sin(m.a)*d,tl=Math.min(d,110);
+    const tx=hx-Math.cos(m.a)*tl,ty=hy-Math.sin(m.a)*tl,g=c2.createLinearGradient(tx,ty,hx,hy);
+    g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,`rgba(255,255,255,${(1-u).toFixed(3)})`);
+    c2.globalAlpha=1;c2.strokeStyle=g;c2.lineWidth=1.6;c2.beginPath();c2.moveTo(tx,ty);c2.lineTo(hx,hy);c2.stroke()}
 }
 
 /* 마우스: 별 위에 올리면 말풍선 · 누르면 그 문장으로 · 지난 별자리를 누르면 그 카드로 */

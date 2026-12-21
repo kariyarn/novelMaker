@@ -1046,9 +1046,16 @@ test('집중 모드 별자리: 다 쓴 문장은 별 · 지금 문장만 지평�
     assert.equal(await p.evaluate(()=>ZV.ta.value),line,'편집창에는 글 그대로');
     assert.equal(await p.evaluate(()=>ZV.zsHit.length),3,'다 쓴 문장 셋이 별');
     assert.ok(await p.evaluate(()=>ZV.cp.y>560),'쓰는 자리는 지평선 아래쪽');
+    // 바이어 이름: 가장 긴 문장이 α · 분광형: 서술은 노란 G형 · 별자리 이름은 첫 문장의 첫 낱말
+    const H=await p.evaluate(()=>ZV.zsHit.map(h=>({b:h.b,ty:h.ty,n:h.t.length})));
+    const longest=H.reduce((a,b)=>b.n>a.n?b:a);
+    assert.equal(longest.b,'α','가장 긴 문장이 α');
+    assert.deepEqual(H.map(h=>h.ty),['G','G','G'],'서술 문장은 G형');
+    assert.equal(await p.evaluate(()=>ZV.zsName),'비자리','첫 문장 첫 낱말로 별자리 이름');
     if(shot)await p.screenshot({path:shot+'/star.png'});
-    await p.keyboard.insertText('.');
-    await p.waitForFunction(()=>ZV.zsHit.length===4,null,{timeout:3000});      // 마침표 → 별 하나 더
+    await p.keyboard.insertText('. “배고픈 사람한테 코스요리는 고문이에요.” 그래서 넌 뭘 먹을 건데? ');
+    await p.waitForFunction(()=>ZV.zsHit.length===6,null,{timeout:3000});      // 마침표 → 별이 셋 더
+    assert.deepEqual(await p.evaluate(()=>ZV.zsHit.slice(-2).map(h=>h.ty)),['B','M'],'대사는 B형 · 물음은 M형');
     await p.waitForTimeout(1200);
     // 별에 올리면 말풍선 · 누르면 그 문장 끝으로 커서
     const st=await p.evaluate(()=>{const r=ZV.cv.getBoundingClientRect(),s=ZV.zsHit[1];return {x:r.left+s.x,y:r.top+s.y,e:s.e-1}});
@@ -1060,13 +1067,18 @@ test('집중 모드 별자리: 다 쓴 문장은 별 · 지금 문장만 지평�
     assert.equal(await p.evaluate(()=>ZV.ta.selectionStart),st.e,'누른 별의 문장 마침표 앞으로');
     await p.keyboard.insertText(' 또');
     await p.waitForTimeout(1300);
-    assert.equal(await p.evaluate(()=>ZV.zsHit.length),3,'고치는 문장은 지평선으로 내려옴');
+    assert.equal(await p.evaluate(()=>ZV.zsHit.length),5,'고치는 문장은 지평선으로 내려옴');
     await p.waitForTimeout(300);
     assert.ok(await p.evaluate(()=>ZV.ta.value.includes('울렸다 또.')),'그 문장을 고침');
     if(shot)await p.screenshot({path:shot+'/star-edit.png'});
+    // 유성: 별이던 문장을 통째로 지우면
+    await p.evaluate(()=>{const t=ZV.ta,e='비가 그친 골목은 조용했다. '.length;t.setSelectionRange(0,e)});
+    await p.keyboard.press('Backspace');
+    await p.waitForFunction(()=>(ZV.zsMet||[]).length>0,null,{timeout:2000});
+    if(shot){await p.waitForTimeout(250);await p.screenshot({path:shot+'/star-meteor.png'})}
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!ZEN);
-    assert.ok(await p.evaluate(id=>cardById(id).text.startsWith('비가 그친 골목은 조용했다. 우산을 접는 소리가 두 번 울렸다 또.'),id),'닫으면 글 그대로');
+    assert.ok(await p.evaluate(id=>cardById(id).text.startsWith('우산을 접는 소리가 두 번 울렸다 또.'),id),'닫으면 글 그대로');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
