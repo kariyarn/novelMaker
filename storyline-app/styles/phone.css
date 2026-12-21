@@ -158,3 +158,30 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 /* 타이머 (phTimerBtn): 도는 동안 위 줄에 남은 시간 */
 #phone .phtm{flex:none;height:30px;padding:0 10px;margin:0 2px;border-radius:99px;font-size:13px!important;font-variant-numeric:tabular-nums;color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,transparent)!important}
 #phone .phtm[hidden]{display:none}
+/* 앱 키보드 (src/features/phoneKeys.js): 아이폰 키보드 대신 · 쓰는 칸에 커서가 있을 때만 · 키 사이 빈틈도 누르는 자리 */
+.phkeys{display:none;flex:none;grid-template-rows:minmax(0,1fr) 50px;height:min(42vh,330px);margin:0 calc(-1*max(12px,env(safe-area-inset-left)));padding:2px 3px calc(4px + env(safe-area-inset-bottom));background:var(--panel);
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#phone.ck .phkeys{display:grid}
+#phone.ck .phsym{margin-top:6px}
+.pkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 8px repeat(2,minmax(0,1.32fr));grid-template-rows:repeat(20,minmax(0,1fr))}
+.pkgrid.pkqw{grid-template-columns:repeat(5,minmax(0,1fr)) 8px repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr))}
+.pkbot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1.32fr)}
+.pk{position:relative;display:grid;place-items:center;font-size:22px;color:var(--ink)}
+.pk i{position:absolute;inset:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pk.v i,.pk.pad i{background:var(--fill)}
+.pk.on i{border-color:var(--acc);background:var(--fill2)}
+.pk span{position:relative}
+.pk.v{font-size:26px}.pkqw .pk.c{font-size:20px}
+.pk.f{font-size:15px;color:var(--sub)}
+.pk em{position:absolute;font-size:12px;line-height:1;font-style:normal;color:var(--sub)}
+.pk .u{top:5px}.pk .d{bottom:5px}.pk .l{left:8px}.pk .r{right:8px}
+.pk.pad b{position:absolute;font-size:24px;font-weight:400}
+.pk.pad .pr{right:14px;top:50%;transform:translateY(-50%)}.pk.pad .pl{left:14px;top:50%;transform:translateY(-50%)}
+.pk.pad .pu{top:10px;left:50%;transform:translateX(-50%)}.pk.pad .pd{bottom:10px;left:50%;transform:translateX(-50%)}
+.pk.pad .pc{left:50%;top:50%;transform:translate(-50%,-50%);color:var(--sub);font-size:20px}
+.pk.pad svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pk.pad polyline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.pkhap{position:fixed;left:-99px;top:0;opacity:0;pointer-events:none}
+#pkbub{position:fixed;z-index:60;pointer-events:none;min-width:54px;height:54px;padding:0 10px;display:grid;place-items:center;font-size:30px;color:var(--ink);background:var(--bg);border:1px solid var(--acc);border-radius:12px;transform:translate(-50%,-100%);box-shadow:0 6px 18px -6px rgba(0,0,0,.3)}
+#pkbub[hidden]{display:none}
+.phsym .pkw{color:var(--acc)!important;font-size:16px!important;padding:0 10px!important}

@@ -653,6 +653,52 @@ test('폰: 가로로 들어도 폰 화면 · 카드 찾기 · 인터넷이 끊�
   }finally{await browser.close();srv.close()}
 });
 
+test('폰 앱 키보드: Aa 에서 켜기 · 겹치기로 한글 조합(받침 넘기기 · ㅐ · 지우기) · 들여쓰기 줄에서도 · 이름 추천 · 밀기 자판 꺾어 밀기 · 끄면 아이폰 키보드', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const p=P.page;await login(p);await p.locator('#phone .phtop').waitFor({timeout:20000});
+    const pick=async label=>{await p.getByRole('button',{name:'글자 · 문단 보기'}).tap();await p.locator('.phsheet button',{hasText:label}).first().tap();await p.locator('.phsbg').click({position:{x:5,y:5}})};
+    await pick('모음 겹치기');
+    await p.getByRole('button',{name:'새 카드'}).first().tap();
+    const ta=p.locator('.phta');
+    assert.equal(await ta.getAttribute('inputmode'),'none','아이폰 키보드는 안 올라옴');
+    await p.locator('.phkeys').waitFor();
+    assert.ok(await p.evaluate(()=>document.getElementById('phone').classList.contains('kb')),'기호 줄도 같이');
+    const key=async t=>{const r=await p.locator('.phkeys .pk').filter({has:p.locator(`xpath=./span[text()="${t}"]`)}).first().boundingBox();await p.mouse.click(r.x+r.width/2,r.y+r.height/2)};
+    const keys=async s=>{for(const c of s)await key(c)};
+    await keys('ㄷㅗㅇㅜㅜㄴㅇㅡㄴ');await key('띄어쓰기');await keys('ㅎㅏㅣ');
+    assert.equal(await ta.inputValue(),'도윤은 해');
+    await key('⌫');assert.equal(await ta.inputValue(),'도윤은 하','조합 중엔 낱자씩');
+    await key('⌫');await key('⌫');assert.equal(await ta.inputValue(),'도윤은 ');
+    await p.waitForFunction(()=>/도윤은/.test(cardById(PHONE.rid).text||''));
+    // 들여쓰기 문단: 새 줄 앞에 칸이 들어가도 조합이 끊기지 않음
+    await p.evaluate(()=>phSetView('para','indent'));
+    await key('↵');await keys('ㅂㅏㅁ');
+    assert.match(await ta.inputValue(),/\n\u3000밤$/);
+    // 추천: 인물 이름을 첫 글자만 쳐도 → 누르면 그 이름으로
+    const name=await p.evaluate(()=>{const n=phName(ZEN.key);const t=pkJamo(n[0]);pkInsert(' ');for(const c of t)pkType(c);return n});
+    const sug=p.locator('.phsyms .pkw',{hasText:name}).first();await sug.waitFor();
+    const r=await sug.boundingBox();await p.mouse.click(r.x+r.width/2,r.y+r.height/2);
+    assert.ok((await ta.inputValue()).endsWith(' '+name),'추천 이름이 들어감');
+    if(process.env.SHOT)await p.screenshot({path:path.join(process.env.SHOT,'web-phone-keys-a.png')});
+    // 밀기 자판: ↑→ 로 ㅘ · 왕복 →← 로 ㅑ
+    await pick('모음 밀기');await ta.tap();
+    await p.locator('.phkeys .pad').waitFor();
+    const pad=async path=>{const b=await p.locator('.phkeys .pad').boundingBox();let x=b.x+b.width/2,y=b.y+b.height/2;await p.mouse.move(x,y);await p.mouse.down();for(const[dx,dy]of path){x+=dx;y+=dy;await p.mouse.move(x,y,{steps:5})}await p.mouse.up()};
+    await key('띄어쓰기');await key('ㄱ');await pad([[0,-30],[30,0]]);await key('ㅇ');await pad([[30,0],[-30,0]]);
+    assert.ok((await ta.inputValue()).endsWith(' 과야'),await ta.inputValue());
+    if(process.env.SHOT)await p.screenshot({path:path.join(process.env.SHOT,'web-phone-keys-b.png')});
+    // 끄면: 아이폰 키보드 그대로
+    await pick('아이폰');await ta.tap();
+    assert.equal(await ta.getAttribute('inputmode'),null);
+    assert.equal(await p.locator('.phkeys').isVisible(),false);
+  }finally{await browser.close();srv.close()}
+});
+
 test('폰: 글자 · 문단 보기 (Aa) — 글자 크기 · 들여쓰기 · 한 줄 띄우기 · 공백 포함 글자 수 · 다시 열어도 그대로', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

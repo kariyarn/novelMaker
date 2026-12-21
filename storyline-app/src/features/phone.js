@@ -67,7 +67,7 @@ function phoneFitViewport(){
   const vv=window.visualViewport,r=document.documentElement;
   const hgt=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
   r.style.setProperty('--vvh',hgt+'px');PHONE.el.style.transform=top?`translateY(${top}px)`:'';
-  PHONE.el.classList.toggle('kb',!!vv&&window.innerHeight-hgt>120);      // 키보드가 올라와 있음
+  PHONE.el.classList.toggle('kb',(!!vv&&window.innerHeight-hgt>120)||pkShown());      // 키보드가 올라와 있음 (앱 키보드도)
 }
 
 /* ---------- 지금 쓰는 곳: 인물 · 설정 · 미분류 ---------- */
@@ -162,7 +162,7 @@ function phBuildWrite(){
     h('button',{class:'phicon phnext','aria-label':'다음 카드',onclick:()=>{phCommit();zenGo(ZEN.i+1)}},'›'),
     h('span',{class:'sp'}),
     h('button',{class:'phfab','aria-label':'새 카드',onclick:()=>phNewCard()},'＋'));
-  el.textContent='';el.append(top,card,foot,phSymBar());
+  el.textContent='';el.append(top,card,foot,phSymBar(),pkBuild(ta));      // 앱 키보드(features/phoneKeys.js): 켜 두었으면 아이폰 키보드 대신
   PHONE.w={top,card,foot,kind};
 }
 function phLoadCard(){      // 지금 카드를 쓰는 칸에 (쓰는 칸 · 키보드는 그대로)
@@ -617,6 +617,8 @@ function phViewSheet(){
       line('양옆 여백',seg('pad',[['s','좁게'],['m','보통'],['l','넓게']])),
       line('자간',seg('ls',[['s','좁게'],['m','보통'],['l','넓게']])),
       line('정렬',seg('al',[['','왼쪽'],['just','양쪽']])),
+      line('키보드',h('div',{class:'phseg',role:'group'},...[[null,'아이폰'],['A','모음 겹치기'],['B','모음 밀기']].map(([m,label])=>h('button',{class:pkMode()===m?'on':'','aria-pressed':String(pkMode()===m),onclick:()=>{pkSet(m);draw()}},label))),
+        pkMode()==='A'?'왼손 자음 · 오른손 모음 6개. 같은 모음 두 번 = ㅑㅕㅛㅠ · 모음 + ㅣ = ㅐㅔㅚㅟㅢ · ㅗ + ㅏ = ㅘ · 자음 위로 밀기 = 쌍자음':pkMode()==='B'?'자음은 치고 모음은 밀어요. → ㅏ ← ㅓ ↑ ㅗ ↓ ㅜ · 톡 ㅣ · 왕복 = ㅑㅕㅛㅠ · 끝에서 위아래로 꺾기 = +ㅣ (ㅐㅔㅒㅖ) · ↑→ ㅘ ↓← ㅝ':'이 폰에서만 · 앱 키보드는 스페이스를 밀면 커서가 움직여요'),
       line('글자 수',seg('cnt',[['','공백 빼고'],['all','공백 포함']]),'아래 줄의 글자 수'),
       line('오늘 목표',seg('goal',[[0,'없음'],[3000,'3천'],[5000,'5천'],[10000,'1만']]),'오늘 이 폰에서 쓴 글자 수 (공백 빼고)'),
       PH_VIEW_LS.get()?h('button',{class:'phrow phadd',onclick:()=>{PH_VIEW_LS.set(null);phApplyView();phMeta();draw()}},'처음 모양으로'):null,
