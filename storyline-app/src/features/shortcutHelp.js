@@ -14,7 +14,7 @@ function showShortcuts(){      // 도움말: 주제별 탭
       sec('저장'),
       row('자동 저장','작품마다 따로, 고칠 때마다 저장돼요. '+[Repo.backups?'백업은 10분마다 (⋯ 메뉴 → 자동 백업에서 복구)':'',typeof cloudBk==='function'&&cloudBk()?'서버 백업은 1시간에 하나 (⋯ 메뉴 → 서버 백업에서 복구)':''].filter(Boolean).join(' · ')),      // 웹은 서버 백업만 있음
       row('작품 이름 ▾','작품 바꾸기 · 새 작품 · 복제 · 보관함 (왼쪽 위)'),
-      h('div',{class:'row',style:'margin-top:16px'},h('button',{onclick:()=>showTour(0)},'둘러보기 다시 보기'),h('button',{onclick:()=>showTour(4)},'장르 예시 열기'))],
+      h('div',{class:'row',style:'margin-top:16px'},h('button',{onclick:()=>showFirst()},'첫 화면 · 장르 예시 다시 보기'))],
     board:[sec('포스트잇'),
       row(['⌘','N'],'새 포스트잇 — 분류는 보드마다 설정 → 글쓰기 → 새 포스트잇 분류에서 (처음엔 인물 = 장면 · 대사, 설정 · 미분류 = 메모)'),
       row(['Tab','Enter'],'키보드로 카드에 가서 쓰기 시작 (더블클릭과 같아요)'),

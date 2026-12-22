@@ -30,7 +30,6 @@
 .wcv::before{left:14px;top:14px;width:52px;height:40px;background:color-mix(in srgb,var(--c) 55%,var(--card));transform:rotate(-4deg)}
 .wcv::after{left:44px;top:20px;width:48px;height:38px;background:color-mix(in srgb,var(--c) 38%,var(--card));transform:rotate(5deg)}
 .wnow{font-size:10.5px;font-weight:600;padding:3px 7px;border-radius:20px;background:var(--acc);color:var(--onacc,#fff);white-space:nowrap}
-.wcv .wnow{position:absolute;left:10px;top:10px;z-index:1}
 .wmore{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0;border-radius:8px;display:grid;place-items:center;font-weight:700;background:var(--blur);color:var(--ink);backdrop-filter:blur(6px);opacity:0;transition:opacity .12s}
 .wt:hover .wmore,.wt:focus-within .wmore,.wmore:focus-visible{opacity:1}
 .wbd{display:flex;flex-direction:column;gap:6px;padding:11px 13px 12px}

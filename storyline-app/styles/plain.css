@@ -25,9 +25,9 @@
 :root.plain .seg:not(.tabs){background:transparent!important;box-shadow:none!important;gap:8px!important;padding:0!important}
 :root.plain .seg:not(.tabs) button{padding:0 2px!important;border-radius:0!important;background:transparent!important;color:var(--sub)!important;box-shadow:none!important}
 :root.plain .seg:not(.tabs) button.on{color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--ink)!important}
-/* 서랍 거르기 칩 · 위키 칩 · 집중 모드 보기 칩 */
-:root.plain :is(.pkchip,.wkmb,.zvch,.zpchips button,.sfc){border-radius:0!important;background:transparent!important;color:var(--sub)!important;box-shadow:none!important;border:0!important}
-:root.plain :is(.pkchip,.wkmb,.zvch,.zpchips button,.sfc).on{color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--ink)!important}
+/* 서랍 거르기 칩 · 위키 칩 */
+:root.plain :is(.pkchip,.wkmb,.zpchips button,.sfc){border-radius:0!important;background:transparent!important;color:var(--sub)!important;box-shadow:none!important;border:0!important}
+:root.plain :is(.pkchip,.wkmb,.zpchips button,.sfc).on{color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--ink)!important}
 /* 이 작품에서 쓰는 화면: 파란 알약 → 네모 테두리 */
 :root.plain .modebtn{border-radius:2px!important;background:transparent!important;color:var(--sub)!important;box-shadow:inset 0 0 0 1px var(--pl-line)!important}
 :root.plain .modebtn.on{color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important}
@@ -37,7 +37,6 @@
 :root.plain :is(.stars,.zstars,.placed.use){color:var(--pl-star)!important}
 /* 화면 색 견본: 동그라미 → 작은 네모 */
 :root.plain .tsw i{border-radius:2px!important}
-:root.plain .tdots i.on{border-radius:1px!important}
 :root.plain .wnow{border-radius:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 -1px 0 var(--ink)}
 
 /* ---------- 3. 카드: 그림자 없는 종이 ---------- */
@@ -48,6 +47,11 @@
 /* 오른쪽 서랍의 카드: 흰 상자 → 선으로 나눈 목록 */
 :root.plain .kcard.pool{border-radius:0!important;background:transparent!important;box-shadow:0 1px 0 var(--line)!important}
 :root.plain .kcard.pool:is([data-stars="1"],[data-stars="2"],[data-stars="3"]){box-shadow:inset 2px 0 0 var(--pl-star),0 1px 0 var(--line)!important}
+/* 카드 위 도구 줄(분류 · 별 · ✕)은 올렸을 때만 모서리에 떠서 나옴 → 평소에 빈 줄이 남지 않음 (별은 왼쪽 빨간 선이 대신). 늘 보여야 하는 꼬리표가 있으면 그대로 한 줄 */
+:root.plain .kcard.pool{position:relative}
+:root.plain .kcard.pool .khead:not(:has(.placed,.dday,.kai,.kjust)){position:absolute;right:0;top:-13px;z-index:5;padding:1px 4px!important;flex-wrap:nowrap;background:var(--bg);box-shadow:0 0 0 1px var(--pl-line);opacity:0;pointer-events:none;transition:opacity .15s}
+:root.plain .kcard.pool:is(:hover,.selc,.editing,:focus-within) .khead{opacity:1;pointer-events:auto}
+:root.plain .kcard.pool .khead:not(:has(.placed,.dday,.kai,.kjust)) :is(.grip,.sp){display:none}
 
 /* ---------- 4. 떠 있는 막대 → 납작한 막대 ---------- */
 :root.plain .bdock{border-radius:3px!important;background:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 0 0 1px var(--pl-line)!important;animation:none}
@@ -60,6 +64,15 @@
 :root.plain #top .claude-top{min-width:0!important}
 
 /* ---------- 5. 창 · 위키 · 책장 ---------- */
+/* 서재: 겹친 포스트잇 그림 → 작품 색 띠 하나 */
+:root.plain .wsbox{border-radius:4px}
+:root.plain :is(.wss,.wt,.wsl,.wsnew,.wssel,.cvsw,.wmore){border-radius:2px}
+:root.plain .wt{box-shadow:0 0 0 1px var(--pl-line)}
+:root.plain .wt:is(:hover,:focus-visible){transform:none;box-shadow:0 0 0 1px var(--ink)}
+:root.plain .wt.cur{box-shadow:0 0 0 1.5px var(--ink)}
+:root.plain .wcv{height:6px;background:var(--c)}
+:root.plain .wcv:is(::before,::after){content:none}
+:root.plain .wmore{top:12px;background:var(--card)}
 :root.plain .wkrow.sel{background:var(--fill2)!important;color:var(--ink)!important;box-shadow:inset 2px 0 0 var(--ink)}
 :root.plain .rbadge{border-radius:2px;background:var(--ink);color:var(--bg)}
 
@@ -68,7 +81,6 @@
 :root.plain #zen .zmain{border-radius:2px!important;box-shadow:0 0 0 1px rgba(0,0,0,.06)!important;animation:none}
 :root.plain #zen .zside .zst{border-radius:2px!important;box-shadow:none!important}
 :root.plain #zen .zgh{border-radius:2px!important}
-:root.plain #zen .zctl .zvch{height:28px}
 
 /* ---------- 7. 타임라인 카드의 인물: 첫 글자 동그라미 → 이름 + 인물 색 밑줄 ---------- */
 :root.plain .frcast{gap:2px 10px;flex-wrap:wrap}

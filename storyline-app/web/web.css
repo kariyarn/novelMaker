@@ -1,20 +1,23 @@
 /* 웹 버전: 로그인 · 불러오는 중 화면 (web/boot.js) */
-:root{--wbg:#f5f5f7;--wcard:#fff;--wink:#1d1d1f;--wsub:#6e6e73;--wline:rgba(0,0,0,.12);--wacc:#0071e3;--werr:#d70015}
-@media (prefers-color-scheme:dark){:root{--wbg:#1c1c1e;--wcard:#2c2c2e;--wink:#f5f5f7;--wsub:#aeaeb3;--wline:rgba(255,255,255,.14);--wacc:#0a84ff;--werr:#ff6961}}
+:root{--wbg:#f5f5f7;--wcard:#fff;--wink:#1d1d1f;--wsub:#6e6e73;--wline:rgba(0,0,0,.12);--wacc:#1d1d1f;--won:#fff;--werr:#d70015}
+@media (prefers-color-scheme:dark){:root{--wbg:#1c1c1e;--wcard:#2c2c2e;--wink:#f5f5f7;--wsub:#aeaeb3;--wline:rgba(255,255,255,.14);--wacc:#f5f5f7;--won:#1c1c1e;--werr:#ff6961}}
 #wgate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--wbg);color:var(--wink);
   font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:auto}
-#wgate .wbox{width:100%;max-width:360px;background:var(--wcard);border-radius:16px;padding:28px 24px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)}
-#wgate .wbrand{font-weight:700;font-size:20px;margin-bottom:6px}
-#wgate .wmuted{color:var(--wsub);font-size:14px;margin:6px 0 16px}
+#wgate .wbox{width:100%;max-width:340px;padding:8px}
+#wgate .wbrand{font-weight:700;font-size:24px;letter-spacing:-.03em;margin-bottom:6px}
+#wgate .wmuted{color:var(--wsub);font-size:14px;margin:6px 0 28px;word-break:keep-all;white-space:pre-line}
 #wgate .werr{color:var(--werr);font-size:14px;min-height:1em;margin:8px 0}
 #wgate label{display:block;margin:12px 0}
 #wgate label>span{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
-#wgate input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--wline);border-radius:10px;background:transparent;color:inherit}
-#wgate input:focus{outline:2px solid var(--wacc);outline-offset:-1px}
+#wgate input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 0;border:0;border-bottom:1px solid var(--wline);border-radius:0;background:transparent;color:inherit}
+#wgate input:focus{outline:none;border-bottom-color:var(--wacc);box-shadow:0 1px 0 var(--wacc)}
 #wgate details{margin:8px 0;color:var(--wsub);font-size:14px}
 #wgate summary{cursor:pointer}
-#wgate button{width:100%;font:inherit;font-weight:600;padding:11px;border-radius:10px;border:0;cursor:pointer;margin-top:8px}
-#wgate .won{background:var(--wacc);color:#fff}
+#wgate button{width:100%;font:inherit;font-weight:600;padding:12px;border-radius:3px;border:0;cursor:pointer;margin-top:12px}
+#wgate .won{background:var(--wacc);color:var(--won)}
+/* 로그인 · 불러오는 동안 뒤에 깔린 PC 화면 틀이 폰 화면 폭을 1012px 로 늘려 로그인 칸이 잘리던 것 */
+body:has(>#wgate){overflow:hidden}
+body:has(>#wgate)>:is(#app,#toast){max-width:100vw;overflow:hidden}
 #wgate button:disabled{opacity:.6;cursor:default}
 
 /* PC 브라우저 창이 앱의 최소 너비(1100px)보다 좁을 때: 오른쪽이 잘려 안 보이던 것 → 옆으로 밀어서 볼 수 있게
@@ -29,7 +32,7 @@
 #wupd{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;
   background:var(--wcard);color:var(--wink);box-shadow:0 2px 6px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.18);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
 #wupd button{font:inherit;font-weight:600;border:0;border-radius:10px;cursor:pointer;min-height:36px}
-#wupd .won{background:var(--wacc);color:#fff;padding:0 14px}
+#wupd .won{background:var(--wacc);color:var(--won);padding:0 14px}
 #wupd .won:disabled{opacity:.6}
 #wupd .wx{background:transparent;color:var(--wsub);padding:0 8px}
 /* 앱 화면의 최소 너비(1100px)는 데스크톱 앱 창 최소 크기에 맞춘 것. 웹은 창(태블릿 세로 등)이 더 좁을 수 있고

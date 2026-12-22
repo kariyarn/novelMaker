@@ -112,10 +112,10 @@ function showShelf(tab){
       h('span',{class:'wico'}),h('span',{class:'wnm'},markName(n.name,hit)),cur?h('span',{class:'wnow'},'지금 연 작품'):null,
       h('span',{class:'wst'},s?`인물 ${s.p} · 카드 ${s.c} · ${fmtLen(s.n)}자`:''),h('span',{class:'wft'},agoStr(n.updated)),more);
     return h('div',{class:'wt'+(cur?' cur':''),role:'button',tabindex:'0',style:`--c:${coverOf(n)}`,onclick:open,'aria-label':n.name+(cur?' (지금 연 작품)':'')},
-      h('div',{class:'wcv'},cur?h('span',{class:'wnow'},'지금 연 작품'):null),more,
+      h('div',{class:'wcv'}),more,
       h('div',{class:'wbd'},h('div',{class:'wnm'},markName(n.name,hit)),
         h('div',{class:'wst'},s?[h('span',{},'인물 ',h('b',{},s.p)),h('span',{},'카드 ',h('b',{},s.c)),h('span',{},h('b',{},fmtLen(s.n)),'자')]:h('span',{},n.fresh?'빈 작품':'열면 숫자가 보여요')),
-        h('div',{class:'wft'},agoStr(n.updated)+' 고침')));
+        h('div',{class:'wft'},agoStr(n.updated)+' 고침',cur?h('span',{class:'wnow'},'지금 연 작품'):null)));
   }
   function drawBody(){
     const list=UIP.shView==='list'?'wsl':'wsg';body.textContent='';
