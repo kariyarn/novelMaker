@@ -1279,3 +1279,47 @@ test('첫 화면: 한 줄 쓰면 첫 포스트잇 · 예시는 비워지고 · �
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('Delete 키: 고른 포스트잇 지우기 (글이 있으면 확인) · 글 쓰는 중에는 글자만 · 되돌리기 · 여러 장', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    const p=A.page;await login(p);await appReady(p);await skipTour(p);
+    await p.evaluate(()=>{act(()=>{});goMode('story')});
+    const cards=p.locator('#mid .kcard.board[data-id]');await cards.first().waitFor();
+    const ids=await cards.evaluateAll(l=>l.map(x=>x.dataset.id));assert.ok(ids.length>=3);
+    const n=()=>p.evaluate(()=>S.cards.length),n0=await n(),has=id=>p.evaluate(i=>!!cardById(i),id);
+    const dlg=p.locator('.dlg');
+    // 아무것도 안 고르면 아무 일 없음
+    await p.keyboard.press('Delete');assert.equal(await dlg.count(),0);assert.equal(await n(),n0);
+    // 고른 카드: 확인을 묻고 · 취소하면 그대로
+    const pick=id=>p.locator(`#mid .kcard.board[data-id="${id}"]`).click({position:{x:40,y:60}});
+    await pick(ids[0]);assert.equal(await p.evaluate(()=>SELCARD),ids[0]);
+    await p.keyboard.press('Delete');await dlg.waitFor();
+    await p.keyboard.press('Escape');await dlg.waitFor({state:'detached'});assert.ok(await has(ids[0]),'취소하면 그대로');
+    await p.keyboard.press('Backspace');await dlg.waitFor();      // 맥의 delete 키 · 취소해도 고른 채라 바로 다시
+    await dlg.getByRole('button',{name:'삭제',exact:true}).click();
+    await p.waitForFunction(i=>!cardById(i),ids[0]);
+    assert.ok(await p.evaluate(i=>S.trash.some(t=>t.data.id===i),ids[0]),'휴지통에 있음');
+    await p.evaluate(()=>undo());assert.ok(await has(ids[0]),'되돌리기');
+    // 글을 쓰는 중에는 글자만
+    const card=p.locator(`#mid .kcard.board[data-id="${ids[1]}"]`),len=await p.evaluate(i=>cardById(i).text.length,ids[1]);
+    await card.dblclick({position:{x:40,y:60}});await p.locator('#mid .kcard.editing textarea').waitFor();
+    await p.keyboard.press('End');await p.keyboard.press('Backspace');
+    assert.equal(await dlg.count(),0);assert.ok(await has(ids[1]));
+    await p.waitForFunction(([i,l])=>cardById(i).text.length===l-1,[ids[1],len]);
+    // 집중 모드에서는 뒤에 있는 카드를 지우지 않음
+    await p.evaluate(i=>{document.activeElement.blur();selectCard(i);zenOpen();document.activeElement.blur()},ids[1]);
+    await p.keyboard.press('Delete');assert.equal(await dlg.count(),0);
+    await p.evaluate(()=>zenClose());
+    // 여러 장: 한 번 확인하고 모두 · 되돌리기 한 번에 모두
+    await p.evaluate(a=>{selectCard(null);a.forEach(msToggle)},ids.slice(0,2));
+    await p.keyboard.press('Delete');await dlg.getByRole('button',{name:'삭제',exact:true}).click();
+    await p.waitForFunction(k=>S.cards.length===k,n0-2);
+    await p.evaluate(()=>undo());assert.equal(await n(),n0);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
