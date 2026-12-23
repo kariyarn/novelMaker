@@ -1,0 +1,18 @@
+/* A 한 장: 옅은 틀 위에 흰 작업판 한 장 */
+html:root.plain{--bg:#fff;--card:#fff;--side:#eceef1;--ink:#17191c;--sub:#5c626b;--line:rgba(20,28,40,.1);--pl-line:rgba(20,28,40,.13);--fill:rgba(20,28,40,.05);--fill2:rgba(20,28,40,.08);--acc:#2b4ee6;--acc-soft:rgba(43,78,230,.1);--blur:#fff;--tt:700 24px/1.25 var(--fr-story);--tl:-.025em}
+html:root.plain body.tidy{background:#eceef1}
+html:root.plain body.tidy #top{background:#eceef1!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html:root.plain body.tidy #app{background:#eceef1}
+html:root.plain body.tidy #app>:is(#left,#pool){background:transparent!important;border:0!important;box-shadow:none!important}
+html:root.plain body.tidy #mid{background:#fff;border-radius:12px;margin:0 0 10px;overflow:hidden;box-shadow:0 0 0 1px rgba(20,28,40,.08)}
+html:root.plain body.tidy #app>:is(.rz,.split,.gut){background:transparent!important;border:0!important}
+html:root.plain body.tidy .wkcol{background:#f6f7f9!important;border-color:var(--line)!important}
+html:root.plain body.tidy .wked{background:#fff!important}
+html:root.plain body.tidy :is(.kcard.board,.kcard.pool,.kcard.tl.fr,.kcard.wkm,.wkcard){border-radius:8px!important}
+html:root.plain body.tidy .kcard.tl.fr{overflow:hidden}
+html:root.plain body.tidy :is(.lfind,.gsearch,.poolin,#pool input,#pool textarea:not(.ktext)){border-radius:8px!important;border:0!important}
+html:root.plain body.tidy :is(.dk-b,.wkacts button,.quiet,.wkrow){border-radius:7px!important}
+html:root.plain body.tidy .bdock{border-radius:11px!important}
+html:root.plain body.tidy :is(.dk-b.dk-new,.wkacts button.on){background:var(--acc)!important;color:#fff!important}
+html:root.plain body.tidy .tlhead b.frno{color:var(--ink)!important;font-weight:700!important;font-size:28px!important;letter-spacing:-.03em!important}
+html:root.plain body.tidy .wkrow.sel{background:#fff!important;box-shadow:0 0 0 1px var(--line)!important}

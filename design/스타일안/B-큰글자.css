@@ -1,0 +1,21 @@
+/* B 큰 글자: 흰 바탕 · 먹색 선 · 아주 큰 제목 · 또렷한 색 */
+html:root.plain{--bg:#fff;--card:#fff;--side:#fff;--ink:#0b0b0c;--sub:#595a5e;--line:rgba(0,0,0,.14);--pl-line:rgba(0,0,0,.2);--fill:#f1f1f2;--fill2:#e7e7e9;--acc:#0b0b0c;--acc-soft:rgba(0,0,0,.08);--blur:#fff;--pm:100%;--tt:800 40px/1.1 var(--fr-story);--tl:-.045em}
+html:root.plain body.tidy{background:#fff}
+html:root.plain body.tidy #top{background:#fff!important;border-bottom:2px solid var(--ink)!important;box-shadow:none!important;backdrop-filter:none!important}
+html:root.plain body.tidy #top .tabs button.on{font-weight:800;box-shadow:inset 0 -5px 0 var(--ink)!important}
+html:root.plain body.tidy #app>:is(#left,#pool){background:#fff!important}
+html:root.plain body.tidy :is(.mbar,.wkcrumb){min-height:78px;height:78px}
+html:root.plain body.tidy .wkcrumb{min-height:56px;height:56px}
+html:root.plain body.tidy .wkcol{background:#fff!important}
+html:root.plain body.tidy .bhead.frprof{top:18px!important}
+html:root.plain body.tidy :is(.kcard.board,.kcard.pool,.kcard.tl.fr,.kcard.wkm,.wkcard,.bdock,button,input){border-radius:0!important}
+html:root.plain body.tidy .kcard.board{box-shadow:none!important}
+html:root.plain body.tidy .tlhead b.frno{color:var(--ink)!important;font-weight:800!important;font-size:64px!important;letter-spacing:-.06em!important;line-height:.9!important}
+html:root.plain body.tidy .tlcol .tlhead{border-bottom:2px solid var(--ink)!important;padding-bottom:10px!important}
+html:root.plain body.tidy .tlcol .tlhead input{font-weight:700!important}
+html:root.plain body.tidy .bdock{box-shadow:0 0 0 2px var(--ink)!important}
+html:root.plain body.tidy .lbh b,html:root.plain body.tidy .phead b{font-weight:800!important}
+html:root.plain body.tidy .wkrow.sel{background:var(--ink)!important;color:#fff!important;box-shadow:none!important}
+html:root.plain body.tidy .wkrow.sel *{color:#fff!important}
+html:root.plain body.tidy .frch:not(.shelf) .tlhead b.frno{font-size:48px!important}
+html:root.plain body.tidy .frch:not(.shelf) .tlhead{border-bottom:2px solid var(--ink)!important;padding-bottom:8px!important;margin-bottom:10px!important}

@@ -1,0 +1,25 @@
+/* C 짙은 틀: 메뉴와 서랍은 짙게, 쓰는 자리는 밝게 */
+html:root.plain{--bg:#f4f5f6;--card:#fff;--side:#1b1e23;--ink:#17191c;--sub:#5a6069;--line:rgba(20,28,40,.12);--pl-line:rgba(20,28,40,.13);--fill:rgba(20,28,40,.05);--fill2:rgba(20,28,40,.09);--acc:#17191c;--acc-soft:rgba(20,28,40,.1);--blur:#fff;--tt:700 26px/1.25 var(--fr-story);--tl:-.03em}
+html:root.plain body.tidy{background:#1b1e23}
+html:root.plain body.tidy :is(#top,#left,#pool,.wkcols){--ink:#f1f2f4;--sub:#a4aab4;--line:rgba(255,255,255,.12);--pl-line:rgba(255,255,255,.16);--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--card:#262a31;--panel:#262a31;--bg:#1b1e23;--side:#1b1e23;--acc:#ffd95a;--pl-star:#ffd95a;color:var(--ink)}
+html:root.plain body.tidy #top{background:#1b1e23!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html:root.plain body.tidy #top .tabs button.on{color:#ffd95a!important;box-shadow:inset 0 -2px 0 #ffd95a!important}
+html:root.plain body.tidy #app{background:#1b1e23}
+html:root.plain body.tidy #app>:is(#left,#pool){background:transparent!important;border:0!important;box-shadow:none!important}
+html:root.plain body.tidy #mid{background:var(--bg);border-radius:10px;margin:0 0 10px;overflow:hidden}
+html:root.plain body.tidy .wkcol{background:#23272e!important;border-color:rgba(255,255,255,.08)!important}
+html:root.plain body.tidy .wked{background:#fff!important}
+html:root.plain body.tidy #pool .kcard:not(.used){--ink:#17191c;--sub:#4d525a;color:var(--ink)}
+html:root.plain body.tidy :is(#left,#pool) :is(input,textarea):not(.ktext){background:rgba(255,255,255,.08)!important;color:#f1f2f4!important;border:0!important}
+html:root.plain body.tidy :is(#left,#pool) ::placeholder{color:#a4aab4!important;opacity:1}
+html:root.plain body.tidy :is(.kcard.board,.kcard.pool,.kcard.tl.fr,.kcard.wkm,.wkcard){border-radius:5px!important}
+html:root.plain body.tidy :is(.lfind,.gsearch,.dk-b,.wkacts button,.quiet,.wkrow){border-radius:5px!important}
+html:root.plain body.tidy .bdock{border-radius:8px!important;background:#1b1e23!important;--ink:#f1f2f4;--sub:#a4aab4;--line:rgba(255,255,255,.14);color:#f1f2f4}
+html:root.plain body.tidy .bdock :is(.dk-b,.ico,.zlbl){color:#f1f2f4!important}
+html:root.plain body.tidy .dk-b.dk-new{background:#ffd95a!important;color:#17191c!important}
+html:root.plain body.tidy .tlhead b.frno{color:var(--ink)!important;font-weight:700!important;font-size:32px!important;letter-spacing:-.03em!important}
+html:root.plain body.tidy .wkrow.sel{background:rgba(255,255,255,.12)!important;box-shadow:inset 2px 0 0 #ffd95a!important}
+html:root.plain body.tidy .ptog{color:var(--sub)}
+html:root.plain body.tidy #pool .kcard.towiki:not(.used){--ink:#c3c8d0;--sub:#a4aab4;--card:#262a31;opacity:1!important;background:rgba(255,255,255,.07)!important;box-shadow:inset 3px 0 0 var(--kc0)!important;color:var(--ink)!important}
+html:root.plain body.tidy #pool .kcard.towiki :is(.ktext,.kmir,.tx){color:#c3c8d0!important}
+html:root.plain body.tidy #pool .kcard:not(.towiki){--pl-star:#a8501c}

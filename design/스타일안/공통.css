@@ -1,0 +1,32 @@
+/* 세 스타일이 함께 쓰는 틀: 바탕 · 제목 · 고른 표시 · 줄 높이를 다섯 탭에서 같게 */
+html:root.plain{--board:var(--bg);--panel:var(--card)}
+html:root.plain body.tidy .bview{background:var(--bg)!important}
+html:root.plain body.tidy :is(.mbar,.wkcrumb){min-height:64px;height:64px;border-bottom:0!important;background:transparent!important;align-items:center;box-shadow:none!important}
+html:root.plain body.tidy .mbar{padding-left:60px!important;padding-right:20px!important;gap:10px}
+html:root.plain body.tidy .mbar.gbar{padding-left:24px!important}
+html:root.plain body.tidy .mbar::before{content:'타임라인';font:var(--tt);letter-spacing:var(--tl);color:var(--ink);margin-right:14px;order:-1;white-space:nowrap}
+html:root.plain body.tidy .mbar.gbar::before{content:'관계망'}
+html:root.plain body.tidy :is(.frprof .frnm>b,.frprof .frnm .nm,.frprof .frnm>:first-child){font:var(--tt)!important;letter-spacing:var(--tl)!important;color:var(--ink)}
+html:root.plain body.tidy .bhead.frprof{top:14px!important}
+html:root.plain body.tidy .wkcrumb{padding:0 24px 0 32px!important}
+html:root.plain body.tidy .wkot,html:root.plain body.tidy .wkdoc .wkttl,html:root.plain body.tidy .wkdoc h1{font:var(--tt)!important;letter-spacing:var(--tl)!important}
+html:root.plain body.tidy .wkdoc{padding-top:6px!important}
+/* 고른 것 = 어디서나 먹색 */
+html:root.plain body.tidy .lchip.act .cn{color:var(--ink)!important;font-weight:700;text-decoration-color:var(--ink)!important;border-color:var(--ink)!important}
+html:root.plain body.tidy :is(.fadd,.lmore){color:var(--sub)!important}
+html:root.plain body.tidy .frgoal *{color:var(--ink)}
+html:root.plain body.tidy .fracts .frsht.on{background:transparent!important;color:var(--ink)!important}
+/* 구상 포스트잇: 위 빈 줄 */
+html:root.plain body.tidy .kcard.board>:is(.kbar,.khead){position:absolute!important;top:0;left:0;right:0;height:16px;min-height:0!important;opacity:0;margin:0!important}
+html:root.plain body.tidy .kcard.board{padding-top:16px!important}
+html:root.plain body.tidy .tlcol .tlmemo:placeholder-shown:not(:focus){height:0!important;min-height:0!important;margin:0!important;padding:0!important}
+html:root.plain body.tidy .tlcols{padding-top:8px!important}
+html:root.plain body.tidy .kcard.pool.towiki{opacity:.62}
+html:root.plain body.tidy .shno{background:none!important;padding:0!important}
+html:root.plain body.tidy .phead{background:transparent!important}
+html:root.plain body.tidy .mbar .seg.tabs{height:34px;align-self:center}
+html:root.plain body.tidy .mbar .seg.tabs button{height:34px!important;line-height:34px}
+html:root.plain body.tidy .wktitle{font:var(--tt)!important;letter-spacing:var(--tl)!important;height:auto!important;field-sizing:content;margin-top:14px!important}
+html:root.plain body.tidy .wktbar{background:transparent!important;border-radius:0!important;padding:0 0 6px!important;margin:0 26px 0 24px!important}
+html:root.plain body.tidy .gbar2-n{border-radius:var(--td-rm)!important;backdrop-filter:none!important}
+html:root.plain body.tidy .mbar .seg.tabs{position:relative;top:-6px}
