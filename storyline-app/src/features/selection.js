@@ -1,4 +1,4 @@
-/* 포스트잇 선택: 한 번 누르면 선택 (⌘⌫로 삭제) · 빈 곳 클릭 / Esc로 해제 */
+/* 포스트잇 선택: 한 번 누르면 선택 (Delete · ⌘⌫로 삭제) · 빈 곳 클릭 / Esc로 해제 */
 let SELCARD=null;
 /* 편집 중인 포스트잇 위에서 휠: 그 노트 안에서만 스크롤. 끝에 닿아도 바깥(보드 · 칸반 · 목록)으로 넘어가지 않음 — 편집을 마치거나 바깥을 누르면 풀림 */
 document.addEventListener('wheel',e=>{
@@ -126,5 +126,14 @@ document.addEventListener('keydown',e=>{
   const id=nx.dataset.id;
   if(e.shiftKey){if(!MSEL.has(cur))msToggle(cur);if(!MSEL.has(id))msToggle(id)}
   selectCard(id);nx.scrollIntoView({block:'nearest',inline:'nearest'});
+});
+/* Delete (맥의 delete 키는 Backspace 로 들어옴): 고른 포스트잇 지우기 — ⌘⌫ 와 같지만 글을 쓰는 중에는 글자만 지움. 꾹 눌러도 한 번만 */
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||(e.key!=='Delete'&&e.key!=='Backspace')||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.isComposing||e.repeat)return;
+  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||(a.tagName==='TEXTAREA'&&!a.readOnly)||a.isContentEditable))return;
+  if($('modal').classList.contains('on')||document.querySelector('.dlg,.spot,.frmap,.frpk.open')||POP||(typeof ZEN!=='undefined'&&ZEN))return;
+  if(MSEL.size>1){e.preventDefault();deleteCardsKey([...MSEL]);return}
+  const id=SELCARD||[...MSEL][0];if(!id||![...document.querySelectorAll(`.kcard[data-id="${id}"]`)].some(x=>x.getClientRects().length))return;
+  e.preventDefault();deleteCardKey(id);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MSEL.size&&!document.querySelector('.dlg')&&!POP){msClear()}},true);

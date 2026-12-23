@@ -64,7 +64,6 @@ button{padding:5px 12px;font-weight:500}
 .zctl input[type=range]{width:96px;padding:0;background:transparent;border:0}
 .zctl button{background:transparent;padding:2px 8px;min-width:0;color:var(--ink)}
 .zctl .zfsv{min-width:1.6em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
-.zctl .zsep{width:1px;height:16px;background:var(--line)}
 #zen.zstack .zctl{top:62px;max-width:calc(100% - 40px);flex-wrap:wrap;justify-content:flex-end;border-radius:18px}      /* 좁은 화면: 조절 막대를 인물 막대 아랫줄로 (겹치지 않게) */
 .zctl .zx{font-size:1.05em;padding:2px 6px}
 @media (pointer: coarse){.zctl button,.zinfo{min-height:36px}.zctl .zx{min-width:36px}}      /* 손가락으로 누르기 쉽게 */
@@ -153,6 +152,7 @@ kbd{font:inherit;opacity:.55;margin-left:7px;letter-spacing:0}
 /* 카드 */
 .kcard.pool,.kcard.tl{border-radius:var(--r);border:.5px solid var(--line)}
 .kcard.used{outline:2px solid #e5484d;outline-offset:-1px}
+#pool[data-pu=used] .kcard.used{outline:0}      /* '쓴' 만 모아 볼 때는 모두 쓴 카드라 테두리로 가릴 게 없음 ('N화에 씀' 글자가 알려 줌) */
 .placed.use{background:#e5484d;color:#fff}
 .kcard.board .placed.use{background:#e5484d;color:#fff}
 /* 별표가 많을수록 강조 */
@@ -175,18 +175,6 @@ kbd{font:inherit;opacity:.55;margin-left:7px;letter-spacing:0}
 .mtools .cbtn:hover{background:var(--fill);color:var(--ink)}
 #modal.fs .box{width:calc(100vw - 32px)!important;height:calc(100vh - 32px);max-height:none;border-radius:16px}
 .mtitle{margin:0 0 4px;font-weight:700}
-.tour{text-align:center;padding:10px 6px 0}
-.tour .tic{font-size:3.2em;line-height:1.2;margin:6px 0 4px}
-.tour h2{margin:6px 0 10px;font-size:1.35em;letter-spacing:-.02em}
-.tour p{white-space:pre-line;color:var(--sub);line-height:1.75;margin:0 auto;max-width:480px}
-.tdots{margin-top:20px}
-.tdots i{width:7px;height:7px;border-radius:50%;background:var(--fill2)}
-.tdots i.on{background:var(--acc);width:20px;border-radius:99px}
-.tgen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 0}
-.tgen button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;text-align:left;padding:12px 14px;background:var(--fill)}
-.tgen button:hover{background:var(--acc-soft)}
-.tgen .gi{grid-row:1/3;font-size:1.8em;align-self:center}
-.tgen small{color:var(--sub)}
 .htabs{margin:6px 0 4px}
 .ssec{margin:22px 0 2px;letter-spacing:.08em;color:var(--acc)}
 .srow{padding:13px 0;border-bottom:.5px solid var(--line)}
@@ -250,6 +238,8 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #zen:is([data-zv=rain],[data-zv=type]) .zviz{touch-action:none}      /* 손가락으로 끌면 글을 둘러봄 (브라우저가 화면을 밀지 않게) */
+#zen.zlight :is(.zctl,.zinfo){--ink:#1b1e24;--sub:rgba(27,30,36,.65);--acc:#2f5f8f;--blur:rgba(255,255,255,.6);color:var(--ink)}
+#zen:is([data-zv=star],.zdeep) :is(.zctl,.zinfo){--ink:#e4edf4;--sub:rgba(220,232,242,.7);--acc:#a9c8e6;--blur:rgba(12,14,20,.55);color:var(--ink)}      /* 어두운 바탕 위의 위쪽 단추도 밝은 글자로 (밝은 테마에서 안 보이던 것) */
 #zen[data-zv=star] .zviz{--ink:#f3f6fc;--sub:rgba(200,214,240,.6);--zs-star:#f4c96b;--acc:#f4c96b;cursor:default}      /* 별자리: 테마와 상관없이 밤하늘 (글자 · 안내는 밝게) */
 .zviz.zvpan{cursor:grabbing}
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
@@ -263,12 +253,27 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 /* 쓰는 동안은 위쪽 막대(인물 · 조절)가 사라짐 — 마우스를 움직이거나 화면을 누르면 다시 (zenQuiet) */
 #zen :is(.zctl,.zinfo){transition:opacity .3s}
 #zen.zvtyping :is(.zctl,.zinfo){opacity:0;pointer-events:none;transition:opacity .9s .2s}
-/* 보기 고르기: 지금 보기는 이름까지, 나머지는 표시 하나 */
-.zvchips{display:inline-flex;align-items:center;gap:2px}
-.zctl .zvch{display:inline-flex;align-items:center;gap:6px;height:28px;min-width:28px;justify-content:center;padding:0 7px;border-radius:99px;color:var(--sub);white-space:nowrap}
-.zvch i{font-style:normal;font-size:13px;line-height:1;width:1em;text-align:center}
-.zctl .zvch.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-weight:600;padding:0 11px 0 9px}
-.zctl .zvch:not(.on):hover{color:var(--ink);background:var(--fill)}
+/* 보기 고르기: 지금 보기 이름 하나 → 누르면 목록 (이름 · 한 줄 설명) */
+.zctl .zvpick{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
+.zctl .zvpick .ic{width:12px;height:12px}
+.pi .pl:has(.pds){display:flex;align-items:baseline;gap:12px}
+.pi .pds{margin-left:auto;font-size:var(--td-xs,12px);font-weight:400;color:var(--sub);white-space:nowrap}
+/* 첫 화면 (ui/tour.js): 빈 줄 하나 */
+:root.neo #modal:has(.first){background:var(--bg)}
+body.tidy #modal .box:has(.first){background:transparent;box-shadow:none!important}
+#modal .box:has(.first) .mtools{display:none}
+.first h2{margin:0 0 8px;font-size:26px;letter-spacing:-.03em;line-height:1.4}
+.first p{margin:0 0 36px}
+.fsrow{display:flex;align-items:flex-end;gap:16px;border-bottom:1.5px solid var(--ink);padding-bottom:10px}
+.fsrow .fsline{flex:1;min-width:0;padding:4px 0;border:0;background:transparent;box-shadow:none;font:20px/1.6 var(--fr-story);color:var(--ink)}
+.fsrow .fsline:focus{outline:none;box-shadow:none;background:transparent}
+.fsrow .fsline::placeholder{color:var(--sub);opacity:.55}
+.fsex{margin:56px 0 28px}
+.fsg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:20px;margin-top:12px}
+.fsg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;height:auto;padding:10px 0;border-radius:0;background:transparent;border-top:1px solid var(--line);text-align:left}
+.fsg button:is(:hover,:focus-visible){background:transparent;border-top-color:var(--ink)}
+.fsg small{color:var(--sub);white-space:normal}
+.first .row .quiet{padding-left:0}
 .zctl .zmore{font-size:1.15em;letter-spacing:.05em;border-radius:99px}
 .zctl .zmore.on{background:var(--fill)}
 /* ⋯ 설정: 막대 바로 아래 오른쪽에 붙는 작은 판 */
@@ -282,7 +287,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .zseg{flex:1;display:flex;gap:3px;padding:2px;border-radius:9px;background:var(--fill)}
 .zseg button{flex:1;padding:4px 2px;border-radius:7px;font-size:.9em;color:var(--sub);white-space:nowrap}
 .zseg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 0 0 .5px var(--line),0 1px 3px rgba(0,0,0,.08)}
-@media (pointer: coarse){.zctl .zvch{height:36px;min-width:36px}.zseg button{min-height:34px}}
+@media (pointer: coarse){.zseg button{min-height:34px}}
 @media (prefers-reduced-motion:reduce){.zvc{animation:none}}
 /* 밀물 (features/zenTide.js): 바닥에서 차오르는 물. 배경(.zbk) 안이라 글 · 포스트잇 아래에 깔림 */
 .ztide{--tide:0;--wv:14px;position:absolute;left:0;right:0;bottom:0;height:calc(var(--tide) * 86vh + 6px);pointer-events:none;transition:height 1.4s cubic-bezier(.3,.7,.2,1)}      /* 목표에 닿으면 화면 거의 가득 (위쪽 막대 아래까지) */

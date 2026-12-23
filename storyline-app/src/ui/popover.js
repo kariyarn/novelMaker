@@ -21,7 +21,7 @@ function popMenu(btn,items,opt={}){      // opt.focus: 키보드로 연 메뉴�
       if(it==='sep')m.append(h('div',{class:'psep'}));
       else if(it.title)m.append(h('div',{class:'ptitle'},it.title));
       else if(it.node)m.append(it.node);
-      else m.append(h('button',{class:'pi'+(it.on?' on':''),onclick:()=>{if(it.keep){it.fn();build()}else{closePop();it.fn()}}},h('span',{class:'ck'},it.on?'✓':''),it.sw?h('i',{class:'psw',style:`background:${it.sw}`}):null,h('span',{class:'pl'},it.label),it.hint?h('kbd',{},it.hint):null));
+      else m.append(h('button',{class:'pi'+(it.on?' on':''),onclick:()=>{if(it.keep){it.fn();build()}else{closePop();it.fn()}}},h('span',{class:'ck'},it.on?'✓':''),it.sw?h('i',{class:'psw',style:`background:${it.sw}`}):null,h('span',{class:'pl'},it.label,it.desc?h('small',{class:'pds'},it.desc):null),it.hint?h('kbd',{},it.hint):null));
     });
   };
   build();

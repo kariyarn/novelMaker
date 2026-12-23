@@ -24,7 +24,7 @@ function genreSeed(g){
   const eps=d.eps.map(([t,ix])=>{const e=newEp();e.title=t;e.cardIds=ix.map(i=>cards[i].id);return e});
   return {version:1,characters:[...cs,...ss],cards,episodes:eps,kinds:defKinds(),noneBoard:{},trash:[],settings:{},demo:true,z:1};
 }
-const GENRES=[['romance','💞','현대 로맨스','배달 라이더와 상속녀'],['fantasy','🐉','판타지','몰락한 기사와 봉인된 북부'],['murim','⚔️','무협','화산파 말석 제자의 복수'],['modern','🌆','현대판타지','회귀한 F급 헌터']];
+const GENRES=[['romance','현대 로맨스','배달 라이더와 상속녀'],['fantasy','판타지','몰락한 기사와 봉인된 북부'],['murim','무협','화산파 말석 제자의 복수'],['modern','현대판타지','회귀한 F급 헌터']];
 const workIsEmpty=()=>!S.cards.length&&!S.characters.length;
 async function loadExample(g){
   if(!S.demo&&!workIsEmpty()&&!await askConfirm('지금 작품의 내용을 예시로 바꿀까요?\n(⌘Z로 되돌릴 수 있어요. 새 작품을 만든 뒤 고르는 걸 추천해요)',{ok:'바꾸기',danger:true}))return false;

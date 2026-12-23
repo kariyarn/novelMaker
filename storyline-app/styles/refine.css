@@ -12,7 +12,6 @@ button.hasic{display:inline-flex;align-items:center;justify-content:center}
 .mtools .ic svg{width:17px;height:17px}
 input,select,textarea{border-radius:var(--r-m)}
 button{border-radius:var(--r-s)}
-.tgen button{border-radius:var(--r-l)}
 /* 키보드 사용: 포커스가 어디 있는지 분명하게 (마우스 클릭에는 안 보임) */
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:var(--r-s)}
@@ -24,11 +23,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
 /* ---------- 3단계: 평소엔 조용하게 ---------- */
 /* 패널 위 버튼은 패널에 마우스를 올렸을 때만 */
 .panel>.phead .cbtn,.panel>.phead .quiet{opacity:0;transition:opacity .18s}
-.panel:hover>.phead .cbtn,.panel:hover>.phead .quiet,.panel>.phead .cbtn:focus-visible,.panel>.phead .pfbtn.fon,.peekbox>.phead .cbtn,.peekbox>.phead .quiet{opacity:1}
+.panel:hover>.phead .cbtn,.panel:hover>.phead .quiet,.panel>.phead .cbtn:focus-visible,.peekbox>.phead .cbtn,.peekbox>.phead .quiet{opacity:1}
 /* 오른쪽 목록 필터 버튼 */
-.pfbtn{position:relative}
-.pfbtn.fon{color:var(--acc)}
-.pfbtn .fdot{position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .psum{display:flex;align-items:center;gap:6px;font-size:.84em;color:var(--acc);padding:0 2px}
 .psum .quiet{padding:0 6px;font-size:.95em;margin-left:auto}
 .psel{width:calc(100% - 12px);margin:3px 6px;padding:5px 9px}
