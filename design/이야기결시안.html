@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이야기 결 시안</title>
+<style>
+:root{--bg:#f5f5f7;--ink:#1d1d1f;--sub:#68686e;--line:#d6d6da;--soft:#ebebee;--warn:#a85a00;--mix:0%}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--ink:#f0f0f2;--sub:#a2a2a8;--line:#3a3a3e;--soft:#29292c;--warn:#f0a95a;--mix:28%}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;height:100vh;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-align:left}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header{display:flex;gap:20px;align-items:center;padding:10px 24px;border-bottom:1px solid var(--line)}header b{font-size:16px}header span{color:var(--sub);font-size:13px}
+header label{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--sub)}input[type=range]{width:200px;accent-color:var(--ink)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+#map{overflow-x:auto;overflow-y:hidden;min-width:0}svg{display:block}
+aside{border-left:1px solid var(--line);padding:16px 20px;overflow:auto}h2{font-size:13px;margin:0 0 6px;color:var(--sub);font-weight:600}
+aside section{margin-bottom:22px}.row{display:flex;width:100%;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0}.row small{color:var(--sub);white-space:nowrap}.row.open small{color:var(--warn)}.row[aria-pressed=true]{font-weight:700}
+#read p{margin:0 0 10px}#read em{font-style:normal;color:var(--sub);font-size:13px;display:block}
+footer{border-top:1px solid var(--line);padding:12px 24px;display:flex;gap:20px;align-items:center}footer label{white-space:nowrap;font-weight:600}
+textarea{flex:1;height:58px;resize:none;font:inherit;color:inherit;background:var(--soft);border:0;padding:8px 12px}
+text{fill:var(--sub);font-size:12px}text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}text.nm{font-size:13px;font-weight:600}
+.c{transition:opacity .2s}.hit{fill:transparent;cursor:pointer}.hit:hover,.hit.on{fill:var(--ink);fill-opacity:.05}.t{fill:none;stroke:var(--ink);stroke-width:1.2;cursor:pointer;transition:opacity .2s}.t.open{stroke:var(--warn);stroke-width:1.8}
+@media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:1fr 210px}aside{border-left:0;border-top:1px solid var(--line)}header span{display:none}footer{flex-direction:column;align-items:stretch;gap:6px}input[type=range]{width:110px}}
+</style></head><body>
+<header><b>이야기 결</b><span>쓴 글이 인물의 선이 돼요. 같은 장면에 나오면 모이고, 많이 쓸수록 굵어져요.</span><label><button id="play">처음부터 재생</button><input id="time" type="range" min="1" max="24" value="24" aria-label="시점"><span id="tl"></span></label></header>
+<main><div id="map"></div><aside><section><h2>떡밥</h2><div id="threads"></div></section><section><h2>오래 안 나온 인물</h2><div id="gone"></div></section><section id="read"></section></aside></main>
+<footer><label for="w">25화 써 보기</label><textarea id="w" placeholder="인물 이름을 넣어 써 보세요. 줄을 바꾸면 다른 장면이에요. 예: 도윤이 재경을 찾아간다."></textarea></footer>
+<script>
+const P=[['도윤','#2b8fc4'],['하린','#a04cc9'],['재경','#c8553d'],['미주','#3a9462'],['서회장','#8a7146'],['윤서','#5a62c9'],['태오','#b8478a']];
+const COL=c=>`color-mix(in srgb, ${c}, white var(--mix))`;
+// 화마다 장면들: [인물 번호들, 글]
+const E=[
+[[[0,1],'새벽 배달 중 도윤이 하린의 차를 긁는다. 하린은 화내는 대신 명함을 거꾸로 내민다.']],
+[[[0,3],'반지하 천장에서 물이 샌다. 미주가 양동이를 옮기며 월세 이야기를 꺼낸다.'],[[1,4],'서회장은 하린의 접시만 본다. 포크가 한 칸 비뚤다.']],
+[[[0,4],'서회장이 도윤에게 봉투를 내민다. 도윤은 두께만 본다.']],
+[[[0,1,2],'재경이 도윤의 이름을 이미 알고 있다. 하린만 놀란다.']],
+[[[0,3],'미주가 오래된 열쇠를 도윤의 주머니에 넣는다.'],[[1,2],'재경이 하린에게 웃는다. 눈은 창밖에 있다.']],
+[[[1,5],'윤서가 돌아왔다. 하린의 방에서 액자 하나가 사라진다.']],
+[[[0,1,5],'세 사람이 한 우산 아래 선다. 윤서의 어깨만 젖는다.']],
+[[[2,4],'서회장과 재경이 같은 병원 이름을 말한다.'],[[0,3],'도윤이 미주에게 처음으로 돈을 빌린다.']],
+[[[0,1],'도윤이 처음으로 하린 앞에서 웃는다. 하린은 그 웃음에 계산이 없다는 걸 안다.']],
+[[[0,1,2,4,5],'서회장의 생일. 다섯 사람이 앉았는데 의자는 여섯 개다.']],
+[[[5,2],'윤서가 재경에게 액자를 돌려준다. 뒷면이 뜯겨 있다.']],
+[[[0,6],'태오가 도윤의 오토바이를 알아본다. 십 년 전 것이다.'],[[1,4],'하린이 식탁에서 먼저 일어선다.']],
+[[[0,3,6],'미주가 태오를 보고 문을 닫는다.']],
+[[[0,1],'명함 뒷면의 번호로 전화를 건다. 하린의 옛 집이 받는다.']],
+[[[2,6],'재경이 태오에게 떠나 달라고 말한다.'],[[0,1],'두 사람은 라면 하나를 나눠 먹는다.']],
+[[[0,4],'도윤이 봉투를 돌려준다. 안에 든 건 돈이 아니었다.']],
+[[[1,2],'하린이 재경에게 묻는다. 처음부터 알고 있었느냐고.']],
+[[[0,1,2,6],'사고가 나던 밤, 네 사람 모두 그 다리에 있었다.']],
+[[[0,6],'태오가 십 년 전 이야기를 절반만 한다.']],
+[[[1,4],'서회장이 처음으로 하린에게 앉으라고 말한다.'],[[0,2],'도윤이 재경의 멱살을 놓는다.']],
+[[[0,1,6],'다리 위. 도윤은 난간의 긁힌 자국을 손으로 짚는다.']],
+[[[2,4],'재경이 사직서를 낸다. 서회장은 읽지 않는다.']],
+[[[0,1],'하린이 도윤의 반지하에서 잠든다. 비가 새지 않는 밤이다.']],
+[[[0,1,2],'재경이 마지막으로 도윤의 이름을 부른다.']]];
+const T=[['거꾸로 내민 명함',1,14],['봉투에 든 것',3,16],['재경이 이름을 안 이유',4,18],['미주의 열쇠',5,0],['사라진 액자',6,11],['여섯 번째 의자',10,0],['태오가 숨긴 절반',19,0]];
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+let now=24,draft=[],selT=-1,selC=-1,selE=24,cur=null,raf=0,timer=0;
+const eps=()=>now===24&&draft.length?[...E,draft]:E.slice(0,now);
+const top0=190;let H=600,DX=52;const X=e=>96+(e-1)*DX;
+// 같은 장면 인물은 한 묶음으로 모으고, 묶음끼리는 겹치지 않게 밀어냄
+function layout(list){
+  const gap=Math.max(34,(H-top0-60)/P.length),home=i=>top0+20+i*gap,order=[1,0,2,4,3,5,6].reduce((o,p,i)=>(o[p]=i,o),[]);
+  let prev=P.map((_,i)=>home(order[i]));
+  return list.map(sc=>{
+    const at=i=>prev[i]*.72+home(order[i])*.28;
+    const w=P.map(()=>0),used=new Set(),blocks=[];
+    for(const [cs,t] of sc){const m=cs.filter(c=>!used.has(c));cs.forEach(c=>{used.add(c);w[c]+=t.length});if(m.length)blocks.push(m)}
+    P.forEach((_,i)=>used.has(i)||blocks.push([i]));
+    const B=blocks.map(m=>({m:m.sort((a,b)=>prev[a]-prev[b]),c:m.reduce((s,i)=>s+at(i),0)/m.length,h:(m.length-1)*13})).sort((a,b)=>a.c-b.c);
+    for(let k=0;k<60;k++)for(let i=1;i<B.length;i++){const need=(B[i].h+B[i-1].h)/2+26,d=need-(B[i].c-B[i-1].c);if(d>0){B[i].c+=d/2;B[i-1].c-=d/2}}
+    const y=[];B.forEach(b=>b.m.forEach((i,k)=>y[i]=b.c-b.h/2+k*13));prev=y;return {y,w:w.map(v=>v?Math.min(11,3.5+v/9):1)}});
+}
+const span=(l,i)=>{const h=l.map((s,k)=>s.some(x=>x[0].includes(i))?k:-1).filter(k=>k>=0);return h.length?[h[0],h[h.length-1]]:null};
+const ease=t=>{t=Math.max(0,Math.min(1,(t-.12)/.76));return t*t*(3-2*t)};
+function ribbon(L,i,a,b){
+  const up=[],dn=[];for(let e=a;e<=b;e++){const p=L[e],q=L[Math.min(e+1,b)],n=e===b?1:14;
+    for(let k=0;k<n;k++){const t=ease(k/14),y=p.y[i]+(q.y[i]-p.y[i])*t,w=(p.w[i]+(q.w[i]-p.w[i])*t)/2,x=(X(e+1)+k/14*DX).toFixed(1);up.push(x+' '+(y-w).toFixed(1));dn.unshift(x+' '+(y+w).toFixed(1))}}
+  const x=X(b+1)+10,p=L[b],w=p.w[i]/2;up.push(x+' '+(p.y[i]-w),x+' '+(p.y[i]+w));return 'M'+up.join('L')+'L'+dn.join('L')+'Z';
+}
+function paint(L){
+  const l=eps(),n=l.length,W=Math.max(X(25)+90,$('map').clientWidth);let s='';
+  l.forEach((_,k)=>{const e=k+1;s+=`<rect class="hit${selE===e?' on':''}" data-e="${e}" x="${X(e)-DX/2}" y="${top0-14}" width="${DX}" height="${H-top0+14}"/><text x="${X(e)}" y="${H-12}" text-anchor="middle" pointer-events="none">${e}</text>`});
+  T.forEach(([nm,a,b],i)=>{if(a>n)return;const done=b&&b<=n,z=done?b:n,h=done?Math.min(top0-62,26+(z-a)*7):top0-44-T.slice(0,i).filter(t=>t[1]<=n&&!(t[2]&&t[2]<=n)).length*26,x=X(a),x2=X(z),y=top0-18;
+    const d=done?`M${x} ${y}C${x} ${y-h*1.3} ${x2} ${y-h*1.3} ${x2} ${y}`:`M${x} ${y}C${x} ${y-h} ${x+DX*.8} ${y-h} ${x+DX*1.5} ${y-h}L${Math.max(x+DX*1.5,x2+24)} ${y-h}`;
+    const o=selC>=0?.12:selT<0?(done?.4:1):selT===i?1:.1,ex=Math.max(x+DX*1.5,x2+24);
+    s+=`<g opacity="${o}"><path class="t ${done?'':'open'}" d="${d}"/><path data-t="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="14" style="cursor:pointer"/><circle cx="${x}" cy="${y}" r="3" fill="var(${done?'--ink':'--warn'})"/>${done?`<circle cx="${x2}" cy="${y}" r="3" fill="var(--ink)"/>`:`<circle cx="${ex+4}" cy="${y-h}" r="4" fill="none" stroke="var(--warn)" stroke-width="1.8"/>`}${!done||selT===i?`<text x="${done?(x+x2)/2:x+DX*1.5}" y="${done?y-h-6:y-h-7}" ${done?'text-anchor="middle"':''} style="fill:var(${done?'--ink':'--warn'})">${nm}</text>`:''}</g>`});
+  P.forEach(([nm,c],i)=>{const r=span(l,i);if(!r)return;const o=selC>=0?(selC===i?1:.13):selT>=0?.3:.88;
+    s+=`<g class="c" opacity="${o}"><path data-c="${i}" d="${ribbon(L,i,r[0],r[1])}" style="fill:${COL(c)};cursor:pointer"/><text class="nm" data-c="${i}" x="${X(r[0]+1)-10}" y="${L[r[0]].y[i]+4}" text-anchor="end" style="fill:${COL(c)};cursor:pointer">${nm}</text>${r[1]<n-1?`<circle cx="${X(r[1]+1)+16}" cy="${L[r[1]].y[i]}" r="3" fill="none" style="stroke:${COL(c)}" stroke-width="1.5"/>`:''}</g>`});
+  $('map').innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="화별 인물 흐름과 떡밥">${s}</svg>`;
+}
+function draw(anim=true){
+  const to=layout(eps()),from=cur;cancelAnimationFrame(raf);
+  if(!anim||!from||matchMedia('(prefers-reduced-motion:reduce)').matches){cur=to;paint(to)}else{const t0=performance.now();(function f(t){const k=Math.max(0,Math.min(1,(t-t0)/320)),q=1-(1-k)**3;
+    cur=to.map((e,j)=>{const p=from[j]||from[j-1]||e;return {y:e.y.map((v,i)=>p.y[i]+(v-p.y[i])*q),w:e.w.map((v,i)=>p.w[i]+(v-p.w[i])*q)}});paint(cur);if(k<1)raf=requestAnimationFrame(f)})(t0)}
+  side();
+}
+function side(){
+  const l=eps(),n=l.length;$('tl').textContent=n+'화까지';$('time').value=now;
+  $('threads').innerHTML=T.map((t,i)=>({t,i,d:t[2]&&t[2]<=n})).filter(o=>o.t[1]<=n).sort((a,b)=>a.d-b.d||a.t[1]-b.t[1]).map(({t,i,d})=>`<button class="row ${d?'':'open'}" data-t="${i}" aria-pressed="${selT===i}"><span>${t[0]}</span><small>${d?`${t[1]} → ${t[2]}화`:`${n-t[1]}화째 열림`}</small></button>`).join('')||'아직 없어요';
+  $('gone').innerHTML=P.map((p,i)=>({p,i,r:span(l,i)})).filter(o=>o.r&&n-1-o.r[1]>=6).map(o=>`<button class="row" data-c="${o.i}" aria-pressed="${selC===o.i}"><span>${o.p[0]}</span><small>${n-1-o.r[1]}화째</small></button>`).join('')||'<span style="color:var(--sub)">없어요</span>';
+  const show=(e,t='')=>`<em>${e}화${t}</em>`+(l[e-1]||[]).map(s=>`<p>${esc(s[1])}</p>`).join('');
+  $('read').innerHTML=selT>=0?`<h2>${T[selT][0]}</h2>`+show(T[selT][1],' · 던짐')+(T[selT][2]&&T[selT][2]<=n?show(T[selT][2],' · 거둠'):'<em>아직 거두지 않았어요</em>'):`<h2>읽기</h2>`+show(Math.min(selE,n));
+}
+document.addEventListener('click',ev=>{const d=ev.target.closest('[data-e],[data-t],[data-c]');if(!d){if(ev.target.closest('svg')){selT=selC=-1;paint(cur);side()}return}
+  if(d.dataset.t){selT=selT==d.dataset.t?-1:+d.dataset.t;selC=-1}else if(d.dataset.c){selC=selC==d.dataset.c?-1:+d.dataset.c;selT=-1}else{selE=+d.dataset.e;selT=selC=-1}paint(cur);side()});
+const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='처음부터 재생'};
+$('time').oninput=e=>{stop();now=+e.target.value;selE=now;draw()};
+$('play').onclick=()=>{if(timer)return stop();now=1;selE=1;selT=selC=-1;draw(false);$('play').textContent='멈추기';timer=setInterval(()=>{if(now>=24)return stop();now++;selE=now;draw()},420)};
+$('w').oninput=e=>{stop();now=24;draft=e.target.value.split('\n').map(t=>[P.map((p,i)=>t.includes(p[0])?i:-1).filter(i=>i>=0),t]).filter(s=>s[1].trim());selE=draft.length?25:24;selT=selC=-1;draw()};
+function size(){H=Math.max(430,$('map').clientHeight-16);DX=Math.max(38,($('map').clientWidth-190)/24);cur=null;draw(false)}addEventListener('resize',size);size();
+</script></body></html>
