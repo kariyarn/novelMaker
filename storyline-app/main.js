@@ -46,7 +46,7 @@ function keepWindowState(w){
 
 function createWindow({hidden=false}={}){
   const st=savedWindow();
-  win=new BrowserWindow({...(st?st.bounds:{width:1400,height:900}),minWidth:1100,minHeight:600,title:'캐릭터 스토리라인',show:!hidden,backgroundColor:nativeTheme.shouldUseDarkColors?'#1c1c1e':'#f5f5f7',      // 화면이 그려지기 전 하얗게 번쩍이지 않게
+  win=new BrowserWindow({...(st?st.bounds:{width:1400,height:900}),minWidth:1100,minHeight:600,title:'캐릭터 스토리라인',show:!hidden,backgroundColor:nativeTheme.shouldUseDarkColors?'#1c1c1e':'#f3f3f2',      // 화면이 그려지기 전 하얗게 번쩍이지 않게
     
     autoHideMenuBar:!isMac,webPreferences:{contextIsolation:true,sandbox:true,spellcheck:false,backgroundThrottling:false,preload:path.join(__dirname,'preload.js')}});
   if(st&&st.max){if(hidden)win.once('show',()=>win.maximize());else win.maximize()}

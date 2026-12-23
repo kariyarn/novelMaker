@@ -1,10 +1,10 @@
 /* 웹 버전: 로그인 · 불러오는 중 화면 (web/boot.js) */
-:root{--wbg:#f5f5f7;--wcard:#fff;--wink:#1d1d1f;--wsub:#6e6e73;--wline:rgba(0,0,0,.12);--wacc:#0071e3;--werr:#d70015}
-@media (prefers-color-scheme:dark){:root{--wbg:#1c1c1e;--wcard:#2c2c2e;--wink:#f5f5f7;--wsub:#aeaeb3;--wline:rgba(255,255,255,.14);--wacc:#0a84ff;--werr:#ff6961}}
+:root{--wbg:#f3f3f2;--wcard:#fff;--wink:#1b1b1a;--wsub:#61615e;--wline:rgba(27,27,26,.17);--wacc:#2f5b86;--won:#1b1b1a;--wonk:#fff;--werr:#d70015}
+@media (prefers-color-scheme:dark){:root{--wbg:#1c1c1e;--wcard:#2c2c2e;--wink:#f5f5f7;--wsub:#aeaeb3;--wline:rgba(255,255,255,.16);--wacc:#8fb4dc;--won:#f5f5f7;--wonk:#1c1c1e;--werr:#ff6961}}
 #wgate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--wbg);color:var(--wink);
-  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:auto}
-#wgate .wbox{width:100%;max-width:360px;background:var(--wcard);border-radius:16px;padding:28px 24px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08)}
-#wgate .wbrand{font-weight:700;font-size:20px;margin-bottom:6px}
+  font:15px/1.5 "Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:auto}
+#wgate .wbox{width:100%;max-width:360px;background:var(--wcard);border-radius:14px;padding:32px 28px;box-shadow:0 0 0 1px color-mix(in srgb,var(--wink) 9%,transparent)}
+#wgate .wbrand{font-weight:700;font-size:22px;letter-spacing:-.025em;margin-bottom:6px}
 #wgate .wmuted{color:var(--wsub);font-size:14px;margin:6px 0 16px}
 #wgate .werr{color:var(--werr);font-size:14px;min-height:1em;margin:8px 0}
 #wgate label{display:block;margin:12px 0}
@@ -14,7 +14,7 @@
 #wgate details{margin:8px 0;color:var(--wsub);font-size:14px}
 #wgate summary{cursor:pointer}
 #wgate button{width:100%;font:inherit;font-weight:600;padding:11px;border-radius:10px;border:0;cursor:pointer;margin-top:8px}
-#wgate .won{background:var(--wacc);color:#fff}
+#wgate .won{background:var(--won);color:var(--wonk)}
 #wgate button:disabled{opacity:.6;cursor:default}
 
 /* PC 브라우저 창이 앱의 최소 너비(1100px)보다 좁을 때: 오른쪽이 잘려 안 보이던 것 → 옆으로 밀어서 볼 수 있게
@@ -27,11 +27,13 @@
 #wgate .wpeek{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:6px 10px;background:transparent;color:var(--wacc);font-size:14px;font-weight:600}
 /* 새 버전 알림 (web/boot.js newVersionBar) */
 #wupd{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;
-  background:var(--wcard);color:var(--wink);box-shadow:0 2px 6px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.18);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
+  background:var(--wcard);color:var(--wink);box-shadow:0 2px 6px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.18);font:14px/1.4 "Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
 #wupd button{font:inherit;font-weight:600;border:0;border-radius:10px;cursor:pointer;min-height:36px}
-#wupd .won{background:var(--wacc);color:#fff;padding:0 14px}
+#wupd .won{background:var(--won);color:var(--wonk);padding:0 14px}
 #wupd .won:disabled{opacity:.6}
 #wupd .wx{background:transparent;color:var(--wsub);padding:0 8px}
 /* 앱 화면의 최소 너비(1100px)는 데스크톱 앱 창 최소 크기에 맞춘 것. 웹은 창(태블릿 세로 등)이 더 좁을 수 있고
    옆으로 스크롤도 안 돼서 검색 · 메뉴 · 오른쪽 목록이 창 밖으로 나가 누를 수 없었음 → 웹에서는 없앰 (760px 아래는 폰 화면) */
 body{min-width:0}
+/* 폰 크기: 로그인 화면 뒤의 넓은 앱 틀 때문에 화면 폭이 늘어나 로그인 칸이 잘리던 것 (폰 화면은 어차피 #app 을 숨김) */
+@media (max-width:760px){body:has(#wgate) #app{display:none}}

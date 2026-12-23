@@ -80,19 +80,21 @@ async function delFont(id){      // 그만두면 false
 const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest','graphite','ocean','emerald','moss','plum','terminal','cyber','hitel']);      // 어두운 테마
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
-const FONT_BASE='-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+const FONT_BASE='"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
 const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR","Batang","AppleMyungjo",serif',sans:'"Noto Sans KR","Nanum Gothic","Apple SD Gothic Neo",sans-serif'};
 const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f]||FONT_BASE);      // 글꼴 설정 값 → CSS (폰 화면 글꼴 고르기도 같은 것)
+const SKINS=[['neo','새 모양'],['plain','덜어낸 모양'],['round','둥근 모양']];      // [설정 값 = <html> 에 붙는 클래스, 이름]
+const skinOf=s=>SKINS.some(x=>x[0]===s.skin)?s.skin:'neo';
 function applySettings(){
   const s=S.settings,r=document.documentElement;
   document.body.classList.add('tidy');      // 화면 다듬기 (styles/tidy.css): 글자 · 버튼 · 모서리 · 그림자를 몇 단계로 맞춤
-  r.classList.toggle('plain',s.plain!==false);      // 덜어낸 모양 (styles/plain.css): 둥근 상자 · 그림자 · 알약 버튼을 빼고 선 · 글자로. 모든 테마 · 집중 모드에 같이 (2026-12)
+  {const k=skinOf(s);SKINS.forEach(([x])=>r.classList.toggle(x,x===k))}      // 화면 모양: 새 모양(styles/neo.css) · 덜어낸 모양(styles/plain.css) · 둥근 모양(tidy.css 그대로). 모든 테마 · 집중 모드에 같이
   if(s.look)delete s.look;      // 없앤 '예전 모양' 설정 (2026-12)
   if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
   else r.setAttribute('data-theme',s.theme);
   {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
-    m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f5f5f7')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
+    m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f3f3f2')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
   r.style.setProperty('--fs',(s.font||DEF_FONT)+'px');
   r.classList.toggle('notefull',s.noteFull==='full');      // 긴 포스트잇: 보드에서 잘리지 않고 글 길이만큼
   const hs=s.hlStyle||DEF_HL;r.classList.toggle('hl-on',hs!=='off');r.classList.toggle('hl-inset',hs==='inset');r.classList.toggle('hl-raised',hs==='raised');r.classList.toggle('hl-bubble',hs==='bubble');
@@ -105,7 +107,7 @@ function applySettings(){
   r.style.setProperty('--ff',famCss(s.family||''));
 }
 function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor'||k==='noteFull')renderAll()}
-const THEMES=[['auto','자동','linear-gradient(90deg,#f5f5f7 50%,#2e3440 50%)'],['light','밝게','#f5f5f7'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
+const THEMES=[['auto','자동','linear-gradient(90deg,#f3f3f2 50%,#2e3440 50%)'],['light','밝게','#f3f3f2'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
     ['snow','눈','#f7f9fb'],['sky','하늘','linear-gradient(135deg,#eef5fb 55%,#165a96 55%)'],['mint','민트','#d6efe3'],['peach','복숭아','#f8d9c8'],['sepia','세피아','#e7d8bb'],['solarized','솔라','linear-gradient(135deg,#fdf6e3 55%,#185a89 55%)'],['olive','올리브','linear-gradient(135deg,#f2f2e6 55%,#505b1b 55%)'],
     ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)'],
     ['graphite','흑연','#2e3034'],['ocean','바다','linear-gradient(135deg,#16293a 55%,#4fb3d9 55%)'],['emerald','에메랄드','linear-gradient(135deg,#162c25 55%,#3ecf98 55%)'],['moss','이끼','linear-gradient(135deg,#262c21 55%,#a9c46c 55%)'],['plum','자두','linear-gradient(135deg,#2b1f31 55%,#c98bdc 55%)'],['terminal','터미널','linear-gradient(135deg,#0b0f0b 55%,#39d353 55%)'],['cyber','사이버','linear-gradient(135deg,#1b1630 55%,#ff4fd8 55%)'],['hitel','하이텔','linear-gradient(135deg,#0a1a8c 55%,#ffd84a 55%)']];      // [키, 이름, 견본 색] (설정 · 폰 화면이 같이 씀)
@@ -144,7 +146,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
           setSetting('hideModes',next);renderAll()}},on?'✓ ':'',n)}))),
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
-      row('덜어낸 모양','둥근 상자 · 그림자 · 알약 버튼 대신 선과 글자로 · 모든 화면 색에 같이 적용',segOld([['1','켜기'],['0','끄기']],S.settings.plain===false?'0':'1',k=>setSetting('plain',k==='1'))),
+      row('화면 모양','버튼 · 카드 · 창의 모양 · 모든 화면 색에 같이 적용',segOld(SKINS,skinOf(s),k=>setSetting('skin',k))),
       row('화면 색',cur[1],h('div',{class:'tdots'},h('span',{class:'tlab'},'자동'),dot(TH[0]),h('span',{class:'tlab tlab2'},'라이트'),...TH.filter(t=>t[0]!=='auto'&&!DARK.has(t[0])).map(dot)),h('div',{class:'tdots'},h('span',{class:'tlab'},'다크'),...TH.filter(t=>DARK.has(t[0])).map(dot))),
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,

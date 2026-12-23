@@ -46,7 +46,7 @@ function build(){
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-title" content="스토리라인">',
-    '<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">',
+    '<meta name="theme-color" content="#f3f3f2" media="(prefers-color-scheme: light)">',
     '<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">',
     '<link rel="manifest" href="web/manifest.webmanifest">',
     '<link rel="icon" href="icon.svg" type="image/svg+xml">',
@@ -62,7 +62,7 @@ function build(){
   copy('styles');copy('icon.svg');copy('build/icon.png','icon.png');
   copy('web/web.css');copy('web/icon-180.png');copy('web/icon-maskable.png');      // 웹 아이콘: tools/make-web-icons.js 로 만들어 둔 것
   fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
-    name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f5f5f7',theme_color:'#f5f5f7',lang:'ko',
+    name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f3f3f2',theme_color:'#f3f3f2',lang:'ko',
     icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.svg',sizes:'any',type:'image/svg+xml'},{src:'/web/icon-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'},{src:'/web/icon-180.png',sizes:'180x180',type:'image/png'}]},null,1));
   for(const s of scripts)if(!fs.existsSync(path.join(OUT,s)))throw new Error('빠진 파일: '+s);
   // 화면 코드 60여 개를 파일 하나로 이어 붙임: 하나씩 받으면 첫 로딩이 길어짐 ('작품을 받는 중…'). 원래도 같은 전역에서 순서대로 돌던 보통 스크립트라 이어 붙여도 같음
