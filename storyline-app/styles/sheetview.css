@@ -48,18 +48,18 @@
 .frpk.open{opacity:1;transform:none;pointer-events:auto;box-shadow:0 0 0 2px var(--acc),0 22px 50px -12px rgba(40,30,0,.5)}
 .frpk small{display:flex;gap:8px;font-size:10.5px;font-weight:600;letter-spacing:.06em;opacity:.6;margin-bottom:6px}
 .frpk small .s{color:#c08600;letter-spacing:1px;margin-left:auto}
-.frpk p{margin:0;font:15px/1.75 var(--fr-story);word-break:keep-all;white-space:pre-wrap;max-height:16em;overflow:hidden}
+.frpk p{margin:0;font:15px/1.75 var(--story);word-break:keep-all;white-space:pre-wrap;max-height:16em;overflow:hidden}
 .frpk .who{display:flex;gap:8px;margin-top:10px;font-size:11.5px;opacity:.8;flex-wrap:wrap}
 .frpk .who span{display:inline-flex;align-items:center;gap:4px}
 .frpk .who i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.frpt{display:block;width:100%;min-height:96px;max-height:50vh;border:0;outline:0;resize:none;background:transparent;padding:0;margin:0;color:inherit;font:15px/1.75 var(--fr-story);word-break:keep-all}
+.frpt{display:block;width:100%;min-height:96px;max-height:50vh;border:0;outline:0;resize:none;background:transparent;padding:0;margin:0;color:inherit;font:15px/1.75 var(--story);word-break:keep-all}
 .frpt:focus{box-shadow:none;background:transparent}
 .frpf .kfoot{padding:8px 0 0}
 .frpn{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;opacity:.55}
 
 /* 구상: 보드 머리의 인물 소개 · 포스트잇 · 인물 시트 · 왼쪽 목록 */
-.bhead.frprof{right:110px;max-width:none;align-items:flex-start;gap:14px;padding:4px 6px 14px 0;background:linear-gradient(var(--board,var(--bg)) 70%,transparent)}
-.fracts .frsht{color:var(--sub);padding:4px 8px}
+.bhead.frprof{left:0;right:0;top:0;max-width:none;align-items:flex-start;padding:22px 32px 16px;background:linear-gradient(var(--board,var(--bg)) 70%,transparent)}
+.fracts .frsht{color:var(--sub);padding:0 10px;font-weight:400}
 .fracts .frsht:hover{color:var(--acc)}
 
 /* 한 줄 보기 맨 아래 보관 */
@@ -95,8 +95,7 @@
 .frshp .frch.shelf .tlbody.over{background:var(--acc-soft)}
 
 /* 접힌 시트 아이콘이 없으니 머리말을 왼쪽으로 (왼쪽 목록도 접혀 있으면 그 아이콘 자리만 비킴) */
-body #app.m-story:has(#sheet.cl) .bhead.frprof{left:18px}
-body #app.m-story:has(#left.cl):has(#sheet.cl) .bhead.frprof{left:58px}
+body #app.m-story:has(#left.cl) .bhead.frprof{left:0;padding-left:62px}
 
 /* 한 줄 보기 · 카드 모양: 원고 위에서도 카드가 한 장씩 구분되게 (보관과 같은 색인 카드) */
 .frsheet.sccard .frch .kcard.tl.fr{background:var(--card);margin:0 0 10px}
@@ -114,7 +113,6 @@ body #app.m-story:has(#left.cl):has(#sheet.cl) .bhead.frprof{left:58px}
 .frshtg.on{background:var(--n-on);color:var(--ink)}
 .fracts .frsht.on{background:transparent;color:var(--sub);font-weight:500}      /* 여닫는 버튼: 고른 탭처럼 보이지 않게 */
 .fracts .frsht.on:hover{background:var(--n-hov);color:var(--ink)}
-.bhead.frprof::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:60px;background:inherit}      /* 머리말 왼쪽 틈으로 보드 점이 비치지 않게 */
 
 /* 한 줄 보기: 카드 상자 없이 이어지는 원고 (카드로 보기 .sccard 는 그대로) */
 .frsheet:not(.sccard) .frch .kcard.tl.fr{box-shadow:none!important}

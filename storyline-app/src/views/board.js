@@ -3,7 +3,7 @@ const boardMap=key=>key==='none'?S.noneBoard:(key==='all'?S.allBoard:(key==='gra
 const onBoard=()=>UI.mode==='story'||UI.mode==='all';
 const validSel=()=>UI.sel==='none'||UI.sel==='all'||UI.sel==='grave'||!!charById(UI.sel);
 const CH=130;      // 높이 추정값 (실제 높이는 내용에 따라 측정)
-const noteW=()=>NOTE_W[(S.settings&&S.settings.noteWk)||'m']||300;      // 포스트잇 기본 너비
+const noteW=()=>NOTE_W[(S.settings&&S.settings.noteWk)||'m']||340;      // 포스트잇 기본 너비
 const noteMinH=()=>NOTE_MINH[(S.settings&&S.settings.noteHk)||'s']||0;      // 포스트잇 기본 최소 높이
 function rectsOf(key,exceptId){const B=boardMap(key);return boardCards(key).filter(c=>c.id!==exceptId&&B[c.id]).map(c=>B[c.id])}
 // 기존 카드와 겹치지 않는, 지정한 중심에서 가장 가까운 빈자리를 찾음
@@ -41,7 +41,7 @@ const PATS=[['dot','도트'],['grid','격자'],['dash','점선'],['paper','종�
 const paperUrl=(rgb,alpha,freq,oct,size)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='${oct}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${rgb[0]} 0 0 0 0 ${rgb[1]} 0 0 0 0 ${rgb[2]} 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`)}")`;
 function applyView(){
   const view=document.querySelector('.bview');if(!view)return;
-  const v=getView(UI.sel),pat=(S.settings&&S.settings.boardPat)||'dot',g=24*v.k;
+  const v=getView(UI.sel),pat=(S.settings&&S.settings.boardPat)||'plain',g=24*v.k;
   {const ak=[v.x,v.y,v.k,pat,S.settings.boardBg,document.documentElement.dataset.theme,frDefPx(),S.settings.font].join();      // 다시 그리기만 하고 화면은 안 움직였으면: 배율 글자 · 미니맵만
    if(view._ak===ak){const zl=$('zoomlbl');if(zl)zl.textContent=Math.round(v.k*100)+'%';scheduleMM();return}view._ak=ak}
   view.classList.add('moving');clearTimeout(applyView.mt);applyView.mt=setTimeout(()=>view.classList.remove('moving'),180);
@@ -69,14 +69,15 @@ function applyView(){
   frBoardDef(view,v.k);      // 새단장: 글이 안 읽힐 만큼 작아지면 모양만 (features/fresh.js)
   scheduleMM();
 }
+const boardTop=()=>{const b=document.querySelector('.bview>.bhead');return b?Math.min(200,b.offsetTop+b.offsetHeight):0};      // 보드 머리말이 차지한 높이
 function fitView(key,anim){
-  const v=getView(key),{W,H}=viewSize(),R=rectsOf(key);v.fit=false;
-  if(anim){let tx=W/2,ty=H/2,tk=1;if(R.length){const x0=Math.min(...R.map(r=>r.x)),x1=Math.max(...R.map(r=>r.x+r.w)),y0=Math.min(...R.map(r=>r.y)),y1=Math.max(...R.map(r=>r.y+r.h));tk=Math.max(.15,Math.min(1,(W-90)/(x1-x0),(H-90)/(y1-y0)));tx=W/2-(x0+x1)/2*tk;ty=H/2-(y0+y1)/2*tk}return animateView(v,tx,ty,tk)}
+  const v=getView(key),{W,H}=viewSize(),R=rectsOf(key),top=boardTop(),bot=64,mid=top+(H-top-bot)/2,ah=Math.max(120,H-top-bot-30);v.fit=false;      // 머리말과 도구줄 사이에 맞춤
+  if(anim){let tx=W/2,ty=H/2,tk=1;if(R.length){const x0=Math.min(...R.map(r=>r.x)),x1=Math.max(...R.map(r=>r.x+r.w)),y0=Math.min(...R.map(r=>r.y)),y1=Math.max(...R.map(r=>r.y+r.h));tk=Math.max(.15,Math.min(1,(W-90)/(x1-x0),ah/(y1-y0)));tx=W/2-(x0+x1)/2*tk;ty=mid-(y0+y1)/2*tk}return animateView(v,tx,ty,tk)}
   if(!R.length){v.x=W/2;v.y=H/2;v.k=1}
   else{
     const x0=Math.min(...R.map(r=>r.x)),x1=Math.max(...R.map(r=>r.x+r.w)),y0=Math.min(...R.map(r=>r.y)),y1=Math.max(...R.map(r=>r.y+r.h));
-    const k=Math.max(.15,Math.min(1,(W-90)/(x1-x0),(H-90)/(y1-y0)));
-    v.k=k;v.x=W/2-(x0+x1)/2*k;v.y=H/2-(y0+y1)/2*k;
+    const k=Math.max(.15,Math.min(1,(W-90)/(x1-x0),ah/(y1-y0)));
+    v.k=k;v.x=W/2-(x0+x1)/2*k;v.y=mid-(y0+y1)/2*k;
   }
   FITAUTO={key,sig:viewSig(v)};      // 저절로 맞춘 모습: 사용자가 움직이기 전에 보드 크기가 바뀌면 다시 맞춤 (refitOnResize)
   saveUIP();applyView();

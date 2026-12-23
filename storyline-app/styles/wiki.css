@@ -155,23 +155,23 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkpf{display:flex;align-items:center;gap:6px;font-size:12px;color:#1f5a3d;background:#d9f2e6;border-radius:8px;padding:3px 4px 3px 10px}
 .wkpf>span{display:flex;align-items:center;gap:5px;flex:1}
 :root.dk .wkpf{background:#1f3a30;color:#cdeedd}
-.wkpl{display:flex;flex-direction:column;gap:9px;padding:4px 14px 14px}
-#pool .kcard.wkm .tx{font:13px/1.6 var(--fr-story);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.wkpl{display:flex;flex-direction:column;padding:4px 24px 14px}
+#pool .kcard.wkm .tx{font:1em/1.72 var(--story);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 #pool .kcard.wkm .ft{display:flex;align-items:center;gap:4px;margin-top:6px;min-height:20px}
 #pool .kcard.wkm .ft .sp{flex:1}
 #pool .kcard.wkm .who{display:flex;gap:2px 10px;flex-wrap:wrap}
 #pool .kcard.wkm .who i{border-radius:50%;text-align:center;display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;background:none;color:var(--sub);font:500 var(--td-xs,12px)/1.4 var(--ff,inherit)}
 #pool .kcard.wkm .wkto{font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:99px;padding-left:10px;padding-right:10px;opacity:0;transition:opacity .12s}
 #pool .kcard.wkm:is(:hover,:focus-visible,.selc,.msel) .wkto{opacity:1}
-#pool .kcard.wkm .dday{position:absolute;right:8px;top:7px;font:700 10px var(--ff,inherit);color:#c4492f}
+#pool .kcard.wkm .dday{position:absolute;right:0;top:7px;font:700 10px var(--ff,inherit);color:#c4492f}
 #pool .kcard.wkm:has(.dday) .tx{padding-right:28px}
-#pool .kcard.wkm .wkst{position:absolute;right:8px;bottom:30px;color:#e3a008;font-size:11px}
+#pool .kcard.wkm .wkst{position:absolute;right:0;bottom:30px;color:#e3a008;font-size:11px}
 #pool .kcard.wkm.wilt{opacity:.82}
 #pool .kcard.wkm.msel{box-shadow:0 0 0 2px var(--acc),0 4px 10px -4px rgba(0,0,0,.14)}
 #pool .kcard.wkm.dragging{opacity:.35}
 #pool .wkpl .empty{padding:24px 6px;color:var(--sub);font-size:12.5px;text-align:center}
 #pool .wkpl .morebtn{width:100%}
-.wkpfoot{padding:10px 16px 14px;color:var(--sub);opacity:.85;border-top:1px solid var(--line);margin-top:auto}
+.wkpfoot{padding:10px 24px 14px;color:var(--sub);opacity:.85;border-top:1px solid var(--line);margin-top:auto}
 
 /* 시트 안의 위키 칸 */
 .wksheet{padding-top:12px}
@@ -319,8 +319,10 @@ input[type=range]{accent-color:var(--ink)}
 /* 한글 설명 글: 낱말 가운데서 꺾이지 않게 (‘인/물’처럼) */
 :is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.wkcf,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
 .wkcfi{white-space:nowrap}
-#pool .kcard.wkm:not(.selc,.msel){box-shadow:0 0 0 1px var(--n-line)}
-#pool .kcard.wkm{position:relative;display:block;margin:0;border:0;cursor:grab;outline:none;border-radius:10px;padding:12px 14px 10px;color:var(--ink);background:var(--card)}
+/* 메모도 구상의 오른쪽 목록처럼 상자 없이 가는 선으로 */
+#pool .kcard.wkm{position:relative;display:block;margin:0;cursor:grab;outline:none;padding:14px 0 10px;color:var(--ink)}
+#pool .kcard.wkm+.kcard.wkm{border-top:1px solid var(--n-line)}
+#pool .kcard.wkm:is(.selc,:focus-visible){z-index:1;border-radius:1px;background:var(--card);box-shadow:0 0 0 8px var(--card),0 0 0 9.5px var(--acc)}
 #pool .kcard.wkm .who i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
 .wkrow:is(:hover,.path){background:var(--n-hov)}
 .wkrow.sel,.wkcols:not(:focus-within) .wkrow.sel{background:var(--n-on);color:var(--ink);font-weight:600}

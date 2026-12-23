@@ -43,11 +43,11 @@
 .zch{display:flex;gap:6px;flex-wrap:wrap}
 .zch .uchip{background:rgba(255,255,255,.55);color:#1d1d1f}
 .zstars{color:#c98100;cursor:pointer;letter-spacing:1px;font-size:1.25em;user-select:none}
-#zen .zta{background:transparent;border:0;box-shadow:none;color:#1d1d1f;font-size:var(--zfs,26px);line-height:1.7;padding:10px 0;min-height:210px;max-height:55vh;resize:none;overflow:auto}
+#zen .zta{background:transparent;font-family:var(--story);border:0;box-shadow:none;color:#1d1d1f;font-size:var(--zfs,26px);line-height:1.7;padding:10px 0;min-height:210px;max-height:55vh;resize:none;overflow:auto}
 .zta::placeholder{color:rgba(0,0,0,.35)}
 .zwrap .kblk{left:-14px;right:-14px}
 .zwrap .kbi{left:14px;width:calc(100% - 28px)}      /* 글 영역 바깥으로 살짝 나가는 말풍선 가장자리가 잘리지 않게 */
-.zwrap .kmir{padding:10px 0;font-size:var(--zfs,26px);line-height:1.7;color:#1d1d1f}
+.zwrap .kmir{padding:10px 0;font-family:var(--story);font-size:var(--zfs,26px);line-height:1.7;color:#1d1d1f}
 .hl-on #zen .zta{position:relative;z-index:1;color:transparent;caret-color:#1d1d1f;scrollbar-width:none}
 .hl-on .zwrap .zta::selection{background:rgba(0,113,227,.28);color:transparent}
 .zfoot{display:flex;align-items:center;font-size:.9em;color:rgba(0,0,0,.62);padding-top:8px;border-top:1px solid rgba(0,0,0,.08);gap:10px}
@@ -56,7 +56,7 @@
 .zside:hover{opacity:.78;transform:scale(.93)}
 .zside .zst{
   background:var(--kc);color:#1d1d1f;border-radius:6px 6px 20px 6px;padding:18px 18px;min-height:150px;max-height:260px;overflow:hidden;line-height:1.55;
-  white-space:pre-line;font-size:.98em;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;box-shadow:0 20px 40px -22px rgba(0,0,0,.4)
+  white-space:pre-line;font-family:var(--story);font-size:.98em;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;box-shadow:0 20px 40px -22px rgba(0,0,0,.4)
 }
 .zside.zghost{cursor:default;opacity:1;transform:none}
 .zgh{border:2px dashed var(--fill2);border-radius:20px;padding:22px 16px;text-align:center;color:var(--sub);cursor:pointer;font-weight:600;display:flex;flex-direction:column;gap:4px;opacity:.7}
@@ -70,7 +70,7 @@
 /* 집중 모드의 보기 (features/zenView.js): 포스트잇 말고는 테마 바탕에 글씨만 */
 #zen[data-zv]:not([data-zv=note]) .zbk{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 #zen[data-zv]:not([data-zv=note]) .zrow{opacity:0;pointer-events:none}      /* 편집창은 그 자리에 투명하게 두고 입력만 받음 (아주 작게 줄이면 한글 입력 커서가 맨 앞으로 튐) */
-.zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--fr-story);color:var(--ink)}
+.zviz{position:absolute;inset:0;z-index:2;cursor:text;font-family:var(--story);color:var(--ink)}
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #zen:is([data-zv=rain],[data-zv=type]) .zviz{touch-action:none}      /* 손가락으로 끌면 글을 둘러봄 (브라우저가 화면을 밀지 않게) */
 #zen.zlight :is(.zctl,.zinfo){--ink:#1b1e24;--sub:rgba(27,30,36,.65);--acc:#2f5f8f;--blur:rgba(255,255,255,.6);color:var(--ink)}
@@ -84,7 +84,7 @@
 
 /* 증발: 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄이 화면 가운데 높이에 오도록 글상자를 위로 밀어 올림 (zvBuildEvap) */
 .zevap{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 8%,#000 42%,#000 62%,transparent 92%);mask-image:linear-gradient(to bottom,transparent 8%,#000 42%,#000 62%,transparent 92%)}
-.zevt{position:absolute;left:50%;top:50%;font-family:var(--fr-story);line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);text-align:center;transition:transform .25s ease-out}
+.zevt{position:absolute;left:50%;top:50%;font-family:var(--story);line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);text-align:center;transition:transform .25s ease-out}
 
 /* 쓰는 동안은 위쪽 막대(인물 · 조절)가 사라짐 — 마우스를 움직이거나 화면을 누르면 다시 (zenQuiet) */
 #zen :is(.zctl,.zinfo){transition:opacity .3s}

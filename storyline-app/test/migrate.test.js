@@ -17,7 +17,7 @@ function loadMigrate(){
 test('설정 기본값이 채워짐 · 직접 고른 값은 그대로', ()=>{
   const migrate=loadMigrate();
   const a={};migrate(a);
-  assert.equal(a.settings.showStrings,true);assert.equal(a.settings.boardPat,'dot');assert.equal(a.settings.theme,'auto');
+  assert.equal(a.settings.showStrings,true);assert.equal(a.settings.boardPat,'plain');assert.equal(a.settings.theme,'auto');
   const b={settings:{showStrings:false,theme:'dark'}};migrate(b);
   assert.equal(b.settings.showStrings,false);assert.equal(b.settings.theme,'dark');
 });

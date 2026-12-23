@@ -3,22 +3,22 @@
 #app.m-graph #left,#app.m-graph #sheet,#app.m-graph #pool,#app.m-graph #sp1,#app.m-graph #sp2{display:none}
 
 /* 오른쪽 목록 */
-.pquick{display:grid;gap:8px;padding:0 14px 10px}
-.pquick input{padding:7px 12px}
+.pquick{display:grid;gap:8px;padding:0 24px 4px}
+.pquick input{padding:9px 16px}
 .pfilt{display:flex;flex-wrap:wrap;padding:0 14px 10px;align-items:center;gap:6px}
 .pfilt select,.pfilt input{font-size:.88em;padding:2px 8px}
 
 /* 오른쪽 목록: 사이드바 너비에 따라 여러 열 */
-.plist{flex:1;display:block;padding:2px 14px 20px}
+.plist{flex:1;display:block;padding:0 24px 20px}
 .plist.over{box-shadow:inset 0 0 0 3px var(--acc);border-radius:12px}
 body.full #top,body.full #banner,body.full #left,body.full #sheet,body.full #sp1,body.full #sp2,body.full #pool{display:none}
-.plist .mrow{display:flex;gap:10px;align-items:flex-start}
-.plist .mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}      /* 순서대로 가장 짧은 열에 쌓아 빈 공간을 없앰 */
+.plist .mrow{display:flex;gap:24px;align-items:flex-start}
+.plist .mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column}      /* 순서대로 가장 짧은 열에 쌓아 빈 공간을 없앰 */
 .plist .kcard.pool{margin:0}
 .plist .empty{column-span:all}
-#pool[data-ps=s] .plist .mrow,#pool[data-ps=s] .plist .mcol{gap:8px}
+#pool[data-ps=s] .plist .mrow{gap:16px}
 #pool[data-ps=s] .kcard.pool{font-size:.86em}
-#pool[data-ps=s] .kcard.pool .khead{flex-wrap:wrap;row-gap:3px;gap:4px;padding:6px 7px 0}
+#pool[data-ps=s] .kcard.pool .khead{flex-wrap:wrap;row-gap:3px;gap:4px}
 #pool[data-ps=s] .kcard.pool .kpill{max-width:100%;min-width:0}
 #pool[data-ps=s] .kcard.pool .kpill select{max-width:none}
 #pool[data-ps=l] .kcard.pool{font-size:1.06em}
@@ -31,13 +31,15 @@ body.focus #top,body.focus #banner,body.focus #left,body.focus #sheet,body.focus
 /* 마무리 다듬기 */
 /* 타임라인은 집중 모드에서도 오른쪽 목록이 필요 (카드를 끌어다 놓아야 하니까) */
 body.focus #app.m-tl2 #pool{display:flex}
-#pool .ptog{right:10px}
-#pool>.phead{padding-right:54px}
+#pool .ptog{right:14px}
+#pool>.phead{padding-left:24px;padding-right:54px}
 #app:has(#pool.cl) .bfull{right:56px}
 
-/* 오른쪽 목록 */
-.pquick .seg.tabs{display:flex;gap:16px;margin-top:10px;border-bottom:.5px solid var(--line);width:100%;height:auto;justify-self:start}
-.pquick .seg.tabs button{padding:4px 1px 7px}
+/* 안 쓴 · 쓴 · 전체 */
+.pquick .seg.tabs{display:flex;gap:2px;margin-left:-8px;height:auto}
+.pquick .seg.tabs button{height:28px;padding:0 8px;border:0;border-radius:var(--td-rs);color:var(--sub)}
+.pquick .seg.tabs button:hover{background:var(--n-hov)}
+.pquick .seg.tabs button.on{background:var(--n-on);color:var(--ink)}
 
 /* 오른쪽 목록이 접혔을 때 생기는 아이콘(오른쪽 위)과 작품 노트 머리의 버튼이 겹치지 않게 */
 #app:has(#pool.cl) .wbhead{padding-right:46px}
@@ -55,25 +57,24 @@ body.drawer #pool{right:0;width:var(--rw)}
 /* 둘러보기: 장마다 붙은 큰 그림 문자(이모지)는 빼고 글만 */
 /* 대기실(오른쪽 목록) 다듬기 — 다듬기
    ① 날짜 구분 · ④ 이 인물만 · ⑤ 방금 · ⑥ 크기 한 줄 · ⑨ 인물별 묶기 */
-#pool .pdiv{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:var(--td-xs,12px);color:var(--sub);font-weight:600;letter-spacing:.02em}
-#pool .pdiv::after{content:"";flex:1;height:1px;order:3;background:var(--n-line)}
-#pool .pdiv small{font-weight:400;opacity:.8;order:2}
-#pool .plist>.pdiv:first-child{margin-top:4px}
+#pool .pdiv{display:flex;align-items:center;gap:6px;margin:0;padding:20px 0 8px;border-bottom:1px solid var(--n-line);font-size:var(--td-xs,12px);color:var(--sub)}
+#pool .pdiv small{opacity:.8}
+#pool .plist>.pdiv:first-child{padding-top:12px}
 #pool .plist .mrow{padding:0;border-bottom:0}
-#pool .plist .mrow+.mrow{margin-top:10px}      /* 머리말 없이 이어지는 묶음(‘방금’ 카드 → 나머지)끼리 붙어서 아래 카드가 위 카드 테두리를 덮지 않게 */
-#pool[data-ps=s] .plist .mrow+.mrow{margin-top:8px}
+#pool .plist .mrow+.mrow{border-top:1px solid var(--n-line)}      /* 머리말 없이 이어지는 묶음(‘방금’ 카드 → 나머지) 사이 */
 
-/* 오른쪽 목록: 미사용 · 사용 · 전체 탭은 한 줄, 자리가 모자라면 ‘이 인물 / 전체’ 스위치가 다음 줄로 */
-#pool .ptabrow{display:flex;align-items:center;gap:8px;margin-top:10px;border-bottom:.5px solid var(--line);flex-wrap:wrap;row-gap:6px}
-#pool .ptabrow>.tabs{width:auto;margin-top:0;border-bottom:0;flex:1 0 auto}      /* 거르기가 탭과 같은 줄에 오도록 밑줄은 줄 전체에 */
+/* 고르는 줄: 왼쪽은 안 쓴 · 쓴 · 전체, 오른쪽은 이 인물만 · 거르기. 자리가 모자라면 다음 줄로 */
+#pool .ptabrow{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+#pool .ptabrow>.tabs{flex:none}
 
 /* 거르기: 탭 줄 오른쪽 끝 한 버튼 (걸린 조건은 글자로) */
-#pool .pfw{display:inline-flex;align-items:center;min-width:0;margin-left:auto}
-#pool .pfbtn{display:inline-flex;align-items:center;gap:3px;min-width:0;padding:4px 2px;background:transparent;color:var(--sub);font-size:var(--td-sm,13px)}
+#pool .pfw{display:inline-flex;align-items:center;min-width:0;margin-right:-8px}
+#pool .pfbtn{display:inline-flex;align-items:center;gap:3px;min-width:0;height:28px;padding:0 8px;border-radius:var(--td-rs);background:transparent;color:var(--sub);font-weight:400}
 #pool .pfbtn span{overflow:hidden;text-overflow:ellipsis;max-width:120px}
 #pool .pfbtn .ic{flex:none;width:12px;height:12px}
-#pool .pfbtn:hover,#pool .pfbtn.fon{color:var(--ink)}
-#pool .pfbtn.fon span{font-weight:600}
+#pool .pfbtn:hover{background:var(--n-hov)}
+#pool .pfbtn.fon{background:var(--n-on);color:var(--ink);font-weight:600}
+#pool .pfmine span{max-width:88px}
 #pool .pfx{padding:4px 6px;background:transparent;color:var(--sub)}
 #pool .pdiv.near{color:var(--acc)}
 button,.pkchip,.seg button,label>.muted{white-space:nowrap}

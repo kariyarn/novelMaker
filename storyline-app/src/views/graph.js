@@ -232,15 +232,15 @@ function renderGraph(m){
       if(style!=='circle'){ctx.lineWidth=2.5;ctx.strokeStyle=col.bg;ctx.stroke()}      // 배경색 테두리: 선이 노드 밑으로 지나가는 게 보이게
       if(n.id===sel1||hit||n.id===hov){ctx.globalAlpha=appear;ctx.lineWidth=2;ctx.strokeStyle=n.id===hov&&n.id!==sel1&&!hit?col.ink:col.acc;ctx.stroke()}});
     // 이름: 큰 노드부터, 겹치지 않는 것만 (강조된 노드는 항상)
-    ctx.font='650 11px -apple-system,"Apple SD Gothic Neo",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+    ctx.font='600 13px "Pretendard Variable",-apple-system,"Apple SD Gothic Neo",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
     const rects=[],circleIn=style==='circle',few=nodes.length<=14,dots=nodes.map(n=>[X(n.x),Y(n.y),Math.max(2.5,n.r*k),n.id]);
     nodes.slice().sort((a,b)=>b.n-a.n).forEach(n=>{const lab=n.id===hov||n.id===centerId||[...n.e.name].length<=12?n.e.name:[...n.e.name].slice(0,11).join('')+'…';      // 긴 이름은 줄여서 (마우스를 올리면 전체)
       const rr=Math.max(2.5,n.r*k),px=X(n.x),py=Y(n.y),w=ctx.measureText(lab).width;
       const must=(nb&&nb.has(n.id))||matches(n)||n.id===centerId||n.id===hov;
       let inside=false;if(circleIn&&w+6<=rr*2){inside=true}
-      const at=(x,y)=>[x-w/2-3,y-8,x+w/2+3,y+8],free=r=>!rects.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
-      let lx=px,ly=inside?py:py+rr+9,rc=at(lx,ly),room=inside||free(rc);
-      if(!room)for(const [x,y] of [[px,py-rr-9],[px+rr+w/2+5,py],[px-rr-w/2-5,py]]){const r=at(x,y);      // 아래가 막히면 위 · 옆에 (다른 노드 위는 피함)
+      const at=(x,y)=>[x-w/2-3,y-9,x+w/2+3,y+9],free=r=>!rects.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+      let lx=px,ly=inside?py:py+rr+12,rc=at(lx,ly),room=inside||free(rc);
+      if(!room)for(const [x,y] of [[px,py-rr-12],[px+rr+w/2+5,py],[px-rr-w/2-5,py]]){const r=at(x,y);      // 아래가 막히면 위 · 옆에 (다른 노드 위는 피함)
         if(free(r)&&!dots.some(d=>d[3]!==n.id&&d[0]+d[2]>r[0]&&d[0]-d[2]<r[2]&&d[1]+d[2]>r[1]&&d[1]-d[2]<r[3])){lx=x;ly=y;rc=r;room=true;break}}
       let ok=must||(few&&k>.35)||inside||(k>.5&&room);
       if(px<-80||px>Wd+80||py<-40||py>Hh+40)ok=false;if(!ok)return;
@@ -249,12 +249,12 @@ function renderGraph(m){
       if(inside){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2.5;ctx.strokeText(lab,lx,ly);ctx.fillText(lab,lx,ly)}
       else{ctx.strokeStyle=col.bg;ctx.lineWidth=3;ctx.strokeText(lab,lx,ly);ctx.fillStyle=col.ink;ctx.fillText(lab,lx,ly)}});
     if(style!=='circle'){      // 관계 라벨: 항상 보기 · 가리킨 선 · 고르거나 가리킨 사람의 선 · 크게 확대했을 때
-      ctx.font='650 10.5px -apple-system,"Apple SD Gothic Neo",sans-serif';
+      ctx.font='600 12px "Pretendard Variable",-apple-system,"Apple SD Gothic Neo",sans-serif';
       const pills=(x,y,ks)=>{const ts=ks.map(relT).filter(Boolean),ws=ts.map(t=>ctx.measureText(t.l).width+12);let x0=x-(ws.reduce((a,b)=>a+b,0)+3*(ts.length-1))/2;      // 관계가 여럿이면 나란히
-        ctx.globalAlpha=appear;ts.forEach((t,i)=>{const w=ws[i];ctx.fillStyle=t.c;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y-8,w,16,8);else ctx.rect(x0,y-8,w,16);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t.l,x0+w/2,y+.5);x0+=w+3})};
+        ctx.globalAlpha=appear;ts.forEach((t,i)=>{const w=ws[i];ctx.fillStyle=t.c;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y-9,w,18,9);else ctx.rect(x0,y-9,w,18);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t.l,x0+w/2,y+.5);x0+=w+3})};
       const placed=[],spot=(ax,ay,bx,by,ks,tsT)=>{const w=ks.map(relT).filter(Boolean).reduce((a,t)=>a+ctx.measureText(t.l).width+15,0);      // 다른 라벨과 겹치면 선을 따라 비켜 놓기
-        let best=null;for(const t of tsT){const x=ax+(bx-ax)*t,y=ay+(by-ay)*t,r=[x-w/2,y-9,x+w/2,y+9];if(!placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])){best=r;break}}
-        if(!best){const t=tsT[0],x=ax+(bx-ax)*t,y=ay+(by-ay)*t;best=[x-w/2,y-9,x+w/2,y+9]}
+        let best=null;for(const t of tsT){const x=ax+(bx-ax)*t,y=ay+(by-ay)*t,r=[x-w/2,y-10,x+w/2,y+10];if(!placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])){best=r;break}}
+        if(!best){const t=tsT[0],x=ax+(bx-ax)*t,y=ay+(by-ay)*t;best=[x-w/2,y-10,x+w/2,y+10]}
         placed.push(best);pills((best[0]+best[2])/2,(best[1]+best[3])/2,ks)};
       vis.slice().sort((a,b)=>(b===hovE)-(a===hovE)||b.w-a.w).forEach(e=>{if(!e.typed)return;if(!(UIP.glabels||e===hovE||(f&&(e.a===f||e.b===f))||k>1.6))return;
         const A=byId[e.a],B=byId[e.b],ax=X(A.x),ay=Y(A.y),bx=X(B.x),by=Y(B.y);

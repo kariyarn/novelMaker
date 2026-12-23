@@ -81,7 +81,7 @@ const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest','grap
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
 const FONT_BASE='"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
-const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR","Batang","AppleMyungjo",serif',sans:'"Noto Sans KR","Nanum Gothic","Apple SD Gothic Neo",sans-serif'};
+const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR App","Noto Serif KR","Batang","AppleMyungjo",serif',sans:'"Noto Sans KR","Nanum Gothic","Apple SD Gothic Neo",sans-serif'};
 const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f]||FONT_BASE);      // 글꼴 설정 값 → CSS (폰 화면 글꼴 고르기도 같은 것)
 let ASIG='';
 function applySettings(){
@@ -102,7 +102,7 @@ function applySettings(){
   if(bb&&bb[0]){r.style.setProperty('--board',bb[2]);r.style.setProperty('--dot',bb[3]?'rgba(255,255,255,.14)':(bb[0]==='cork'?'rgba(120,80,20,.28)':'rgba(0,0,0,.16)'))}
   else{r.style.removeProperty('--board');r.style.removeProperty('--dot')}
   applyView();
-  r.style.setProperty('--ff',famCss(s.family||''));
+  r.style.setProperty('--ff',famCss(s.family||''));r.style.setProperty('--story',famCss(s.family||'serif'));      // 메뉴는 고딕 · 내가 쓴 글은 명조 (글꼴을 직접 고르면 둘 다 그 글꼴)
 }
 function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor'||k==='noteFull')renderAll()}
 const THEMES=[['auto','자동','linear-gradient(90deg,#f3f3f2 50%,#2e3440 50%)'],['light','밝게','#f3f3f2'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
@@ -161,9 +161,9 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       (s.hlStyle||DEF_HL)==='bubble'?row('말풍선 세기','기본은 은은하게',seg([['1','은은하게'],['2','보통'],['3','뚜렷하게']],s.bubbleLv||'1',k=>setSetting('bubbleLv',k))):null,
       SIMPLE?null:row('카드 무덤','화나 보관 칸에 안 넣은 카드는 이 기간이 지나면 무덤으로 가요 · 3일 전부터 D-3 표시 · 별 붙인 카드는 안 가요',seg([['3','3일'],['7','7일'],['14','14일'],['30','30일'],['0','끄기']],String(graveDays()),k=>{setSetting('graveDays',+k);if(graveTick())save();renderAll()})),
       row('화마다 분량','타임라인 화 머리 아래에 목표까지 얼마나 썼는지 얇은 막대로 · 공백 빼고 글자 수 · 이 작품에만',seg([['0','끄기'],['3000','3천 자'],['5000','5천 자'],['7000','7천 자'],['10000','1만 자']],String(+s.epGoal||0),k=>{setSetting('epGoal',+k);renderAll()})),
-      row('새 포스트잇 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),
+      row('새 카드 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),
         sel(S.kinds.map(k=>[k.id,k.name]),defKindPick(p),v=>{setNewKind(p,v);showSettings()})))),
-      row('새 포스트잇 크기',null,h('span',{class:'muted'},'가로'),seg([['s','소'],['m','중'],['l','대']],s.noteWk||'m',k=>setSetting('noteWk',k)),h('span',{class:'muted'},'세로'),seg([['s','소'],['m','중'],['l','대']],s.noteHk||'s',k=>setSetting('noteHk',k))),
+      row('새 카드 크기',null,h('span',{class:'muted'},'가로'),seg([['s','소'],['m','중'],['l','대']],s.noteWk||'m',k=>setSetting('noteWk',k)),h('span',{class:'muted'},'세로'),seg([['s','소'],['m','중'],['l','대']],s.noteHk||'s',k=>setSetting('noteHk',k))),
       row('긴 포스트잇','글이 길어 잘린 포스트잇(⋯)을 보드에서 어떻게 보일지',seg([['','잘라 보이기'],['full','글 길이에 맞추기']],s.noteFull||'',k=>setSetting('noteFull',k))),
       ...more('write',
         h('div',{class:'srow'},h('div',{class:'sl'},'카드 분류 · 색 · 단축키',h('span',{class:'muted'},'⌘ + 키로 그 분류의 포스트잇을 바로 만들어요')),

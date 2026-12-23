@@ -15,8 +15,8 @@
 /* 카드 가운데에 놓으면 갈래로 */
 .kcard.brwait{box-shadow:0 0 0 2px color-mix(in srgb,var(--br) 45%,transparent)!important;transition:box-shadow .5s}      /* 갈래로 넣기 전 잠깐 머무는 중 */
 
-/* 오른쪽 목록: 타임라인과 같은 종이 카드 */
-.kcard.pool{position:relative;background:var(--card);border:0;border-radius:10px;box-shadow:0 0 0 1px var(--n-line);margin-bottom:0;transition:box-shadow .15s}
+/* 오른쪽 목록 */
+.kcard.pool{position:relative;margin-bottom:0;transition:box-shadow .15s}
 .kcard.brdrop{position:relative;box-shadow:0 0 0 2px var(--br)!important}
 .kcard.brdrop::after{
   content:'⑂ 이 카드의 갈래로 넣기';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;
@@ -74,7 +74,7 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .frn .frtag{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--sub)}
 .frn .frtag small{font-weight:400;letter-spacing:0;margin-left:6px}
 .frn .frtag .st{color:#e3a008;letter-spacing:1px;margin-left:6px}
-.frnt{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:4px 0 0;margin:0;font:15px/1.8 var(--fr-story);color:var(--ink);word-break:keep-all;min-height:0;cursor:default}
+.frnt{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:4px 0 0;margin:0;font:15px/1.8 var(--story);color:var(--ink);word-break:keep-all;min-height:0;cursor:default}
 .frnt:not([readonly]){cursor:text;background:var(--fill);border-radius:4px;box-shadow:none}
 .frnt:focus{box-shadow:none}
 .frn .frcast{margin-top:8px}
@@ -122,7 +122,7 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 #top :is(.brand,.cbtn):hover{background:var(--n-hov)}
 
 /* 도구 줄은 올렸을 때만 카드 위쪽 테두리에 걸쳐서 (타임라인과 같게 · 글을 가리지 않음) (평소에 빈 줄을 차지하지 않게). 늘 보여야 하는 표시가 있으면 그대로 */
-.kcard.pool:not(.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{position:absolute;right:8px;top:-13px;z-index:5;padding:1px 5px;gap:4px;border-radius:8px;flex-wrap:nowrap;background:var(--card);box-shadow:0 0 0 1px var(--n-line2);transition:opacity .15s}
+.kcard.pool:not(:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{position:absolute;right:0;top:-13px;z-index:5;padding:1px 5px;gap:4px;border-radius:8px;flex-wrap:nowrap;background:var(--card);box-shadow:0 0 0 1px var(--n-line2);transition:opacity .15s}
 .kcard.pool:not(:hover,:focus-within,.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{opacity:0;pointer-events:none}
 .kcard.tl.fr:not(.editing,.selc,.stk1,.stk2,.frmemo):hover{box-shadow:0 0 0 1px var(--n-line2),0 6px 16px -8px rgba(0,0,0,.18)!important}
 .frsheet:not(.sccard) .tlbody:not(.frhassc)>.kcard.tl.fr:not(.frmemo),.frsheet:not(.sccard,.scbox) .tlbody>.kcard.tl.fr:not(.frmemo){margin-bottom:12px}

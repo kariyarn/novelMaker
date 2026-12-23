@@ -17,7 +17,7 @@ function migrate(st){
   st.characters.forEach(c=>{if(c.relations!==undefined)c.relations=objs(c.relations)});
   st.cards.forEach(c=>{if(typeof c.text!=='string')c.text=c.text==null?'':String(c.text);['chars','autoChars','offChars'].forEach(k=>{if(c[k]!==undefined&&!Array.isArray(c[k]))c[k]=[]})});
   [...st.episodes,...st.shelves||[]].forEach(e=>{if(!Array.isArray(e.cardIds))e.cardIds=[]});
-  st.settings=Object.assign({theme:'auto',font:null,family:'',showUsed:false,boardBg:'',boardPat:'dot',noteWk:'m',noteHk:'s',showStrings:true,stringStyle:'thread',stringW:'m',stringColor:'#c8412b'},st.settings||{});
+  st.settings=Object.assign({theme:'auto',font:null,family:'',showUsed:false,boardBg:'',boardPat:'plain',noteWk:'m',noteHk:'s',showStrings:true,stringStyle:'thread',stringW:'m',stringColor:'#c8412b'},st.settings||{});
   if(!st.settings.hlTouched)st.settings.hlStyle=DEF_HL;      // 기본은 표시 안 함 (취향 진단 2026-12 · 직접 바꾼 적이 있으면 그 값을 존중)
   else if(!st.settings.hlStyle)st.settings.hlStyle=DEF_HL;
   if(!st.settings.bubbleLv)st.settings.bubbleLv='1';
@@ -120,7 +120,7 @@ let S,UIP={};
 const simpleOn=()=>!!(S&&S.settings&&S.settings.simple);
 const shelfInUse=()=>!!(S&&(S.shelves||[]).some(x=>x.cardIds.length));      // 보관 칸에 카드가 있는지
 // 앱 전체 취향(작품을 바꿔도 그대로): 화면 · 글꼴 · 핀 · 줄 · 말 강조 · 패널 너비. 나머지는 작품마다 따로 저장
-const GLOBAL_SET=['simple','graveDays','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways','noteFull'];
+const GLOBAL_SET=['simple','graveDays','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','patv','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways','noteFull'];
 
 const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenSpan','zenIris','zenSym','zenSum'];
 const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined)r[k]=o[k]});return r};
@@ -144,6 +144,7 @@ function initWork(opts){      // 현재 작품(저장소 기준)의 데이터를
   UIP=ui;
   const P=readPrefs();
   if(P){Object.assign(S.settings,pick(P.settings,GLOBAL_SET));Object.assign(UIP,pick(P.ui,GLOBAL_UI))}
+  if(!S.settings.patv){if(S.settings.boardPat==='dot')S.settings.boardPat='plain';S.settings.patv=1}      // 점무늬가 기본이던 때의 값은 한 번만 민무늬로 (그 뒤에 직접 고른 점무늬는 그대로)
   PREFS_LAST=P?JSON.stringify({settings:pick(S.settings,GLOBAL_SET),ui:pick(UIP,GLOBAL_UI)}):'';
   UIP.cl=UIP.cl||{};UIP.gc=UIP.gc||{};UIP.views=UIP.views||{};UIP.fo=UIP.fo||{};UIP.tg=UIP.tg||{};
   UI.noSave=noSave;UI.tooNew=tooNew;

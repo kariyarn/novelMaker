@@ -9,6 +9,7 @@
 .kcard.tl{background:var(--card);transition:box-shadow .18s ease,opacity .18s ease;border-radius:var(--r);border:.5px solid var(--line);border-color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px -8px rgba(0,0,0,.12)}
 .kcard.pool,.kcard.tl{margin:0 0 9px;cursor:grab}
 .kcard.pool .khead,.kcard.tl .khead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;row-gap:3px;min-width:0;padding:8px 10px 0}
+.kcard.pool .khead{padding:0 0 4px}
 .kcard:is(.pool,.tl) .khead .placed{margin-left:auto}
 .kcard.pool .ktext,.kcard.tl .ktext{overflow:hidden}
 .kcard.pool.editing,.kcard.tl.editing{cursor:default}
@@ -57,25 +58,25 @@
 .tsw.sel i{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
 .tsw.sel span{color:var(--ink);font-weight:600}
 .tdots:has(.tsw){gap:0}
-.epset{display:flex;align-items:center;gap:8px;padding:0 14px 8px;flex-wrap:wrap;row-gap:4px}
+.epset{display:flex;align-items:center;gap:8px;padding:0 24px 8px;flex-wrap:wrap;row-gap:4px}
 .epset .muted,.epset .quiet{white-space:nowrap}
 .epset .quiet{padding:0 8px;font-size:.84em}
 .epset select{font-size:.88em;padding:2px 8px}
-.ep{display:flex;align-items:center;gap:8px;margin:1px 10px;padding:6px 10px;border-radius:9px;cursor:pointer}
+.ep{display:flex;align-items:center;gap:8px;margin:1px 14px;padding:6px 10px;border-radius:9px;cursor:pointer}
 .ep:hover{background:var(--fill)}
-.epkids{margin:0 0 4px 22px;border-left:1.5px solid var(--fill2);padding-left:2px}
-.epkids .ep{margin-left:6px}
-.ep.act{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.epkids{margin:0 0 4px}
+.epkids .ep{padding-left:26px}
+.ep.act{background:var(--n-on);color:var(--ink);font-weight:600}
 .ep.all{margin-top:2px}
 .ep .eno{font-variant-numeric:tabular-nums;font-weight:600;min-width:2.5em}
 .ep .en{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:.92em}
 .ep.act .en{color:inherit}
 .ep small,.epg small{color:var(--sub);font-weight:400}
 .ep.over{box-shadow:inset 0 0 0 1.5px var(--acc);background:var(--acc-soft)}
-.epg{display:flex;align-items:center;gap:6px;margin:8px 10px 1px;padding:5px 8px;border-radius:9px;cursor:pointer;color:var(--sub);font-size:.86em;font-weight:650;user-select:none}
+.epg{display:flex;align-items:center;gap:6px;position:relative;margin:12px 14px 1px;padding:5px 10px;border-radius:9px;cursor:pointer;color:var(--sub);font-size:var(--td-xs);user-select:none}
 .epg:hover{background:var(--fill)}
-.epg.act{color:var(--acc);background:var(--acc-soft)}
-.epg .car{width:1.4em;text-align:center;cursor:pointer;padding:0 3px;border-radius:5px}
+.epg.act{color:var(--ink);background:var(--n-on)}
+.epg .car{position:absolute;left:-7px;width:16px;text-align:center;cursor:pointer;border-radius:5px}
 .epg .car:hover{background:var(--fill2)}
 .epg .gn{flex:1}
 .epg .epeye{opacity:0;padding:1px 4px}
@@ -158,6 +159,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:.92em}
 .tlhead .epmenu .ic svg{width:16px;height:16px}
 .tlhead .epcnt{color:var(--sub);white-space:nowrap}
 .ep.empty .eno,.ep.empty .en{opacity:1;color:var(--sub)}      /* 빈 화: 흐리게 하는 대신 보조 색으로 (대비 유지) */
+.ep.empty{text-align:left}
 .ep.empty .eno{font-weight:500}
 .ep small{font-size:.84em}
 .frico.wilt{filter:saturate(.45);opacity:.6}
@@ -208,7 +210,7 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 
 /* 색인 카드 */
 .kcard.tl.fr{position:relative;background:var(--card);border:0;margin:0 0 10px;border-radius:var(--td-rm);box-shadow:var(--td-s1),0 0 0 1px var(--line)!important}
-.kcard.tl.fr .ktext,.kcard.tl.fr .kmir{font-family:var(--fr-story);font-size:15px;line-height:1.75;padding:12px 16px 4px;word-break:keep-all}
+.kcard.tl.fr .ktext,.kcard.tl.fr .kmir{font-family:var(--story);font-size:15px;line-height:1.75;padding:12px 16px 4px;word-break:keep-all}
 .kcard.tl.fr .kfoot{display:none}
 .kcard.tl.fr .kblk{display:none}      /* 대사 말풍선 테두리는 원고 · 색인 카드에선 빼고 글만 */
 .kcard.tl.fr:is(.editing,.selc) .kfoot{display:flex;padding:0 14px 8px}
@@ -264,7 +266,7 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 .frfocus{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:frin .22s ease-out}
 .frfp{width:min(680px,86vw);background:var(--card);border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.18);padding:44px 56px 26px}
 .frlb{font-weight:600;color:var(--acc);margin:0 0 16px}
-.frft{display:block;width:100%;min-height:220px;max-height:60vh;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:21px/2 var(--fr-story);word-break:keep-all;padding:0}
+.frft{display:block;width:100%;min-height:220px;max-height:60vh;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:21px/2 var(--story);word-break:keep-all;padding:0}
 .frft:focus{box-shadow:none;background:transparent}
 .frff{display:flex;justify-content:space-between;color:var(--sub);opacity:.75;font-size:12px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .frx{margin-left:auto;font-size:12.5px}
@@ -289,17 +291,17 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 .frico.used{opacity:.45}
 .frico.dragging{opacity:.3}
 .frico.selc{outline:2px solid var(--acc);outline-offset:2px}
-.frdragimg{position:fixed;left:-3000px;top:0;width:250px;padding:16px;border-radius:2px;color:#2d2a1e;font:15px/1.75 var(--fr-story);word-break:keep-all;box-shadow:0 16px 30px -10px rgba(60,40,0,.5)}
+.frdragimg{position:fixed;left:-3000px;top:0;width:250px;padding:16px;border-radius:2px;color:#2d2a1e;font:15px/1.75 var(--story);word-break:keep-all;box-shadow:0 16px 30px -10px rgba(60,40,0,.5)}
 .frwho{flex:1;min-width:0}
-.frnm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}      /* 좁으면 장 수 · 시트 펼치기는 다음 줄로 (이름이 너무 줄지 않게) */
-.frnm b{font:700 18px/1.3 var(--fr-story);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.frnm{display:flex;align-items:baseline;gap:10px}
+.bhead .frnm b{font:700 24px/32px var(--fr-story);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .frnm small{color:var(--sub);white-space:nowrap;font-size:var(--td-sm)}
-.frsum{margin:4px 0 0;color:var(--sub);font-size:13px;max-width:36em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.frgoal{margin:4px 0 0;font-size:12.5px;cursor:pointer;max-width:36em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frsum{margin:4px 0 0;color:var(--sub);font-size:var(--td-md);max-width:44em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frgoal{margin:2px 0 0;font-size:var(--td-md);cursor:pointer;max-width:44em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frgoal span{font-weight:600;margin-right:8px;letter-spacing:0;color:var(--sub)}
-.frgoal em{font-style:normal;color:var(--sub);opacity:.7}
+.frgoal em{font-style:normal;color:var(--sub);opacity:.85}
 .frgoal:hover{color:var(--acc)}
-.fracts{flex:none;display:inline-flex;align-items:baseline;gap:4px;margin-left:6px;font-size:12px;color:var(--sub);pointer-events:auto}
+.fracts{flex:none;display:inline-flex;align-items:baseline;gap:4px;margin:0 40px 0 auto;font-size:12px;color:var(--sub);pointer-events:auto}
 .fracts .cnt{opacity:.75;white-space:nowrap}
 .frsend{font-size:12px;color:var(--acc)}
 

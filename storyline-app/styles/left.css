@@ -60,6 +60,8 @@ textarea.autofit{field-sizing:content}
 /* 명함첩: 분류 판 · 폴더 판 · 이름표 */
 .lboard.dover,.lsub.dover{box-shadow:inset 0 0 0 1.5px var(--acc);border-radius:10px}
 .lbh,.lsh{display:flex;align-items:center;cursor:pointer;user-select:none;gap:4px}
+.lbh .car{position:absolute;left:-14px;opacity:0;transition:opacity .15s}
+.lbh:hover .car,.lbh.shut .car{opacity:1}      /* 접기 표시: 올렸을 때 · 접혀 있을 때만 */
 .lbh .car,.lsh .car{width:10px;color:var(--sub);flex:none}
 .lbh .cbtn,.lsh .cbtn{opacity:0;transition:opacity .15s}
 .lbh .cbtn .ic svg,.lsh .cbtn .ic svg{width:15px;height:15px}
@@ -80,14 +82,16 @@ textarea.autofit{field-sizing:content}
 
 /* 왼쪽 목록: 상자 겹겹이 대신 가는 선 · 들여쓰기로 간결하게 */
 .ltree{padding:0 0 14px}
-.lboard{padding:6px 2px 8px;border-radius:0;background:transparent}
-.lbh{padding:2px 2px 4px;min-height:22px}
-.lbh b{font-weight:700;letter-spacing:.04em;color:var(--sub);font-size:.84em}
+.lboard{padding:0;border-radius:0;background:transparent}
+.lbh{position:relative;padding:0;min-height:24px}
+.lbh b{color:var(--sub)}
 .lbh .cbtn.mk,.lsh .cbtn.mk{opacity:0}
 .lbh .cbtn.mk:hover,.lsh .cbtn.mk:hover{opacity:1}
 .lsub{margin:2px 0 0 4px;padding:1px 0 4px 10px;border-radius:0;background:transparent;border-left:1.5px solid var(--line)}
 .lchip:hover{background:var(--fill2);box-shadow:none}
-.lboard.lwork,.lboard.lnone{padding:4px 2px}
+.lboard.lwork,.lboard.lnone{margin:0 16px 0 14px;padding:4px 8px 4px 10px;border-radius:var(--td-rm)}
+.lboard.lwork{margin-bottom:20px}
+.lboard.lnone+.lnone{margin-top:0}
 .lboard.lwork .lbh b,.lboard.lnone .lbh b{letter-spacing:0;color:var(--ink)}
 .lboard.lwork:hover,.lboard.lnone:hover{background:var(--fill)}
 
@@ -95,8 +99,7 @@ textarea.autofit{field-sizing:content}
 .lchip.act{box-shadow:none;background:var(--acc-soft);color:var(--acc)}
 .lchip.act small{color:rgba(255,255,255,.8)}
 .lchip.emp .cn{opacity:.55}
-.lnone,.lwork{cursor:pointer;padding-bottom:4px}
-.lwork{margin-bottom:6px}
+.lnone,.lwork{cursor:pointer}
 .lwork:hover{background:var(--fill2)}
 .lwork.act{background:var(--acc-soft)}
 .lwork.act b{color:var(--acc)}
@@ -118,7 +121,7 @@ textarea.autofit{field-sizing:content}
 .lnone:hover{background:var(--fill2)}
 .lnone.act{background:var(--acc-soft)}
 .lnone.act b{color:var(--acc)}
-.ltree .fhint{color:var(--sub);padding:2px 4px}
+.ltree .fhint{color:var(--sub);padding:2px 0 2px 16px}
 .crow .dot.sq{border-radius:3px}
 .fold{display:flex;align-items:center;margin:8px 10px 1px;padding:5px 8px;border-radius:9px;cursor:pointer;font-weight:600;user-select:none;gap:4px;font-size:.9em;color:var(--ink);opacity:.9}
 .fold:hover{background:var(--fill)}
@@ -150,7 +153,7 @@ textarea.autofit{field-sizing:content}
 .crow .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fic{width:1.5em;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:1.05em;border-radius:6px}
 .fic:hover{background:var(--fill2)}
-.lfwrap{padding:0 12px 6px}
+.lfwrap{padding:0 24px 16px}
 .lfind{width:100%;padding:5px 10px}
 .icgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:4px;width:300px}
 .icb{background:transparent;font-size:1.25em;padding:4px 0;border-radius:8px;line-height:1.2}
@@ -243,8 +246,10 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 .ftab tr.tadd td{border-bottom:0;padding-top:8px}
 .ftab tr.tadd input{width:100%;background:var(--fill);padding:7px 12px;border-radius:10px}
 .ftab .sempty{text-align:center;color:var(--sub);padding:24px 8px;border-bottom:0}
-#left .ptog,#sheet .ptog{left:10px}
-#left>.phead,#sheet>.phead{padding-left:54px}
+#sheet .ptog{left:10px}
+#left .ptog{right:12px}
+#left>.phead{padding-left:24px;padding-right:50px}
+#sheet>.phead{padding-left:54px}
 #app:has(#left.cl) #sheet .ptog{left:52px}
 #app:has(#left.cl) #sheet>.phead{padding-left:96px}
 #app:has(#left.cl) .ctab-s,#app:has(#left.cl) .peekic.pl.low,#app:has(#left.cl) #sheet .peekic{left:52px}
@@ -252,12 +257,12 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 #app:has(#left.cl) #sheet .peekbox>.phead{padding-left:96px}
 
 /* 접힌 패널 아이콘과 옆 화면의 글자가 겹치지 않게 비켜 줌 */
-#app:has(#sheet.cl) .bhead,#app.m-tl:has(#left.cl) .bhead{left:58px}
-#app.m-story:has(#left.cl):has(#sheet.cl) .bhead{left:100px}
+#app.m-story:has(#left.cl) .bhead:not(.frprof){left:62px}
 #app:has(#left.cl):not(.m-story) #mid .mbar,#app.m-story:has(#sheet.cl) #mid .mbar{padding-left:58px}
 #app.m-story:has(#left.cl):has(#sheet.cl) .wbhead{padding-left:80px}
 .lsh small,.lchip small,.crow small,.fold small{font-size:.84em}
-.lbh small,.lsh small{margin-left:1px;color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums}
+.lbh small{order:1;margin-left:auto;padding-left:6px}
+.lbh small,.lsh small{color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums}
 .lbh .cbtn,.lsh .cbtn,.lbh .cslot{width:26px;padding:0;flex:none;margin:0}
 .lbh .cslot{height:24px;min-width:0;min-height:0;display:inline-flex;align-items:center;justify-content:center}
 .lbh .sp,.lsh .sp{flex:1}
@@ -274,7 +279,7 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 
 /* 구상 보드 위쪽: 목표 줄이 있을 때 접힌 패널 아이콘을 보드 머리 줄(인물 이름 · 전체 화면 버튼)과 같은 높이로 */
 /* 왼쪽 목록: 글자 모양 (이름 | 이름 | 이름) */
-.ltext .lchips{gap:6px 0;padding:4px 2px 6px 3px}
+.ltext .lchips{padding:4px 0 0 8px}
 .ltext .lchip,.ltext .lchip:hover,.ltext .lchip.act{background:none;box-shadow:none;padding:0;border-radius:0;gap:0;color:var(--ink);line-height:1.5}
 .ltext .lchip.fill{flex:0 1 auto}
 .ltext .lchip .eic,.ltext .lchip small{display:none}
@@ -287,22 +292,23 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 .ltext .lchip.act .cn::after{width:14px}      /* 고른 인물: 이름 아래 짧은 밑줄 */
 .ltext .lchip.emp .cn{opacity:.55}
 .ltext .lsub{border-left-color:color-mix(in srgb,var(--line) 70%,transparent)}
-.lgrave .lbh b{color:var(--sub)}
 body.drawer #left{left:0;width:var(--lw)}
 
 /* 왼쪽 인물 · 설정 목록: 묶음 제목은 작게 · 이름은 바탕체 · 버튼은 마우스를 올릴 때만 */
-#left .lbh>b{color:var(--sub)}
-#left .lwork .lbh>b,#left .lnone .lbh>b{color:var(--ink)}
+#left .lbh>b{color:var(--sub);font-size:var(--td-xs);font-weight:400}
+#left :is(.lwork,.lnone:not(.lgrave)) .lbh>b{color:var(--ink);font-size:var(--td-md)}
 #left .ltext .lchip .cn{font-family:var(--fr-story);font-size:14px}
 #left :is(.lbh,.lsh) .cbtn{opacity:0;transition:opacity .15s}
 #left :is(.lbh,.lsh):hover .cbtn,#left :is(.lbh,.lsh) .cbtn:focus-visible{opacity:.8}
 #left .lsh .fn{font-size:11.5px;color:var(--sub)}
 .bcnt .useg{margin-left:8px}
+.frwho>.bcnt{display:flex;margin:12px 0 0 -10px}
+.frwho>.bcnt .useg{margin-left:0}
 #left :is(input,textarea,[contenteditable]),.bhead :is(input,textarea){user-select:text;-webkit-user-select:text}
 
 /* 왼쪽 목록: 인물이 생겨도 '＋ 새 인물'이 늘 보이게 */
-.lboard .fadd.lmore{display:block;font-family:inherit;font-weight:inherit;font-style:inherit;line-height:inherit;color:var(--acc);background:none;border:0;padding:2px 6px;margin:2px 0 4px;border-radius:5px;cursor:pointer;opacity:.75}
-.lboard .fadd.lmore:hover{opacity:1;background:var(--fill)}
+.lboard .fadd.lmore{display:block;font:inherit;color:var(--sub);background:none;border:0;padding:4px 8px;margin:2px 0 0 8px;border-radius:var(--td-rs);cursor:pointer}
+.lboard .fadd.lmore:hover{color:var(--ink);background:var(--n-hov)}
 
 /* 옆 목록이 접혀 있으면 창 가장자리와도 같은 틈 */
 body:not(.full) #app:is(.m-graph,.m-wiki,.m-tl) #mid,
@@ -311,12 +317,12 @@ body:not(.full) #app.m-story:has(#left.cl):has(#sheet.cl) #mid,
 body:not(.full) #app.m-story:has(#left.cl) #sheet:not(.cl){margin-left:8px}
 
 /* 왼쪽 목록 */
-.lboard{border-bottom:0;margin:0 10px 10px}
+.lboard{border-bottom:0;margin:0 24px 20px}
 #left .ltext .lchip{padding:4px 8px;border-radius:6px;transition:background .12s}
 #left .ltext .lchip:hover{background:var(--n-hov)}
 #left .ltext .lchip::before{content:none}      /* 이름 사이 세로줄 대신 여백으로 나눔 */
 #left .ltext .lchip:hover .cn{transform:none;color:inherit}
-#left .ltext .lchips{gap:2px}
+#left .ltext .lchips{gap:2px 8px}
 #left .ltext .lchip.act{background:var(--n-on)}
 #left .ltext .lchip.act .cn{font-weight:700;color:var(--ink)}
 #left .ltext .lchip.act .cn::after{content:none}

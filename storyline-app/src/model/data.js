@@ -8,7 +8,7 @@ const OLD_KIND_COL={scene:'#4f7cff',line:'#e08a00',memo:'#2e9e6b'};
 // 보드 배경: [키, 이름, 색, 어두운 색인지]
 const BOARDS=[['','테마 기본',null,false],['paper','미색','#efede8',false],['cork','코르크','#e2c99a',false],['mint','민트','#d9eadf',false],['sky','하늘','#d9e7f4',false],['lav','라벤더','#e4def2',false],['pink','핑크','#f3dfe6',false],['white','흰색','#ffffff',false],['slate','슬레이트','#2b2f36',true],['ink','먹색','#131315',true]];
 const HOTKEYS=['','1','2','3','4','5','6','7','8','9','0','B','D','E','G','J','K','L','O','P','T','U'];      // ⌘+키 (⌘A/C/V/X/Z/S/N/F/R/W/Q/M/H 등 기본 단축키와 겹치는 글자는 뺌)
-const NOTE_W={s:230,m:300,l:400},NOTE_MINH={s:0,m:190,l:290};
+const NOTE_W={s:230,m:340,l:420},NOTE_MINH={s:0,m:190,l:290};
 const defKinds=()=>[{id:'scene',name:'장면 · 대사',color:'#fff1a6',icon:'▣',key:'1'},{id:'memo',name:'메모',color:'#b9ecd2',icon:'✎',key:'2',dest:'wiki'}];
 /* 분류마다 가는 곳: 'draft'(원고 — 타임라인 · 원고 내보내기) · 'wiki'(위키 — features/wiki.js). 정하지 않은 예전 분류는 '메모'만 위키 */
 const kindDest=k=>k?(k.dest==='wiki'||k.dest==='draft'?k.dest:(k.id==='memo'?'wiki':'draft')):'draft';

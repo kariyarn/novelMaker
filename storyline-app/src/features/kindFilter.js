@@ -17,7 +17,7 @@ function kindFilterBtn(){
     on.length?`분류 ${on.length}/${S.kinds.length}`:'분류',h('span',{class:'caret'},'▾'));
   return b;
 }
-/* 보드마다 새 포스트잇 기본 분류: 인물 · 설정 · 미분류 보드에서 더블클릭 · ⌘N · 집중 모드로 만들 때 (설정 → 글쓰기 · 이 작품에만) */
+/* 보드마다 새 카드 기본 분류: 인물 · 설정 · 미분류 보드에서 더블클릭 · ⌘N · 집중 모드로 만들 때 (설정 → 글쓰기 · 이 작품에만) */
 const NEWKIND_DEF={char:'scene',setting:'memo',none:'memo'};
 const placeOf=key=>{const e=charById(key);return e?(e.kind==='setting'?'setting':'char'):'none'};
 function defKindFor(key){

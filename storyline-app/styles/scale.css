@@ -24,7 +24,6 @@ select.seg2,
 .wkstat button,
 .phead>b,
 .phead>button.quiet,
-.lbh>b,
 .wkrow,
 .wkcard .s,
 #toast{font-size:var(--td-sm)!important}
@@ -40,8 +39,8 @@ select.seg2,
 .sgh>span,
 #top .brand{font-size:var(--td-md)}
 
-/* 작은 제목 (16) · 큰 제목 (20) */
-.wbhead>b,.frnm>b,.tlcol .tlhead input{font-size:var(--td-lg)}
+/* 작은 제목 (16) · 큰 제목 (20) · 보드의 인물 이름만 24 (timeline.css .frnm) */
+.wbhead>b,.tlcol .tlhead input{font-size:var(--td-lg)}
 .mtitle,#mbox>h3,.wkot,.wktitle{font-size:var(--td-xl)!important;letter-spacing:-.02em}
 
 /* 굵기 3단계: 400 본문 · 500 버튼 · 700 제목 (600 · 650 은 700 으로) */

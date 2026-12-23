@@ -9,6 +9,8 @@
    !important 는 인라인 값이나 상태 표시를 꼭 이겨야 하는 곳에만 (test/css.test.js 가 개수를 지킴) */
 /* 글꼴: Pretendard (SIL OFL · styles/fonts) — 맥 · Windows · 웹 · 폰에서 같은 글자로 보이게 앱에 넣어 둠. 포스트잇 창도 같이 씀 */
 @font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url("fonts/PretendardVariable.woff2") format("woff2")}
+/* 내가 쓴 글: Noto Serif KR (SIL OFL) 보통 굵기만 · 한글 · 기호만 (한자는 기기 글꼴로) */
+@font-face{font-family:"Noto Serif KR App";font-weight:400;font-style:normal;font-display:swap;src:url("fonts/NotoSerifKR-Regular.woff2") format("woff2")}
 
 /* 글자 크기는 세 가지만: 제목 · 본문 · 작은 글 */
 /* 공통 값 */
@@ -18,6 +20,7 @@
   --blur:rgba(245,245,247,.78);--pm:72%;--r:12px;--ease:cubic-bezier(.2,.7,.2,1);--r-s:7px;--r-m:10px;--r-l:14px;--r-xl:20px;--g1:4px;--g2:8px;--g3:12px;
   --g4:16px;--ic:16px;--t-small:.84em;--t-title:1.06em;
   --fr-story:var(--ff,-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif);
+  --story:"Noto Serif KR App","Noto Serif KR","Batang","AppleMyungjo",serif;      /* 카드 · 원고처럼 내가 쓴 글 (설정의 글꼴을 따라감 · settings.js) */
   --fr-note:#fff3b8;--fr-x:rgba(210,69,59,.75);--n-line:color-mix(in srgb,var(--ink) 10%,transparent);
   --n-line2:color-mix(in srgb,var(--ink) 17%,transparent);--n-hov:color-mix(in srgb,var(--ink) 5%,transparent);
   --n-on:color-mix(in srgb,var(--ink) 9%,transparent);--n-float:0 0 0 1px var(--n-line),0 2px 4px rgba(0,0,0,.04),0 12px 28px -8px rgba(0,0,0,.16);
@@ -49,18 +52,18 @@ html,body{height:100%;margin:0}
 .dk-zoom .zlbl{background:transparent;min-width:3.4em;padding-left:4px;padding-right:4px;color:var(--sub);font-variant-numeric:tabular-nums}
 :where(.dk-zoom) .zlbl:hover{color:var(--acc);background:var(--fill2)}
 html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
-.dk .kcard:not(.board) .kbub{--bf:rgba(255,255,255,.09);--bc:#cfcfd4}
-.dk .kcard:not(.board) .kbub.k-ex{--bc:#ff8a73}
-.dk .kcard:not(.board) .kbub.k-q{--bc:#7fb0ff}
-.dk .kcard:not(.board) .kbub.k-qe{--bc:#c79bff}
-.dk .kcard:not(.board) .kbub.k-th{--bc:#b4a9ff}
-.dk .kcard:not(.board) .kbub.k-ge{--bc:#ff9d8a}
-.dk .kcard:not(.board) .kbub.k-eq{--bc:#7fd6d0}
-.dk.hl-raised .kcard:not(.board) .kb{background:rgba(255,255,255,.1)}
-.dk.hl-raised .kcard:not(.board) .kbi{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-.dk.hl-raised .kcard:not(.board) .hl{text-shadow:0 1px 1px rgba(0,0,0,.55)}
-.dk.hl-inset .kcard:not(.board) .kb{background:rgba(0,0,0,.3)}
-.dk.hl-inset .kcard:not(.board) .hl{text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+.dk .kcard .kbub{--bf:rgba(255,255,255,.09);--bc:#cfcfd4}
+.dk .kcard .kbub.k-ex{--bc:#ff8a73}
+.dk .kcard .kbub.k-q{--bc:#7fb0ff}
+.dk .kcard .kbub.k-qe{--bc:#c79bff}
+.dk .kcard .kbub.k-th{--bc:#b4a9ff}
+.dk .kcard .kbub.k-ge{--bc:#ff9d8a}
+.dk .kcard .kbub.k-eq{--bc:#7fd6d0}
+.dk.hl-raised .kcard .kb{background:rgba(255,255,255,.1)}
+.dk.hl-raised .kcard .kbi{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.dk.hl-raised .kcard .hl{text-shadow:0 1px 1px rgba(0,0,0,.55)}
+.dk.hl-inset .kcard .kb{background:rgba(0,0,0,.3)}
+.dk.hl-inset .kcard .hl{text-shadow:0 -1px 0 rgba(0,0,0,.6)}
 .dk-b.dk-on{background:var(--fill2);color:var(--ink)}
 @media (hover:none) and (pointer:coarse){
   /* 터치 화면(아이패드 등): 손가락으로 누르기 쉽게 버튼을 조금 크게 · 마우스를 올려야 보이던 버튼은 늘 흐리게 보이게 */

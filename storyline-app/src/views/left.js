@@ -146,7 +146,7 @@ function renderLeft0(p){
   if(UIP.cl.left&&UI.peek!=='left'){p.append(h('button',{class:'ctab ctab-l',onmouseenter:()=>peekSoon('left'),onfocus:()=>startPeek('left',true),title:UI.mode==='tl'?'화 목록 펴기':'인물 · 설정 목록 펴기',onclick:()=>toggleCl('left')},icon(UI.mode==='tl'?'list':'sheet')));return}
   if(UI.mode==='tl')return renderEpisodeList(p);
   const addBtn=h('button',{class:'cbtn','data-pop':'1',title:'더 보기',onclick:()=>popMenu(addBtn,[{label:'설정 표로 보기',fn:()=>openFolderTable()},'sep',{label:'모든 폴더 펴기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=false});saveUIP();renderLeft()}},{label:'모든 폴더 접기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=true});saveUIP();renderLeft()}}])},'⋯');
-  p.append(h('div',{class:'phead'},h('b',{title:'인물 · 설정'},'인물·설정'),h('span',{class:'sp'}),h('button',{class:'cbtn',title:'설정 표로 한눈에 보기',onclick:()=>openFolderTable()},'▦'),addBtn,ptog('left')));
+  p.append(h('div',{class:'phead'},h('b',{title:'인물 · 설정'},'인물 · 설정'),h('span',{class:'sp'}),h('button',{class:'cbtn',title:'설정 표로 한눈에 보기',onclick:()=>openFolderTable()},'▦'),addBtn,ptog('left')));
   const q=nameKey(UI.lq||'');
   const find=h('input',{class:'lfind',placeholder:'이름으로 찾기',value:UI.lq||'',oninput:e=>{UI.lq=e.target.value;clearTimeout(renderLeft.t);renderLeft.t=setTimeout(()=>{const pos=e.target.selectionStart;renderLeft();const i=document.querySelector('#left .lfind');if(i){i.focus();i.setSelectionRange(pos,pos)}},180)}});
   p.append(h('div',{class:'lfwrap'},find));
@@ -202,7 +202,7 @@ function renderLeft0(p){
   };
   const board=(key,title,count,acts,body,drop)=>{
     const open=q?true:!UIP.fo[key];
-    const head=h('div',{class:'lbh',title:open?'눌러서 접기':'눌러서 펴기',onclick:()=>{if(q)return;UIP.fo[key]=open;saveUIP();renderLeft()}},h('span',{class:'car'},open?'▾':'▸'),h('b',{},title),h('small',{},count),h('span',{class:'sp'}),...acts);
+    const head=h('div',{class:'lbh'+(open?'':' shut'),title:open?'눌러서 접기':'눌러서 펴기',onclick:()=>{if(q)return;UIP.fo[key]=open;saveUIP();renderLeft()}},h('span',{class:'car'},open?'▾':'▸'),h('b',{},title),h('small',{},count),h('span',{class:'sp'}),...acts);
     const el=h('div',{class:'lboard'},head,...(open?body():[]));
     if(drop)dropOn(el,()=>DRAGE||DRAGF,drop);
     return el;
@@ -219,7 +219,7 @@ function renderLeft0(p){
       (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'인물 메뉴',onclick:stop(()=>popMenu(mb,[
         {label:'새 인물',fn:()=>addEntity('char')},{label:'새 폴더',fn:()=>addFolder()},'sep',
         {label:'인물 폴더 모두 펴기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),true)},{label:'인물 폴더 모두 접기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),false)}]))},'⋯');return mb})()],
-    ()=>[rootChars.length?h('div',{class:'lchips'},...rootChars.map(chip)):(!rootFolders.length?h('div',{class:'fhint'},'아직 인물이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('char'))},'＋ 새 인물')):null),...rootFolders.map(f=>sub(f,1)),(rootChars.length||rootFolders.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('char'))},'＋ 새 인물'):null].filter(Boolean),      // 인물이 생겨도 '새 인물'이 늘 보이게 (제목 줄 아이콘은 마우스를 올려야 보임)
+    ()=>[rootChars.length?h('div',{class:'lchips'},...rootChars.map(chip)):(!rootFolders.length?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('char'))},'새 인물'):null),...rootFolders.map(f=>sub(f,1)),(rootChars.length||rootFolders.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('char'))},'새 인물'):null].filter(Boolean),      // 인물이 생겨도 '새 인물'이 늘 보이게 (제목 줄 아이콘은 마우스를 올려야 보임)
     ()=>{if(DRAGE){const c=charById(DRAGE);DRAGE=null;dragOn(false);if(c)act(()=>{delete c.folder})}else if(DRAGF){const id=DRAGF;DRAGF=null;dragOn(false);moveFolder(id,null)}}));
   // 설정: 기본 설정 폴더(그 안의 폴더는 더 작은 판)
   const sf=folderById('f_setting');
@@ -229,11 +229,11 @@ function renderLeft0(p){
         h('button',{class:'cbtn mk',title:'새 폴더',onclick:stop(()=>addFolder(sf.id))},icon('folderplus')),
         h('button',{class:'cbtn',title:'표로 보기',onclick:stop(()=>openFolderTable(sf.id))},'▦'),
         (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'폴더 메뉴',onclick:stop(()=>folderMenu(sf,mb))},'⋯');return mb})()],
-      ()=>[items.length?h('div',{class:'lchips'},...items.map(chip)):(!subs.length?h('div',{class:'fhint'},q?'일치하는 항목이 없어요':['아직 설정이 없어요 · ',h('button',{class:'fadd',onclick:stop(()=>addEntity('setting',sf.id))},'＋ 새 설정 노트')]):null),...subs.map(f=>sub(f,1)),(items.length||subs.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('setting',sf.id))},'＋ 새 설정 노트'):null].filter(Boolean),
+      ()=>[items.length?h('div',{class:'lchips'},...items.map(chip)):(!subs.length?q?h('div',{class:'fhint'},'일치하는 항목이 없어요'):h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('setting',sf.id))},'새 설정 노트'):null),...subs.map(f=>sub(f,1)),(items.length||subs.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('setting',sf.id))},'새 설정 노트'):null].filter(Boolean),
       ()=>{if(DRAGE){const c=charById(DRAGE);DRAGE=null;dragOn(false);if(c)act(()=>{c.folder=sf.id})}else if(DRAGF){const id=DRAGF;DRAGF=null;dragOn(false);moveFolder(id,sf.id)}}))}
   // 미분류: 어느 인물·설정에도 안 이어진 카드
   if(!q&&S.work)wrap.insertBefore(h('div',{class:'lboard lwork'+(UI.sel==='work'?' act':''),title:'소설 전체의 컨셉 · 목표 · 연재 진행 · 아이디어',onclick:()=>{if(UI.mode!=='story'){UI.mode='story'}setSel('work')}},
-    h('div',{class:'lbh'},h('span',{class:'car'},''),h('b',{},EM('📖 ','book'),'작품 노트'),h('small',{},workProgText(S.work)))),wrap.firstChild);
+    h('div',{class:'lbh'},h('span',{class:'car'},''),h('b',{},'작품 노트'),h('small',{},workProgText(S.work)))),wrap.firstChild);
   if(!q)wrap.append(h('div',{class:'lboard lnone'+(UI.sel==='none'?' act':''),title:'어느 인물·설정에도 연결되지 않은 카드',onclick:()=>setSel('none')},
     h('div',{class:'lbh'},h('span',{class:'car'},''),h('b',{},'미분류'),h('small',{},boardCards('none').length+'장'))));
   // 무덤: 기한이 지났거나 폐기한 카드 (features/grave.js) — 있을 때만
