@@ -1284,6 +1284,34 @@ test('첫 화면: 한 줄 쓰면 첫 포스트잇 · 예시는 비워지고 · �
   }finally{await browser.close();srv.close()}
 });
 
+test('쓰는 중에 다른 기기 글이 도착해도: 쓰던 칸이 닫히지 않고 · 손을 떼면 받은 카드가 보이고 · 쓴 글도 그대로', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    const p=A.page;await login(p);await appReady(p);await skipTour(p);
+    await p.evaluate(()=>appShell.sync.now());
+    const D=sb.db('u1'),k=[...D.files.keys()].find(x=>/\/storyline\.json$/.test(x)),o=JSON.parse(D.files.get(k).content);
+    o.cards.push({...o.cards[0],id:'remote1',text:'다른 기기에서 쓴 카드'});sb.setFile('u1',k,JSON.stringify(o));
+    const f0=sb.fetch;let got=0;      // 받는 데 1초 걸리는 서버
+    sb.fetch=async(u,x)=>{const r=await f0(u,x);if(u.includes('/sl_files')){got=1;await new Promise(ok=>setTimeout(ok,1000))}return r};
+    const done=p.evaluate(()=>{lastInputAt=0;return appShell.sync.check().then(()=>true)});
+    while(!got)await p.waitForTimeout(20);
+    await p.locator('.kcard.board').first().dblclick();
+    for(let i=0;i<20;i++){await p.keyboard.type('가');await p.waitForTimeout(80)}
+    await done;
+    assert.equal(await p.evaluate(()=>document.activeElement.tagName),'TEXTAREA');
+    await p.keyboard.type('나');
+    await p.keyboard.press('Escape');await p.evaluate(()=>{document.activeElement.blur()});
+    await p.waitForFunction(()=>S.cards.some(c=>c.id==='remote1'),null,{timeout:8000});
+    assert.ok(await p.evaluate(()=>S.cards.some(c=>c.text.includes('가'.repeat(20)+'나'))));
+    assert.equal(await p.evaluate(()=>(S.syncConflicts||[]).length),0);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('Delete 키: 고른 포스트잇 지우기 (글이 있으면 확인) · 글 쓰는 중에는 글자만 · 되돌리기 · 여러 장', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

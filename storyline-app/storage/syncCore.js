@@ -61,7 +61,9 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
         out[rel]=L;return;
       }
       if(remoteCh&&Rs&&(!localCh||L==null)){      // 받기
-        store.syncWrite(rel,await blob(Rs,rel));base[rel]=Rs;res.pulled.push(rel);
+        const text=await blob(Rs,rel),d2=look(rel);
+        if(d2.Ls!==Ls)return step(d2);      // 받는 사이에 이 기기에서 썼음: 덮으면 방금 쓴 카드가 사라짐 → 다시 보고 합침 (받은 글은 cache 에 있어 바로)
+        store.syncWrite(rel,text);base[rel]=Rs;res.pulled.push(rel);
         const after=store.syncRead(rel);if(after!=null&&sha(after)!==Rs)out[rel]=after;      // 작품 목록처럼 합친 결과가 다르면 올림
         return;
       }
