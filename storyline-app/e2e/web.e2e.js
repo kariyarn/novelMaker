@@ -1312,6 +1312,26 @@ test('쓰는 중에 다른 기기 글이 도착해도: 쓰던 칸이 닫히지 �
   }finally{await browser.close();srv.close()}
 });
 
+test('양옆 목록을 접어도: 펴는 버튼이 다른 버튼을 덮지 않음 (화면마다 · 넓은 창 · 태블릿 폭)', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    const p=A.page;await login(p);await appReady(p);await skipTour(p);
+    await p.evaluate(()=>{UIP.cl.left=true;togglePool();renderAll()});
+    for(const width of [1400,820])for(const go of ["goMode('all')","goMode('story')","goMode('tl')","goMode('graph')","goMode('wiki')","goWikiEnt(S.characters[0].id)"]){
+      await p.setViewportSize({width,height:900});await p.evaluate(go);await p.waitForTimeout(250);
+      const hit=await p.evaluate(()=>{const box=e=>e.getBoundingClientRect(),see=e=>box(e).width>3&&getComputedStyle(e).visibility!=='hidden';
+        const tabs=[...document.querySelectorAll('.ctab')].filter(see),bs=[...document.querySelectorAll('#mid button,#mid input,#mid select')].filter(see),out=[];
+        for(const t of tabs)for(const b of bs){const x=box(t),y=box(b);if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>4&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>4)out.push(t.title+' × '+(b.title||b.textContent||b.placeholder))}
+        return out});
+      assert.deepEqual(hit,[],`${width}px ${go}`);
+    }
+  }finally{await browser.close();srv.close()}
+});
+
 test('Delete 키: 고른 포스트잇 지우기 (글이 있으면 확인) · 글 쓰는 중에는 글자만 · 되돌리기 · 여러 장', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

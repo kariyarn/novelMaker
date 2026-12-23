@@ -233,18 +233,21 @@ function renderGraph(m){
       if(n.id===sel1||hit||n.id===hov){ctx.globalAlpha=appear;ctx.lineWidth=2;ctx.strokeStyle=n.id===hov&&n.id!==sel1&&!hit?col.ink:col.acc;ctx.stroke()}});
     // 이름: 큰 노드부터, 겹치지 않는 것만 (강조된 노드는 항상)
     ctx.font='650 11px -apple-system,"Apple SD Gothic Neo",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-    const rects=[],circleIn=style==='circle',few=nodes.length<=14;
+    const rects=[],circleIn=style==='circle',few=nodes.length<=14,dots=nodes.map(n=>[X(n.x),Y(n.y),Math.max(2.5,n.r*k),n.id]);
     nodes.slice().sort((a,b)=>b.n-a.n).forEach(n=>{const lab=n.id===hov||n.id===centerId||[...n.e.name].length<=12?n.e.name:[...n.e.name].slice(0,11).join('')+'…';      // 긴 이름은 줄여서 (마우스를 올리면 전체)
       const rr=Math.max(2.5,n.r*k),px=X(n.x),py=Y(n.y),w=ctx.measureText(lab).width;
       const must=(nb&&nb.has(n.id))||matches(n)||n.id===centerId||n.id===hov;
       let inside=false;if(circleIn&&w+6<=rr*2){inside=true}
-      const ly=inside?py:py+rr+9,rc=[px-w/2-3,ly-8,px+w/2+3,ly+8];
-      let ok=inside||must||(few&&k>.35)||(k>.5&&!rects.some(r=>rc[0]<r[2]&&rc[2]>r[0]&&rc[1]<r[3]&&rc[3]>r[1]));
+      const at=(x,y)=>[x-w/2-3,y-8,x+w/2+3,y+8],free=r=>!rects.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+      let lx=px,ly=inside?py:py+rr+9,rc=at(lx,ly),room=inside||free(rc);
+      if(!room)for(const [x,y] of [[px,py-rr-9],[px+rr+w/2+5,py],[px-rr-w/2-5,py]]){const r=at(x,y);      // 아래가 막히면 위 · 옆에 (다른 노드 위는 피함)
+        if(free(r)&&!dots.some(d=>d[3]!==n.id&&d[0]+d[2]>r[0]&&d[0]-d[2]<r[2]&&d[1]+d[2]>r[1]&&d[1]-d[2]<r[3])){lx=x;ly=y;rc=r;room=true;break}}
+      let ok=must||(few&&k>.35)||inside||(k>.5&&room);
       if(px<-80||px>Wd+80||py<-40||py>Hh+40)ok=false;if(!ok)return;
       if(!inside)rects.push(rc);
       ctx.globalAlpha=(nb&&!nb.has(n.id)?.25:(qs&&!matches(n)?.3:1))*appear;
-      if(inside){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2.5;ctx.strokeText(lab,px,ly);ctx.fillText(lab,px,ly)}
-      else{ctx.strokeStyle=col.bg;ctx.lineWidth=3;ctx.strokeText(lab,px,ly);ctx.fillStyle=col.ink;ctx.fillText(lab,px,ly)}});
+      if(inside){ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2.5;ctx.strokeText(lab,lx,ly);ctx.fillText(lab,lx,ly)}
+      else{ctx.strokeStyle=col.bg;ctx.lineWidth=3;ctx.strokeText(lab,lx,ly);ctx.fillStyle=col.ink;ctx.fillText(lab,lx,ly)}});
     if(style!=='circle'){      // 관계 라벨: 항상 보기 · 가리킨 선 · 고르거나 가리킨 사람의 선 · 크게 확대했을 때
       ctx.font='650 10.5px -apple-system,"Apple SD Gothic Neo",sans-serif';
       const pills=(x,y,ks)=>{const ts=ks.map(relT).filter(Boolean),ws=ts.map(t=>ctx.measureText(t.l).width+12);let x0=x-(ws.reduce((a,b)=>a+b,0)+3*(ts.length-1))/2;      // 관계가 여럿이면 나란히
@@ -260,9 +263,11 @@ function renderGraph(m){
     ctx.globalAlpha=1;
   }
   function bounds(){const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),R=Math.max(...nodes.map(n=>n.r))+(style==='node'?26:10);return {x0:Math.min(...xs)-R,x1:Math.max(...xs)+R,y0:Math.min(...ys)-R,y1:Math.max(...ys)+R}}
+  const barH=()=>{const b=wrap.querySelector('.gbar2');return b?Math.max(0,box.getBoundingClientRect().bottom-b.getBoundingClientRect().top):0};
   function stepView(){
     if(!nodes.length)return false;
-    if(auto){const b=bounds(),tk=Math.min(Math.min(Wd/(b.x1-b.x0+60),Hh/(b.y1-b.y0+60)),style==='circle'?1.6:1.5),tx=(b.x0+b.x1)/2,ty=(b.y0+b.y1)/2;
+    if(auto){const b=bounds(),bot=barH(),tk=Math.min(Math.min(Wd/(b.x1-b.x0+60),(Hh-bot)/(b.y1-b.y0+60)),style==='circle'?1.6:1.5),tx=(b.x0+b.x1)/2,ty=(b.y0+b.y1)/2+bot/2/view.k;      // 아래 재생 막대에 가리는 높이는 빼고 맞춤
+     
       view.cx+=(tx-view.cx)*.12;view.cy+=(ty-view.cy)*.12;view.tk=tk}
     if(view.tc&&!auto){view.cx+=(view.tc[0]-view.cx)*.14;view.cy+=(view.tc[1]-view.cy)*.14;if(Math.hypot(view.tc[0]-view.cx,view.tc[1]-view.cy)<.5)view.tc=null}
     const dk=view.tk-view.k;

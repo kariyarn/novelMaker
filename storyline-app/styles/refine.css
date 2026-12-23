@@ -108,7 +108,7 @@ body.slide .panel{overflow:hidden}
 #app.m-story:has(#sheet.cl) #mid>.tlhint{padding-left:58px}
 #app:has(#left.cl):not(.m-story) #mid .mbar,#app.m-story:has(#sheet.cl) #mid .mbar{padding-left:58px}
 #app:has(#pool.cl) .bfull{right:56px}
-#app:has(#pool.cl) #mid .mbar{padding-right:58px}
+#app:has(#pool.cl) #mid :is(.mbar,.wkcrumb){padding-right:58px}      /* 위키도: 접힌 목록 버튼이 내보내기 · ⋯ 를 덮던 것 */
 /* 글자 크기는 세 가지만: 제목 · 본문 · 작은 글 */
 :root{--t-small:.84em;--t-title:1.06em}
 .muted,.fl,.sgh,.glab,.robadge,.chip,.kchip,.placed,.ptitle,.tlab,.psum,.bhead .muted,.srow .sl .muted,.phead .muted{font-size:var(--t-small)}

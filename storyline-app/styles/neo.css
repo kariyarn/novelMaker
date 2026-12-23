@@ -52,7 +52,7 @@
 :root.neo .panel.cl .ctab{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root.neo .panel.cl .ctab:hover{background:var(--n-on);color:var(--ink)}
 :root.neo .panel.cl :is(.ctab-l,.ctab-s){left:16px}
-:root.neo #app.m-tl2 .panel.cl :is(.ctab-l,.ctab-r){top:7px}
+:root.neo #app:is(.m-tl2,.m-wiki) .panel.cl :is(.ctab-l,.ctab-r){top:7px}
 :root.neo .panel.cl .ctab-r{right:16px}
 :root.neo .ptog:hover{background:var(--n-on);color:var(--ink)}
 :root.neo .peekbox{box-shadow:var(--n-float)}
