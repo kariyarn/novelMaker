@@ -48,7 +48,7 @@ function kcard(card,mode,opt={}){
   const mir=h('div',{class:'kmir','aria-hidden':'true'});hlFill(mir,card.text||'');
   const blk=h('div',{class:'kblk'},h('div',{class:'kbi'}));
   const wrap=h('div',{class:'kwrap'},blk,mir,ta);
-  ta.addEventListener('input',()=>{hlFill(mir,ta.value);hlBlocks(wrap);if(mir.scrollTop!==ta.scrollTop){mir.scrollTop=ta.scrollTop;blk.firstChild.style.transform=`translateY(${-mir.scrollTop}px)`}});      // 글을 고친 뒤에도 두 층의 스크롤을 맞춤 (한글 조합 중 포함)
+  ta.addEventListener('input',()=>{hlFill(mir,ta.value);if(mode==='tl')frMarkCast(el,card);hlBlocks(wrap);if(mir.scrollTop!==ta.scrollTop){mir.scrollTop=ta.scrollTop;blk.firstChild.style.transform=`translateY(${-mir.scrollTop}px)`}});      // 글을 고친 뒤에도 두 층의 스크롤을 맞춤 (한글 조합 중 포함)
   ta.addEventListener('scroll',()=>{mir.scrollTop=ta.scrollTop;blk.firstChild.style.transform=`translateY(${-mir.scrollTop}px)`});      // 글자는 mir이 보여주므로 mir의 실제 스크롤 위치를 따라감
   if(card.pin)el.classList.add('pinned');
   if(isB){

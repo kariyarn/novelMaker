@@ -10,6 +10,16 @@ const frInitial=n=>{n=String(n||'').trim();return /^[가-힣]{3}$/.test(n)?n[1]:
 function frCast(ids){
   return h('span',{class:'frcast'},...ids.map(charById).filter(Boolean).map(c=>h('i',{style:`--c:${c.color}`,title:c.name,'data-ent':c.id},h('span',{class:'frci'},frInitial(c.name)),h('span',{class:'frcn'},c.name))));      // data-ent: 올리면 위키 엿보기 · 덜어낸 모양에서는 첫 글자 동그라미 대신 이름 + 인물 색 밑줄 (.frcn)
 }
+/* 타임라인 카드의 인물: 글 속 이름에 인물 색 밑줄(.wkc)을 긋고, 아래 줄의 같은 이름은 표시(.intx)해 둠 → 덜어낸 모양에서는 글에 없는 인물만 아래 줄에 남음
+   이름이 글에 있어도 연결을 끊은 인물은 긋지 않음 */
+function frMarkCast(el,card){
+  const row=el.querySelector('.frrow'),mir=el.querySelector('.kmir');if(!row||!mir)return;
+  const ids=eff(card),seen=new Set(),cast=frCast(ids);
+  mir.querySelectorAll('.wkn').forEach(n=>{const id=n.dataset.ent,on=ids.includes(id);n.classList.toggle('wkc',on);if(on){n.style.setProperty('--c',charById(id).color);seen.add(id)}});
+  cast.querySelectorAll('i').forEach(i=>i.classList.toggle('intx',seen.has(i.dataset.ent)));
+  row.querySelector('.frcast').replaceWith(cast);
+  row.classList.toggle('noc',seen.size===cast.children.length&&row.children.length===1);
+}
 /* 타임라인 카드를 새단장 모양으로: kcard(…,'tl') 를 만든 뒤 덧붙임 */
 function frCard(el,card,bar){
   el.classList.add('fr');
@@ -20,7 +30,7 @@ function frCard(el,card,bar){
   // 아래 줄: 인물 동그라미 + 갈래 표시 (원래 이름표 줄은 고르거나 고칠 때만 보임)
   const row=h('div',{class:'frrow'},frCast(eff(card)));
   const bb=bar.querySelector('.brbadge');if(bb)row.append(bb);
-  el.insertBefore(row,el.querySelector('.kfoot'));
+  el.insertBefore(row,el.querySelector('.kfoot'));frMarkCast(el,card);
   // 도구: 휴지통 대신 ↩ 빼기 · 폐기(무덤으로)
   const x=bar.querySelector(':scope>.x');
   const tools=[h('button',{class:'frbk',title:'오른쪽 목록으로 돌려놓기',onclick:e=>{e.stopPropagation();unplaceCard(card.id);toast('오른쪽 목록으로 돌려놨어요',{undo:true})}},'↩',h('span',{class:'frlb'},' 빼기')),

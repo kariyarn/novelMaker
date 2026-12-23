@@ -34,7 +34,7 @@ function footEl(card){
     more.addEventListener('pointerdown',e=>e.stopPropagation())}
   return h('div',{class:'kfoot'},...chips,more,add,nearTag(card));
 }
-function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
+function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.tl[data-id="${id}"]`).forEach(el=>frMarkCast(el,c));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
 async function delCard(id){
   const c=cardById(id);if(!c)return;
   const used=episodeOf(id),u=used?`${used.i+1}화에 사용 중`:'',pn=c.pin?'핀을 꽂은 중요한 카드':'';
