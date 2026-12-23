@@ -20,6 +20,8 @@
 :where(:root.plain) button.on{background:var(--ink);color:var(--bg)}      /* 기본 강조 버튼만 (탭 · 칩처럼 따로 정한 .on 은 그대로) */
 :root.plain .dk-b.dk-new,:root.plain .phsym .phsnew{background:var(--ink)!important;color:var(--bg)!important;box-shadow:none!important;filter:none!important}
 
+:root.plain .fracts .frsht.on{color:var(--bg)}      /* '시트 접기': 먹색 칸 위 글자가 안 보이던 것 */
+
 /* ---------- 2. 알약 → 글자 · 밑줄 ---------- */
 /* 고르는 버튼 묶음: 회색 통 · 떠 있는 흰 칸 대신 고른 것에 밑줄 */
 :root.plain .seg:not(.tabs){background:transparent!important;box-shadow:none!important;gap:8px!important;padding:0!important}
