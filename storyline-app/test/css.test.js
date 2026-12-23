@@ -1,6 +1,7 @@
 // CSS 정리 상태 지키기
 //   (1) 화면 코드(src · index.html · note) 어디에도 없는 클래스만 쓰는 선택자 = 지운 화면의 찌꺼기
 //   (2) 같은 맥락(@media 등) · 같은 선택자에서 뒤에 다시 적혀 덮이는 선언 = 읽는 사람만 헷갈리게 하는 죽은 줄
+//   (3) !important 는 정한 개수까지만 · 늘 켜져 있는 클래스를 앞에 붙여 이기지 않기 = 덧칠이 다시 쌓이는 것 막기
 // 실패하면 그 줄을 지우면 돼요. 클래스 이름을 'k-'+kind 처럼 이어 붙여 만들면 앞부분('k-')이 코드에 있으니 살아 있는 걸로 봐요
 const test=require('node:test');
 const assert=require('node:assert');
@@ -43,4 +44,16 @@ test('CSS: 같은 선택자에서 뒤에 덮이는 선언이 없음', ()=>{
     if(L&&(L.imp||!x.imp)&&!KEEP.has(L.d.prop+':'+L.d.value))bad.push(`${x.f}:${x.d.source.start.line} ${x.d.prop}:${x.d.value}  (덮음: ${L.f}:${L.d.source.start.line})`);
     if(!L||(x.imp&&!L.imp))last.set(x.key,x)}
   assert.deepEqual(bad,[]);
+});
+
+// 이기려고 !important 를 더하기 전에: 지는 쪽(부품 파일의 원래 줄)을 고치면 대개 필요 없음. 줄였으면 이 수도 같이 줄이기
+const MAX_IMPORTANT=20;
+test('CSS: !important 가 늘지 않음 · 늘 켜진 클래스를 앞에 붙이지 않음', ()=>{
+  const imp=[],pre=[];
+  for(const {f,root} of parsed){
+    root.walkDecls(d=>{if(d.important)imp.push(`${f}:${d.source.start.line} ${d.prop}`)});
+    root.walkRules(r=>{if(/(:root|html)\.neo\b|body\.tidy\b/.test(r.selector))pre.push(`${f}:${r.source.start.line} ${r.selector}`)});
+  }
+  assert.ok(imp.length<=MAX_IMPORTANT,`!important ${imp.length}개 (최대 ${MAX_IMPORTANT}개)\n`+imp.join('\n'));
+  assert.deepEqual(pre,[]);
 });

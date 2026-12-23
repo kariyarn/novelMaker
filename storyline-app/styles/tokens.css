@@ -1,0 +1,85 @@
+/* ============ 공통 값 ============
+   색 · 글자 크기 · 높이 · 모서리 · 그림자는 여기 값만 씀.
+   글자 5단계   --td-xs 12 · --td-sm 13 · --td-md 14 · --td-lg 16 · --td-xl 20  (설정의 글자 크기 14px 기준, 비율로 따라감)
+   높이 3단계   --td-hs 24 · --td-hm 28 · --td-hl 32
+   모서리 4단계 --td-rs 6 · --td-rm 8 · --td-rl 12 · --td-rx 16
+   그림자 3단계 --td-s1 카드 · --td-s2 떠 있는 막대 · 메뉴 · --td-s3 창
+
+   파일은 화면의 부품별로 나눔 (index.html 에 적힌 순서대로 읽힘). 고칠 때는 덧붙이지 말고 그 부품 파일의 원래 줄을 고침.
+   !important 는 인라인 값이나 상태 표시를 꼭 이겨야 하는 곳에만 (test/css.test.js 가 개수를 지킴) */
+/* 글꼴: Pretendard (SIL OFL · styles/fonts) — 맥 · Windows · 웹 · 폰에서 같은 글자로 보이게 앱에 넣어 둠. 포스트잇 창도 같이 씀 */
+@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url("fonts/PretendardVariable.woff2") format("woff2")}
+
+/* 글자 크기는 세 가지만: 제목 · 본문 · 작은 글 */
+/* 공통 값 */
+:root{
+  --bg:#f5f5f7;--panel:#ffffff;--side:#f2f2f5;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.09);--fill:rgba(0,0,0,.045);--fill2:rgba(0,0,0,.08);
+  --acc:#2f5b86;--acc-soft:rgba(47,91,134,.12);--seg:rgba(0,0,0,.06);--segon:#ffffff;--warn:#e5484d;--board:#efede8;--dot:rgba(0,0,0,.1);--card:#ffffff;
+  --blur:rgba(245,245,247,.78);--pm:72%;--r:12px;--ease:cubic-bezier(.2,.7,.2,1);--r-s:7px;--r-m:10px;--r-l:14px;--r-xl:20px;--g1:4px;--g2:8px;--g3:12px;
+  --g4:16px;--ic:16px;--t-small:.84em;--t-title:1.06em;
+  --fr-story:var(--ff,-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif);
+  --fr-note:#fff3b8;--fr-x:rgba(210,69,59,.75);--n-line:color-mix(in srgb,var(--ink) 10%,transparent);
+  --n-line2:color-mix(in srgb,var(--ink) 17%,transparent);--n-hov:color-mix(in srgb,var(--ink) 5%,transparent);
+  --n-on:color-mix(in srgb,var(--ink) 9%,transparent);--n-float:0 0 0 1px var(--n-line),0 2px 4px rgba(0,0,0,.04),0 12px 28px -8px rgba(0,0,0,.16);
+  --n-star:#d98a00;--shadow:0 0 0 1px var(--n-line);--fr-lift:0 0 0 1px var(--n-line);--br:color-mix(in oklab,#8e5bd8 80%,var(--ink));
+  --br-soft:color-mix(in srgb,var(--br) 14%,transparent)
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme]){--pm:84%;--pt:#37373d;--panel:#2c2c2e;--acc:#8fb4dc;--acc-soft:rgba(143,180,220,.18);--onacc:#0f2238;--seg:rgba(255,255,255,.1);--segon:#636366;--card:#2c2c2e}
+}
+:root[data-theme=contrast] body{font-weight:500}
+:root[data-theme=contrast] input:not(.flabel):not(.nm):not(.ghost):not([type=range]),
+:root[data-theme=contrast] select,
+:root[data-theme=contrast] textarea.fval,
+:root[data-theme=contrast] .shead textarea{border-color:rgba(0,0,0,.6)}
+:root[data-theme=contrast] .tlhead input,:root[data-theme=contrast] .tlmemo,:root[data-theme=contrast] .flabel{border-color:transparent}
+:root[data-theme=contrast] button:not(.on):not(.ico):not(.cbtn):not(.x):not(.sw):not(.chip):not(.quiet):not(.ctab):not(.tbtn):not(.addcol):not(.kadd):not(.dk-new,.pkchip,.sfc,.wkmb,.modebtn,.tabs button,.zpchips button){box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+:root[data-theme=contrast] .seg button{box-shadow:none}
+:root[data-theme=contrast] .tbtn.on{box-shadow:0 0 0 2px var(--acc)}
+:root[data-theme=contrast] .kcard.tl,:root[data-theme=contrast] .tlcol{border:1.5px solid #000}
+:root[data-theme=contrast] .ktext::placeholder{color:rgba(0,0,0,.65)}
+html,body{height:100%;margin:0}
+.dk-b.dk-zen{padding-left:9px;padding-right:9px}
+.dk-b{display:inline-flex;align-items:center;gap:6px;background:transparent;padding:6px 10px;font-size:.9em;color:var(--ink)}
+.dk-b:hover{background:var(--fill2)}
+.dk-b .ic svg{width:17px;height:17px}
+.dk-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.dk-zoom{display:inline-flex;align-items:center}
+.dk-zoom .ico{padding-left:8px;padding-right:8px}
+.dk-zoom .zlbl{background:transparent;min-width:3.4em;padding-left:4px;padding-right:4px;color:var(--sub);font-variant-numeric:tabular-nums}
+:where(.dk-zoom) .zlbl:hover{color:var(--acc);background:var(--fill2)}
+html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
+.dk .kcard:not(.board) .kbub{--bf:rgba(255,255,255,.09);--bc:#cfcfd4}
+.dk .kcard:not(.board) .kbub.k-ex{--bc:#ff8a73}
+.dk .kcard:not(.board) .kbub.k-q{--bc:#7fb0ff}
+.dk .kcard:not(.board) .kbub.k-qe{--bc:#c79bff}
+.dk .kcard:not(.board) .kbub.k-th{--bc:#b4a9ff}
+.dk .kcard:not(.board) .kbub.k-ge{--bc:#ff9d8a}
+.dk .kcard:not(.board) .kbub.k-eq{--bc:#7fd6d0}
+.dk.hl-raised .kcard:not(.board) .kb{background:rgba(255,255,255,.1)}
+.dk.hl-raised .kcard:not(.board) .kbi{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.dk.hl-raised .kcard:not(.board) .hl{text-shadow:0 1px 1px rgba(0,0,0,.55)}
+.dk.hl-inset .kcard:not(.board) .kb{background:rgba(0,0,0,.3)}
+.dk.hl-inset .kcard:not(.board) .hl{text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+.dk-b.dk-on{background:var(--fill2);color:var(--ink)}
+@media (hover:none) and (pointer:coarse){
+  /* 터치 화면(아이패드 등): 손가락으로 누르기 쉽게 버튼을 조금 크게 · 마우스를 올려야 보이던 버튼은 늘 흐리게 보이게 */
+  :root{--td-hs:32px;--td-hm:36px;--td-hl:40px}
+}
+:root.dk{--fr-note:#3a3420}
+.dk-zoom button:is(.ico,.zlbl){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0;border-radius:var(--td-rs)}
+@media (min-width:1100px){
+  html:not(.phone){overflow-x:clip}      /* PC 창: 그림자 · 장식이 몇 px 삐져나와 창이 옆으로 살짝 밀리지 않게 (폰의 ‘PC 화면으로 보기’는 넓게 그려 줄여 보여 줘야 해서 빼고) */
+}
+.dk{--n-star:#f0b54a;--n-float:0 0 0 1px var(--n-line2),0 14px 36px -8px rgba(0,0,0,.6)}
+
+/* 스크롤 막대: 화살표 없는 둥근 막대 (맥 · iOS 는 원래 겹쳐 뜨는 막대 그대로 · utils.js 가 .sbar 를 붙임) */
+:root.sbar ::-webkit-scrollbar{width:10px;height:10px}
+:root.sbar ::-webkit-scrollbar-button{display:none}
+:root.sbar :is(::-webkit-scrollbar-track,::-webkit-scrollbar-corner){background:transparent}
+:root.sbar ::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:5px;background:var(--n-line2) content-box}
+:root.sbar ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 32%,transparent)}
+.dk-b.dk-new{background:var(--ink);color:var(--panel);box-shadow:none;filter:none}
+.dk-b.dk-new:hover{background:color-mix(in srgb,var(--ink) 86%,var(--panel))}
+:root[data-theme=contrast] .kcard.board:not(.editing,.selc,.lift,.pf-on,.flash){box-shadow:0 0 0 1.5px #000}
+.dk :is(#modal:not(:has(.first)),.wshelf,.dlg,.spot){background:rgba(0,0,0,.55)}

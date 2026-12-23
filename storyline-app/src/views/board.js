@@ -45,7 +45,7 @@ function applyView(){
   {const ak=[v.x,v.y,v.k,pat,S.settings.boardBg,document.documentElement.dataset.theme,frDefPx(),S.settings.font].join();      // 다시 그리기만 하고 화면은 안 움직였으면: 배율 글자 · 미니맵만
    if(view._ak===ak){const zl=$('zoomlbl');if(zl)zl.textContent=Math.round(v.k*100)+'%';scheduleMM();return}view._ak=ak}
   view.classList.add('moving');clearTimeout(applyView.mt);applyView.mt=setTimeout(()=>view.classList.remove('moving'),180);
-  // 움직이는 동안은 한 장의 그림으로 (base.css .layered). 멈추면 배율이 바뀐 때만 그림을 풀어 지금 배율로 또렷하게 다시 그림
+  // 움직이는 동안은 한 장의 그림으로 (board.css .layered). 멈추면 배율이 바뀐 때만 그림을 풀어 지금 배율로 또렷하게 다시 그림
   //   휠을 툭툭 끊어 굴릴 때마다 풀었다 다시 만들면 그때마다 보드 전체를 새로 그려서 버벅이므로, 손을 확실히 뗀 뒤(0.45초) 한 번만
   view.classList.add('layered');clearTimeout(applyView.lt);
   applyView.lt=setTimeout(()=>{if(view._crispK!==v.k){view._crispK=v.k;view.classList.remove('layered')}},450);

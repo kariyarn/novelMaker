@@ -1,0 +1,84 @@
+/* ============ 인물 · 설정 시트 ============ */
+#app.m-tl2 #sheet,#app.m-tl2 #sp1{display:none}
+#sheet{background:var(--panel)}
+
+/* 인물 시트 */
+/* 인물 시트: 이름 칸의 기본 폭이나 긴 소개 글이 시트 폭을 밀어내지 않게 — 긴 글은 옆으로 넘치지 않고 아래로 줄바꿈 */
+.shead{padding:18px 20px 12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+
+/* 긴 이름: 시트 제목도 말줄임 (목록은 left.css) */
+.shead .nm{font-size:1.7em;font-weight:700;letter-spacing:-.03em;background:transparent;padding:0 4px;border-color:transparent;text-overflow:ellipsis}
+.shead .nm:hover{background:var(--fill)}
+.shead .nm:focus{background:var(--panel)}
+.shead input.ghost,.shead textarea.ghost{background:transparent;border-color:transparent}
+.shead input.ghost:hover,.shead textarea.ghost:hover{background:var(--fill)}
+.shead input.ghost:focus,.shead textarea.ghost:focus{background:var(--panel)}
+.sgrp{padding:2px 20px 10px}
+.sgh{cursor:pointer;font-weight:600;user-select:none;font-size:.84em;color:var(--ink);letter-spacing:.02em;padding:14px 0 6px;display:flex;align-items:center;gap:8px;opacity:.85}
+.sgh:hover{color:var(--ink);opacity:1}
+.flabel{border-color:transparent;background:transparent;padding:0 2px;font-size:.84em;font-weight:600;color:var(--ink);width:100%}
+.flabel:hover{background:var(--fill)}
+.fval{width:100%;resize:none;overflow:hidden;line-height:1.55;min-height:2.5em;border-radius:10px;padding:7px 11px}
+.shhead{display:flex;align-items:center;gap:8px;padding:8px 0 6px}
+.shhead .shno{background:var(--fill2);color:var(--sub);border-radius:99px;padding:0 10px;white-space:nowrap}
+.shhead input{flex:1;min-width:0;background:transparent;font-weight:600;border-color:transparent}
+.shhead input:hover{background:var(--fill)}
+.shhead input:focus{background:var(--panel)}
+
+/* 인물 시트 */
+.shead .ghost.role{padding:3px 8px}
+.shead textarea.ghost.box{background:var(--fill);border-radius:10px;padding:7px 11px;line-height:1.55}
+.shead textarea.ghost.box:focus{background:var(--panel)}
+.sgh .gdel{opacity:0;transition:opacity .15s;padding:0 6px}
+.sgh:hover .gdel,.sgh .gdel:focus-visible{opacity:.7}
+.sgh .gdel:hover{opacity:1}
+.shead .row{align-items:center;gap:8px}
+.shead .row select{padding:2px 8px;font-size:.9em}
+.peekbox .ptog{display:none}
+.peekbox>.phead{padding-left:54px}
+.peekbox.pr>.phead{padding-left:14px;padding-right:56px}
+.peekbox{position:absolute;top:0;bottom:0;overflow:auto;background:var(--side);display:flex;flex-direction:column;animation:peekin .2s cubic-bezier(.2,.8,.2,1);box-shadow:var(--n-float)}
+#sheet .peekbox{background:var(--panel)}
+.peekbox.pl .peekbox.pr .peekic{position:absolute;top:12px;z-index:3;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--acc-soft);color:var(--acc);writing-mode:horizontal-tb;margin:0}
+.peekbox.pl>.phead{padding-left:56px}
+#sheet .peekbox>.phead{padding-left:56px}
+.peekbox.pl{left:0;border-radius:0 14px 14px 0}
+.peekbox.pr{right:0;border-radius:14px 0 0 14px;--px:10px}
+.peekbox.out{animation:peekout .17s ease-in forwards;pointer-events:none}
+.sprops{display:flex;flex-direction:column;gap:8px;padding:8px 10px;margin:6px 0 4px;border-radius:10px;background:var(--fill)}
+#sheet .fl .muted{display:none}
+.sfold2 .ic,.sgh .ic,.sfold .ic{width:12px;height:12px;color:var(--sub);flex:none}
+.shead>*,.snrow>*{min-width:0}
+#sheet input,#sheet textarea,#sheet select{max-width:100%}
+.shead input,.shead textarea,#sheet .fval,#sheet .flabel{width:100%;min-width:0}
+#sheet .sgrp,#sheet .goalsec{min-width:0;overflow-wrap:anywhere}
+.shhead .shcnt{color:var(--sub);white-space:nowrap}
+.shhead .shfold .ic svg{width:15px;height:15px}
+.shhead .shsel{padding:2px 10px;font-size:.86em;white-space:nowrap}
+#app.m-story:has(#sheet.cl) .wbhead{padding-left:38px}      /* 접힌 시트 · 왼쪽 목록 아이콘 자리 비키기 (보드 머리와 같은 규칙) */
+body.drawer #sheet{left:var(--lw);width:var(--sw)}
+body.drawer #sheet:not(.cl){z-index:29}
+
+/* 인물 시트: 회색 입력 상자 대신 이름표 + 바탕체 글 */
+#sheet .shead .nm{font:700 24px/1.3 var(--fr-story)}
+#sheet .fl{color:var(--sub);font-size:var(--td-xs);font-weight:500;margin-top:8px}
+#sheet .ghost.box{background:transparent;padding-left:0;padding-right:0;font:15px/1.7 var(--fr-story);border-radius:0}
+#sheet .sgh>span:nth-child(2){font-family:var(--fr-story);font-weight:700;font-style:normal;line-height:normal}
+#sheet .fval{font:14px/1.65 var(--fr-story);background:transparent}
+#sheet .fval:focus{box-shadow:inset 0 -1.5px 0 var(--acc)}
+#sheet :is(textarea.fval,textarea.box,input.role):focus{background:transparent}
+:is(.sgh button.quiet,.kchip button,.shno){font-size:var(--td-xs)}
+
+/* ⑩ 인물 시트: 입력칸 상자 → 밑줄 글 (읽히는 글처럼 · 고칠 때만 밑줄이 진해짐) */
+#sheet :is(input:where(:not([type]):not(.nm):not(.flabel)),input:where([type=text]:not(.nm):not(.flabel)),textarea){background:transparent;border:0;border-radius:0;box-shadow:inset 0 -1px 0 var(--line);padding-left:0;padding-right:0}      /* 이름 · 칸 이름은 제목이라 밑줄 없음 */
+#sheet :is(input:where(:not([type]):not(.nm):not(.flabel)),input:where([type=text]:not(.nm):not(.flabel)),textarea):hover{background:transparent;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--sub) 45%,transparent)}
+#sheet :is(input:where(:not([type]),[type=text]),textarea):focus{background:transparent;box-shadow:inset 0 -1.5px 0 var(--acc);outline:none}
+
+/* 인물 시트: 묶음 머리 (이름은 줄임표 · 숫자와 ＋는 그대로) */
+.sgh>span:not(.ic):not(.sp){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgh>small,.sgh>button{flex:none}
+.sgh .gadd2:hover{opacity:1}
+.sgh .gadd2 .ic svg{width:14px;height:14px}
+body:not(.full) #app>#sheet:not(.cl){border-radius:12px;margin-right:8px;box-shadow:0 0 0 1px var(--n-line)}
+@keyframes peekin{from{opacity:0;transform:translateX(var(--px,-10px))}to{opacity:1;transform:none}}
+@keyframes peekout{to{opacity:0;transform:translateX(var(--px,-10px))}}

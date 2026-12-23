@@ -1,0 +1,132 @@
+/* ============ 구상 보드: 바탕 · 포스트잇 · 아래 도구줄 · 이름표 ============ */
+.bview{flex:1;position:relative;overflow:hidden;background-color:var(--board);cursor:grab;touch-action:none;user-select:none}
+.bview.panning{cursor:grabbing}
+.bview.over{box-shadow:inset 0 0 0 3px var(--acc)}
+.bworld{position:absolute;left:0;top:0;transform-origin:0 0}
+.bview.layered .bworld{will-change:transform}      /* 움직이는 동안 한 장의 그림으로 (멈춘 뒤 배율이 바뀌었으면 풀어서 지금 배율로 글자를 다시 그려 또렷하게 · board.js applyView) */
+.bview.ro .kcard .pin,.bview.ro .kcard .x,.bview.ro .kcard .kbar,.bview.ro .kcard .kfoot,.bview.ro .strings{pointer-events:none}
+.bview.ro .kcard .x,.bview.ro .rz,.bview.ro .rzb,.bview.ro .rzc{display:none}
+.bview.ro .kcard{cursor:default}
+
+/* 코르크보드 카드: 포스트잇 */
+/* 포스트잇 그림자: 여기 한 곳에서만 (상태가 겹치면 아래쪽이 이김 — :where 로 무게를 같게 맞춤)
+   평소 · 올렸을 때: 오른쪽 아래가 살짝 들린 그림자 · 어두운 테마는 더 깊게 · 끄는 중 · 쓰는 중(파란 테두리) · 고대비 */
+.kcard.board{
+  position:absolute;color:#1d1d1f;background:var(--kc);
+  background-image:linear-gradient(180deg,rgba(0,0,0,.022),rgba(0,0,0,.022) 24px,transparent 30px),linear-gradient(168deg,rgba(255,255,255,.42),rgba(255,255,255,0) 42%),linear-gradient(to top left,rgba(0,0,0,.055),rgba(0,0,0,0) 26%);
+  border-radius:2px 2px 12px 2px;cursor:grab;overflow:visible;padding-top:38px;transform:rotate(var(--rot,0deg));
+  transition:box-shadow .18s,transform .18s;box-shadow:0 .5px 1px rgba(0,0,0,.07),0 2px 5px -1px rgba(0,0,0,.06),6px 9px 12px -9px rgba(0,0,0,.3)
+}
+.kcard.board:where(:hover){box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 14px -4px rgba(0,0,0,.1),8px 14px 18px -10px rgba(0,0,0,.34)}
+:where(.dk) .kcard.board{box-shadow:0 1px 2px rgba(0,0,0,.35),6px 10px 14px -8px rgba(0,0,0,.6)}
+:where(.dk) .kcard.board:where(:hover){box-shadow:0 2px 4px rgba(0,0,0,.4),8px 14px 20px -9px rgba(0,0,0,.7)}
+:where([data-theme=contrast]) .kcard.board{box-shadow:0 0 0 1.5px #000}
+.kcard.board.lift{cursor:grabbing;transform:rotate(calc(var(--rot,0deg) - .7deg)) scale(1.025);box-shadow:0 24px 34px -12px rgba(0,0,0,.45);transition:box-shadow .18s,transform .18s}
+.kcard.board.editing{cursor:default;transform:none;box-shadow:0 0 0 2px var(--acc),0 14px 24px -10px rgba(0,0,0,.4)}
+.kcard.board .kbar{position:absolute;left:0;right:0;top:6px;display:flex;align-items:center;gap:6px;padding:6px 8px;opacity:0;transition:opacity .15s;z-index:2}
+.kcard.board:hover .kbar,.kcard.board.editing .kbar{opacity:1}
+.kcard.board .stars{border-radius:99px;padding:0 6px}
+.kcard.board .ktext{flex:none;overflow:hidden;padding:2px 14px 6px;min-height:3.2em;max-height:calc(15.5em + 8px);pointer-events:none;color:#1d1d1f;cursor:inherit}
+.kcard.board.editing .ktext{pointer-events:auto;overflow:auto;cursor:text}
+.kcard.board .kfoot{padding:2px 13px 11px;gap:5px}
+.kcard.board .kchip{color:#3a3a3c}
+.kcard.board .kchip button{color:#6e6e73}
+.kcard.board .kadd{border-color:rgba(0,0,0,.25);color:#555;border-radius:6px}
+.kcard.board .placed{color:#3a3a3c}
+.kcard.board .ktext::placeholder{color:rgba(0,0,0,.4)}
+.kcard.board.clipped::after{content:"⋯";position:absolute;right:14px;bottom:1px;font-size:1.5em;font-weight:700;color:rgba(0,0,0,.55);line-height:1;pointer-events:none}
+.kcard.board.clipped:not(.editing) .kwrap{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
+.kcard.board:hover .rz{opacity:1}
+.bhead{position:absolute;left:14px;top:12px;z-index:6;display:flex;align-items:center;gap:8px;pointer-events:none;max-width:calc(100% - 80px)}
+
+/* 보드 머리: 좁아지면 글자를 말줄임으로 */
+.bhead>*{pointer-events:auto;min-width:0;flex:0 1 auto}
+.bhead b{letter-spacing:-.01em;pointer-events:none;flex:0 2 auto}
+.bhead .muted{pointer-events:none}
+.bhead .gpill{position:static}
+.bview.compact .dk-b:not(.dk-new) span:not(.ic){display:none}
+.bview.compact .dk-b:not(.dk-new){padding-left:8px;padding-right:8px}
+.bview.tiny .dk-b.dk-new span:not(.ic),.bview.tiny #zoomlbl{display:none}
+.bdock{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:2px;white-space:nowrap;
+  animation:dockin .3s cubic-bezier(.2,.8,.2,1);padding:4px;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.kcard.board:not([data-stars="0"])::before{content:attr(data-sl);position:absolute;top:6px;right:9px;font-size:.8em;color:#c98100;letter-spacing:1px;z-index:1;pointer-events:none;transition:opacity .15s}
+.kcard.board:hover::before,.kcard.board.editing::before{opacity:0}
+
+/* 보드에서 ⇧(또는 ⌘) + 빈 곳 끌기: 네모 안 포스트잇 여러 장 고르기 */
+.marq{position:absolute;z-index:50;pointer-events:none;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:4px}
+.kcard.board:hover .pin{opacity:.55}
+.kcard.board.pinned .pin{opacity:1;filter:none}
+.pin:hover,.kcard.board.pinned .pin:hover{opacity:1;filter:none;transform:rotate(var(--pa,0deg)) translateY(-2px) scale(1.07);background:transparent}
+
+/* 줄 */
+.strings{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2147483000}
+.strings .str{fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1.5px 1px rgba(0,0,0,.32))}
+.strings .twist{fill:none;stroke:rgba(255,255,255,.42);stroke-dasharray:1.4 3.2;stroke-linecap:butt}
+.strings circle{stroke:rgba(0,0,0,.28);stroke-width:.6}
+.strings .tmp{stroke:#c8412b;stroke-dasharray:5 5;opacity:.8;fill:none;stroke-width:2}
+.strings .hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+.strings .sdim{opacity:.12}
+.bworld.pf .kcard.board:not(.pf-on){opacity:.2;filter:saturate(.3);transition:opacity .2s,filter .2s}
+.bworld.pf .kcard.board.pf-on{box-shadow:0 0 0 3px var(--acc),0 14px 28px -10px rgba(0,0,0,.45)}
+.kcard.board .kmir{padding:2px 14px 6px;color:#1d1d1f}
+.hl-on .kcard.board .kwrap .ktext{caret-color:#1d1d1f}
+.kcard.board .kx{
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:linear-gradient(to top right,transparent calc(50% - 1.6px),rgba(212,42,42,.62) calc(50% - .8px),rgba(212,42,42,.62) calc(50% + .8px),transparent calc(50% + 1.6px)),linear-gradient(to bottom right,transparent calc(50% - 1.6px),rgba(212,42,42,.62) calc(50% - .8px),rgba(212,42,42,.62) calc(50% + .8px),transparent calc(50% + 1.6px))
+}
+.kcard.board.disc{filter:saturate(.75)}
+.bview.ro .kcard.board .pin{display:none}
+.hl-bubble .kcard.board .ktext{max-height:calc(1.74em*9 + 8px)}      /* 줄 단위로 딱 맞게 잘라 반쯤 보이는 줄이 없게 · 말풍선 사이 여유 */
+.kcard.board:hover .rzc{opacity:1}
+.kcard.board.fixh .kwrap{flex:1 1 0;min-height:0}
+.kcard.board.fixh .ktext{display:block;height:100%;min-height:0;max-height:none;overflow:hidden}
+.kcard.board.fixh.editing .ktext{overflow:auto}
+.bview.lite.moving .kcard.board{box-shadow:none!important;transition:none}
+.bview.lite.moving .strings .str{filter:none}
+.bview.lite.moving .pin{filter:none}
+.bview.lite.moving .kbi{filter:none}
+.bhead b,.bhead>.muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead>.muted{flex:0 1 auto}
+.kcard.board>.dday{position:absolute;right:10px;top:-9px;z-index:3;pointer-events:auto}
+@media (hover:none) and (pointer:coarse){
+  .kcard.board:is(.selc,.editing) .kbar,.kcard.board:is(.selc,.editing) :is(.rz,.rzc){opacity:1}      /* 보드 카드: 고른 카드에만 위 막대 · 크기 손잡이 */
+}
+
+/* 작게 보기 (데포르메): 구상 보드를 줄여 글이 안 읽히면 모양만 */
+.kcard.board .kdf{position:absolute;inset:18px 16px 14px;z-index:2;display:flex;flex-direction:column;gap:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+.kcard.board .kdf i{display:block;height:10px;border-radius:10px;background:rgba(0,0,0,.24)}
+.kcard.board .kdf i:last-of-type{width:58%}
+.kcard.board .kdf .dd{position:absolute;left:0;bottom:0;display:flex;gap:7px}
+.kcard.board .kdf .dd b{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.kcard.board .kdf .ds{position:absolute;right:-4px;top:-10px;display:flex;gap:5px}
+.kcard.board .kdf .ds b{width:10px;height:10px;border-radius:50%;background:#e3a008}
+.bview .kcard.board :is(.kbar,.kwrap,.kfoot){transition:opacity .25s}
+.bview.bdef .kcard.board :is(.kbar,.kwrap,.kfoot){opacity:0;pointer-events:none}
+.bview.bdef .kcard.board .kdf{opacity:1}
+.bview.bdef .kcard.board :is(.rz,.rzb,.rzc){display:none}
+.bview.bdef .kcard.board{cursor:pointer}
+.bview.bdef .kcard.board:hover{filter:brightness(1.05) saturate(1.05)}
+.bview .bfull{opacity:.55;box-shadow:none;background:transparent}
+.bview .bfull:hover{opacity:1}
+.kcard.board[data-stars] :is(.ktext,.kmir){font-weight:400}
+:is(.pop,.bdock,.spotbox){box-shadow:var(--td-s2),0 0 0 1px var(--line)}
+
+/* 빈 보드: 안내 글과 원점 표시가 겹치지 않게 */
+.bview:has(.bempty) .orig{display:none}
+
+/* 아래 도구줄: 떠 있는 느낌 줄이고, 새 포스트잇은 채운 버튼 대신 잉크색 */
+.bdock button.on,.bdock button.pri{background:var(--ink);color:var(--panel)}
+.bcnt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
+
+/* 긴 포스트잇: 설정 → '글 길이에 맞추기'면 보드에서 잘리지 않음 */
+.notefull .kcard.board .ktext{max-height:none}
+
+/* 구상 보드: 그라데이션 없는 한 색 종이 */
+.kcard.board:not([data-shp]){background-image:none;border-radius:8px}
+.kcard.board:not(.editing,.selc,.lift,.pf-on,.flash){box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.05)}
+.kcard.board:not(.editing,.selc,.lift,.pf-on,.flash):hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 8px 20px -8px rgba(0,0,0,.24)}
+.kcard.board :is(.kpill,.stars,.kchip,.placed,.x){background:transparent;box-shadow:none}
+.kcard.board :is(.kpill,.stars,.x):hover{background:rgba(0,0,0,.07);border-radius:6px}
+:where(.bdock) .dk-b:where(:not(.dk-new)):hover{background:var(--n-hov)}

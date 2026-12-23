@@ -1,0 +1,80 @@
+/* ============ 크기 표: 어떤 부품이 몇 단계 크기인지 한곳에서 ============
+   부품 파일보다 뒤에 읽혀서 글자 크기 · 높이 · 모서리를 정함. 크기를 바꿀 때는 여기부터 봄 */
+
+/* 글자 크기 */
+/* 가장 작은 표시 (12): 개수 · 날짜 · 표 머리 · 단축키 · 작은 꼬리표 */
+:is(.epcnt,.shcnt,.gcnt,.kbd,kbd,.demotag,.robadge,.ssec,.ptitle,.tlab,.wkpfoot,.wkpn,.wkkind,.frlb,.tlhint,.fhint,.fadd,.wkto,.tt,.car,.meta,.fm,.wkcf,.kchip,.frwctl,.cnt,.frbk,.frdc,.brmk,.stars),
+:is(.tsw,.swb,.sfold,.lbh,.frno,.gh,.wkcard) small,
+.tsw span,
+.swb,
+.tlmx :is(th,td),
+.wkmeta .muted,
+.wkstat .muted,
+.bhead .muted,
+.wksh .muted,
+.saved span,
+.kcard.tl.fr .khead :is(.frbk,.frdc,.stars),
+.kcard.tl.fr .khead .kpill select{font-size:var(--td-xs)!important}
+
+/* 보조 글자 (13): 고르는 버튼 · 안내 문장 · 목록의 행 · 패널 제목 */
+.seg:not(.tabs) button,
+select.seg2,
+:is(.muted,.pkchip,.wkcb,.wktb,.wkrdbtn,.frsht,.fradd,.frrunh,.addcol,.tlmemo,.wksum,.kshr,.zlbl,.gtl,.lfind,.gsearch,.wkmb),
+:is(.dk-b,.frnm,.shhint,.wkstat,.frcast) span,
+.wkstat button,
+.phead>b,
+.phead>button.quiet,
+.lbh>b,
+.wkrow,
+.wkcard .s,
+#toast{font-size:var(--td-sm)!important}
+
+/* 본문 (14): 버튼 · 메뉴 · 입력칸 · 이름 */
+.mbar :is(button.quiet,.menubtn),
+.pop .pi,
+:is(.row,.sc,.klist,.krow,.wbhead,.gobw,.sgrp)>button,
+.seg.tabs button,
+.srow .sl,
+.bhead b,
+.wkcard b,
+.sgh>span,
+#top .brand{font-size:var(--td-md)}
+
+/* 작은 제목 (16) · 큰 제목 (20) */
+.wbhead>b,.frnm>b,.tlcol .tlhead input{font-size:var(--td-lg)}
+.mtitle,#mbox>h3,.wkot,.wktitle{font-size:var(--td-xl)!important;letter-spacing:-.02em}
+
+/* 굵기 3단계: 400 본문 · 500 버튼 · 700 제목 (600 · 650 은 700 으로) */
+:is(.phead>b,.lbh>b,.bhead b,.robadge,.ssec,.ptitle,.srow .sl,.wkmb,.gtl,.sc>b,.brand,.shno,.wkic){font-weight:700}
+
+/* 버튼 · 입력칸 높이와 모서리 */
+/* 막대 안의 조절 장치 (28) */
+:is(.mbar,.gbar2,.mxbar,.wkstat,.wbhead,.fracts) :is(button:not(.cbtn):not(.ptog):not(.x):not(.seg button),select,input:not([type=range]):not([type=checkbox])),
+:is(.wkrdbtn,.fradd,.gob,.frrunh,.lfind){height:var(--td-hm);min-height:0;padding-top:0!important;padding-bottom:0!important;border-radius:var(--td-rm)}
+.seg:not(.tabs) button{color:var(--sub);transition:background .15s,color .15s;height:var(--td-hs);min-height:0;padding:0 10px;border-radius:var(--td-rs)}
+
+/* 아이콘 버튼 (24) · 위쪽 막대 아이콘 (32) */
+.cbtn{min-width:var(--td-hs);height:var(--td-hs);min-height:0;border-radius:var(--td-rs);display:inline-flex;align-items:center;justify-content:center}
+
+/* 창 · 설정 · 아래 도구 막대의 버튼과 입력칸 (32) */
+#mbox :is(.row,.sc,.klist,.krow,.sgrp)>:is(button:not(.sw):not(.tsw):not(.swb),select,input:not([type=color]):not([type=range]):not([type=file])),
+#mbox .khk select,
+.dlg :is(button,input),
+.dk-b,
+#top .brand{height:var(--td-hl);min-height:0;padding-top:0;padding-bottom:0;border-radius:var(--td-rm)}
+
+/* 입력칸 */
+:is(.pquick input,.snrow input,.shhead input,#sheet .shead input,.kname){border-radius:var(--td-rm)}
+:is(.pquick input,.pquick textarea,#pool input[type=text]){background:var(--panel);border:1px solid var(--n-line2);border-radius:8px}
+
+/* 시트의 글 칸이 '쓸 수 있는 곳'으로 보이게 */
+#sheet :is(textarea.fval,textarea.box,input.role){background:transparent;border-radius:0;padding:6px 0;min-height:32px}      /* 입력칸 상자 대신 밑줄 글 (밑줄은 sheet.css) */
+#sheet input.role{height:var(--td-hl);min-height:0;padding-top:0;padding-bottom:0}
+.pop .pi{border-radius:var(--td-rs);min-height:var(--td-hl);height:var(--td-hl)}
+.wprog input{width:88px}
+
+/* 키보드로 옮겨 다닐 때 지금 자리가 보이게 */
+:is(button,select,[role=button]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* 남은 조각 맞추기 */
+:is(.ctab,.ptog,.bfull),.tlhead input,#mbox :is(.row,.krow)>input{border-radius:var(--td-rm)}

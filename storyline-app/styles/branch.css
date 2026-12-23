@@ -1,22 +1,33 @@
-/* 갈래 (src/features/branches.js): 보라 계열 — 테마 강조색과 겹치지 않게, 글자색을 섞어 어두운 테마에선 밝게 */
-:root{--br:color-mix(in oklab,#8e5bd8 80%,var(--ink));--br-soft:color-mix(in srgb,var(--br) 14%,transparent)}
+/* ============ 갈래 · 갈래 지도 · 합치기 ============ */
+.brand{letter-spacing:-.02em;font-size:14px;margin-right:2px;display:inline-flex;align-items:center;gap:4px}
+.brand .ic{width:14px;height:14px;color:var(--sub)}
 .brlbl{font-size:.74em;font-weight:650;color:var(--br);background:var(--br-soft);border-radius:99px;padding:0 8px;white-space:nowrap}
 .brlbl.main{color:var(--acc);background:var(--acc-soft)}
 .brbadge{font-size:.74em;font-weight:650;color:var(--br);background:var(--br-soft);border-radius:99px;padding:0 8px;min-height:0;line-height:1.6}
 .brbadge:hover,.brbadge.on{background:var(--br);color:#fff}
 .kcard:is(.pool,.tl) .brmk{color:var(--br);font-weight:700}
 .kcard:is(.pool,.tl):not(:hover):not(.editing):not(.selc) .khead .brmk{opacity:0}
+
 /* 본선 | 갈래들: 본선 오른쪽 위 점에서 가지 선이 갈래마다 갈라짐 */
 .brfork{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;margin:0 -8px 9px;padding:8px 8px 0;border-radius:14px;background:color-mix(in srgb,var(--br) 6%,transparent)}
 .brfork.folded{display:block;margin:0;padding:0;background:none}
+
 /* 카드 가운데에 놓으면 갈래로 */
 .kcard.brwait{box-shadow:0 0 0 2px color-mix(in srgb,var(--br) 45%,transparent)!important;transition:box-shadow .5s}      /* 갈래로 넣기 전 잠깐 머무는 중 */
+
+/* 오른쪽 목록: 타임라인과 같은 종이 카드 */
+.kcard.pool{position:relative;background:var(--card);border:0;border-radius:10px;box-shadow:0 0 0 1px var(--n-line);margin-bottom:0;transition:box-shadow .15s}
 .kcard.brdrop{position:relative;box-shadow:0 0 0 2px var(--br)!important}
-.kcard.brdrop::after{content:'⑂ 이 카드의 갈래로 넣기';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--br);font-weight:700;z-index:5;pointer-events:none}
+.kcard.brdrop::after{
+  content:'⑂ 이 카드의 갈래로 넣기';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;
+  background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--br);font-weight:700;z-index:5;pointer-events:none
+}
+
 /* 갈래를 끄는 동안: 오른쪽 목록에 놓으면 떼어내기 */
 .brback{margin:4px 14px 8px;padding:14px;border:2px dashed var(--br);border-radius:12px;color:var(--br);background:var(--br-soft);font-weight:650;font-size:.86em;text-align:center}
 .brback.over,body.brdragging .plist.over~.brback{background:var(--br);color:#fff}
 body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
+
 /* 합치기 창 */
 .brmbox{width:min(920px,94vw);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .brmt0{font-weight:700;font-size:1.08em}
@@ -27,10 +38,95 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .brms::before{content:'＋ ';color:var(--br);font-weight:700}
 .brms:hover{background:var(--br-soft)}
 .brms.used{opacity:.45}
-.brmt{width:100%;min-height:130px;resize:vertical;font:inherit;line-height:1.6;border:1.5px solid var(--br)!important}
+.brmt{width:100%;min-height:130px;resize:vertical;font:inherit;line-height:1.6;border:1.5px solid var(--br)}
 .brmmeta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-/* 타임라인 칸이 좁으면 갈래를 본선 아래로: 왼쪽 세로 가지에서 갈래마다 갈라짐 */
-.tlline{container-type:inline-size}
 @container (max-width:640px){
   .brfork{grid-template-columns:minmax(0,1fr)}
 }
+.kcard.tl.fr .khead .grip,.kcard.tl.fr .khead .pinx,.kcard.tl.fr .khead>.sp,.kcard.tl.fr .khead .brbadge{display:none}
+.kcard.tl.fr .khead .brmk{opacity:1;padding:0 4px;min-height:0}
+.brbadge.frbr{font-size:11px;padding:1px 8px}
+
+/* 메모: 이야기와 다르게 점선 · 작은 글씨 */
+.kcard.tl.fr.frmemo{background:var(--fill);outline:1px dashed var(--line)}
+
+/* 키보드(Tab)로 카드에 왔을 때: 글 칸은 테두리를 안 그리므로 카드 둘레에 표시 (Enter 로 고치기 시작) */
+.kcard:not(.editing):has(.ktext:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.kcard.tl.fr.frmemo .ktext,.kcard.tl.fr.frmemo .kmir{font-family:inherit;font-size:13px;line-height:1.65;color:var(--sub);text-indent:2.8em}
+.frch .kcard.tl.fr .ktext,.frch .kcard.tl.fr .kmir{font-size:var(--frfs,16.5px);line-height:2;text-indent:1em;padding:3px 16px;min-height:0}
+.kcard.tl.fr.frmemo::after{content:"메모";position:absolute;left:16px;top:13px;font-size:11px;font-weight:600;color:var(--sub);opacity:.7;pointer-events:none}
+.kcard.tl.fr.frmemo .frrow{padding-bottom:8px}
+.frch .kcard.tl.fr.frmemo{background:var(--fill);outline:0;margin:6px 0}
+.frch .kcard.tl.fr.frmemo .ktext,.frch .kcard.tl.fr.frmemo .kmir{font-size:13px;line-height:1.7;text-indent:2.8em;padding:8px 12px}
+.frch .kcard.tl.fr.frmemo::after{left:12px;top:9px}
+
+/* 갈래 지도 */
+.frmap{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:frin .22s ease-out}
+.frmap.quiet{animation:none}
+.frmap header{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:baseline;gap:14px;padding:22px 32px}
+.frmap header b{font:700 20px var(--fr-story)}
+.frmap header>span{color:var(--sub);font-size:13px}
+.frml{display:flex;gap:4px;margin-left:24px}
+.frml button{background:none;color:var(--sub);font-size:12.5px;padding:2px 6px;border-radius:0;border-bottom:1.5px solid transparent;min-height:0}
+.frml button:hover{color:var(--ink);background:none}
+.frml button.on{color:var(--br);border-color:var(--br);font-weight:600}
+.frn{position:absolute;transform:translate(-50%,-50%);width:280px;border-radius:6px;padding:14px 16px 12px;transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)}
+.frn .frtag{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--sub)}
+.frn .frtag small{font-weight:400;letter-spacing:0;margin-left:6px}
+.frn .frtag .st{color:#e3a008;letter-spacing:1px;margin-left:6px}
+.frnt{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:4px 0 0;margin:0;font:15px/1.8 var(--fr-story);color:var(--ink);word-break:keep-all;min-height:0;cursor:default}
+.frnt:not([readonly]){cursor:text;background:var(--fill);border-radius:4px;box-shadow:none}
+.frnt:focus{box-shadow:none}
+.frn .frcast{margin-top:8px}
+.frn.main{width:320px;background:var(--card);box-shadow:0 0 0 1.5px var(--ink),0 20px 50px rgba(0,0,0,.12);padding:18px 20px 14px;z-index:2}
+.frn.main .frnt{font-size:16.5px}
+.frn.alt{background:color-mix(in srgb,var(--card) 88%,var(--br));box-shadow:0 0 0 1px var(--br-soft),var(--fr-lift);z-index:1}
+.frn.alt .frtag{color:var(--br)}
+.frn.alt.sel{box-shadow:0 0 0 2px var(--br),var(--fr-lift)}
+.frn.alt.off{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.frn.alt.off::before{
+  content:"";position:absolute;inset:8px;pointer-events:none;
+  background:linear-gradient(45deg,transparent 49.4%,rgba(210,69,59,.22) 49.6% 50.4%,transparent 50.6%),linear-gradient(-45deg,transparent 49.4%,rgba(210,69,59,.22) 49.6% 50.4%,transparent 50.6%)
+}
+.frn.alt.off :is(.frnt,.frtag){opacity:.55}
+.frn.alt.off .frtag{color:var(--warn)}
+.fraa{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.fraa button{font-size:12px;color:var(--sub);padding:3px 9px;border-radius:7px;box-shadow:0 0 0 1px var(--line);background:var(--card);min-height:0}
+.fraa button:hover{color:var(--br);box-shadow:0 0 0 1px var(--br)}
+.fraa .pick{color:var(--br);font-weight:600}
+.fraa .del{margin-left:auto;box-shadow:none;background:none}
+.fraa .del:hover{color:var(--warn);box-shadow:none}
+.frn.alt.off .fraa .del{color:var(--acc)}
+.frn.add{width:200px;text-align:center;color:var(--sub);font-size:12.5px;border:1.5px dashed var(--line);background:transparent;padding:16px}
+.frn.add:hover{color:var(--br);border-color:var(--br);background:transparent}
+.frmap footer{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--sub);opacity:.7;font-size:12px}
+.frph{display:flex;align-items:center;gap:6px;margin:-4px 0 6px}
+.frph .sp{flex:1}
+.frph .x{opacity:.6}
+
+/* 한 줄 보기: 카드 안에서 새로 시작하는 문단 · 대사도 첫 줄처럼 한 칸 들여씀
+   (입력 칸은 첫 줄만 들여쓸 수 있어서, 읽을 때는 글자 층(.kmir)이 보여주고 고칠 때만 입력 칸이 보임) */
+.frch .kcard.tl.fr:not(.frmemo) .kwrap{position:relative}
+.frch .kcard.tl.fr:not(.frmemo) .kmir{display:block;position:relative;inset:auto;text-indent:1em each-line;color:var(--ink)}
+.frch .kcard.tl.fr:not(.frmemo) .kwrap .ktext[readonly]{position:absolute;inset:0;height:100%;color:transparent;caret-color:transparent;resize:none}
+.frch .kcard.tl.fr:not(.frmemo) .kwrap .ktext[readonly]::selection{color:transparent}
+.frch .kcard.tl.fr:not(.frmemo) .kwrap:has(.ktext:not([readonly])) .kmir{display:none}
+.frch .kcard.tl.fr:not(.frmemo) .kwrap .ktext:not([readonly]){color:var(--ink);caret-color:var(--ink)}
+
+/* 묶음 모양: 장면마다 종이 한 묶음 */
+.frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo){background:var(--fill);border-radius:0}
+.frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo):hover{background:var(--acc-soft)}
+.frsheet.sccard .frch .kcard.tl.fr.frmemo{background:var(--fill);outline:1px dashed var(--line);margin:0 0 10px}
+.frsheet.sccard .frch .kcard.tl.fr.scst{margin-top:22px}
+.frsheet.sccard .frch .kcard.tl.fr.frmemo .ktext,.frsheet.sccard .frch .kcard.tl.fr.frmemo .kmir{text-indent:2.8em}
+#top :is(.brand,.cbtn):hover{background:var(--n-hov)}
+
+/* 도구 줄은 올렸을 때만 카드 위쪽 테두리에 걸쳐서 (타임라인과 같게 · 글을 가리지 않음) (평소에 빈 줄을 차지하지 않게). 늘 보여야 하는 표시가 있으면 그대로 */
+.kcard.pool:not(.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{position:absolute;right:8px;top:-13px;z-index:5;padding:1px 5px;gap:4px;border-radius:8px;flex-wrap:nowrap;background:var(--card);box-shadow:0 0 0 1px var(--n-line2);transition:opacity .15s}
+.kcard.pool:not(:hover,:focus-within,.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{opacity:0;pointer-events:none}
+.kcard.tl.fr:not(.editing,.selc,.stk1,.stk2,.frmemo):hover{box-shadow:0 0 0 1px var(--n-line2),0 6px 16px -8px rgba(0,0,0,.18)!important}
+.frsheet:not(.sccard) .tlbody:not(.frhassc)>.kcard.tl.fr:not(.frmemo),.frsheet:not(.sccard,.scbox) .tlbody>.kcard.tl.fr:not(.frmemo){margin-bottom:12px}
+.frsheet:not(.sccard) .frch .kcard.tl.fr:not(.frmemo,.editing,.selc):hover{background:var(--n-hov)}
+.frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo):is(.scfirst,.scst),.frsheet.scbox .frhassc>.kcard.tl.fr.frmemo+.kcard.tl.fr:not(.frmemo){border-top-left-radius:10px;border-top-right-radius:10px}
+.frsheet.scbox .frhassc>.kcard.tl.fr.frmemo{padding-bottom:0}
+.frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo):is(.sclast,:has(+.frmemo)){border-bottom-left-radius:10px;border-bottom-right-radius:10px;padding-bottom:12px}
