@@ -1,7 +1,4 @@
 /* ============ 타임라인 한 줄 보기: 원고 한 장 ============ */
-:is(.tlcol,.frch):hover .tlhead :is(.tlcopy,.epmenu,.x){opacity:.85;pointer-events:auto}
-.frch .tlhead :is(.tlcopy,.epmenu,.x){background:var(--card)}
-:is(.tlcol,.frch):hover .tlhead .epcnt{visibility:hidden}      /* 올리면 나오는 버튼과 카드 수 글자가 겹치지 않게 */
 .frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;border-radius:4px;padding:56px 72px 60px;background:transparent;box-shadow:none}
 .frch{position:relative;margin:0 0 44px}
 .frch+.frch::before,.frrun+.frch::before{content:"· · ·";display:block;text-align:center;letter-spacing:.6em;color:var(--sub);opacity:.5;font-size:12px;margin:-4px 0 40px}

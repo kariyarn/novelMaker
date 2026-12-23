@@ -68,6 +68,7 @@ function kcard(card,mode,opt={}){
       const cur=card.pinColor||S.settings.pinColor||'black';
       popMenu(pinB,[{title:'이 핀 색'},...PIN_COLORS.map(pc=>({label:pc[1],sw:pc[2],on:cur===pc[0],fn:()=>act(()=>{card.pinColor=pc[0]})})),{label:'기본 색으로',fn:()=>act(()=>{delete card.pinColor})}])});
     el.append(h('i',{class:'ktape','aria-hidden':'true'}),pinB);bindPin(el,card,pinB,opt.key);
+    if(UI.mode==='all'){const to=charById(eff(card)[0]),go=h('button',{class:'kgo',title:`${to?to.name:'미분류'} 보드에서 이 카드 열기`,onclick:e=>{e.stopPropagation();boardGo(card)}},'보드',icon('chevR'));el.querySelector('.kfoot').append(go)}      // 전체 보기: 한 번에 그 카드의 보드로
     boardInteract(el,card,ta,opt.key);
     longPress(el);      // 터치: 꾹 누르면 아래 메뉴
     if(UI.mode!=='all')el.addEventListener('contextmenu',e=>{      // 오른쪽 클릭: 무덤으로 / 되살리기

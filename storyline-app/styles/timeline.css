@@ -27,12 +27,10 @@
 .tlcols.panning *,.tlline.panning *{cursor:grabbing}
 .tlcol{flex:0 0 var(--tlw,250px);display:flex;flex-direction:column;max-height:100%;background:transparent;box-shadow:none;border:0;border-radius:0;flex-basis:var(--tlw,280px);min-width:0}
 
-/* 화 머리의 복사 · 메뉴 · 지우기는 마우스를 올릴 때만, 글자 수 자리 위에 겹쳐서 (제목 자리를 빼앗지 않게) */
 .tlhead{display:flex;align-items:center;gap:6px;padding:10px 12px 2px;position:relative}
-.tlcopy{opacity:0;transition:opacity .15s;padding:2px 6px;color:var(--sub)}
+.tlcopy{padding:2px 6px;color:var(--sub);opacity:.75}
 .tlcopy .ic svg{width:16px;height:16px}
-.tlcol:hover .tlcopy,.tlbox:hover .tlcopy,.tlcopy:focus-visible{opacity:.85}
-.tlcopy:hover{opacity:1;color:var(--acc)}
+.tlcopy:hover{opacity:1;color:var(--ink)}
 .tlhead b{background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:0 10px;white-space:nowrap;font-weight:650;font-size:1.02em}
 .tlhead input{flex:1;min-width:0;background:transparent;font-weight:600;border-color:transparent}
 .tlhead input:hover{background:var(--fill)}
@@ -194,14 +192,13 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:.92em}
   #mid .tstrip input.tsgo{height:32px}
 }
 body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸 폭 막대는 숨겨 도구 줄이 한 줄에 들어가게 */
-.tlcol .tlhead{align-items:baseline;gap:8px;padding:0 2px 8px;margin:0 0 2px;border-bottom:0;padding-bottom:4px}
+.tlcol .tlhead{flex-wrap:wrap;align-items:baseline;row-gap:0;gap:8px;padding:0 2px 8px;margin:0 0 2px;border-bottom:0;padding-bottom:4px}
 
 /* 타임라인 */
 .tlhead b.frno{background:none;padding:0;border-radius:0;font:400 32px/1 var(--fr-story);font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;letter-spacing:-.03em}
 .tlhead b.frno small{font-family:inherit;color:var(--sub);margin-left:2px;font-weight:500}
 .tlcol .tlhead input{width:0;font:700 16px/1.35 var(--fr-story);padding:2px 4px}      /* 입력칸 기본 폭 때문에 열이 넓어지지 않게 */
-.tlcol .tlhead .epcnt{color:var(--sub);opacity:.75}
-.tlhead:has(input:focus) .epcnt{visibility:hidden}
+.tlcol .tlhead .epcnt{order:1;flex-basis:100%;color:var(--sub);opacity:.75}      /* 장 수 · 글자 수는 제목 아래 줄로 (제목 옆은 단추 자리) */
 .tlcol .tlmemo{margin:4px 2px 8px;padding:2px 4px;min-height:0}
 .tlcol .tlmemo:placeholder-shown:not(:focus){opacity:0}
 .tlcol:hover .tlmemo:placeholder-shown{opacity:.6}

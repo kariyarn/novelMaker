@@ -7,6 +7,10 @@
 .bview.ro .kcard .pin,.bview.ro .kcard .x,.bview.ro .kcard .kbar,.bview.ro .kcard .kfoot,.bview.ro .strings{pointer-events:none}
 .bview.ro .kcard .x,.bview.ro .rz,.bview.ro .rzb,.bview.ro .rzc{display:none}
 .bview.ro .kcard{cursor:default}
+.kgo{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;height:22px;min-height:0;margin-left:auto;padding:0 5px 0 8px;font-size:var(--td-xs);color:var(--ci);background:color-mix(in srgb,var(--ci) 8%,transparent);border-radius:var(--td-rs)}
+.kgo:hover{background:color-mix(in srgb,var(--ci) 15%,transparent)}
+.kstar~.kgo{margin-left:0}
+.kgo .ic svg{width:12px;height:12px}
 
 /* 코르크보드 카드: 포스트잇 */
 /* 포스트잇 그림자: 여기 한 곳에서만 (상태가 겹치면 아래쪽이 이김 — :where 로 무게를 같게 맞춤)

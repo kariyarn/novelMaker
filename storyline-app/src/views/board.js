@@ -183,6 +183,8 @@ function enterEdit(el){
   const ta=el.querySelector('.ktext');if(!ta)return;
   el.classList.add('editing');ta.readOnly=false;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
+/* 전체 보기에서 그 카드의 인물 보드로 */
+function boardGo(card){const to=eff(card)[0]||'none';UI.mode='story';UI.focusCard=null;setSel(to);setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x){selectCard(card.id);flashEl(x)}},120)}
 let dsQ=0;const drawStringsSoon=()=>{if(dsQ)return;dsQ=requestAnimationFrame(()=>{dsQ=0;drawStrings()})};      // 끄는 동안 줄은 프레임당 한 번만
 function boardInteract(el,card,ta,key){
   const pos=getPos(key,card.id);
@@ -224,7 +226,7 @@ function boardInteract(el,card,ta,key){
       grp.forEach(g=>{g.p.x=Math.round(g.x+dx);g.p.y=Math.round(g.y+dy);g.el.style.left=g.p.x+'px';g.el.style.top=g.p.y+'px'});drawStringsSoon()},true);
   });
   el.addEventListener('dblclick',e=>{if(e.target.closest('select,button,label,.stars,.rz'))return;
-    if(UI.mode==='all'){const to=eff(card)[0]||'none';UI.mode='story';UI.focusCard=null;setSel(to);setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x){selectCard(card.id);flashEl(x)}},120);return}      // 전체 보기: 그 카드의 인물 보드로
+    if(UI.mode==='all')return boardGo(card);
     if(frDefOn()){el._dbl=Date.now();return frZoomTo(card)}      // 작게 보기: 두 번 누르면 그 자리로 확대
     enterEdit(el)});
   {      // 작게 보기: 올리면 원래 크기 미리보기, 누르면 또렷한 원본

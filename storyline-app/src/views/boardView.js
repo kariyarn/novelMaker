@@ -72,7 +72,7 @@ function renderBoard(m){
   if(kept)[...view.children].forEach(x=>{if(x!==world&&x!==BV.mm)x.remove()});else{view.append(world);m.append(view)}
   // 왼쪽 위: 보드 이름 · 장수 (목표 알약도 여기에)
   const RO=UI.mode==='all',GR=key==='grave',on=kindsOn();      // GR: 무덤 보드 (새로 만들지 않음)
-  const bhead=UI.mode==='story'&&c?frProfile(c,boardCount(key,cards.length,hidden),key):h('div',{class:'bhead'},h('b',{},name),boardCount(key,cards.length,hidden),RO?h('span',{class:'robadge',title:'전체 보기는 모아 보기 전용이에요. 만들기 · 고치기는 인물 보드에서 해요 (포스트잇 두 번 누르면 이동)'},'보기 전용'):null,
+  const bhead=UI.mode==='story'&&c?frProfile(c,boardCount(key,cards.length,hidden),key):h('div',{class:'bhead'},h('b',{},name),boardCount(key,cards.length,hidden),RO?h('span',{class:'robadge',title:'전체 보기는 모아 보기 전용이에요. 만들기 · 고치기는 인물 보드에서 해요 (포스트잇의 ‘보드’ 단추로 이동)'},'보기 전용'):null,
     GR&&cards.length?h('button',{class:'quiet gvall',title:'무덤 카드를 모두 오른쪽 목록으로 (타이머는 처음부터)',onclick:()=>reviveCards(cards.map(x=>x.id))},'모두 되살리기'):null);
   const mm=kept?BV.mm:h('div',{class:'minimap'}),put=x=>{if(mm.parentNode===view)view.insertBefore(x,mm);else view.append(x)};
   put(bhead);
@@ -85,7 +85,8 @@ function renderBoard(m){
   const viewLabel=on.length?on.map(id=>kindOf(id).name).join(', '):'분류';      // 안 쓴 · 쓴 · 전체는 보드 머리에서 고름 → 독은 분류 · 무덤만
   const dock=h('div',{class:'bdock'},
     RO||GR?null:dbtn('plus','새 카드',`새 카드 — 누르면 바로 ${kindOf(defKindFor(key)).name} 한 장 (빈 곳 더블클릭 · ⌘N)`,()=>newNoteShortcut(),'dk-new'),
-    RO||GR?null:more('분류를 골라 새 카드',b=>pop(b,[{title:'새 카드'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)})),...(asList?[]:['sep',{label:'이름표 글자 (상자 없이 글자만)',hint:'⇧ 더블클릭',fn:addLabelHere}])]),'dk-newm'),
+    RO||GR?null:more('분류를 골라 새 카드',b=>pop(b,[{title:'새 카드'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)}))]),'dk-newm'),
+    RO||GR||asList?null:dbtn('type','이름표','이름표 글자 — 상자 없이 글자만 두기 (⇧ + 빈 곳 더블클릭)',()=>addLabelHere()),
     RO||GR?null:dbtn('zen','집중','집중 모드 — 포스트잇 한 장씩 크게 (⌥Z)',()=>zenOpen(),'dk-zen'),
     dbtn('eye',GR?(on.length?on.map(id=>kindOf(id).name).join('·'):'전체'):viewLabel,'보이는 포스트잇 고르기 (분류 · 무덤)',b=>pop(b,()=>[{label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
       ...(GR?[]:['sep',{label:'핀 꽂은 카드는 썼어도 계속 보이기',on:!!S.settings.pinAlways,keep:true,fn:()=>setSetting('pinAlways',!S.settings.pinAlways)}]),
