@@ -132,6 +132,24 @@ test('보드 ⌘+휠: 마우스는 한 칸에 5% · 트랙패드는 손가락을
   }finally{await close(app)}
 });
 
+test('관계망 ⌘+휠: 보드처럼 마우스 한 칸에 5%', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'관계망',exact:true}).first().click();
+    await win.locator('#mid canvas').first().waitFor();
+    const roll=async o=>{      // 굴린 뒤 배율이 멈출 때까지
+      await win.evaluate(o=>{const v=document.querySelector('#mid canvas'),r=v.getBoundingClientRect();v.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,clientX:r.left+200,clientY:r.top+200,...o}))},o);
+      let k=0;for(let i=0;i<40;i++){await win.waitForTimeout(150);const n=await win.evaluate(()=>GC.view.k);if(i>2&&n===k)break;k=n}
+      return k;
+    };
+    const k0=await roll({deltaY:-100,wheelDeltaY:120});      // 첫 칸: 저절로 맞추던 것을 멈춤
+    const k1=await roll({deltaY:-100,wheelDeltaY:120}),k2=await roll({deltaY:100,wheelDeltaY:-120});
+    assert.ok(Math.abs(k1/k0-1.05)<.006,`확대: ${k0} → ${k1}`);
+    assert.ok(Math.abs(k2/k1-1/1.05)<.006,`축소: ${k1} → ${k2}`);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
 test('메모를 위키로 보내고 다시 메모로 되돌리기', async()=>{
   const {app,win,problems}=await launch(newHome());
   try{

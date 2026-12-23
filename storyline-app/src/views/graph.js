@@ -366,7 +366,7 @@ function renderGraph(m){
   /* ---- 입력 ---- */
   canvas.addEventListener('wheel',e=>{e.preventDefault();
     if(e.ctrlKey||e.metaKey){auto=false;const r=canvas.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
-      view.anc={wx:view.cx+(fx-.5)*Wd/view.k,wy:view.cy+(fy-.5)*Hh/view.k,fx,fy};view.tk=Math.max(.12,Math.min(5,view.tk*Math.exp(-e.deltaY*.012)));kick()}
+      view.anc={wx:view.cx+(fx-.5)*Wd/view.k,wy:view.cy+(fy-.5)*Hh/view.k,fx,fy};view.tk=Math.max(.12,Math.min(5,view.tk*wheelZoom(e)));kick()}
     else{auto=false;const dx=e.deltaX/view.k,dy=e.deltaY/view.k;view.cx+=dx;view.cy+=dy;view.tc=null;
       if(view.anc){view.anc.wx+=dx;view.anc.wy+=dy}      // 확대 중이면 확대는 이어가고 기준점만 함께 옮김
       GC.view={cx:view.cx,cy:view.cy,k:view.k};kick()}},{passive:false});

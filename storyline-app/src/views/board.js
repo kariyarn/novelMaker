@@ -95,7 +95,7 @@ function refitOnResize(key,view,w,h){      // w · h: ResizeObserver 가 알려 
 }
 const clampK=k=>Math.max(.12,Math.min(2.5,k));
 let ZM={raf:0,tk:null,px:0,py:0,t:0},AV={raf:0};
-/* ⌘(Ctrl) + 휠의 배율: 마우스는 한 칸에 5%, 트랙패드(핀치)는 손가락을 따라 잘게.
+/* ⌘(Ctrl) + 휠의 배율 (보드 · 관계망이 같이 씀): 마우스는 한 칸에 5%, 트랙패드(핀치)는 손가락을 따라 잘게.
    마우스 휠은 한 칸에 wheelDeltaY 120 씩 오고, 트랙패드는 늘 deltaY 의 -3배로 와서 구분됨 */
 function wheelZoom(e){
   const wd=e.wheelDeltaY||0,mouse=e.deltaMode===1||(wd!==0&&wd%120===0&&Math.abs(wd+3*e.deltaY)>1);
