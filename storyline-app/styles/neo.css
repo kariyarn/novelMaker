@@ -4,9 +4,9 @@
    - 고른 것은 옅은 색 면으로 (밑줄은 큰 탭에만) · 알약 · 떠 있는 유리 막대 · 그라데이션 · 반짝이 아이콘은 쓰지 않음
    - 선은 가늘고 옅게, 그림자는 메뉴 · 창처럼 정말 위에 뜬 것에만
    - 색은 테마 변수만 써서 모든 화면 색에 같이 맞음 (밝은 기본 화면만 바탕을 조금 고름)
-   전부 :root.neo 아래 → 설정 → 겉모습 → '화면 모양'에서 다른 모양을 고르면 이 파일 전체가 꺼짐 (tidy.css 를 덮어야 해서 !important) */
+   전부 :root.neo 아래 (늘 켜져 있음 · tidy.css 를 덮어야 해서 !important) */
 
-/* 글꼴: Pretendard (SIL OFL · styles/fonts) — 맥 · Windows · 웹 · 폰에서 같은 글자로 보이게 앱에 넣어 둠. 다른 화면 모양에서도 같이 씀 */
+/* 글꼴: Pretendard (SIL OFL · styles/fonts) — 맥 · Windows · 웹 · 폰에서 같은 글자로 보이게 앱에 넣어 둠. 포스트잇 창도 같이 씀 */
 @font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url("fonts/PretendardVariable.woff2") format("woff2")}
 
 /* ---------- 0. 공통 값 ---------- */

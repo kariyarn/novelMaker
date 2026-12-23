@@ -49,7 +49,7 @@ const shared={
 };
 
 module.exports=[
-  {ignores:['node_modules/**','dist/**','sync/**','web-dist/**']},
+  {ignores:['node_modules/**','dist/**','sync/**','web-dist/**','app-dist/**']},
   js.configs.recommended,
   {rules:shared},
   {      // 큰 창 화면 코드

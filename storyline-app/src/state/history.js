@@ -18,7 +18,19 @@ addEventListener('beforeunload',flushPending);
 addEventListener('pagehide',flushPending);      // 폰(iPhone 사파리)은 창을 닫을 때 beforeunload 가 안 오는 일이 있음
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPending()});      // 다른 앱으로 넘어간 뒤 폰이 탭을 정리해도 마지막 글자까지
 const ser=()=>JSON.stringify(S,(k,v)=>k==='settings'?undefined:v);
-function loadSer(str){const keep=S.settings;S=JSON.parse(str);S.settings=keep}
+/* 되돌린 작품에서 안 바뀐 부분은 쓰던 객체를 그대로 이어 씀 → 화면도 바뀐 카드만 다시 그림. 같으면 o, 다르면 (안쪽만 이어 쓴) n */
+function share(o,n){
+  if(o===n)return o;if(!o||!n||typeof o!=='object'||typeof n!=='object'||Array.isArray(o)!==Array.isArray(n))return n;
+  let same;
+  if(Array.isArray(n)){same=o.length===n.length;let by=null;
+    for(let i=0;i<n.length;i++){let p=by?null:o[i];const q=n[i];
+      if(q&&q.id!==undefined&&(!p||p.id!==q.id)){if(!by)by=new Map(o.slice(i).filter(x=>x&&x.id!==undefined).map(x=>[x.id,x]));p=by.get(q.id);by.delete(q.id)}
+      else if(by)p=o[i];
+      const r=share(p,q);n[i]=r;if(r!==o[i])same=false}
+  }else{const ks=Object.keys(n);same=ks.length===Object.keys(o).length;for(const k of ks){const r=share(o[k],n[k]);if(r!==o[k])same=false;n[k]=r}}
+  return same?o:n;
+}
+function loadSer(str){const keep=S.settings;S=share(S,JSON.parse(str));S.settings=keep;idxClear()}
 const UNDO_MAX=60,UNDO_BYTES=80e6;      // 되돌리기 기록: 60번까지, 단 작품이 커서 기록이 너무 무거워지면(약 80MB) 개수를 줄임 (최소 15번)
 function snap(){toastUndoStale();const t=ser();undoS.push(t);const lim=Math.max(15,Math.min(UNDO_MAX,Math.floor(UNDO_BYTES/(t.length*2||1))));while(undoS.length>lim)undoS.shift();redoS=[]}
 function resetHistory(){undoS=[];redoS=[];lastEdit=0}

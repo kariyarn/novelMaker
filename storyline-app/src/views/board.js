@@ -42,6 +42,8 @@ const paperUrl=(rgb,alpha,freq,oct,size)=>`url("data:image/svg+xml,${encodeURICo
 function applyView(){
   const view=document.querySelector('.bview');if(!view)return;
   const v=getView(UI.sel),pat=(S.settings&&S.settings.boardPat)||'dot',g=24*v.k;
+  {const ak=[v.x,v.y,v.k,pat,S.settings.boardBg,document.documentElement.dataset.theme,frDefPx(),S.settings.font].join();      // 다시 그리기만 하고 화면은 안 움직였으면: 배율 글자 · 미니맵만
+   if(view._ak===ak){const zl=$('zoomlbl');if(zl)zl.textContent=Math.round(v.k*100)+'%';scheduleMM();return}view._ak=ak}
   view.classList.add('moving');clearTimeout(applyView.mt);applyView.mt=setTimeout(()=>view.classList.remove('moving'),180);
   // 움직이는 동안은 한 장의 그림으로 (base.css .layered). 멈추면 배율이 바뀐 때만 그림을 풀어 지금 배율로 또렷하게 다시 그림
   //   휠을 툭툭 끊어 굴릴 때마다 풀었다 다시 만들면 그때마다 보드 전체를 새로 그려서 버벅이므로, 손을 확실히 뗀 뒤(0.45초) 한 번만
@@ -121,7 +123,7 @@ let mmRaf=0,MM=null;
 function scheduleMM(){if(mmRaf)return;mmRaf=requestAnimationFrame(()=>{mmRaf=0;updateMinimap()})}
 function updateMinimap(){
   const mm=document.querySelector('.minimap');if(!mm)return;
-  const {W,H}=viewSize(),v=getView(UI.sel),B=boardMap(UI.sel),cards=boardCards(UI.sel);
+  const {W,H}=viewSize(),v=getView(UI.sel),B=boardMap(UI.sel),cards=BV&&BV.view.isConnected?BV.cards:boardCards(UI.sel);      // 화면을 옮기는 동안 매 프레임 불리므로 마지막에 그린 카드 목록을 씀
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0,sig=0;
   cards.forEach(c=>{const q=B[c.id];if(!q)return;n++;x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+(q.h||CH));sig=(sig*31+q.x*7+q.y*13+q.w*3+(q.h||0))%1000000007});
   if(!n){mm.style.display='none';return}
@@ -136,7 +138,7 @@ function updateMinimap(){
   else if(!mm.dataset.d)mm._fz=[bx0,by0,bx1,by1];
   const MW=190,MH=124,s=Math.min(MW/(bx1-bx0),MH/(by1-by0)),ox=(MW-(bx1-bx0)*s)/2,oy=(MH-(by1-by0)*s)/2;
   MM={s,bx0,by0,ox,oy};
-  const key=UI.sel+'|'+n+'|'+sig+'|'+useMode();
+  const key=UI.sel+'|'+n+'|'+sig+'|'+useMode()+'|'+(BV?BV.col:'');
   if(mm._key!==key){      // 카드가 바뀐 때만 점을 다시 만듦 (세계 좌표로 그려 두고 확대/이동은 변환으로)
     mm.textContent='';const inner=h('div',{class:'mmi'}),frag=document.createDocumentFragment();
     cards.forEach(c=>{const q=B[c.id];if(!q)return;frag.append(h('i',{style:`left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h||CH}px;background:${cardColor(c)}`}))});
@@ -183,8 +185,8 @@ function enterEdit(el){
 let dsQ=0;const drawStringsSoon=()=>{if(dsQ)return;dsQ=requestAnimationFrame(()=>{dsQ=0;drawStrings()})};      // 끄는 동안 줄은 프레임당 한 번만
 function boardInteract(el,card,ta,key){
   const pos=getPos(key,card.id);
-  Object.assign(el.style,{left:pos.x+'px',top:pos.y+'px',width:pos.w+'px',minHeight:(pos.mh||0)+'px',zIndex:pos.z||1});
-  el.style.setProperty('--rot',(pos.r||0)+'deg');
+  el._pos=pos;el._place=()=>{const s=el.style,set=(k,v)=>{if(s[k]!==v)s[k]=v},rot=(pos.r||0)+'deg';      // 자리 맞추기 (카드를 이어 쓸 때도 부름 · 같은 값은 다시 안 씀)
+    set('left',pos.x+'px');set('top',pos.y+'px');set('width',pos.w+'px');set('zIndex',String(pos.z||1));if(s.getPropertyValue('--rot')!==rot)s.setProperty('--rot',rot);applyFix()};
   const k=()=>getView(key).k;
   const run=(e,onMove,lift)=>{
     pos.z=++S.z;el.style.zIndex=pos.z;
@@ -233,10 +235,10 @@ function boardInteract(el,card,ta,key){
   ta.addEventListener('blur',()=>{el.classList.remove('editing');ta.readOnly=true;if(!el.dataset.hold)dropIfEmpty(card.id)});
   ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&UI.mode!=='all'){e.preventDefault();enterEdit(el)}});      // 키보드로: Tab 으로 카드에 와서 Enter 로 쓰기 시작 (더블클릭과 같음)
   const applyFix=()=>{
-    if(pos.fh){el.classList.add('fixh');el.style.height=pos.fh+'px';el.style.minHeight='0'}
-    else{el.classList.remove('fixh');el.style.height='';el.style.minHeight=(pos.mh||0)+'px'}
+    const s=el.style,H=pos.fh?pos.fh+'px':'',M=pos.fh?'0px':(pos.mh||0)+'px';el.classList.toggle('fixh',!!pos.fh);
+    if(s.height!==H)s.height=H;if(s.minHeight!==M)s.minHeight=M;
   };
-  applyFix();
+  el._place();
   // 오른쪽 가장자리=가로, 아래 가장자리=세로, 모서리=둘 다 (높이를 정하면 고정, 더블클릭하면 내용에 맞춤)
   const bindRz=(q,dw,dh)=>{
     const rz=el.querySelector(q);

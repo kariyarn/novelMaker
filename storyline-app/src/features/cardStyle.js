@@ -60,7 +60,9 @@ function kcard(card,mode,opt={}){
     if(pl)el.querySelector('.kfoot').append(h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화에 씀`));
     el.append(h('div',{class:'rz',title:'좌우로 끌어서 너비 조절'}),h('div',{class:'rzb',title:'위아래로 끌어서 높이 조절 · 더블클릭하면 내용에 맞춤'}),h('div',{class:'rzc',title:'끌어서 가로·세로 조절 · 더블클릭하면 높이를 내용에 맞춤'}));
     const pinB=h('button',{class:'pin',title:card.pin?'핀 빼기 · 핀 머리를 다른 핀 쪽으로 끌면 줄로 연결 · 꾹 누르면 연결된 것만 강조':'핀 꽂기 — 꽂으면 배치(정리·랜덤 등)에서 안 움직여요 · 직접 끌어서는 옮길 수 있어요 (핀 머리를 끌면 줄로 연결)'});
-    pinB.innerHTML=pinSvg(card.pinColor||S.settings.pinColor||'black');pinB.style.setProperty('--pa',(card.pinAngle||0)+'deg');
+    const pinDraw=()=>{if(!pinB.firstChild)pinB.innerHTML=pinSvg(card.pinColor||S.settings.pinColor||'black')};
+    if(card.pin)pinDraw();else for(const ev of ['pointerenter','focusin'])el.addEventListener(ev,pinDraw,{once:true});      // 안 꽂은 핀은 카드에 올렸을 때만 보임 → 그때 그림
+    pinB.style.setProperty('--pa',(card.pinAngle||0)+'deg');
     pinB.setAttribute('data-pop','1');
     pinB.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(!card.pin)return;      // 오른쪽 클릭: 이 핀만 색 바꾸기
       const cur=card.pinColor||S.settings.pinColor||'black';

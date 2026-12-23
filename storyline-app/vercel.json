@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo 웹 버전은 설치할 패키지가 없어요",
+  "installCommand": "npm install --prefix /tmp/esb --no-save --no-audit --no-fund --ignore-scripts esbuild@0.25.12 || echo 줄이지 않고 만들어요",
   "buildCommand": "node tools/build-web.js",
   "outputDirectory": "web-dist",
   "headers": [

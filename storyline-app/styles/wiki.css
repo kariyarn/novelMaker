@@ -4,7 +4,7 @@
 .wkcols{display:flex;flex:none;overflow-x:auto;overflow-y:hidden;border-right:1px solid var(--line);scrollbar-width:thin;overscroll-behavior-x:contain}
 /* 앞쪽 열이 왼쪽으로 밀려 나가면(파인더처럼) 왼쪽 가장자리를 흐리게 */
 .wkcols.wkcut{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
-.wkcol{flex:none;width:212px;display:flex;flex-direction:column;min-height:0;background:var(--side);border-right:1px solid var(--line)}
+.wkcol{flex:none;width:212px;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .wkcol:last-child{border-right:0}
 .wkcol+.wkcol{background:color-mix(in srgb,var(--side) 55%,var(--panel))}
 .wkcol+.wkcol+.wkcol{background:color-mix(in srgb,var(--side) 30%,var(--panel))}
@@ -12,7 +12,7 @@
 .wkch .sp{flex:1}
 .wkch .wkplus{color:var(--acc);padding:0 4px}
 .wklist{flex:1;overflow-y:auto;padding:0 0 12px;min-height:40px}
-.wkrow{position:relative;display:flex;align-items:center;gap:7px;margin:1px 6px;padding:5px 8px;border-radius:7px;font-size:13px;color:var(--ink);cursor:default;user-select:none;outline:none}
+.wkrow{position:relative;display:flex;align-items:center;gap:7px;margin:1px 6px;padding:5px 8px;border-radius:7px;color:var(--ink);cursor:default;user-select:none;outline:none}
 .wkrow .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkrow .t.none{color:var(--sub);font-style:italic}
 .wkrow .n{font-size:11px;color:var(--sub);opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -21,22 +21,17 @@
 :root.dk .wkrow .fm,:root.dk .wkcf .fm{color:#7fcf9c}
 .wkic{width:16px;text-align:center;font-size:12.5px;flex:none}
 .wkdot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none;margin:0 3.5px;display:inline-block}
-.wkrow:hover{background:var(--fill)}
-.wkrow.path{background:var(--acc-soft)}
 .wkrow.path .t{font-weight:600}
-.wkrow.sel{background:var(--acc);color:var(--onacc,#fff)}
 .wkrow.sel :is(.n,.chev,.fm,.t.none){color:inherit;opacity:.85}
-.wkcols:not(:focus-within) .wkrow.sel{background:color-mix(in srgb,var(--acc) 72%,var(--side))}
 .wkrow:focus-visible{box-shadow:0 0 0 2px var(--acc)}
 .wkrow.dragging{opacity:.4}
 .wkrn{flex:1;min-width:0;font:inherit;padding:1px 5px;border-radius:5px;border:1px solid var(--acc);background:var(--panel);color:var(--ink)}
 /* 초록 숫자: 아직 정리 안 한 메모 */
-.wkmb{font-size:10.5px;font-weight:650;line-height:16px;min-width:18px;padding:0 6px;border-radius:99px;background:var(--fill);color:var(--sub);box-shadow:none;cursor:pointer}
-.wkmb.on{background:var(--fill2);color:var(--ink)}
+.wkmb{line-height:16px;min-width:18px;padding:0 6px;cursor:pointer}
 .wkrow.sel .wkmb{box-shadow:none}
 .wkempty{padding:14px 16px;font-size:12px;color:var(--sub);line-height:1.6}
 .wkempty.big{grid-column:1/-1;border:1.5px dashed var(--line);border-radius:12px;padding:26px 22px;text-align:center}
-.wkcf{flex:none;padding:9px 14px 11px;font-size:11px;color:var(--sub);opacity:.8;border-top:1px solid var(--line);line-height:1.5}
+.wkcf{flex:none;padding:9px 14px 11px;color:var(--sub);opacity:.8;border-top:1px solid var(--line);line-height:1.5}
 /* 끌어다 놓을 자리 */
 .wkrow.wkdb::before,.wkrow.wkda::after{content:"";position:absolute;left:4px;right:4px;height:2px;border-radius:2px;background:var(--acc)}
 .wkrow.wkdb::before{top:-2px}.wkrow.wkda::after{bottom:-2px}
@@ -49,12 +44,12 @@
 .wkcrumb{display:flex;align-items:center;gap:6px;padding:10px 18px 0 12px;font-size:12px;color:var(--sub);min-height:36px}
 .wkcbs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;white-space:nowrap}
 .wkcbs i{font-style:normal;opacity:.6;margin:0 1px}
-.wkcb{padding:2px 6px;border-radius:6px;background:transparent;color:var(--sub);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wkcb{padding:2px 6px;background:transparent;color:var(--sub);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wkcb:hover{background:var(--fill);color:var(--ink)}
 .wkcb:last-child{color:var(--ink);font-weight:600}
 .wkcrumb .sp{flex:1}
-.wktbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:8px 26px 0;padding:3px;border-radius:9px;background:var(--fill);width:max-content;max-width:calc(100% - 52px);font-size:12.5px}
-.wktb{padding:2px 9px;border-radius:6px;color:var(--sub);background:transparent}
+.wktbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:8px 26px 0;border-radius:9px;width:max-content;max-width:calc(100% - 52px);font-size:12.5px}
+.wktb{padding:2px 9px;color:var(--sub);background:transparent}
 .wktb:hover{background:var(--panel);color:var(--ink)}
 .wktb.hl{background:#fff1a6;color:#4a3d12}
 :root.dk .wktb.hl{background:rgba(255,220,90,.28);color:var(--ink)}
@@ -95,8 +90,8 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkoh{display:flex;align-items:center;gap:10px;margin:6px 0 2px}
 .wkoh .wkic{font-size:22px;width:auto}.wkoh .wkdot{width:14px;height:14px}
 .wkot{font:700 26px/1.3 var(--fr-story);margin:0}
-.wkkind{font-size:12px;color:var(--sub);background:var(--fill);border-radius:99px;padding:1px 9px}
-.wksum{color:var(--sub);margin:4px 0 0;font-size:13.5px}
+.wkkind{color:var(--sub);background:var(--fill);border-radius:99px;padding:1px 9px}
+.wksum{color:var(--sub);margin:4px 0 0}
 .wkstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:16px 0 14px;font-size:12.5px;color:var(--sub)}
 .wkstat .sp{flex:1}
 .wkstat>*{white-space:nowrap;flex:none}      /* 좁으면 낱말 중간에서 갈라지지 말고 줄째로 넘김 */
@@ -104,12 +99,12 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkstat .wkmb{font-size:12px;line-height:20px;padding:0 10px}
 .wkcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
 /* 카드 글은 칸 안에서 줄바꿈 (버튼 공통 nowrap · 그리드 min-content 때문에 옆 카드로 튀어나가던 것) */
-.wkcard{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;border-radius:10px;background:var(--panel);box-shadow:0 0 0 1px var(--line);color:var(--ink);min-height:84px}
+.wkcard{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;color:var(--ink);min-height:84px}
 .wkcard:hover{box-shadow:0 0 0 1.5px var(--acc)}
 .wkcard b{font:700 14.5px/1.4 var(--fr-story);max-width:100%}
 .wkcard .s{max-width:100%}
-.wkcard .s{font-size:12px;color:var(--sub);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.wkcard small{font-size:11px;color:var(--sub);opacity:.8;margin-top:auto}
+.wkcard .s{color:var(--sub);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wkcard small{color:var(--sub);opacity:.8;margin-top:auto}
 /* [[ 자동 완성 */
 .wkac{position:fixed;z-index:60;width:262px;background:var(--panel);border-radius:10px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.18);padding:5px;font-size:13px}
 .wkac .h{font-size:11px;color:var(--sub);padding:3px 8px}
@@ -126,7 +121,7 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkpf>span{display:flex;align-items:center;gap:5px;flex:1}
 :root.dk .wkpf{background:#1f3a30;color:#cdeedd}
 .wkpl{display:flex;flex-direction:column;gap:9px;padding:4px 14px 14px}
-#pool .kcard.wkm{position:relative;display:block;margin:0;padding:10px 12px 8px;border:0;border-radius:3px;background:var(--kc);color:#1d1d1f;box-shadow:0 1px 1px rgba(0,0,0,.05),0 4px 10px -4px rgba(0,0,0,.14);cursor:grab;outline:none}
+#pool .kcard.wkm{position:relative;display:block;margin:0;padding:10px 12px 8px;border:0;background:var(--kc);color:#1d1d1f;cursor:grab;outline:none}
 #pool .kcard.wkm .tx{font:13px/1.6 var(--fr-story);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 #pool .kcard.wkm .ft{display:flex;align-items:center;gap:4px;margin-top:6px;min-height:20px}
 #pool .kcard.wkm .ft .sp{flex:1}
@@ -143,14 +138,13 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 #pool .kcard.wkm.dragging{opacity:.35}
 #pool .wkpl .empty{padding:24px 6px;color:var(--sub);font-size:12.5px;text-align:center}
 #pool .wkpl .morebtn{width:100%}
-.wkpfoot{padding:10px 16px 14px;font-size:11.5px;color:var(--sub);opacity:.85;border-top:1px solid var(--line);margin-top:auto}
+.wkpfoot{padding:10px 16px 14px;color:var(--sub);opacity:.85;border-top:1px solid var(--line);margin-top:auto}
 
 
 /* ---------- 시트 안의 위키 칸 ---------- */
 .wksheet{padding-top:12px}
 .wksh{display:flex;align-items:center;gap:8px;font-size:13px}
 .wksh .sp{flex:1}
-.wksh .muted{font-size:12px}
 .wkshl{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin-top:6px}
 .wkshe{font-size:12px;margin:6px 0 0}
 .kdest{display:inline-flex;align-items:center;gap:6px}
@@ -170,7 +164,7 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 
 
 /* ---------- 몰아 보기 ---------- */
-.wkrdbtn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:99px;color:var(--sub);background:transparent;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+.wkrdbtn{padding:3px 10px;color:var(--sub);background:transparent;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
 .wkrdbtn .ic,.wkrdbar .ic{width:14px;height:14px}
 .wkrdbtn:hover{color:var(--ink);background:var(--fill)}
 .wkrdbtn.on{color:var(--acc);background:var(--acc-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}

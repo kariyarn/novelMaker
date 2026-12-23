@@ -23,7 +23,7 @@
 .bdock .on,.bdock button.pri{background:var(--ink)!important;color:var(--panel)!important}
 
 /* 오른쪽 목록: 입력칸 그림자 없이 선으로 */
-.pquick input,#pool input[type=text]{box-shadow:none!important;border:1px solid var(--line)!important}
+.pquick input,#pool input[type=text]{box-shadow:none!important}
 
 /* 둘러보기: 장마다 붙은 큰 그림 문자(이모지)는 빼고 글만 */
 .tour .tic{display:none}
@@ -31,7 +31,7 @@
 /* ============ 대기실(오른쪽 목록) 다듬기 — 2026-12 고른 열 가지 ============
    ① 날짜 구분 · ④ 이 인물만 · ⑤ 방금 · ⑥ 크기 한 줄 · ⑨ 인물별 묶기 */
 #pool .pdiv{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-size:var(--td-xs,12px);color:var(--sub);font-weight:600;letter-spacing:.02em}
-#pool .pdiv::after{content:"";flex:1;height:1px;background:var(--line)}
+#pool .pdiv::after{content:"";flex:1;height:1px}
 #pool .pdiv small{font-weight:400;opacity:.8;order:2}
 #pool .pdiv::after{order:3}
 #pool .plist>.pdiv:first-child{margin-top:4px}
@@ -47,7 +47,6 @@
 .pop .psize .seg{display:flex}
 .pop .psize .seg button{flex:1;padding-left:8px;padding-right:8px;white-space:nowrap}
 .pop .pnote{padding:2px 12px 6px;font-size:var(--td-sm,13px);color:var(--sub);max-width:220px}
-.kcard.pool.pjust{box-shadow:0 0 0 1.5px var(--acc),var(--shadow)}
 .kjust{font-size:var(--td-xs,12px);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
 .frico.pjust{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
 
@@ -86,5 +85,5 @@ body #app #sheet :is(input:not([type]),input[type=text],textarea):focus{backgrou
 .cfind-t{font-size:11px;color:var(--sub);padding:6px 10px 2px}
 /* 설정 → 이 작품에서 쓰는 화면 (작품마다 탭 숨기기) */
 .modesw{display:flex;flex-wrap:wrap;gap:6px}
-.modebtn{padding:4px 12px;border-radius:99px;background:transparent;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line);text-decoration:line-through;text-decoration-color:rgba(127,127,127,.5)}
-.modebtn.on{background:var(--acc);color:#fff;box-shadow:none;text-decoration:none}
+.modebtn{padding:4px 12px;text-decoration:line-through;text-decoration-color:rgba(127,127,127,.5)}
+.modebtn.on{box-shadow:none;text-decoration:none}

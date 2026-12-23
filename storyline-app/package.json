@@ -21,19 +21,14 @@
     },
     "files": [
       "launcher.js",
-      "main.js",
-      "updater.js",
-      "claudeLink.js",
-      "mcp/**",
-      "store.js",
-      "preload.js",
-      "index.html",
-      "storage/**",
-      "styles/**",
-      "src/**",
-      "note/**",
-      "sync/**",
-      "build/icon.png"
+      {
+        "from": "app-dist",
+        "to": ".",
+        "filter": [
+          "**/*",
+          "!package.json"
+        ]
+      }
     ],
     "directories": {
       "buildResources": "build",
@@ -56,11 +51,13 @@
       "createDesktopShortcut": "always",
       "shortcutName": "캐릭터 스토리라인",
       "artifactName": "storyline-windows-setup.${ext}"
-    }
+    },
+    "beforePack": "./tools/bundle.js"
   },
   "devDependencies": {
     "electron": "^44.5.1",
     "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.12",
     "eslint": "^9.39.5",
     "globals": "^17.14.0",
     "playwright-core": "^1.63.0",

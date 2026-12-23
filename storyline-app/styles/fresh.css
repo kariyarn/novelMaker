@@ -5,13 +5,12 @@
 --fr-note:#fff3b8;--fr-x:rgba(210,69,59,.75);
   --fr-lift:0 1px 1px rgba(28,34,48,.06),0 3px 10px rgba(28,34,48,.07)}
 :root.dk{--fr-note:#3a3420;--fr-lift:0 1px 1px rgba(0,0,0,.3),0 3px 10px rgba(0,0,0,.3)}
-#app.m-tl2 #mid{background:color-mix(in srgb,var(--bg) 88%,var(--acc) 3%)}
 
 /* ---------- 칸반: 화 레인은 상자 없이, 카드만 종이처럼 ---------- */
 .tlcols{gap:26px;padding:20px 28px 40px}
 .tlcol{background:transparent;box-shadow:none;border:0;border-radius:0;flex-basis:var(--tlw,280px)}
-.tlcol .tlhead{align-items:baseline;gap:8px;padding:0 2px 8px;margin:0 0 2px;border-bottom:1px solid var(--line)}
-.tlhead b.frno{background:none;padding:0;border-radius:0;color:var(--acc);font:400 32px/1 var(--fr-story);font-variant-numeric:tabular-nums}
+.tlcol .tlhead{align-items:baseline;gap:8px;padding:0 2px 8px;margin:0 0 2px}
+.tlhead b.frno{background:none;padding:0;border-radius:0;font:400 32px/1 var(--fr-story);font-variant-numeric:tabular-nums}
 .tlhead b.frno small{font-size:12px;font-family:inherit;color:var(--sub);margin-left:2px;font-weight:500}
 .tlcol{min-width:0}
 .tlcol .tlhead input{width:0;font:700 16px/1.35 var(--fr-story);padding:2px 4px}      /* 입력칸 기본 폭 때문에 열이 넓어지지 않게 */
@@ -28,11 +27,11 @@
 .tlcol .tlmemo:placeholder-shown:not(:focus){opacity:0}
 .tlcol:hover .tlmemo:placeholder-shown{opacity:.6}
 .tlcol .tlbody{padding:14px 2px 8px}      /* 첫 카드 위로 뜨는 도구 막대(.khead top:-12px)가 잘리지 않게 */
-.tlhint{border:1.5px dashed var(--line);border-radius:10px;padding:26px 0;font-size:12px}
+.tlhint{border:1.5px dashed var(--line);padding:26px 0}
 .tlcols .addcol{flex-basis:110px;border-color:var(--line);font-size:.86em}
 
 /* 색인 카드 */
-.kcard.tl.fr{position:relative;background:var(--card);border:0;border-radius:6px;box-shadow:var(--fr-lift);margin:0 0 10px}
+.kcard.tl.fr{position:relative;background:var(--card);border:0;margin:0 0 10px}
 .kcard.tl.fr:hover{box-shadow:0 0 0 1px var(--acc-soft),var(--fr-lift)}
 .kcard.tl.fr.editing,.kcard.tl.fr.selc{box-shadow:0 0 0 1.5px var(--acc),var(--fr-lift)}
 .kcard.tl.fr .ktext,.kcard.tl.fr .kmir{font-family:var(--fr-story);font-size:15px;line-height:1.75;padding:12px 16px 4px;word-break:keep-all}
@@ -49,14 +48,13 @@
 .kcard.tl.fr .khead .frdc:hover{color:var(--warn)}
 .kcard.tl.fr .khead .brmk{opacity:1}
 .tlcol .kcard.tl.fr .khead .frlb{display:none}      /* 칸반은 좁아서 ↩ 만 */
-.kcard.tl.fr .khead .kpill select{max-width:66px;font-size:11px;padding-top:0;padding-bottom:0}
-.kcard.tl.fr .khead .stars{font-size:11px;letter-spacing:-1px}
+.kcard.tl.fr .khead .kpill select{padding-top:0;padding-bottom:0}
+.kcard.tl.fr .khead .stars{letter-spacing:-1px}
 .kcard.tl.fr .khead .brmk{padding:0 4px;min-height:0}
 /* 아래 줄: 인물 첫 글자 동그라미 · 갈래 표시 */
 .frrow{display:flex;align-items:center;gap:8px;min-height:20px;padding:4px 16px 10px}
 .frcast{display:inline-flex}
-.frcast .frcn{display:none}
-.frcast i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:600;font-style:normal;color:#fff;background:var(--c);box-shadow:0 0 0 2px var(--card);margin-right:-4px}
+.frcast i{place-items:center;font-style:normal}
 .brbadge.frbr{font-size:11px;padding:1px 8px}
 /* 메모: 이야기와 다르게 점선 · 작은 글씨 */
 .kcard.tl.fr.frmemo{background:var(--fill);box-shadow:none;outline:1px dashed var(--line)}
@@ -79,11 +77,11 @@
 
 /* ---------- 한 줄 보기: 원고 한 장 (화 = 장, 카드 = 문단) ---------- */
 .frline{flex:1;overflow:auto;padding:24px 28px 60px}
-.frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;background:var(--card);border-radius:4px;box-shadow:var(--fr-lift);padding:56px 72px 60px}
+.frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;border-radius:4px;padding:56px 72px 60px}
 .frch{position:relative;margin:0 0 44px}
 .frch+.frch::before,.frrun+.frch::before{content:"· · ·";display:block;text-align:center;letter-spacing:.6em;color:var(--sub);opacity:.5;font-size:12px;margin:-4px 0 40px}
 .frch .tlhead{flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:0;border:0}
-.frch .tlhead b.frno{flex-basis:100%;font-size:11.5px;font-weight:600;line-height:1.4;font-family:inherit;letter-spacing:.18em;color:var(--acc)}
+.frch .tlhead b.frno{flex-basis:100%;font-weight:600;line-height:1.4;font-family:inherit}
 .frch .tlhead b.frno small{display:none}
 .frch .tlhead b.frno::after{content:"화"}
 .frch .tlhead input{flex:1;width:0;font:700 25px/1.35 var(--fr-story);padding:0;margin-left:-2px}
@@ -109,27 +107,27 @@
 @keyframes frlandp{0%,40%{background:var(--fr-note)}100%{background:transparent}}
 /* 이어진 빈 화는 한 줄로 · 카드를 끌어 올리면 펼쳐짐 */
 .frrun{margin:0 0 30px}
-.frrunh{background:none;color:var(--sub);opacity:.75;font-size:13px;padding:4px 0}
+.frrunh{background:none;color:var(--sub);opacity:.75;padding:4px 0}
 .frrunh:hover{opacity:1;background:none}
 .frrun>.frch{display:none;margin:10px 0 16px}
 .frrun>.frch::before{display:none}
 .frrun:is(.open,.hov)>.frch{display:block}
 .frrun:is(.open,.hov)>.frch .tlhead input{font-size:18px}
-.fradd{display:block;margin:10px auto 0;background:none;color:var(--sub);font-size:13px}
+.fradd{display:block;margin:10px auto 0;background:none;color:var(--sub)}
 .fradd:hover{color:var(--acc);background:none}
 /* 글 폭: 원고 양옆 손잡이 · 위쪽 슬라이드 · 글자 크기 */
 .freg{position:absolute;top:0;bottom:0;width:16px;cursor:ew-resize;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;touch-action:none}
 .freg::after{content:"";width:4px;height:44px;border-radius:4px;background:var(--sub);opacity:.5}
 .freg.l{left:-20px}.freg.r{right:-20px}
 .frsheet:hover>.freg,.freg.on{opacity:1}
-.frwctl{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:.86em}
+.frwctl{display:flex;align-items:center;gap:8px;color:var(--sub)}
 .frwctl input{width:100px;padding:0;background:transparent;border:0;accent-color:var(--acc)}
 
 /* ---------- 집중: 문단 한 장만 크게 ---------- */
 .frfocus{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:frin .22s ease-out}
 @keyframes frin{from{opacity:0}to{opacity:1}}
 .frfp{width:min(680px,86vw);background:var(--card);border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.18);padding:44px 56px 26px}
-.frlb{font-size:11.5px;font-weight:600;letter-spacing:.18em;color:var(--acc);margin:0 0 16px}
+.frlb{font-weight:600;color:var(--acc);margin:0 0 16px}
 .frft{display:block;width:100%;min-height:220px;max-height:60vh;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:21px/2 var(--fr-story);word-break:keep-all;padding:0}
 .frft:focus{box-shadow:none;background:transparent}
 .frff{display:flex;justify-content:space-between;color:var(--sub);opacity:.75;font-size:12px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
@@ -230,10 +228,10 @@
 .frwho{flex:1;min-width:0}
 .frnm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}      /* 좁으면 장 수 · 시트 펼치기는 다음 줄로 (이름이 너무 줄지 않게) */
 .frnm b{font:700 18px/1.3 var(--fr-story);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.frnm small{color:var(--sub);font-size:13px;white-space:nowrap}
+.frnm small{color:var(--sub);white-space:nowrap}
 .frsum{margin:4px 0 0;color:var(--sub);font-size:13px;max-width:36em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frgoal{margin:4px 0 0;font-size:12.5px;cursor:pointer;max-width:36em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.frgoal span{color:var(--acc);font-weight:600;font-size:11px;letter-spacing:.06em;margin-right:8px}
+.frgoal span{font-weight:600;margin-right:8px}
 .frgoal em{font-style:normal;color:var(--sub);opacity:.7}
 .frgoal:hover{color:var(--acc)}
 .fracts{flex:none;display:inline-flex;align-items:baseline;gap:4px;margin-left:6px;font-size:12px;color:var(--sub);pointer-events:auto}
@@ -247,7 +245,7 @@
 .kcard.board[data-stars] :is(.ktext,.kmir){font-weight:400}
 /* 인물 시트: 회색 입력 상자 대신 이름표 + 바탕체 글 */
 #sheet .shead .nm{font:700 24px/1.3 var(--fr-story)}
-#sheet .fl{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--sub);opacity:.8}
+#sheet .fl{color:var(--sub)}
 #sheet .ghost.box{background:transparent;padding-left:0;padding-right:0;font:15px/1.7 var(--fr-story);box-shadow:none;border-radius:0}
 #sheet .ghost.box:hover{background:transparent;box-shadow:inset 0 -1px 0 var(--line)}
 #sheet .ghost.box:focus{background:transparent;box-shadow:inset 0 -1.5px 0 var(--acc)}
@@ -255,7 +253,7 @@
 #sheet .fval{font:14px/1.65 var(--fr-story);background:transparent}
 #sheet .fval:focus{box-shadow:inset 0 -1.5px 0 var(--acc)}
 /* 왼쪽 인물 · 설정 목록: 묶음 제목은 작게 · 이름은 바탕체 · 버튼은 마우스를 올릴 때만 */
-#left .lbh>b{font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--sub)}
+#left .lbh>b{font-size:11px;font-weight:600;color:var(--sub)}
 #left .lwork .lbh>b,#left .lnone .lbh>b{letter-spacing:0;font-size:13px;color:var(--ink)}
 #left .ltext .lchip .cn{font-family:var(--fr-story);font-size:14px}
 #left .ltext .lchip.act .cn{font-weight:700}
@@ -324,7 +322,6 @@
 .frshp .frshx{margin-left:auto;font-size:12px}
 .frshp .frch.shelf .tlbody{background:transparent;padding:0;min-height:48px}
 .frshp .frch.shelf .tlbody.over{background:var(--acc-soft)}
-.frshtg.on{color:var(--acc);background:var(--acc-soft)}
 
 /* 접힌 시트 아이콘이 없으니 머리말을 왼쪽으로 (왼쪽 목록도 접혀 있으면 그 아이콘 자리만 비킴) */
 body #app.m-story:has(#sheet.cl) .bhead.frprof{left:18px}

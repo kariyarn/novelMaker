@@ -77,6 +77,7 @@ jobs:
         working-directory: storyline-app
         run: |
           npm version --no-git-tag-version --allow-same-version "1.0.${{ github.run_number }}"
+          npm ci --ignore-scripts      # esbuild: 화면 코드를 묶고 줄임 (tools/bundle.js)
           node tools/pack-code.js
       - uses: actions/download-artifact@v4
         with: {path: out, merge-multiple: true}

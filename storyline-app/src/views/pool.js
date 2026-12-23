@@ -82,8 +82,7 @@ function masonry1(list,mrow,cards){
   let cols=[...mrow.children];
   if(cols.length!==n){mrow.replaceChildren();cols=Array.from({length:n},()=>h('div',{class:'mcol'}));mrow.append(...cols);cards.forEach((c,i)=>cols[i%n].append(c));fitAll(mrow)}      // 같은 폭에서 높이를 재기 위해 먼저 고르게 나눔
   const hs=cards.map(c=>c.offsetHeight),tot=cols.map(()=>0),pick=cards.map((c,i)=>{let m=0;for(let k=1;k<n;k++)if(tot[k]<tot[m]-.5)m=k;tot[m]+=hs[i]+gap;return m});
-  cards.forEach((c,i)=>{if(c.parentNode!==cols[pick[i]]||false)cols[pick[i]].append(c)});
-  cols.forEach((col,k)=>cards.forEach((c,i)=>{if(pick[i]===k&&c.parentNode===col)col.append(c)}));      // 열 안에서도 순서대로
+  cols.forEach((col,k)=>{const want=cards.filter((c,i)=>pick[i]===k),now=col.children;if(now.length!==want.length||want.some((c,i)=>now[i]!==c))col.append(...want)});      // 열 안에서도 순서대로 · 이미 맞으면 건드리지 않음
   list._mn=n;
 }
 let masonT=0;const masonSoon=()=>{clearTimeout(masonT);masonT=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#pool')&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return;masonry()},160)};
@@ -158,10 +157,18 @@ function charFind(cur,onPick){
 }
 function renderPool0(){
   idxClear();
-  const p=$('pool');p.innerHTML='';p.dataset.ps=UIP.ps||'m';
+  const p=$('pool'),ps=UIP.ps||'m',refs=[UI.sel,UI.wpOwner,UI.wqkind];if(p.dataset.ps!==ps)p.dataset.ps=ps;
   p.classList.toggle('cl',poolClosed()&&UI.peek!=='pool');
+  const ch=paint(p,refs,t=>buildPool(t,refs)),list=p.querySelector('.plist');
+  if(!ch)p.querySelectorAll('.kcard[data-id]').forEach(e=>{e.classList.toggle('selc',SELCARD===e.dataset.id);e.classList.toggle('msel',MSEL.has(e.dataset.id))});
+  if(!list||!ch&&list._pw===p.clientWidth)return;      // 그대로고 폭도 그대로면 다시 쌓지 않음
+  list._pw=p.clientWidth;
+  fitAll(p);markClips(list);masonry(list);hlLayoutAll(p);
+  requestAnimationFrame(()=>{if(!list.isConnected)return;fitAll(p);markClips(list);masonry(list)});      // 레이아웃이 자리 잡은 뒤 한 번 더 (접힘 판단은 실제 높이가 필요)
+}
+function buildPool(p,refs){      // refs: 그린 카드 객체를 담아 줌 (render.js paint)
   if(poolClosed()&&UI.peek!=='pool'){p.append(h('button',{class:'ctab ctab-r',onmouseenter:()=>peekSoon('pool'),onfocus:()=>startPeek('pool',true),title:UI.mode==='wiki'?'정리할 메모 펴기':'장면 · 대사 목록 펴기',onclick:()=>togglePool()},icon('panelR')));return}
-  if(UI.mode==='wiki')return renderWikiPool(p);      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
+  if(UI.mode==='wiki'){refs.push(...S.cards.filter(c=>isWikiKind(c.kind)));return renderWikiPool(p)}      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
   const fOn=(UI.pchar&&!poolMine())||!poolOwnAll();      // 필터 팝업 안의 조건(인물 · 연결)이 걸려 있으면 점 표시
   const fb=h('button',{class:'cbtn pfbtn'+(fOn?' fon':''),'data-pop':'1',title:'필터 — 인물 · 연결',onclick:()=>
     popMenu(fb,()=>[{title:'인물'},poolMine()?{node:h('div',{class:'pnote'},`위쪽 스위치로 ${charById(poolMine()).name}만 보는 중`)}:{node:S.characters.length>CHAR_FIND_MIN?charFind(UI.pchar,v=>{UI.pchar=v;closePop();renderPool()}):sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,v=>{UI.pchar=v;renderPool()},'psel')},
@@ -197,6 +204,7 @@ function renderPool0(){
   const secs=poolSections(items,pv,nr);list._groups=[];      // 묶음은 전체로 나눈 뒤(묶음 옆 숫자가 진짜 개수) 보이는 순서대로 lim 장까지만 그림
   {let left=lim;secs.forEach(sec=>{sec.cards=sec.cards.slice(0,Math.max(0,left));left-=sec.cards.length});for(let i=secs.length-1;i>=0;i--)if(!secs[i].cards.length)secs.splice(i,1)}
   if(ICON)list.classList.add('frics');      // 새단장: 작은 포스트잇 아이콘 (features/fresh.js)
+  secs.forEach(sec=>refs.push(...sec.cards));
   secs.forEach(sec=>{
     if(sec.label&&sec.cls!=='just'&&(sec.cls==='near'||(UIP.pgroup==='char'&&!poolMine())||secs.filter(x=>x.cls!=='just').length>1))list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
     const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return tlWikiMark(el,cardById(el.dataset.id))};
@@ -221,6 +229,4 @@ function renderPool0(){
     if(open){const g=h('div',{class:'frics pgl'});gc.sort((a,b)=>(b.graveAt||0)-(a.graveAt||0)).slice(0,300).forEach(c=>g.append(frIcon(c)));gs.append(g)}
     p.append(gs);
   }
-  fitAll(p);markClips(list);masonry(list);hlLayoutAll(p);
-  requestAnimationFrame(()=>{fitAll(p);markClips(list);masonry(list)});      // 레이아웃이 자리 잡은 뒤 한 번 더 (접힘 판단은 실제 높이가 필요)
 }

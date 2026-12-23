@@ -12,10 +12,9 @@ else
   unzip -q "$ZIP" -d dist/_el
 fi
 mv dist/_el/Electron.app "$OUT"; rm -rf dist/_el
-mkdir -p "$OUT/Contents/Resources/app"
-cp launcher.js main.js updater.js store.js preload.js index.html package.json "$OUT/Contents/Resources/app/"
-cp -R storage styles src note "$OUT/Contents/Resources/app/"      # 저장소 · 화면 코드 · 포스트잇 창
-mkdir -p "$OUT/Contents/Resources/app/build" && cp build/icon.png "$OUT/Contents/Resources/app/build/"   # 메뉴 막대 아이콘
+node tools/bundle.js app-dist      # 앱 코드 한 벌 (윈도우 · 자동 업데이트와 같은 것)
+cp launcher.js app-dist/
+cp -R app-dist "$OUT/Contents/Resources/app"
 [ -f icon.icns ] && cp icon.icns "$OUT/Contents/Resources/electron.icns"      # 앱 아이콘
 P="$OUT/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleName 캐릭터 스토리라인" -c "Set :CFBundleIdentifier local.character.storyline" "$P"

@@ -53,7 +53,7 @@
 .kcard.board[data-shp=receipt] .kfoot{padding-bottom:16px}
 /* 설정 미리보기 */
 .kshape{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;width:100%;margin-top:10px}
-.kshr{display:inline-flex;align-items:center;gap:6px;font-size:.9em}
+.kshr{display:inline-flex;align-items:center;gap:6px}
 .kshr i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .kshr select{font-size:.9em;padding:2px 8px}
 .shp{width:46px;height:40px;position:relative;margin:0 auto}
