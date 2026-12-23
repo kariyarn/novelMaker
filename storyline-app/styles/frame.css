@@ -21,7 +21,7 @@
 .spl::after{content:"";position:absolute;inset:0 -4px}
 
 /* 열려 있는 패널의 접기 아이콘: 헤더 안에서 접힌 아이콘과 같은 자리에 */
-.phead{display:flex;align-items:center;top:0;background:inherit;z-index:2;padding:16px 16px 8px;position:sticky;gap:8px}
+.phead{display:flex;align-items:center;top:0;background:inherit;z-index:2;height:48px;flex:none;box-sizing:border-box;padding:0 16px;position:sticky;gap:8px}
 .ctab{writing-mode:vertical-rl;margin:12px auto;padding:10px 4px;background:transparent;color:var(--sub);transition:background .15s,color .15s}
 
 /* 보드 */
@@ -45,13 +45,13 @@ body.resizing #app{transition:none}
 
 /* 접힌 패널: 글자 칸 대신 작은 아이콘 하나 (자리를 차지하지 않음) */
 .panel.cl{overflow:visible;position:relative;z-index:9;min-width:0;width:0;padding:0;border:0}
-.panel:where(.cl) .ctab{writing-mode:horizontal-tb;position:absolute;top:12px;margin:0;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--sub)}
+.panel:where(.cl) .ctab{writing-mode:horizontal-tb;position:absolute;top:7px;margin:0;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--sub)}
 .panel.cl .ctab .ic svg{width:17px;height:17px}
 .ctab-l,.ctab-s{left:10px}
 .ctab-r{right:10px}
-.ptog{position:absolute;top:12px;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--sub);z-index:3}
+.ptog{position:absolute;top:7px;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--sub);z-index:3}
 .ptog .ic svg{width:17px;height:17px}
-.ctab-s.low,.peekic.low{top:12px}
+.ctab-s.low,.peekic.low{top:7px}
 .panel.cl.peek{z-index:30}
 .panel.peeking .ptog{background:var(--acc-soft);color:var(--acc)}
 .panel.peeking .ptog::after{content:'';position:absolute;inset:-3px;border-radius:12px;border:1.5px dashed var(--acc);opacity:.55}
@@ -61,8 +61,6 @@ body.resizing #app{transition:none}
 body.slide .panel{overflow:hidden}
 .mbar .seg.tabs button{padding:11px 1px 9px}
 
-/* 알릴 것이 있는 버튼은 마우스를 안 올려도 보임: 목록 검색 중 */
-.panel>.phead .psbtn.fon{opacity:1}
 
 /* 태블릿 · 좁은 창 (render.js drawerSync): 가운데가 창 전체, 양옆 목록은 그 위에 서랍처럼 */
 body.drawer #app{position:relative;grid-template-columns:minmax(0,1fr)}
@@ -70,7 +68,7 @@ body.drawer #app>*{grid-row:1;grid-column:1}
 body.drawer #app>.panel{position:absolute;top:0;bottom:0;z-index:30}
 body.drawer #app>.panel:not(.cl){box-shadow:0 0 0 .5px var(--line),0 12px 40px rgba(0,0,0,.18)}
 @media (hover:none) and (pointer:coarse){
-  .panel .ctab,.ptog{width:40px;height:40px}
+  .panel .ctab,.ptog{width:40px;height:40px;top:4px}
   /* 맨 위 막대: 아이패드 사파리에서 배경 흐림(backdrop-filter)이 걸린 층의 글자가 흐릿하게 그려져서 끔 (막대 아래로 지나가는 것이 없어 흐림이 필요 없음)
      0.5px 테두리도 높이를 소수로 만들어 글자가 번지는 원인이 돼서 그림자 선으로 */
   #top{box-shadow:inset 0 -.5px 0 var(--line)}
@@ -87,7 +85,6 @@ body:not(.full) #mid{border-radius:12px;box-shadow:0 0 0 1px var(--n-line)}
 .panel.cl .ctab{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .panel.cl .ctab:hover{background:var(--n-on);color:var(--ink)}
 .panel.cl :is(.ctab-l,.ctab-s){left:16px}
-#app:is(.m-tl2,.m-wiki) .panel.cl :is(.ctab-l,.ctab-r){top:7px}
 .panel.cl .ctab-r{right:16px}
 .panel .ptog:hover{background:var(--n-on);color:var(--ink)}
 

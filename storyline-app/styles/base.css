@@ -5,7 +5,7 @@
 /* 어두운 테마의 보드 카드: 밝은 종이 대신 어두운 카드에 분류 색만 옅게 · 글은 밝게 */
 .dk .kcard.board{--kc:color-mix(in oklab,var(--kc0) 14%,var(--card));--ci:var(--ink);--cs:color-mix(in srgb,var(--ink) 74%,transparent);--cw:color-mix(in srgb,var(--ink) 7%,var(--card));--cx:color-mix(in srgb,var(--ink) 45%,transparent);--cstr:rgba(255,255,255,.05)}
 @supports (color:oklch(from red l c h)){.dk .kcard.board{--kc:color-mix(in oklab,oklch(from var(--kc0) .48 min(calc(c*.9),.07) h) 55%,var(--card))}}
-.dk .kcard.board .kstar{color:var(--n-star)}
+.dk :is(.kcard.board .kstar,.ust){color:var(--n-star)}
 *{box-sizing:border-box}
 :where(:root:not(.sbar)) *{scrollbar-width:thin;scrollbar-color:var(--fill2) transparent}
 body{
@@ -34,8 +34,8 @@ select{cursor:pointer}
 .seg button.on{background:var(--segon);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
 button.ico{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;background:transparent}
 button.ico:hover{background:var(--fill)}
-button.quiet{background:transparent;color:var(--sub)}
-button.quiet:hover{background:var(--acc-soft);color:var(--ink)}
+button.quiet{background:var(--n-hov);color:var(--ink)}      /* 누를 수 있는 것은 늘 옅은 바탕으로 (글자만 두면 설명 글과 구분이 안 됨) */
+button.quiet:hover{background:var(--n-on)}
 #banner{display:none;align-items:center;justify-content:center;gap:12px;padding:6px 16px;background:var(--acc-soft);font-size:.9em}
 #banner.on{display:flex}
 .gview{position:absolute;inset:0;display:flex;flex-direction:column}
@@ -110,10 +110,9 @@ button.on.danger{background:var(--warn)}
 .tprev{display:flex;width:46px;height:28px;border-radius:7px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25)}
 body.full{min-width:0}
 .vsep{width:1px;height:18px;background:var(--line);margin:0 2px}
-.menubtn .caret{font-size:.7em;opacity:.55;margin-left:5px}
 .glab{font-weight:650;color:var(--sub);margin-right:2px;white-space:nowrap}
 .bfull{
-  position:absolute;top:10px;right:12px;z-index:7;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  position:absolute;top:7px;right:12px;z-index:7;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;
   background:var(--blur);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow),0 0 0 .5px var(--line);color:var(--ink)
 }
 .bfull:hover{background:var(--panel);color:var(--acc)}
@@ -222,10 +221,10 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.8}
 .seg:not(.tabs){background:transparent;border-radius:var(--td-rm);padding:2px;gap:2px;align-items:center}
 select.seg2{
   -webkit-appearance:none;appearance:none;
-  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center/13px;
+  background:var(--n-hov) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center/13px;
   border:0;box-shadow:none;color:var(--ink);padding:4px 24px 4px 8px;border-radius:6px;font:inherit;cursor:pointer
 }
-select.seg2:hover,select.seg2:focus{background-color:var(--fill)}
+select.seg2:hover,select.seg2:focus{background-color:var(--n-on)}
 .chip.on{background:var(--acc-soft);color:var(--acc)}
 
 /* 인물 시트 */
@@ -252,8 +251,8 @@ select.seg2:hover,select.seg2:focus{background-color:var(--fill)}
 /* 글자 옆 선 아이콘 · 흐린 글자 버튼 */
 .ic.em{display:inline-flex;width:1.05em;height:1.05em;margin-right:6px;vertical-align:-.17em;color:var(--sub)}
 .ic.em svg{width:100%;height:100%}
-.menubtn{background:transparent;color:var(--ink);padding:4px 8px;border-radius:6px}
-.menubtn:hover{background:var(--fill)}
+.menubtn{background:var(--n-hov);color:var(--ink);padding:4px 8px;border-radius:6px}
+.menubtn:hover{background:var(--n-on)}
 .menubtn.on{background:var(--acc-soft);color:var(--acc)}
 .shelf.folded{padding-bottom:6px}
 .shelf.folded .shbody{display:none}

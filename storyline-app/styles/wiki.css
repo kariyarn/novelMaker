@@ -67,7 +67,7 @@
 /* 편집기 */
 /* 보고 있는 문서에 메모 끌어 놓기 (wkDocDrop) */
 .wked{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);overflow:hidden;position:relative}
-.wkcrumb{display:flex;align-items:center;gap:6px;padding:10px 18px 0 12px;font-size:12px;color:var(--sub);min-height:36px}
+.wkcrumb{display:flex;align-items:center;gap:6px;padding:0 18px 0 12px;font-size:12px;color:var(--sub);min-height:48px}
 .wkcbs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;white-space:nowrap}
 .wkcbs i{font-style:normal;opacity:.6;margin:0 1px}
 .wkcb{padding:2px 6px;background:transparent;color:var(--sub);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -306,7 +306,7 @@ input[type=range]{accent-color:var(--ink)}
   background:rgba(255,255,255,.5);border:0;border-radius:6px;padding:4px 6px;margin:-4px -6px;outline:2px solid var(--acc);cursor:text;max-height:50vh
 }
 .wkm.editing{cursor:default}
-:is(.mbar,.gbar2,.fracts) button.quiet,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
+:is(.mbar,.gbar2) button.quiet,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
 :is(.wktb,.wkcb,.pkchip,.wkto){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0}
 :is(.wktb,.wkcb){border-radius:var(--td-rs)}
 

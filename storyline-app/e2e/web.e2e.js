@@ -1375,3 +1375,40 @@ test('Delete 키: 고른 포스트잇 지우기 (글이 있으면 확인) · 글
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치지 않음 · 새 카드와 배치는 한 번에 · 휠 한 칸은 조금씩', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:860}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.locator('.frprof').waitFor();
+    // 오른쪽 목록을 접으면 전체 화면 단추가 안쪽으로 옮겨 와도 시트 펼치기 · 접기와 안 겹침
+    for(const closed of [false,true]){
+      await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
+      const [f,b]=[await p.locator('.frfoldb').boundingBox(),await p.locator('.bfull').boundingBox()];
+      assert.ok(f.x+f.width<=b.x,`겹침 (목록 ${closed?'접음':'폄'}): ${f.x+f.width} > ${b.x}`);
+    }
+    // 접기: 이름표만 · 다시 그려도 그대로 · 누르면 펴짐
+    const h0=(await p.locator('.frprof').boundingBox()).height;assert.ok(h0<=100,'머리말 높이 '+h0);
+    await p.locator('.frfoldb').click();assert.equal(await p.locator('.frsht').count(),0);
+    await p.evaluate(()=>renderAll());await p.locator('.frpill').click();assert.equal(await p.locator('.frsht').count(),1);
+    // 휠 한 칸(100): 5~20% 만
+    await p.waitForTimeout(500);const k=()=>p.evaluate(()=>getView(UI.sel).k),k0=await k();
+    await p.mouse.move(600,500);await p.keyboard.down('Control');await p.mouse.wheel(0,100);await p.waitForTimeout(700);await p.keyboard.up('Control');
+    const r=await k()/k0;assert.ok(r<.95&&r>.8,'휠 한 칸 배율 '+r);
+    // 새 카드: 한 번 누르면 바로 한 장
+    const n=()=>p.evaluate(()=>S.cards.length),n0=await n();
+    await p.locator('.dk-new').click();assert.equal(await n(),n0+1);await p.keyboard.type('한 번에 놓은 카드');await p.keyboard.press('Control+Enter');
+    // 배치: 고른 것이 단추로 남고, 다음부터는 한 번에 · 되돌리기
+    const xy=()=>p.evaluate(()=>JSON.stringify(boardCards(UI.sel).map(c=>{const q=boardMap(UI.sel)[c.id];return [c.id,q.x,q.y]}).sort()));
+    await p.locator('.dk-m').last().click();await p.locator('.pop .pi',{hasText:'격자로'}).click();
+    await p.evaluate(()=>act(()=>{Object.values(boardMap(UI.sel)).forEach((q,i)=>{q.x+=i*37})}));const a=await xy();
+    await p.locator('.bdock .dk-b',{hasText:'정리'}).click();assert.notEqual(await xy(),a);
+    await p.locator('#toast').getByRole('button').first().click();assert.equal(await xy(),a);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
