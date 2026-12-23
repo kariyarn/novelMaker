@@ -601,7 +601,7 @@ function wkMemoEl(c){
     d?h('span',{class:'dday',title:`위키에 넣거나 별을 붙이지 않으면 ${d}일 뒤 무덤으로 가요`},'D-'+d):null,
     c.star?h('span',{class:'wkst',title:'꼭 쓸 것'},'★'):null,
     h('div',{class:'tx'},c.text||'(빈 메모)'),
-    h('div',{class:'ft'},h('span',{class:'who'},...cast.slice(0,4).map(x=>h('i',{style:`--c:${x.color}`,title:x.name,'data-ent':x.id},frInitial(x.name)))),h('span',{class:'sp'}),
+    h('div',{class:'ft'},h('span',{class:'who'},...cast.slice(0,4).map(x=>h('i',{style:`--c:${x.color}`,title:x.name,'data-ent':x.id},x.name))),h('span',{class:'sp'}),
       h('button',{class:'wkto','data-pop':'1',title:'위키에 넣기 — 넣을 곳 고르기',onclick:e=>{e.stopPropagation();wkPlaceMenu(e.currentTarget,MSEL.has(c.id)&&MSEL.size>1?[...MSEL]:[c.id])}},'위키로 ▸')));
   el.addEventListener('click',e=>{if(e.target.closest('button')||e.metaKey||e.ctrlKey||e.shiftKey)return;selectCard(c.id)});
   el.addEventListener('dblclick',e=>{if(!e.target.closest('button,textarea'))wkMemoEdit(el,c)});      // 그 메모 자리에서 바로 고치기

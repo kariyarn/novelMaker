@@ -27,6 +27,13 @@
   background:var(--side);
 }
 
+/* 스크롤 막대: 화살표 없는 둥근 막대 (맥 · iOS 는 원래 겹쳐 뜨는 막대 그대로 · utils.js 가 .sbar 를 붙임) */
+:root.sbar ::-webkit-scrollbar{width:10px;height:10px}
+:root.sbar ::-webkit-scrollbar-button{display:none}
+:root.sbar :is(::-webkit-scrollbar-track,::-webkit-scrollbar-corner){background:transparent}
+:root.sbar ::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:5px;background:var(--n-line2) content-box}
+:root.sbar ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 32%,transparent)}
+
 /* ---------- 1. 틀: 바탕 하나 + 작업 면 한 장 ---------- */
 :root.neo #top{background:transparent;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root.neo :is(#left,#pool){background:transparent}
@@ -64,7 +71,9 @@
 
 /* ---------- 3. 버튼 · 칩 · 입력칸 ---------- */
 :where(:root.neo) button.on{background:var(--ink);color:var(--bg)}      /* 기본 강조 버튼만 (탭 · 칩처럼 따로 정한 .on 은 그대로) */
-:root.neo :is(.fracts .frsht.on,.frshtg.on){background:var(--n-on);color:var(--ink)}
+:root.neo .frshtg.on{background:var(--n-on);color:var(--ink)}
+:root.neo .fracts .frsht.on{background:transparent;color:var(--sub);font-weight:500}      /* 여닫는 버튼: 고른 탭처럼 보이지 않게 */
+:root.neo .fracts .frsht.on:hover{background:var(--n-hov);color:var(--ink)}
 :root.neo .dk-b.dk-new{background:var(--ink)!important;color:var(--panel)!important;box-shadow:none!important;filter:none!important}
 :root.neo .dk-b.dk-new:hover{background:color-mix(in srgb,var(--ink) 86%,var(--panel))!important}
 :root.neo .seg:not(.tabs) button{transition:background .15s,color .15s}
@@ -83,6 +92,9 @@
 :root.neo .lboard{border-bottom:0;margin:0 10px 10px}
 :root.neo #left .ltext .lchip{padding:4px 8px;border-radius:6px;transition:background .12s}
 :root.neo #left .ltext .lchip:hover{background:var(--n-hov)}
+:root.neo #left .ltext .lchip::before{content:none}      /* 이름 사이 세로줄 대신 여백으로 나눔 */
+:root.neo #left .ltext .lchip:hover .cn{transform:none;color:inherit}
+:root.neo #left .ltext .lchips{gap:2px}
 :root.neo #left .ltext .lchip.act{background:var(--n-on)}
 :root.neo #left .ltext .lchip.act .cn{color:var(--ink)}
 :root.neo #left .ltext .lchip.act .cn::after{content:none}
@@ -104,18 +116,26 @@
 :root.neo .bdock .dk-b:not(.dk-new):hover{background:var(--n-hov)}
 :root.neo :is(.minimap,.ginfo,.gtip){background:var(--panel);border-radius:10px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--n-float)}
 
-/* ---------- 6. 오른쪽 목록: 상자 없이 읽히는 줄 ---------- */
-:root.neo .kcard.pool{position:relative;background:transparent;border-radius:8px;box-shadow:none;margin-bottom:2px;transition:background .15s}
-:root.neo .kcard.pool:hover{background:var(--panel);box-shadow:0 0 0 1px var(--n-line)}
-:root.neo .kcard.pool:is(.editing,.selc){background:var(--panel)}
-:root.neo .kcard.pool.pjust{background:var(--panel);box-shadow:0 0 0 1.5px var(--acc)}
-/* 도구 줄은 올렸을 때만 글 위에 겹쳐서 (평소에 빈 줄을 차지하지 않게). 늘 보여야 하는 표시가 있으면 그대로 */
-:root.neo .kcard.pool:not(.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{position:absolute;right:6px;top:6px;z-index:3;padding:2px 4px;gap:4px;border-radius:7px;flex-wrap:nowrap;background:var(--panel);opacity:0;transition:opacity .15s}
-:root.neo .kcard.pool:is(:hover,:focus-within) .khead{opacity:1!important}
+/* ---------- 6. 오른쪽 목록: 타임라인과 같은 종이 카드 ---------- */
+:root.neo .kcard.pool{position:relative;background:var(--card);border:0;border-radius:10px;box-shadow:0 0 0 1px var(--n-line);margin-bottom:0;transition:box-shadow .15s}
+:root.neo .kcard.pool:hover{box-shadow:0 0 0 1px var(--n-line2),0 6px 16px -10px rgba(0,0,0,.22)}
+:root.neo .kcard.pool:is(.editing,.selc){box-shadow:0 0 0 1.5px var(--acc)}
+:root.neo .kcard.pool.pjust:not(.selc,.editing){box-shadow:0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}
+:root.neo .kcard.pool.xclip:not(.xo) .kwrap::before{height:30px;background:linear-gradient(to bottom,transparent,var(--card))}      /* 3줄 넘는 글: 카드 색으로 스며들게만 */
+:root.neo .kcard.pool.xclip:not(.xo) .kwrap::after{content:none}
+/* 도구 줄은 올렸을 때만 카드 위쪽 테두리에 걸쳐서 (타임라인과 같게 · 글을 가리지 않음) (평소에 빈 줄을 차지하지 않게). 늘 보여야 하는 표시가 있으면 그대로 */
+:root.neo .kcard.pool:not(.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{position:absolute;right:8px;top:-13px;z-index:5;padding:1px 5px;gap:4px;border-radius:8px;flex-wrap:nowrap;background:var(--card);box-shadow:0 0 0 1px var(--n-line2);opacity:0;pointer-events:none;transition:opacity .15s}
+:root.neo .kcard.pool:is(:hover,:focus-within) .khead{opacity:1!important;pointer-events:auto}
 :root.neo .kcard.pool .stars{color:var(--n-star)}
 :root.neo .kcard.pool :is(.ktext,.kmir){padding-top:10px}
 :root.neo #pool .pdiv::after{background:var(--n-line)}
-:root.neo #pool .kcard.wkm{border-radius:8px;box-shadow:none}
+:root.neo #pool .kcard.wkm:not(.selc,.msel){box-shadow:0 0 0 1px var(--n-line)}
+:root.neo #pool .kcard.wkm{border-radius:10px;padding:12px 14px 10px;color:var(--ink);background:var(--card)}
+:root.neo #pool .kcard.wkm .who{gap:2px 10px;flex-wrap:wrap}
+:root.neo #pool .kcard.wkm .who i{display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;background:none;color:var(--sub);font:500 var(--td-xs,12px)/1.4 var(--ff,inherit)}
+:root.neo #pool .kcard.wkm .who i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+:root.neo #pool .pmine .seg{padding:0!important}
+:root.neo #pool .pmine .seg button{padding-left:8px!important;padding-right:8px!important}
 
 /* ---------- 7. 타임라인 ---------- */
 :root.neo .tlhead b.frno{color:var(--ink);font-weight:700;letter-spacing:-.03em}
@@ -124,6 +144,17 @@
 :root.neo .frch .tlhead b.frno{color:var(--sub)}
 :root.neo .kcard.tl.fr:not(.editing,.selc,.stk1,.stk2,.frmemo):hover{box-shadow:0 0 0 1px var(--n-line2),0 6px 16px -8px rgba(0,0,0,.18)!important}
 :root.neo .frsheet{background:transparent;box-shadow:none}
+/* 한 줄 보기: 카드 상자 없이 이어지는 원고 (카드로 보기 .sccard 는 그대로) */
+:root.neo body.tidy .frsheet:not(.sccard) .frch .kcard.tl.fr{box-shadow:none!important}
+:root.neo .frsheet:not(.sccard) .tlbody:not(.frhassc)>.kcard.tl.fr:not(.frmemo),:root.neo .frsheet:not(.sccard,.scbox) .tlbody>.kcard.tl.fr:not(.frmemo){margin-bottom:12px}
+:root.neo body.tidy .frsheet:not(.sccard) .frch .kcard.tl.fr:not(.frmemo,.editing,.selc):hover{background:var(--n-hov)}
+:root.neo body.tidy .frsheet:not(.sccard) .frch .kcard.tl.fr:is(.editing,.selc){box-shadow:0 0 0 1.5px var(--acc)!important}
+:root.neo .frch .tlhead{margin-bottom:10px}
+:root.neo body.tidy .frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo){border-radius:0!important}
+:root.neo body.tidy .frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo):is(.scfirst,.scst),:root.neo body.tidy .frsheet.scbox .frhassc>.kcard.tl.fr.frmemo+.kcard.tl.fr:not(.frmemo){border-top-left-radius:10px!important;border-top-right-radius:10px!important}
+:root.neo body.tidy .frsheet.scbox .frhassc>.kcard.tl.fr.frmemo{padding-bottom:0}
+:root.neo body.tidy .frsheet.scbox .frhassc>.kcard.tl.fr:not(.frmemo):is(.sclast,:has(+.frmemo)){border-bottom-left-radius:10px!important;border-bottom-right-radius:10px!important;padding-bottom:12px}
+:root.neo .tlcol>:not(.tlbody){flex-shrink:0}      /* 카드가 많은 칸만 머리말이 눌려 줄이 어긋나지 않게 */
 :root.neo .tlhint{border-color:var(--n-line);border-width:1px;border-radius:8px}
 :root.neo .addcol{border-width:1px;border-radius:8px}
 /* 인물: 첫 글자 동그라미 → 점 + 이름 (첫 글자가 같은 인물도 구분되게) */

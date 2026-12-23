@@ -31,7 +31,8 @@
 :root[data-theme=contrast] .kcard.pool,:root[data-theme=contrast] .kcard.tl,:root[data-theme=contrast] .tlcol{border:1.5px solid #000}
 :root[data-theme=contrast] .ktext::placeholder{color:rgba(0,0,0,.65)}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#1c1c1e;--panel:#2c2c2e;--side:#242426;--ink:#f5f5f7;--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--acc:#8fb4dc;--acc-soft:rgba(143,180,220,.18);--onacc:#0f2238;--seg:rgba(255,255,255,.1);--segon:#636366;--board:#19191b;--dot:rgba(255,255,255,.13);--card:#2c2c2e;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--blur:rgba(28,28,30,.78)}}
-*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--fill2) transparent}
+*{box-sizing:border-box}
+:where(:root:not(.sbar)) *{scrollbar-width:thin;scrollbar-color:var(--fill2) transparent}
 html,body{height:100%;margin:0}
 body{font:var(--fs,14px)/1.5 var(--ff,-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif);background:var(--bg);color:var(--ink);min-width:1100px;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,select,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
@@ -252,7 +253,7 @@ button.quiet:hover{background:var(--acc-soft)}
 .tlmemo{margin:0 12px 6px;background:transparent;border-color:transparent;resize:none;overflow:hidden;color:var(--sub);min-height:1.9em}
 .tlmemo:hover{background:var(--fill)}
 .tlmemo:focus{background:var(--panel)}
-.tlbody{padding:4px 12px 4px;overflow:auto;min-height:74px;scrollbar-width:thin}
+.tlbody{padding:4px 12px 4px;overflow:auto;min-height:74px}
 .tlbody.md{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent)}
 .tlbody.mu{-webkit-mask-image:linear-gradient(to top,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to top,#000 calc(100% - 34px),transparent)}
 .tlbody.mu.md{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent)}

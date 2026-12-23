@@ -98,8 +98,8 @@ function frScenes(body,ep){
     const els=[...body.querySelectorAll(':scope>.kcard')],ids=els.map(e=>e.dataset.id),seps=new Set((ep.seps||[]).filter(id=>ids.indexOf(id)>0));
     body.classList.toggle('frhassc',!!seps.size);
     const setSeps=fn=>frSetSeps(ep,fn);
-    els.forEach((el,i)=>{if(!i){el.classList.add('scfirst');return}
-      if(seps.has(ids[i])){el.classList.add('scst');
+    els.forEach((el,i)=>{if(!i)el.classList.add('scfirst');
+      else if(seps.has(ids[i])){el.classList.add('scst');
         el.prepend(h('div',{class:'frsep',title:'장면 구분'},h('i',{}),h('button',{class:'frjoin',title:'구분 지우고 앞 장면과 잇기',onclick:e=>{e.stopPropagation();setSeps(a=>a.filter(x=>x!==ids[i]))}},'잇기')))}
       if(i===els.length-1||seps.has(ids[i+1]))el.classList.add('sclast')});
     if(els.length&&!els.slice(1).some(e=>e.classList.contains('scst')))els[els.length-1].classList.add('sclast');

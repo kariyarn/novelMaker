@@ -1,7 +1,7 @@
 /* ============ 위키 탭 (features/wiki.js) ============
    열 보기는 앱 옆 패널과 같은 바탕(--side), 편집기는 원고처럼 하얀 종이(--card). 색은 모두 테마 값을 따름 */
 .wk{flex:1;min-height:0;display:flex;background:var(--bg)}
-.wkcols{display:flex;flex:none;overflow-x:auto;overflow-y:hidden;border-right:1px solid var(--line);scrollbar-width:thin;overscroll-behavior-x:contain}
+.wkcols{display:flex;flex:none;overflow-x:auto;overflow-y:hidden;border-right:1px solid var(--line);overscroll-behavior-x:contain}
 /* 앞쪽 열이 왼쪽으로 밀려 나가면(파인더처럼) 왼쪽 가장자리를 흐리게 */
 .wkcols.wkcut{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
 .wkcol{flex:none;width:212px;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
