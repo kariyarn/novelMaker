@@ -338,7 +338,7 @@ function renderGraph(m){
     h('span',{class:'gcore',title:'핵심: 노드마다 가장 가까운 3개만 선으로 · 전체: 함께 나온 모든 연결'},seg([[true,'핵심'],[false,'전체 연결']],UIP.gcore!==false,k=>{UIP.gcore=k===true||k==='true';saveUIP();rebuild();bar.querySelectorAll('.gcore .seg button').forEach(b=>b.classList.toggle('on',(b.textContent==='핵심')===(UIP.gcore!==false)))})),
     h('label',{class:'muted gstrl',title:'함께 나온 횟수가 이 값 이상인 연결만 반영해요 (포스트잇에 같이 나오면 1회, 같은 화에 같이 쓰이면 0.5회로 셈)'},'함께 나온 횟수',minIn,strLab),
     relSel,labChk,campChk,searchIn,h('span',{class:'sp'}),
-    h('span',{class:'seg gzoom'},h('button',{title:'축소 ( − )',onclick:()=>zoomBy(.8)},'−'),h('button',{title:'화면에 맞추기 ( 0 )',onclick:()=>{auto=true;kick()}},'맞춤'),h('button',{title:'확대 ( + )',onclick:()=>zoomBy(1.25)},'＋')));
+    h('span',{class:'seg gzoom'},h('button',{class:'ico',title:'축소 ( − )',onclick:()=>zoomBy(.8)},'−'),h('button',{title:'화면에 맞추기 ( 0 )',onclick:()=>{auto=true;kick()}},icon('frame')),h('button',{class:'ico',title:'확대 ( + )',onclick:()=>zoomBy(1.25)},'＋')));
   {      // 검색 · 대상 드롭다운 · “보기 옵션” 한 곳 · 확대/축소는 캔버스 오른쪽 위
     const kids=[...bar.children],pick=sel=>kids.find(x=>x.matches&&x.matches(sel));
     const typeEl=kids[3+(local?1:0)],zoomEl=pick('.gzoom');      // [제목, 범위, (단계), 배치, 대상, 연결, 횟수, 검색, 빈칸, 확대]
@@ -371,7 +371,7 @@ function renderGraph(m){
   /* ---- 입력 ---- */
   canvas.addEventListener('wheel',e=>{e.preventDefault();
     if(e.ctrlKey||e.metaKey){auto=false;const r=canvas.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
-      view.anc={wx:view.cx+(fx-.5)*Wd/view.k,wy:view.cy+(fy-.5)*Hh/view.k,fx,fy};view.tk=Math.max(.12,Math.min(5,view.tk*Math.exp(-e.deltaY*.012)));kick()}
+      view.anc={wx:view.cx+(fx-.5)*Wd/view.k,wy:view.cy+(fy-.5)*Hh/view.k,fx,fy};view.tk=Math.max(.12,Math.min(5,view.tk*wheelZoom(e)));kick()}
     else{auto=false;const dx=e.deltaX/view.k,dy=e.deltaY/view.k;view.cx+=dx;view.cy+=dy;view.tc=null;
       if(view.anc){view.anc.wx+=dx;view.anc.wy+=dy}      // 확대 중이면 확대는 이어가고 기준점만 함께 옮김
       GC.view={cx:view.cx,cy:view.cy,k:view.k};kick()}},{passive:false});

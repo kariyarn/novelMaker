@@ -80,7 +80,7 @@ function renderFolderTable(m){
       h('td',{},h('input',{class:'tin',value:(c.aliases||[]).join(', '),placeholder:'별칭',title:'쉼표로 구분 · 글에 나오면 카드가 자동으로 연결돼요',onchange:e=>act(()=>{c.aliases=e.target.value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);autoLinkAll()})})),
       h('td',{class:'tc',title:n?'눌러서 이 항목의 카드 보기':'',onclick:n?()=>setSel(c.id):null},n||''),
       h('td',{class:'tm',title:'위키에서 열기 — 이 설정 문서 (없으면 만들어요)',onclick:e=>{e.stopPropagation();goWikiEnt(c.id)}},wkCount(c.id)?'📖 '+wkCount(c.id):'＋'),
-      h('td',{class:'ta'},mb));
+      h('td',{class:'ta'},h('button',{class:'cbtn tgo',title:'보드 열기 — 이 항목의 카드 모음',onclick:()=>setSel(c.id)},icon('sticky')),mb));
     tr.addEventListener('focusin',()=>selectInTable(c.id));tr.addEventListener('click',e=>{if(!e.target.closest('input,button,.eic,.tc'))selectInTable(c.id)});
     return tr;
   };
@@ -88,12 +88,12 @@ function renderFolderTable(m){
     if(e.key!=='Enter'||e.isComposing)return;const v=addIn.value.trim();if(!v)return;
     const r=createEntries([v],fid);if(r.skipped)toast('이미 있는 이름이에요');
     setTimeout(()=>{const i=document.querySelector('.tadd input');if(i)i.focus()},30)}});
-  const cols=['<col style="width:26%">','<col>','<col style="width:20%">','<col style="width:54px">','<col style="width:42px">','<col style="width:36px">'].join('');
+  const cols=['<col style="width:26%">','<col>','<col style="width:20%">','<col style="width:54px">','<col style="width:42px">','<col style="width:64px">'].join('');
   const tbl=h('table',{class:'ftab'},h('thead',{},h('tr',{},sortTh('이름','name'),sortTh('한 줄 정의','def'),h('th',{},'별칭'),sortTh('카드','cards'),h('th',{title:'이 설정 아래 위키 행 수 — 누르면 위키에서 열기'},'위키'),h('th',{}))),
     h('tbody',{},...rowsOut(),!list.length?h('tr',{},h('td',{colspan:6,class:'sempty'},q?'일치하는 항목이 없어요.':'아직 항목이 없어요. 아래에 이름을 쓰고 Enter를 누르거나, 위의 “여러 개 추가”를 써 보세요.')):null),
     h('tbody',{},h('tr',{class:'tadd'},h('td',{colspan:6},addIn))));
   tbl.insertAdjacentHTML('afterbegin','<colgroup>'+cols+'</colgroup>');
-  m.append(h('div',{class:'ftabwrap'},tbl,h('div',{class:'muted',style:'padding:10px 4px'},'메모 칸(●/＋)을 누르면 그 아래에서 메모를 써요 · 두 번 누르면(또는 ⋯ → 보드 열기) 그 항목의 카드 보드로 가요 · 같은 이름은 하나만 만들어져요')));
+  m.append(h('div',{class:'ftabwrap'},tbl,h('div',{class:'muted',style:'padding:10px 4px'},'위키 칸을 누르면 그 항목의 위키 문서를 열어요 · 줄 끝의 포스트잇 그림을 누르면 그 항목의 카드 보드로 가요 · 같은 이름은 하나만 만들어져요')));
 }
 
 /* 설정 노트: 아비투스 없이 간단히 */

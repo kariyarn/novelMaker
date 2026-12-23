@@ -69,10 +69,10 @@ body.drawer #pool{right:0;width:var(--rw)}
 
 /* 거르기: 탭 줄 오른쪽 끝 한 버튼 (걸린 조건은 글자로) */
 #pool .pfw{display:inline-flex;align-items:center;min-width:0;margin-right:-8px}
-#pool .pfbtn{display:inline-flex;align-items:center;gap:3px;min-width:0;height:28px;padding:0 8px;border-radius:var(--td-rs);background:transparent;color:var(--sub);font-weight:400}
+#pool .pfbtn{display:inline-flex;align-items:center;gap:3px;min-width:0;height:28px;padding:0 7px;border-radius:var(--td-rs);background:var(--n-hov);color:var(--ink);font-weight:400}
 #pool .pfbtn span{overflow:hidden;text-overflow:ellipsis;max-width:120px}
-#pool .pfbtn .ic{flex:none;width:12px;height:12px}
-#pool .pfbtn:hover{background:var(--n-hov)}
+#pool .pfbtn .ic{flex:none;width:13px;height:13px}
+#pool .pfbtn:hover{background:var(--n-on)}
 #pool .pfbtn.fon{background:var(--n-on);color:var(--ink);font-weight:600}
 #pool .pfmine span{max-width:88px}
 #pool .pfx{padding:4px 6px;background:transparent;color:var(--sub)}

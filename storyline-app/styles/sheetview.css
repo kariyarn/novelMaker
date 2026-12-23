@@ -1,7 +1,4 @@
 /* ============ 타임라인 한 줄 보기: 원고 한 장 ============ */
-:is(.tlcol,.frch):hover .tlhead :is(.tlcopy,.epmenu,.x){opacity:.85;pointer-events:auto}
-.frch .tlhead :is(.tlcopy,.epmenu,.x){background:var(--card)}
-:is(.tlcol,.frch):hover .tlhead .epcnt{visibility:hidden}      /* 올리면 나오는 버튼과 카드 수 글자가 겹치지 않게 */
 .frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;border-radius:4px;padding:56px 72px 60px;background:transparent;box-shadow:none}
 .frch{position:relative;margin:0 0 44px}
 .frch+.frch::before,.frrun+.frch::before{content:"· · ·";display:block;text-align:center;letter-spacing:.6em;color:var(--sub);opacity:.5;font-size:12px;margin:-4px 0 40px}
@@ -58,9 +55,17 @@
 .frpn{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;opacity:.55}
 
 /* 구상: 보드 머리의 인물 소개 · 포스트잇 · 인물 시트 · 왼쪽 목록 */
-.bhead.frprof{left:0;right:0;top:0;max-width:none;align-items:flex-start;padding:22px 32px 16px;background:linear-gradient(var(--board,var(--bg)) 70%,transparent)}
-.fracts .frsht{color:var(--sub);padding:0 10px;font-weight:400}
-.fracts .frsht:hover{color:var(--acc)}
+.bhead.frprof{display:block;height:auto;left:0;right:0;top:0;max-width:none;padding:0 54px 12px 32px;background:linear-gradient(var(--board,var(--bg)) 78%,transparent);container:frp/inline-size}
+#app:has(#pool.cl) .bhead.frprof{padding-right:100px}      /* 오른쪽 위 단추(전체 화면 · 접힌 목록) 자리 비우기 */
+.frnm .frsht{display:inline-flex;align-items:center;gap:6px;height:var(--td-hm);min-height:0;padding:0 10px;border-radius:var(--td-rm)}
+.frnm .frfoldb{display:inline-flex;align-items:center;justify-content:center;width:var(--td-hm);height:var(--td-hm);min-height:0;padding:0;margin-left:-4px;border-radius:var(--td-rm)}
+@container frp (max-width:640px){.frnm .frsht>span:not(.ic),.frnm small{display:none}}
+/* 접은 머리말: 이름표 하나만 */
+#app .bhead.frfold{right:auto;padding:8px 0 0 24px;background:none;container:none}
+.frpill{display:inline-flex;align-items:center;gap:7px;height:32px;min-height:0;padding:0 10px 0 12px;background:var(--panel);box-shadow:0 0 0 1px var(--n-line);border-radius:8px}
+.frpill:hover{background:color-mix(in srgb,var(--ink) 5%,var(--panel))}
+.frpill small{color:var(--sub)}
+.frpill .ic svg{width:14px;height:14px}
 
 /* 한 줄 보기 맨 아래 보관 */
 .frshdiv{display:flex;align-items:baseline;gap:10px;margin:40px 0 18px;padding-top:16px;border-top:1px solid var(--line)}
@@ -95,7 +100,7 @@
 .frshp .frch.shelf .tlbody.over{background:var(--acc-soft)}
 
 /* 접힌 시트 아이콘이 없으니 머리말을 왼쪽으로 (왼쪽 목록도 접혀 있으면 그 아이콘 자리만 비킴) */
-body #app.m-story:has(#left.cl) .bhead.frprof{left:0;padding-left:62px}
+body #app.m-story:has(#left.cl):has(#sheet.cl) .bhead.frprof{padding-left:62px}
 
 /* 한 줄 보기 · 카드 모양: 원고 위에서도 카드가 한 장씩 구분되게 (보관과 같은 색인 카드) */
 .frsheet.sccard .frch .kcard.tl.fr{background:var(--card);margin:0 0 10px}
@@ -109,10 +114,8 @@ body #app.m-story:has(#left.cl) .bhead.frprof{left:0;padding-left:62px}
 #sheet .fl,#left .lbh>b,.frch .tlhead b.frno,.frlb{letter-spacing:.02em;opacity:1}
 
 /* 남은 작은 글자 (12 아래로 안 내려가게) · 좁은 창 */
-:is(.frgoal span,.frch .tlhead b.frno,.stag,.ssub){font-size:var(--td-xs)}
+:is(.frgoal>span:not(.ic),.frch .tlhead b.frno,.stag,.ssub){font-size:var(--td-xs)}
 .frshtg.on{background:var(--n-on);color:var(--ink)}
-.fracts .frsht.on{background:transparent;color:var(--sub);font-weight:500}      /* 여닫는 버튼: 고른 탭처럼 보이지 않게 */
-.fracts .frsht.on:hover{background:var(--n-hov);color:var(--ink)}
 
 /* 한 줄 보기: 카드 상자 없이 이어지는 원고 (카드로 보기 .sccard 는 그대로) */
 .frsheet:not(.sccard) .frch .kcard.tl.fr{box-shadow:none!important}

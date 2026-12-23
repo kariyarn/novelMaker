@@ -1,7 +1,7 @@
 /* ============ 왼쪽 목록 · 설정 표 · 전체 노트 ============ */
 #app.m-wiki #left,#app.m-wiki #sheet,#app.m-wiki #sp1{display:none}
 #app.m-tl #left,#app.m-tl #sheet,#app.m-tl #sp1{display:none}
-.ulist{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding:58px max(66px,calc((100% - 900px)/2)) 96px}
+.ulist{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;padding:86px max(66px,calc((100% - 900px)/2)) 96px}
 .ulayer{position:absolute;inset:0}
 .ulinks{position:absolute;pointer-events:none;overflow:hidden}
 .uln{fill:none;stroke-width:2.2;opacity:.8;stroke-linecap:round;pointer-events:stroke;transition:stroke-width .12s,opacity .12s}
@@ -27,7 +27,7 @@
 .uch{display:flex;gap:5px;align-items:center;flex:none;max-width:34%;overflow:hidden}
 .uchip{display:inline-flex;align-items:center;gap:5px;background:var(--fill);border-radius:99px;padding:1px 9px;white-space:nowrap;font-size:.84em}
 .uchip i{width:7px;height:7px;border-radius:50%}
-.ust{color:#d9930a;font-size:.8em;letter-spacing:-1px;flex:none}
+.ust{color:#8a5a00;font-size:.8em;font-weight:600;flex:none}
 .ulhint{padding:1px 10px;font-size:.84em;background:var(--acc-soft)}
 .bview.ulistview{background:var(--bg);background-image:none}
 .bview.ulistview .bworld{display:none}
@@ -101,8 +101,7 @@ textarea.autofit{field-sizing:content}
 .lchip.emp .cn{opacity:.55}
 .lnone,.lwork{cursor:pointer}
 .lwork:hover{background:var(--fill2)}
-.lwork.act{background:var(--acc-soft)}
-.lwork.act b{color:var(--acc)}
+.lwork.act{background:var(--n-on)}
 .wbar{height:5px;border-radius:3px;background:rgba(128,128,128,.18);margin-top:8px;overflow:hidden}
 .wbar i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .wprog{padding:10px 20px}
@@ -119,8 +118,7 @@ textarea.autofit{field-sizing:content}
 .widea .x{position:absolute;top:4px;right:6px;opacity:0;transition:opacity .15s}
 .widea:hover .x{opacity:.6}
 .lnone:hover{background:var(--fill2)}
-.lnone.act{background:var(--acc-soft)}
-.lnone.act b{color:var(--acc)}
+.lnone.act{background:var(--n-on)}
 .ltree .fhint{color:var(--sub);padding:2px 0 2px 16px}
 .crow .dot.sq{border-radius:3px}
 .fold{display:flex;align-items:center;margin:8px 10px 1px;padding:5px 8px;border-radius:9px;cursor:pointer;font-weight:600;user-select:none;gap:4px;font-size:.9em;color:var(--ink);opacity:.9}
@@ -201,20 +199,10 @@ textarea.autofit{field-sizing:content}
 .shhead .shfold{padding:0 4px;color:var(--sub)}
 .fold:hover .ftb,.fold.tview .ftb{opacity:1}
 
-/* 평소엔 조용하게 */
-/* 패널 위 버튼은 패널에 마우스를 올렸을 때만 */
-.panel>.phead .cbtn,.panel>.phead .quiet{opacity:0;transition:opacity .18s}
-.panel:hover>.phead .cbtn,.panel:hover>.phead .quiet,.panel>.phead .cbtn:focus-visible,.peekbox>.phead .cbtn,.peekbox>.phead .quiet{opacity:1}
-.tlcol:hover .epmenu,.tlbox:hover .epmenu,.epmenu:focus-visible{opacity:.85}
-.tlhead .epmenu:hover{opacity:1;color:var(--acc)}
-@media (hover:none) and (pointer:coarse){
-  .tlhead:focus-within :is(.epmenu,.tlcopy){opacity:.85}      /* 화 머리: 제목을 누르면 복사 · 메뉴 버튼 (글자 수와 겹치지 않게 그때만) */
-}
-.tlhead :is(.tlcopy,.epmenu,.x){position:absolute;right:0;top:-2px;opacity:0;pointer-events:none;background:var(--bg)}
-.tlhead .tlcopy{right:52px}
-
-/* 화 머리 메뉴 */
-.tlhead .epmenu{transition:opacity .15s;padding:2px 6px;color:var(--sub);right:24px}
+/* 화 머리 단추(복사 · 메뉴 · 지우기): 늘 보이게, 제목 옆 제자리에 */
+.tlhead :is(.tlcopy,.epmenu,.x){flex:none;align-self:center;padding:0 4px;color:var(--sub);opacity:.75;background:transparent}
+.tlhead :is(.tlcopy,.epmenu,.x):hover{opacity:1;color:var(--ink);background:var(--n-hov)}
+.tlhead .tlcopy+.epmenu{margin-left:-6px}
 .fold.tview{background:var(--acc-soft);color:var(--acc)}
 .ftabwrap{flex:1;overflow:auto;padding:10px 18px 40px}
 table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:.95em}
@@ -235,7 +223,10 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 .ftab td.tm{color:var(--sub);cursor:pointer}
 .ftab td.tc{cursor:pointer;color:var(--ink);font-variant-numeric:tabular-nums}
 .ftab td.tf{color:var(--sub);font-size:.84em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:8px}
-.ftab td.ta .emenu{opacity:0;margin:0}
+.ftab td.ta{white-space:nowrap}
+.ftab td.ta .emenu{opacity:.55;margin:0}
+.ftab .tgo{background:transparent;color:var(--sub)}
+.ftab .tgo:hover{background:var(--n-on);color:var(--ink)}
 .ftab tr.trow:hover .emenu{opacity:1}
 .ftab .gadd{padding:0 9px;opacity:0}
 .psum .quiet{padding:0 6px;font-size:.95em;margin-left:auto}
@@ -272,10 +263,6 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 .lbh:hover .cbtn,.lsh:hover .cbtn,.lbh .cbtn:focus-visible,.lsh .cbtn:focus-visible{opacity:.65}
 .lbh .cbtn:hover,.lsh .cbtn:hover,.lbh .cbtn[data-pop]:focus,.lsh .cbtn[data-pop]:focus{opacity:1}
 
-/* 단, 인물 · 설정 판의 '새 노트' ＋ · '새 폴더' 는 늘 흐리게 보이게 (항목이 생겨 '＋ 새 캐릭터' 안내가 사라진 뒤에도 추가할 곳을 찾을 수 있게) */
-.lboard>.lbh .cbtn.mk{opacity:.45}
-.lboard>.lbh:hover .cbtn.mk{opacity:.75}
-.lboard>.lbh .cbtn.mk:hover,.lboard>.lbh .cbtn.mk:focus-visible{opacity:1}
 
 /* 구상 보드 위쪽: 목표 줄이 있을 때 접힌 패널 아이콘을 보드 머리 줄(인물 이름 · 전체 화면 버튼)과 같은 높이로 */
 /* 왼쪽 목록: 글자 모양 (이름 | 이름 | 이름) */
@@ -299,15 +286,17 @@ body.drawer #left{left:0;width:var(--lw)}
 #left :is(.lwork,.lnone:not(.lgrave)) .lbh>b{color:var(--ink);font-size:var(--td-md)}
 #left .ltext .lchip .cn{font-family:var(--fr-story);font-size:14px}
 #left :is(.lbh,.lsh) .cbtn{opacity:0;transition:opacity .15s}
+#left .lboard>.lbh>b{order:-3}
+#left .lboard>.lbh :is(.cbtn:not(.add),.cslot){order:-1}
+#left .lboard>.lbh .sp{order:-2}
+#left .lboard>.lbh .cbtn.add{opacity:.65}      /* 새 인물 · 새 설정 노트: 이미 여러 명 있어도 만들 곳이 늘 보이게 */
 #left :is(.lbh,.lsh):hover .cbtn,#left :is(.lbh,.lsh) .cbtn:focus-visible{opacity:.8}
 #left .lsh .fn{font-size:11.5px;color:var(--sub)}
 .bcnt .useg{margin-left:8px}
-.frwho>.bcnt{display:flex;margin:12px 0 0 -10px}
-.frwho>.bcnt .useg{margin-left:0}
 #left :is(input,textarea,[contenteditable]),.bhead :is(input,textarea){user-select:text;-webkit-user-select:text}
 
 /* 왼쪽 목록: 인물이 생겨도 '＋ 새 인물'이 늘 보이게 */
-.lboard .fadd.lmore{display:block;font:inherit;color:var(--sub);background:none;border:0;padding:4px 8px;margin:2px 0 0 8px;border-radius:var(--td-rs);cursor:pointer}
+.lboard .fadd.lmore{display:flex;align-items:center;gap:5px;font:inherit;color:var(--sub);background:none;border:0;padding:4px 8px;margin:2px 0 0 8px;border-radius:var(--td-rs);cursor:pointer}
 .lboard .fadd.lmore:hover{color:var(--ink);background:var(--n-hov)}
 
 /* 옆 목록이 접혀 있으면 창 가장자리와도 같은 틈 */

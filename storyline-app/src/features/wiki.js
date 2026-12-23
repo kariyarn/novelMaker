@@ -466,8 +466,8 @@ function wkFormat(cmd,body){
 function wkToolbar(body){
   const b=(label,cmd,tip,cls)=>h('button',{class:'wktb '+(cls||''),title:tip,onmousedown:e=>{e.preventDefault();cmd==='link'?wkLinkStart(body):wkFormat(cmd,body)}},label);
   return h('div',{class:'wktbar'},b(h('b',{},'B'),'bold','굵게 (⌘B)'),b(h('i',{},'I'),'italic','기울임 (⌘I)'),h('span',{class:'sep'}),
-    b('제목','h3','제목 (⌘⌥1 · 줄 맨 앞에서 # 띄어쓰기)'),b('소제목','h4','소제목 (⌘⌥2 · ## 띄어쓰기)'),b('• 목록','insertUnorderedList','목록 (- 띄어쓰기)'),b('1. 목록','insertOrderedList','번호 목록 (1. 띄어쓰기)'),b('❝','blockquote','인용 (> 띄어쓰기)'),
-    h('span',{class:'sep'}),b('형광펜','mark','형광펜 (⌘⇧H)','hl'),h('span',{class:'sep'}),b('[[ 연결','link','인물 · 설정 · 다른 행 · 화 연결 ([[ 입력)'));
+    b([h('b',{class:'wkh'},'H1'),'제목'],'h3','제목 (⌘⌥1 · 줄 맨 앞에서 # 띄어쓰기)'),b([h('b',{class:'wkh'},'H2'),'소제목'],'h4','소제목 (⌘⌥2 · ## 띄어쓰기)'),b([icon('ul'),'목록'],'insertUnorderedList','목록 (- 띄어쓰기)'),b([icon('ol'),'번호'],'insertOrderedList','번호 목록 (1. 띄어쓰기)'),b([icon('quote'),'인용'],'blockquote','인용 (> 띄어쓰기)'),
+    h('span',{class:'sep'}),b('형광펜','mark','형광펜 (⌘⇧H)','hl'),h('span',{class:'sep'}),b([icon('link'),'연결'],'link','인물 · 설정 · 다른 행 · 화 연결 ([[ 입력)'));
 }
 function wkLinkStart(body){body.focus();document.execCommand('insertText',false,'[[');wkAcCheck(body)}
 function wkIndent(li,out,body){

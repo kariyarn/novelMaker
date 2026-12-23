@@ -27,7 +27,7 @@ function poolFilterBtn(){
     ...(poolMine()?[]:[{node:S.characters.length>CHAR_FIND_MIN?charFind(UI.pchar,v=>{closePop();pick(v)}):sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,pick,'psel')}]),
     'sep',{title:'분류'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:poolKinds().includes(k.id),keep:true,fn:()=>toggleKind(k.id)})),
     'sep',{title:'연결된 노트'},...[['char','인물 노트'],['setting','설정 노트'],['none','연결 없음']].map(([k,n])=>({label:n,on:!!poolOwn()[k],keep:true,fn:()=>{UIP.pown=Object.assign(poolOwn(),{[k]:!poolOwn()[k]});saveUIP();renderPool()}}))])},
-    h('span',{},on.join(' · ')||'거르기'),icon('chevD'));
+    icon('filter'),h('span',{},on.join(' · ')||'거르기'));
   return h('span',{class:'pfw'},b,on.length?h('button',{class:'pfx',title:'거르기 모두 풀기','aria-label':'거르기 모두 풀기',onclick:poolFilterOff},'✕'):null);
 }
 /* 보는 보드의 인물만: 자주 켜고 끄므로 거르기 메뉴 밖에도 둠 */

@@ -7,6 +7,10 @@
 .bview.ro .kcard .pin,.bview.ro .kcard .x,.bview.ro .kcard .kbar,.bview.ro .kcard .kfoot,.bview.ro .strings{pointer-events:none}
 .bview.ro .kcard .x,.bview.ro .rz,.bview.ro .rzb,.bview.ro .rzc{display:none}
 .bview.ro .kcard{cursor:default}
+.kgo{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;height:22px;min-height:0;margin-left:auto;padding:0 5px 0 8px;font-size:var(--td-xs);color:var(--ci);background:color-mix(in srgb,var(--ci) 8%,transparent);border-radius:var(--td-rs)}
+.kgo:hover{background:color-mix(in srgb,var(--ci) 15%,transparent)}
+.kstar~.kgo{margin-left:0}
+.kgo .ic svg{width:12px;height:12px}
 
 /* 코르크보드 카드: 포스트잇 */
 /* 포스트잇 그림자: 여기 한 곳에서만 (상태가 겹치면 아래쪽이 이김 — :where 로 무게를 같게 맞춤)
@@ -37,16 +41,18 @@
 .kcard.board.clipped::after{content:"⋯";position:absolute;right:14px;bottom:1px;font-size:1.5em;font-weight:700;color:var(--cs);line-height:1;pointer-events:none}
 .kcard.board.clipped:not(.editing) .kwrap{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
 .kcard.board:hover .rz{opacity:1}
-.bhead{position:absolute;left:32px;top:24px;z-index:6;display:flex;align-items:center;gap:8px;pointer-events:none;max-width:calc(100% - 80px)}
+.bhead{position:absolute;left:32px;top:0;height:48px;z-index:6;display:flex;align-items:center;gap:8px;pointer-events:none;max-width:calc(100% - 80px)}
 
 /* 보드 머리: 좁아지면 글자를 말줄임으로 */
 .bhead>*{pointer-events:auto;min-width:0;flex:0 1 auto}
 .bhead b{letter-spacing:-.01em;pointer-events:none;flex:0 2 auto}
 .bhead .muted{pointer-events:none}
 .bhead .gpill{position:static}
-.bview:not(.tiny) .dk-new .ic,.bview:not(.compact) .dk-b:has(.ic+span) .ic{display:none}      /* 도구줄은 글자로 · 좁으면 그림으로 */
 .bview.compact .dk-b:not(.dk-new) span:not(.ic){display:none}
 .bview.compact .dk-b:not(.dk-new){padding-left:8px;padding-right:8px}
+.dk-m{display:inline-flex;align-items:center;justify-content:center;width:22px;height:var(--td-hl);min-height:0;padding:0;margin-left:-4px;background:transparent;color:var(--sub)}
+.dk-m:hover{background:var(--n-hov);color:var(--ink)}
+.dk-m .ic svg{width:12px;height:12px}
 .bview.tiny .dk-b.dk-new span:not(.ic),.bview.tiny #zoomlbl{display:none}
 .bdock{
   position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:2px;white-space:nowrap;

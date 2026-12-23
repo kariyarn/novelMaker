@@ -67,7 +67,7 @@
 /* 편집기 */
 /* 보고 있는 문서에 메모 끌어 놓기 (wkDocDrop) */
 .wked{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);overflow:hidden;position:relative}
-.wkcrumb{display:flex;align-items:center;gap:6px;padding:10px 18px 0 12px;font-size:12px;color:var(--sub);min-height:36px}
+.wkcrumb{display:flex;align-items:center;gap:6px;padding:0 18px 0 12px;font-size:12px;color:var(--sub);min-height:48px}
 .wkcbs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;white-space:nowrap}
 .wkcbs i{font-style:normal;opacity:.6;margin:0 1px}
 .wkcb{padding:2px 6px;background:transparent;color:var(--sub);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -75,8 +75,9 @@
 .wkcb:last-child{color:var(--ink);font-weight:600}
 .wkcrumb .sp{flex:1}
 .wktbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:8px 26px 0;border-radius:9px;width:max-content;max-width:calc(100% - 52px);font-size:12.5px;background:transparent;padding:0;margin-left:22px}
-.wktb{padding:2px 9px;color:var(--sub);background:transparent}
-.wktb:hover{background:var(--panel);color:var(--ink)}
+.wktb{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:24px;padding:2px 6px;color:var(--ink);background:var(--n-hov)}
+.wktb .ic svg{width:14px;height:14px}
+.wkh{font-size:.82em;color:var(--sub)}
 .wktb.hl{background:#fff1a6;color:#4a3d12}
 :root.dk .wktb.hl{background:rgba(255,220,90,.28);color:var(--ink)}
 .wktbar .sep{width:1px;align-self:stretch;margin:3px 3px;background:var(--line)}
@@ -161,8 +162,7 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 #pool .kcard.wkm .ft .sp{flex:1}
 #pool .kcard.wkm .who{display:flex;gap:2px 10px;flex-wrap:wrap}
 #pool .kcard.wkm .who i{border-radius:50%;text-align:center;display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;background:none;color:var(--sub);font:500 var(--td-xs,12px)/1.4 var(--ff,inherit)}
-#pool .kcard.wkm .wkto{font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:99px;padding-left:10px;padding-right:10px;opacity:0;transition:opacity .12s}
-#pool .kcard.wkm:is(:hover,:focus-visible,.selc,.msel) .wkto{opacity:1}
+#pool .kcard.wkm .wkto{font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:99px;padding-left:10px;padding-right:10px}
 #pool .kcard.wkm .dday{position:absolute;right:0;top:7px;font:700 10px var(--ff,inherit);color:#c4492f}
 #pool .kcard.wkm:has(.dday) .tx{padding-right:28px}
 #pool .kcard.wkm .wkst{position:absolute;right:0;bottom:30px;color:#e3a008;font-size:11px}
@@ -222,7 +222,7 @@ button.on{background:var(--ink);color:var(--bg)}      /* 기본 강조 버튼만
 .wkrds[data-d="2"] .wkrdh .t,.wkrds[data-d="3"] .wkrdh .t{font-size:16px}
 .wkrdh .quiet{font-size:12px;padding:1px 8px;opacity:0;transition:opacity .12s}
 .sgh .quiet{font-size:.9em}
-.sgh .gadd2{padding:0 4px;display:inline-flex;align-items:center;opacity:.7}
+.sgh .gadd2{width:26px;height:24px;min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;opacity:.8}
 .wkrds:hover .wkrdh .quiet,.wkrdh .quiet:focus-visible{opacity:1}
 .wkrdp{font:11.5px var(--ff,inherit);color:var(--sub);margin:2px 0 6px}
 .wkrdb p{margin:0 0 .35em}
@@ -306,7 +306,7 @@ input[type=range]{accent-color:var(--ink)}
   background:rgba(255,255,255,.5);border:0;border-radius:6px;padding:4px 6px;margin:-4px -6px;outline:2px solid var(--acc);cursor:text;max-height:50vh
 }
 .wkm.editing{cursor:default}
-:is(.mbar,.gbar2,.fracts) button.quiet,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
+:is(.mbar,.gbar2) button.quiet,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
 :is(.wktb,.wkcb,.pkchip,.wkto){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0}
 :is(.wktb,.wkcb){border-radius:var(--td-rs)}
 
@@ -326,5 +326,5 @@ input[type=range]{accent-color:var(--ink)}
 #pool .kcard.wkm .who i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
 .wkrow:is(:hover,.path){background:var(--n-hov)}
 .wkrow.sel,.wkcols:not(:focus-within) .wkrow.sel{background:var(--n-on);color:var(--ink);font-weight:600}
-.wktb:not(.hl):hover{background:var(--n-hov)}
+.wktb:not(.hl):hover{background:var(--n-on)}
 .wkcard:hover{background:var(--n-hov);transform:none}

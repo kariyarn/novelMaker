@@ -27,12 +27,10 @@
 .tlcols.panning *,.tlline.panning *{cursor:grabbing}
 .tlcol{flex:0 0 var(--tlw,250px);display:flex;flex-direction:column;max-height:100%;background:transparent;box-shadow:none;border:0;border-radius:0;flex-basis:var(--tlw,280px);min-width:0}
 
-/* 화 머리의 복사 · 메뉴 · 지우기는 마우스를 올릴 때만, 글자 수 자리 위에 겹쳐서 (제목 자리를 빼앗지 않게) */
 .tlhead{display:flex;align-items:center;gap:6px;padding:10px 12px 2px;position:relative}
-.tlcopy{opacity:0;transition:opacity .15s;padding:2px 6px;color:var(--sub)}
+.tlcopy{padding:2px 6px;color:var(--sub);opacity:.75}
 .tlcopy .ic svg{width:16px;height:16px}
-.tlcol:hover .tlcopy,.tlbox:hover .tlcopy,.tlcopy:focus-visible{opacity:.85}
-.tlcopy:hover{opacity:1;color:var(--acc)}
+.tlcopy:hover{opacity:1;color:var(--ink)}
 .tlhead b{background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:0 10px;white-space:nowrap;font-weight:650;font-size:1.02em}
 .tlhead input{flex:1;min-width:0;background:transparent;font-weight:600;border-color:transparent}
 .tlhead input:hover{background:var(--fill)}
@@ -60,7 +58,7 @@
 .tdots:has(.tsw){gap:0}
 .epset{display:flex;align-items:center;gap:8px;padding:0 24px 8px;flex-wrap:wrap;row-gap:4px}
 .epset .muted,.epset .quiet{white-space:nowrap}
-.epset .quiet{padding:0 8px;font-size:.84em}
+.epset .quiet{display:inline-flex;align-items:center;gap:4px;padding:0 8px;font-size:.84em}
 .epset select{font-size:.88em;padding:2px 8px}
 .ep{display:flex;align-items:center;gap:8px;margin:1px 14px;padding:6px 10px;border-radius:9px;cursor:pointer}
 .ep:hover{background:var(--fill)}
@@ -194,14 +192,13 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:.92em}
   #mid .tstrip input.tsgo{height:32px}
 }
 body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸 폭 막대는 숨겨 도구 줄이 한 줄에 들어가게 */
-.tlcol .tlhead{align-items:baseline;gap:8px;padding:0 2px 8px;margin:0 0 2px;border-bottom:0;padding-bottom:4px}
+.tlcol .tlhead{flex-wrap:wrap;align-items:baseline;row-gap:0;gap:8px;padding:0 2px 8px;margin:0 0 2px;border-bottom:0;padding-bottom:4px}
 
 /* 타임라인 */
 .tlhead b.frno{background:none;padding:0;border-radius:0;font:400 32px/1 var(--fr-story);font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;letter-spacing:-.03em}
 .tlhead b.frno small{font-family:inherit;color:var(--sub);margin-left:2px;font-weight:500}
 .tlcol .tlhead input{width:0;font:700 16px/1.35 var(--fr-story);padding:2px 4px}      /* 입력칸 기본 폭 때문에 열이 넓어지지 않게 */
-.tlcol .tlhead .epcnt{color:var(--sub);opacity:.75}
-.tlhead:has(input:focus) .epcnt{visibility:hidden}
+.tlcol .tlhead .epcnt{order:1;flex-basis:100%;color:var(--sub);opacity:.75}      /* 장 수 · 글자 수는 제목 아래 줄로 (제목 옆은 단추 자리) */
 .tlcol .tlmemo{margin:4px 2px 8px;padding:2px 4px;min-height:0}
 .tlcol .tlmemo:placeholder-shown:not(:focus){opacity:0}
 .tlcol:hover .tlmemo:placeholder-shown{opacity:.6}
@@ -292,17 +289,18 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 .frico.dragging{opacity:.3}
 .frico.selc{outline:2px solid var(--acc);outline-offset:2px}
 .frdragimg{position:fixed;left:-3000px;top:0;width:250px;padding:16px;border-radius:2px;color:#2d2a1e;font:15px/1.75 var(--story);word-break:keep-all;box-shadow:0 16px 30px -10px rgba(60,40,0,.5)}
-.frwho{flex:1;min-width:0}
-.frnm{display:flex;align-items:baseline;gap:10px}
-.bhead .frnm b{font:700 24px/32px var(--fr-story);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
-.frnm small{color:var(--sub);white-space:nowrap;font-size:var(--td-sm)}
-.frsum{margin:4px 0 0;color:var(--sub);font-size:var(--td-md);max-width:44em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.frgoal{margin:2px 0 0;font-size:var(--td-md);cursor:pointer;max-width:44em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.frgoal span{font-weight:600;margin-right:8px;letter-spacing:0;color:var(--sub)}
-.frgoal em{font-style:normal;color:var(--sub);opacity:.85}
-.frgoal:hover{color:var(--acc)}
-.fracts{flex:none;display:inline-flex;align-items:baseline;gap:4px;margin:0 40px 0 auto;font-size:12px;color:var(--sub);pointer-events:auto}
-.fracts .cnt{opacity:.75;white-space:nowrap}
+.frnm{display:flex;align-items:center;gap:10px;height:48px}
+.frnm>*{flex:none}
+.bhead .frnm b{font:700 var(--td-lg)/1.4 var(--fr-story);flex:0 1 auto;min-width:3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.frnm small{color:var(--sub);white-space:nowrap;font-size:var(--td-sm);margin-left:-2px}
+.frnm .sp{flex:1}
+.frsum{display:flex;align-items:center;gap:14px;margin:-6px 0 0;height:26px;color:var(--sub);font-size:var(--td-md)}
+.frgoal:has(.ic){flex:none}
+.frs1{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frgoal{flex:0 1 auto;min-width:0;min-height:0;height:24px;padding:0 8px;margin:0 0 0 -8px;background:transparent;color:var(--ink);font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:var(--td-rs)}
+.frgoal>span:not(.ic){font-weight:600;margin-right:8px;color:var(--sub)}
+.frgoal .ic{margin-right:4px;vertical-align:-2px}
+.frgoal:hover{background:var(--n-hov)}
 .frsend{font-size:12px;color:var(--acc)}
 
 /* 장면 나누기 */

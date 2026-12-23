@@ -39,7 +39,7 @@ select.seg2,
 .sgh>span,
 #top .brand{font-size:var(--td-md)}
 
-/* 작은 제목 (16) · 큰 제목 (20) · 보드의 인물 이름만 24 (timeline.css .frnm) */
+/* 작은 제목 (16) · 큰 제목 (20) · 보드의 인물 이름은 작은 제목 크기 */
 .wbhead>b,.tlcol .tlhead input{font-size:var(--td-lg)}
 .mtitle,#mbox>h3,.wkot,.wktitle{font-size:var(--td-xl)!important;letter-spacing:-.02em}
 
@@ -48,7 +48,7 @@ select.seg2,
 
 /* 버튼 · 입력칸 높이와 모서리 */
 /* 막대 안의 조절 장치 (28) */
-:is(.mbar,.gbar2,.mxbar,.wkstat,.wbhead,.fracts) :is(button:not(.cbtn):not(.ptog):not(.x):not(.seg button),select,input:not([type=range]):not([type=checkbox])),
+:is(.mbar,.gbar2,.mxbar,.wkstat,.wbhead) :is(button:not(.cbtn):not(.ptog):not(.x):not(.seg button),select,input:not([type=range]):not([type=checkbox])),
 :is(.wkrdbtn,.fradd,.gob,.frrunh,.lfind){height:var(--td-hm);min-height:0;padding-top:0!important;padding-bottom:0!important;border-radius:var(--td-rm)}
 .seg:not(.tabs) button{color:var(--sub);transition:background .15s,color .15s;height:var(--td-hs);min-height:0;padding:0 10px;border-radius:var(--td-rs)}
 

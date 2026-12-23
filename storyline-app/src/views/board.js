@@ -69,7 +69,7 @@ function applyView(){
   frBoardDef(view,v.k);      // 새단장: 글이 안 읽힐 만큼 작아지면 모양만 (features/fresh.js)
   scheduleMM();
 }
-const boardTop=()=>{const b=document.querySelector('.bview>.bhead');return b?Math.min(200,b.offsetTop+b.offsetHeight):0};      // 보드 머리말이 차지한 높이
+const boardTop=()=>{const b=document.querySelector('.bview>.bhead:not(.frfold)');return b?Math.min(200,b.offsetTop+b.offsetHeight):0};      // 보드 머리말이 차지한 높이
 function fitView(key,anim){
   const v=getView(key),{W,H}=viewSize(),R=rectsOf(key),top=boardTop(),bot=64,mid=top+(H-top-bot)/2,ah=Math.max(120,H-top-bot-30);v.fit=false;      // 머리말과 도구줄 사이에 맞춤
   if(anim){let tx=W/2,ty=H/2,tk=1;if(R.length){const x0=Math.min(...R.map(r=>r.x)),x1=Math.max(...R.map(r=>r.x+r.w)),y0=Math.min(...R.map(r=>r.y)),y1=Math.max(...R.map(r=>r.y+r.h));tk=Math.max(.15,Math.min(1,(W-90)/(x1-x0),ah/(y1-y0)));tx=W/2-(x0+x1)/2*tk;ty=mid-(y0+y1)/2*tk}return animateView(v,tx,ty,tk)}
@@ -107,7 +107,7 @@ function zoomStep(now){
   const v=getView(UI.sel),view=document.querySelector('.bview');
   if(!view||ZM.tk==null){ZM.raf=0;return}
   const dt=Math.min(64,now-ZM.t);ZM.t=now;
-  const done=Math.abs(ZM.tk-v.k)<.0012*v.k,nk=done?ZM.tk:v.k+(ZM.tk-v.k)*(1-Math.exp(-dt/75)),r=nk/v.k;
+  const done=Math.abs(ZM.tk-v.k)<.0012*v.k,nk=done?ZM.tk:v.k+(ZM.tk-v.k)*(1-Math.exp(-dt/95)),r=nk/v.k;
   v.x=ZM.px-(ZM.px-v.x)*r;v.y=ZM.py-(ZM.py-v.y)*r;v.k=nk;applyView();
   if(done){ZM.raf=0;ZM.tk=null;view.classList.remove('zooming');clearTimeout(zoomAt.t);zoomAt.t=setTimeout(saveUIP,300)}
   else ZM.raf=requestAnimationFrame(zoomStep);
@@ -183,6 +183,8 @@ function enterEdit(el){
   const ta=el.querySelector('.ktext');if(!ta)return;
   el.classList.add('editing');ta.readOnly=false;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
+/* 전체 보기에서 그 카드의 인물 보드로 */
+function boardGo(card){const to=eff(card)[0]||'none';UI.mode='story';UI.focusCard=null;setSel(to);setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x){selectCard(card.id);flashEl(x)}},120)}
 let dsQ=0;const drawStringsSoon=()=>{if(dsQ)return;dsQ=requestAnimationFrame(()=>{dsQ=0;drawStrings()})};      // 끄는 동안 줄은 프레임당 한 번만
 function boardInteract(el,card,ta,key){
   const pos=getPos(key,card.id);
@@ -224,7 +226,7 @@ function boardInteract(el,card,ta,key){
       grp.forEach(g=>{g.p.x=Math.round(g.x+dx);g.p.y=Math.round(g.y+dy);g.el.style.left=g.p.x+'px';g.el.style.top=g.p.y+'px'});drawStringsSoon()},true);
   });
   el.addEventListener('dblclick',e=>{if(e.target.closest('select,button,label,.stars,.rz'))return;
-    if(UI.mode==='all'){const to=eff(card)[0]||'none';UI.mode='story';UI.focusCard=null;setSel(to);setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x){selectCard(card.id);flashEl(x)}},120);return}      // 전체 보기: 그 카드의 인물 보드로
+    if(UI.mode==='all')return boardGo(card);
     if(frDefOn()){el._dbl=Date.now();return frZoomTo(card)}      // 작게 보기: 두 번 누르면 그 자리로 확대
     enterEdit(el)});
   {      // 작게 보기: 올리면 원래 크기 미리보기, 누르면 또렷한 원본

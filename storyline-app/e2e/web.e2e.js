@@ -1375,3 +1375,70 @@ test('Delete 키: 고른 포스트잇 지우기 (글이 있으면 확인) · 글
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치지 않음 · 새 카드와 배치는 한 번에 · 휠 한 칸은 조금씩', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:860}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    await p.locator('.frprof').waitFor();
+    // 오른쪽 목록을 접으면 전체 화면 단추가 안쪽으로 옮겨 와도 시트 펼치기 · 접기와 안 겹침
+    for(const closed of [false,true]){
+      await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
+      const [f,b]=[await p.locator('.frfoldb').boundingBox(),await p.locator('.bfull').boundingBox()];
+      assert.ok(f.x+f.width<=b.x,`겹침 (목록 ${closed?'접음':'폄'}): ${f.x+f.width} > ${b.x}`);
+    }
+    // 접기: 이름표만 · 다시 그려도 그대로 · 누르면 펴짐
+    const h0=(await p.locator('.frprof').boundingBox()).height;assert.ok(h0<=100,'머리말 높이 '+h0);
+    await p.locator('.frfoldb').click();assert.equal(await p.locator('.frsht').count(),0);
+    await p.evaluate(()=>renderAll());await p.locator('.frpill').click();assert.equal(await p.locator('.frsht').count(),1);
+    // 휠 한 칸(100): 5~20% 만
+    await p.waitForTimeout(500);const k=()=>p.evaluate(()=>getView(UI.sel).k),k0=await k();
+    await p.mouse.move(600,500);await p.keyboard.down('Control');await p.mouse.wheel(0,100);await p.waitForTimeout(700);await p.keyboard.up('Control');
+    const r=await k()/k0;assert.ok(r<.95&&r>.8,'휠 한 칸 배율 '+r);
+    // 새 카드: 한 번 누르면 바로 한 장
+    const n=()=>p.evaluate(()=>S.cards.length),n0=await n();
+    await p.locator('.dk-new').click();assert.equal(await n(),n0+1);await p.keyboard.type('한 번에 놓은 카드');await p.keyboard.press('Control+Enter');
+    // 배치: 고른 것이 단추로 남고, 다음부터는 한 번에 · 되돌리기
+    const xy=()=>p.evaluate(()=>JSON.stringify(boardCards(UI.sel).map(c=>{const q=boardMap(UI.sel)[c.id];return [c.id,q.x,q.y]}).sort()));
+    await p.locator('.dk-m').last().click();await p.locator('.pop .pi',{hasText:'격자로'}).click();
+    await p.evaluate(()=>act(()=>{Object.values(boardMap(UI.sel)).forEach((q,i)=>{q.x+=i*37})}));const a=await xy();
+    await p.locator('.bdock .dk-b',{hasText:'정리'}).click();assert.notEqual(await xy(),a);
+    await p.locator('#toast').getByRole('button').first().click();assert.equal(await xy(),a);
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+test('한 번에 되는 단추: 이름표는 빈자리에 · 눌러서 고치기 · 끌면 옮기기만 · 전체 보기에서 보드로 · 화 단추는 늘 보임', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:860}});
+    await login(A.page);await appReady(A.page);await skipTour(A.page);
+    const p=A.page,tab=t=>p.locator('#top').getByText(t,{exact:true}).click();
+    await tab('구상');await p.locator('.frprof').waitFor();await p.waitForTimeout(500);
+    // 이름표: 단추 한 번 → 바로 쓰기, 카드 뒤에 숨지 않음
+    await p.locator('.bdock button[title^="이름표 글자"]').click();await p.locator('.blabel.editing').waitFor();
+    await p.keyboard.type('만남 쪽');await p.keyboard.press('Enter');await p.waitForTimeout(500);
+    const L=p.locator('.blabel'),bx=await L.boundingBox();
+    assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.blabel'),[bx.x+bx.width/2,bx.y+bx.height/2]),'이름표가 가려짐');
+    // 끌기: 옮기기만 하고 고치기는 안 열림
+    await p.mouse.move(bx.x+10,bx.y+10);await p.mouse.down();await p.mouse.move(bx.x+40,bx.y+4,{steps:4});await p.mouse.up();await p.waitForTimeout(200);
+    assert.equal(await p.locator('.blabel.editing').count(),0);
+    // 누르기: 고치기
+    await L.click();await p.locator('.blabel.editing').waitFor();await p.keyboard.type('결말 쪽');await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>S.labels.length===1&&S.labels[0].t==='결말 쪽');
+    // 전체 보기: 카드의 '보드' 단추 한 번으로 그 인물 보드
+    await tab('전체');await p.locator('.kgo').first().click();await p.waitForFunction(()=>UI.mode==='story'&&document.querySelector('.kcard.board.selc'));
+    // 타임라인: 마우스를 올리지 않아도 화 메뉴가 보이고, 글자 수와 겹치지 않음
+    await tab('타임라인');await p.mouse.move(2,2);await p.waitForTimeout(400);
+    const r=await p.evaluate(()=>{const h=document.querySelector('.tlcol .tlhead'),m=h.querySelector('.epmenu'),a=m.getBoundingClientRect(),b=h.querySelector('.epcnt').getBoundingClientRect();return {o:+getComputedStyle(m).opacity,hit:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top}});
+    assert.ok(r.o>.5&&!r.hit,JSON.stringify(r));
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

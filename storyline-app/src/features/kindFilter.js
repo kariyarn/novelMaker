@@ -14,7 +14,7 @@ function kindFilterBtn(){
     return [{title:'보고 싶은 분류'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:selSet.has(k.id),keep:true,fn:()=>{
       const c2=kindsOn(),s2=new Set(c2.length?c2:S.kinds.map(x=>x.id));if(s2.has(k.id))s2.delete(k.id);else s2.add(k.id);setKindFilter([...s2])}})),
       'sep',{label:'모두 보기',on:!cur.length,fn:()=>setKindFilter([])}]})},
-    on.length?`분류 ${on.length}/${S.kinds.length}`:'분류',h('span',{class:'caret'},'▾'));
+    on.length?`분류 ${on.length}/${S.kinds.length}`:'분류',icon('chevD'));
   return b;
 }
 /* 보드마다 새 카드 기본 분류: 인물 · 설정 · 미분류 보드에서 더블클릭 · ⌘N · 집중 모드로 만들 때 (설정 → 글쓰기 · 이 작품에만) */
