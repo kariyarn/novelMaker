@@ -4,7 +4,7 @@
    card.near = 화 번호(1부터). 화를 넣고 빼서 번호가 밀려도 그대로 둠 (어차피 대충이라서)
    놓는 곳: 타임라인 화 띠에 끌어 놓기 · 카드 메뉴(오른쪽 클릭 · 패드는 꾹 누르기)의 '몇 화쯤…' */
 const NEAR_PAD=3;      // 정리하는 날: 보고 있는 화 앞뒤로 이만큼까지를 '이 근처'로
-const nearOf=c=>c&&c.near>0&&!c.discarded&&!episodeOf(c.id)&&!isWikiKind(c.kind)?c.near:0;      // 위키로 가는 분류로 바꾼 카드는 연필 자리를 숨김 (되돌리면 다시 보임)
+const nearOf=c=>c&&c.near>0&&!c.discarded&&!episodeOf(c.id)&&!c.filed?c.near:0;      // 위키에 넣은 카드는 연필 자리를 숨김 (되돌리면 다시 보임)
 function setNear(ids,n){
   ids=ids.filter(id=>{const c=cardById(id);return c&&!episodeOf(id)});if(!ids.length)return;
   act(()=>ids.forEach(id=>{const c=cardById(id);if(n>0)c.near=Math.max(1,Math.round(n));else delete c.near}));
@@ -23,7 +23,7 @@ async function askNear(ids){
 }
 /* 카드 메뉴에 넣을 항목 (안 쓴 카드가 하나라도 있을 때만) */
 function nearMenuItems(ids){
-  const free=ids.filter(id=>{const c=cardById(id);return c&&!episodeOf(id)&&!isWikiKind(c.kind)});if(!free.length)return [];      // 위키로 가는 메모는 화에 안 들어가니 연필 자리도 없음
+  const free=ids.filter(id=>{const c=cardById(id);return c&&!episodeOf(id)&&!c.filed});if(!free.length)return [];
   const has=free.some(id=>nearOf(cardById(id)));
   return [{label:has?'✎ 연필 자리 바꾸기…':'✎ 몇 화쯤에 연필로…',fn:()=>setTimeout(()=>askNear(free),0)},
     has?{label:'✎ 연필 지우기',fn:()=>setNear(free,0)}:null].filter(Boolean);

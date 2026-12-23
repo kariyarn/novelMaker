@@ -126,7 +126,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     h('input',{type:'color',value:k.color,title:k.colorMode==='random'?'랜덤 색 사용 중':'포스트잇 색',style:k.colorMode==='random'?'opacity:.3':'',disabled:k.colorMode==='random',onchange:e=>{act(()=>k.color=e.target.value);showSettings()},oninput:e=>edit(()=>k.color=e.target.value)}),
     h('input',{value:k.name,class:'kname',onchange:e=>{const v=e.target.value.trim();if(!v||S.kinds.some(x=>x!==k&&nameKey(x.name)===nameKey(v))){e.target.value=k.name;return toast('이름이 비었거나 이미 있어요')}act(()=>k.name=v);showSettings()}}),
     seg([['fixed','고정'],['random','랜덤']],k.colorMode||'fixed',v=>{act(()=>{k.colorMode=v});showSettings()}),
-    h('span',{class:'kdest',title:'원고: 타임라인 · 원고 내보내기로 · 위키: 위쪽 위키 탭에서 행으로 정리 (오른쪽 목록 · 구상 보드에는 둘 다 나와요)'},h('span',{class:'muted'},'가는 곳'),
+    h('span',{class:'kdest',title:'위키로 두면 위키 탭의 ‘정리할 메모’에 먼저 보여요 · 무엇을 고르든 화 · 보관 칸 · 위키 어디에나 넣을 수 있어요'},h('span',{class:'muted'},'주로 가는 곳'),
       segOld([['draft','원고'],['wiki','위키']],kindDest(k),v=>{act(()=>{k.dest=v});showSettings()})),
     h('span',{class:'khk',title:'이 키를 누르면 이 분류의 포스트잇이 바로 만들어져요'},h('span',{class:'muted'},IS_WEB()?'⌘⌥':'⌘'),
       sel(HOTKEYS.map(x=>[x,x||'없음']),k.key||'',v=>{

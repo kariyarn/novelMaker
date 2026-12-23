@@ -18,7 +18,7 @@ body.tidy{
 
 /* ---------- 1. 글자 크기 ---------- */
 /* 가장 작은 표시 (12): 개수 · 날짜 · 표 머리 · 단축키 · 작은 꼬리표 */
-body.tidy :is(.epcnt,.shcnt,.gcnt,.kbd,kbd,.demotag,.robadge,.ssec,.ptitle,.tlab,.wkpfoot,.wkpn,.wkkind,.frlb,.tlhint,.fhint,.fadd,.wkto,.tt,.car,.meta,.fm,.wkcf,.kchip,.frwctl,.cnt,.frbk,.frdc,.brmk,.stars),
+body.tidy :is(.epcnt,.shcnt,.gcnt,.kbd,kbd,.demotag,.robadge,.ssec,.ptitle,.tlab,.wkpfoot,.wkkind,.frlb,.tlhint,.fhint,.fadd,.wkto,.tt,.car,.meta,.fm,.wkcf,.kchip,.frwctl,.cnt,.frbk,.frdc,.brmk,.stars),
 body.tidy :is(.tsw,.swb,.sfold,.lbh,.frno,.gh,.wkcard) small,
 body.tidy .tsw span,body.tidy .swb,
 body.tidy .tlmx :is(th,td),

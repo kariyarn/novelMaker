@@ -10,7 +10,7 @@ const BOARDS=[['','테마 기본',null,false],['paper','미색','#efede8',false]
 const HOTKEYS=['','1','2','3','4','5','6','7','8','9','0','B','D','E','G','J','K','L','O','P','T','U'];      // ⌘+키 (⌘A/C/V/X/Z/S/N/F/R/W/Q/M/H 등 기본 단축키와 겹치는 글자는 뺌)
 const NOTE_W={s:230,m:300,l:400},NOTE_MINH={s:0,m:190,l:290};
 const defKinds=()=>[{id:'scene',name:'장면 · 대사',color:'#fff1a6',icon:'▣',key:'1'},{id:'memo',name:'메모',color:'#b9ecd2',icon:'✎',key:'2',dest:'wiki'}];
-/* 분류마다 가는 곳: 'draft'(원고 — 타임라인 · 원고 내보내기) · 'wiki'(위키 — features/wiki.js). 정하지 않은 예전 분류는 '메모'만 위키 */
+/* 분류마다 주로 가는 곳: 'draft'(원고) · 'wiki'(위키 탭의 '정리할 메모'에 먼저 보임 — features/wiki.js). 막는 규칙은 아님: 어느 분류든 화 · 위키 어디에나 넣을 수 있음. 정하지 않은 예전 분류는 '메모'만 위키 */
 const kindDest=k=>k?(k.dest==='wiki'||k.dest==='draft'?k.dest:(k.id==='memo'?'wiki':'draft')):'draft';
 function defFields(){
   const f=(group,label,hint)=>({id:uid(),group,label,hint,value:''});

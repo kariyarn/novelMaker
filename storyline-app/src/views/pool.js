@@ -1,6 +1,6 @@
 /* ---------- 오른쪽: 쓰고 싶은 장면·대사 ---------- */
 /* 오른쪽 목록 보기 기준: 분류(칩 · 보드 · 타임라인과 같은 필터) · 연결(인물 / 설정 노트 / 연결 없음, 기본 모두) · 정렬(등록일 / 수정일, 별 붙인 카드가 늘 위) · 맨 아래 무덤 (features/grave.js) */
-const poolKinds=()=>{const on=kindsOn();return on.length?on:S.kinds.map(k=>k.id)};      // 타임라인에서도 모든 분류 (위키로 가는 메모도 보면서 쓰게 · 화에 넣으려 하면 위키로 가라고 알려 줌) · 보고 싶은 분류는 위 칩으로      // 분류는 보드 · 타임라인과 같은 필터 하나 (features/kindFilter.js)
+const poolKinds=()=>{const on=kindsOn();return on.length?on:S.kinds.map(k=>k.id)};      // 분류는 보드 · 타임라인과 같은 필터 하나 (features/kindFilter.js)
 const poolOwn=()=>Object.assign({char:true,setting:true,none:true},UIP.pown||{});
 const poolOwnAll=()=>{const o=poolOwn();return o.char&&o.setting&&o.none};
 const poolSort=()=>({by:UIP.psort==='updated'?'updated':'created',dir:UIP.pdir==='asc'?'asc':'desc'});
@@ -168,7 +168,7 @@ function renderPool0(){
 }
 function buildPool(p,refs){      // refs: 그린 카드 객체를 담아 줌 (render.js paint)
   if(poolClosed()&&UI.peek!=='pool'){p.append(h('button',{class:'ctab ctab-r',onmouseenter:()=>peekSoon('pool'),onfocus:()=>startPeek('pool',true),title:UI.mode==='wiki'?'정리할 메모 펴기':'장면 · 대사 목록 펴기',onclick:()=>togglePool()},icon('panelR')));return}
-  if(UI.mode==='wiki'){refs.push(...S.cards.filter(c=>isWikiKind(c.kind)));return renderWikiPool(p)}      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
+  if(UI.mode==='wiki'){refs.push(UIP.wpAll,...S.cards.filter(c=>UIP.wpAll||isWikiKind(c.kind)));return renderWikiPool(p)}      // 위키 탭: 아직 정리 안 한 메모만 (features/wiki.js)
   const fOn=(UI.pchar&&!poolMine())||!poolOwnAll();      // 필터 팝업 안의 조건(인물 · 연결)이 걸려 있으면 점 표시
   const fb=h('button',{class:'cbtn pfbtn'+(fOn?' fon':''),'data-pop':'1',title:'필터 — 인물 · 연결',onclick:()=>
     popMenu(fb,()=>[{title:'인물'},poolMine()?{node:h('div',{class:'pnote'},`위쪽 스위치로 ${charById(poolMine()).name}만 보는 중`)}:{node:S.characters.length>CHAR_FIND_MIN?charFind(UI.pchar,v=>{UI.pchar=v;closePop();renderPool()}):sel([['','모든 인물'],...S.characters.map(c=>[c.id,c.name])],UI.pchar,v=>{UI.pchar=v;renderPool()},'psel')},
@@ -207,7 +207,7 @@ function buildPool(p,refs){      // refs: 그린 카드 객체를 담아 줌 (re
   secs.forEach(sec=>refs.push(...sec.cards));
   secs.forEach(sec=>{
     if(sec.label&&sec.cls!=='just'&&(sec.cls==='near'||(UIP.pgroup==='char'&&!poolMine())||secs.filter(x=>x.cls!=='just').length>1))list.append(h('div',{class:'pdiv'+(sec.cls?' '+sec.cls:'')},h('span',{},sec.label),sec.n?h('small',{},sec.n):null));      // 묶음이 하나뿐이면(예: 다 오늘 쓴 것) 머리 없이 · '방금'은 카드 안에 표시
-    const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return tlWikiMark(el,cardById(el.dataset.id))};
+    const mark=el=>{if(sec.cls==='just'){el.classList.add('pjust')}return el};
     if(ICON){sec.cards.forEach(c=>list.append(mark(frIcon(c))));return}
     const mrow=h('div',{class:'mrow'}),cards=sec.cards.map(c=>{const el=mark(kcard(c,'pool'));if(sec.cls==='just'){const b=el.querySelector('.khead');if(b)b.insertBefore(h('span',{class:'kjust',title:'방금 보드에 쓴 카드 — 보드와 같은 카드예요'},'방금'),b.children[1]||null)}return el});      // 많을 때는 나눠서 그림 (스크롤하면 더 불러옴)
     if(cards.length){list.append(mrow);list._groups.push({mrow,cards})}

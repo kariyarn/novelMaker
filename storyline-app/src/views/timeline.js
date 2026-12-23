@@ -9,7 +9,6 @@ function addEpisode(){      // 화 추가: 보고 있던 자리를 지키고, �
 
 const keepSep=(box,id)=>!!(box&&box.cardIds.includes(id)&&(box.seps||[]).includes(id));      // 같은 화 · 칸 안에서 자리만 옮기면 장면 구분은 카드를 따라감
 function placeCard(cardId,epId,beforeId){
-  if(!draftOnly([cardId]).length)return;
   {const c0=cardById(cardId);if(c0)ensureKindVisible(c0.kind)}
   if(!episodeOf(cardId))UI.landId=cardId;      // 새단장: 목록에서 처음 들어온 카드는 노란 종이가 하얀 카드로 바뀌며 자리를 잡음
   act(()=>{const ep=S.episodes.find(e=>e.id===epId),keep=keepSep(ep,cardId);detach([cardId]);
@@ -25,7 +24,6 @@ function tlRecount(opt){      // 글을 고치고 나왔을 때 화 · 보관 �
     document.querySelectorAll(`#mid [data-sh="${sh.id}"] .tlhead .epcnt`).forEach(x=>x.textContent=cntLabel(cs.map(c=>c.id),cs.length))}
 }
 function shelfPlace(cardId,shelfId,beforeId){      // 보관 칸에 넣기 (칸 안 순서도 지정)
-  if(!draftOnly([cardId]).length)return;
   act(()=>{const sh=S.shelves.find(x=>x.id===shelfId),keep=keepSep(sh,cardId);detach([cardId]);if(!sh)return;let i=beforeId?sh.cardIds.indexOf(beforeId):-1;if(i<0)i=sh.cardIds.length;sh.cardIds.splice(i,0,cardId);if(keep)sh.seps=[...(sh.seps||[]),cardId]});
 }
 let TLIO=null;
@@ -285,7 +283,7 @@ function tlStrip(cols,lo,hi){
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
   // 오른쪽 목록의 카드를 띠에 끌어 놓으면 '그 화쯤'에 연필로 (화에는 안 넣음)
   const tip=h('div',{class:'tsdtip'});
-  bar.addEventListener('dragover',e=>{if(!DRAG)return;const c=cardById(DRAG.id);if(!c||episodeOf(c.id)||isWikiKind(c.kind))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+  bar.addEventListener('dragover',e=>{if(!DRAG)return;const c=cardById(DRAG.id);if(!c||episodeOf(c.id))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
     const n=at(e.clientX),r=cells.getBoundingClientRect();bar.classList.add('ndrop');tip.textContent=`여기쯤 놓기 → ✎ ${n+1}화쯤`;tip.style.left=Math.max(0,Math.min(r.width,e.clientX-r.left))+'px';if(!tip.isConnected)bar.append(tip)});
   bar.addEventListener('dragleave',e=>{if(!bar.contains(e.relatedTarget)){bar.classList.remove('ndrop');tip.remove()}});
   bar.addEventListener('drop',e=>{bar.classList.remove('ndrop');tip.remove();if(!DRAG)return;e.preventDefault();e.stopPropagation();const id=DRAG.id,n=at(e.clientX)+1;DRAG=null;

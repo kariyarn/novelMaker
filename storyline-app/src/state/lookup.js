@@ -14,17 +14,7 @@ function idx(){
 const charById=id=>idx().ch.get(id);
 const cardById=id=>idx().cd.get(id);
 const kindOf=id=>S.kinds.find(k=>k.id===id)||S.kinds[0];
-const isWikiKind=id=>kindDest(kindOf(id))==='wiki';      // 위키로 가는 분류 (기본: 메모)
-/* 위키로 가는 분류는 화 · 보관 칸에 새로 넣지 않음 (이미 들어 있던 카드는 그대로 옮길 수 있음) */
-function draftOnly(ids){
-  const no=ids.map(cardById).filter(c=>c&&isWikiKind(c.kind)&&!episodeOf(c.id)&&!shelfOf(c.id));
-  if(no.length)toast(`‘${kindOf(no[0].kind).name}’ 분류는 위키로 가요 · 위쪽 ‘위키’ 탭에서 정리해요 (설정 → 글쓰기에서 바꿀 수 있어요)`);
-  return ids.filter(id=>!no.some(c=>c.id===id));
-}
-/* 타임라인에서 화 · 보관 칸에 못 넣는 카드(위키로 가는 분류): 끌기 전부터 흐리게 보이고, 끌면 바로 알려 줌 */
-const tlWikiOnly=c=>UI.mode==='tl'&&!!c&&isWikiKind(c.kind)&&!episodeOf(c.id)&&!shelfOf(c.id);
-function tlWikiMark(el,c){if(tlWikiOnly(c)){el.classList.add('towiki');el.title=`‘${kindOf(c.kind).name}’ 분류는 화에 넣지 않고 위키에서 정리해요`}return el}
-function tlWikiStop(e,c){if(!tlWikiOnly(c))return false;e.preventDefault();draftOnly([c.id]);return true}
+const isWikiKind=id=>kindDest(kindOf(id))==='wiki';      // 주로 위키로 가는 분류 (기본: 메모) — 위키 탭의 '정리할 메모'에 먼저 보일 뿐, 어느 분류든 화 · 보관 칸 · 위키에 넣을 수 있음
 /* 위키 행 찾기 (features/wiki.js) */
 const wikiRows=()=>S.wiki||(S.wiki=[]);
 const rowById=id=>id?wikiRows().find(r=>r.id===id):null;

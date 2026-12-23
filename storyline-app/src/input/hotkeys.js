@@ -66,7 +66,7 @@ function newNoteShortcut(kindId){
   if(UI.mode==='graph')return;
   if(UI.mode==='wiki'){      // 위키: ⌘N 은 새 행, 분류 단축키는 오른쪽 '정리할 메모' 입력칸으로
     if(!kindId)return wkNewRow();
-    if(isWikiKind(kindId))UI.wqkind=kindId;if(poolClosed())setPoolClosed(false);renderPool();applyLayout();setTimeout(()=>{const i=document.querySelector('#pool .wkpq input');if(i)i.focus()},30);return}
+    UI.wqkind=kindId;if(poolClosed())setPoolClosed(false);renderPool();applyLayout();setTimeout(()=>{const i=document.querySelector('#pool .wkpq textarea');if(i)i.focus()},30);return}
   if(UI.sel==='work'&&UI.mode==='story')return addWorkIdea();
   if(UI.mode==='story'&&UI.folderView){const i=document.querySelector('.tadd input');if(i)i.focus();return}      // 표 보기에서는 새 항목 입력칸으로
   let kid;

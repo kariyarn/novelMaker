@@ -74,11 +74,13 @@ function kcard(card,mode,opt={}){
       if(e.target.closest('.pin'))return;e.preventDefault();e.stopPropagation();selectCard(card.id);
       const a=h('div',{style:`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`});document.body.append(a);
       const cx=e.clientX,cy=e.clientY,ids=MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id];
-      const wk=ids.filter(id=>{const c=cardById(id);return c&&isWikiKind(c.kind)&&!c.filed});
-      popMenu(a,[...(wk.length?[{label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu({x:cx,y:cy},wk),0)},'sep']:[]),
+      const wk=ids.filter(id=>{const c=cardById(id);return c&&!c.filed}),wkFirst=wk.every(id=>isWikiKind(cardById(id).kind));      // 위키에는 어느 분류든 · 메모면 맨 위, 장면이면 '화에 넣기' 다음
+      const wkItem={label:wk.length>1?`${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu({x:cx,y:cy},wk),0)};
+      popMenu(a,[...(wk.length&&wkFirst?[wkItem,'sep']:[]),
         ...(card.discarded?[]:nearMenuItems(ids)),
         ...(ids.length===1&&!card.discarded?[card.star?{label:'별 떼기',fn:()=>act(()=>{stamp(card);delete card.star})}:{label:'별 붙이기 (무덤에 안 가요)',fn:()=>act(()=>{stamp(card);card.star=true})}]:[]),
-        {label:ids.some(episodeOf)?(ids.length>1?`${ids.length}장을 다른 화로…`:'다른 화로 옮기기…'):(ids.length>1?`${ids.length}장을 화에 넣기…`:'화에 넣기…'),fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,ids);b.remove()},0)},
+        {label:ids.some(episodeOf)?(ids.length>1?`${ids.length}장을 다른 화로…`:'다른 화로 옮기기…'):(ids.length>1?`${ids.length}장을 화에 넣기…`:'화에 넣기…'),fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,ids,{noWiki:true});b.remove()},0)},
+        ...(wk.length&&!wkFirst?[wkItem]:[]),
         'sep',...claudeMenuItems(null,ids),
         ...(simpleOn()&&!card.discarded?[]:['sep']),card.discarded?{label:ids.length>1?`${ids.length}장 되살리기`:'되살리기',fn:()=>reviveCards(ids)}:simpleOn()?null:{label:'무덤으로 보내기',fn:()=>ids.length>1?(buryCards(ids),toast(`${ids.length}장을 무덤으로 보냈어요`,{undo:true})):discardCard(card.id)}]);a.remove();
     });
@@ -91,7 +93,7 @@ function kcard(card,mode,opt={}){
     // 편집 중이 아닐 때는 카드의 어느 부분을 잡아도 끌 수 있고, 더블클릭하면 편집
     el.addEventListener('pointerdown',e=>{if(e.button===0&&!e.target.closest('select,button,label,.stars'))selectCard(card.id)});
     el.draggable=true;
-    el.addEventListener('dragstart',e=>{if(e.target!==el)return;if(mode==='pool'&&tlWikiStop(e,card))return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);setTimeout(()=>el.classList.add('dragging'))});
+    el.addEventListener('dragstart',e=>{if(e.target!==el)return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);setTimeout(()=>el.classList.add('dragging'))});
     el.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.dragging,.drop-before,.drop-after,.over').forEach(x=>x.classList.remove('dragging','drop-before','drop-after','over'))});
     // 타임라인(칸반 · 한 줄 · 보관): 한 번 누르면 포스트잇 보기 창에서 고치기, 두 번 누르면 집중 (두 번 누르기와 겹치지 않게 잠깐 기다림)
     if(mode==='tl')el.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||el.classList.contains('editing')||e.target.closest('select,button,label,.stars,input,a'))return;

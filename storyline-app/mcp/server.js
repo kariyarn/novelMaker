@@ -22,7 +22,7 @@ const TOOLS=[
   {name:'propose_wiki_moves',title:'위키 옮기기 정리안',description:'위키를 다시 정리하는 안을 보내요: 정리할 메모를 어느 행 아래에 넣을지, 기존 행을 어디로 옮길지. 앱에서 사용자가 한 건씩 보고 고른 뒤 ‘적용’을 눌러야 바뀌고, 되돌리기 한 번에 전부 돌아가요 (바로 바뀌지 않음 · 글은 고치거나 지우지 않음). get_wiki(목차)의 ⟨id⟩ 로 가리켜요. 분류가 애매하면 억지로 정하지 말고 alts 에 다른 후보를 넣어 사용자가 고르게 해요.',
     inputSchema:{type:'object',properties:{work:W,reason:{type:'string',description:'정리안 전체를 한 줄로 (앱에 보여요)'},
       moves:{type:'array',minItems:1,maxItems:80,items:{type:'object',properties:{
-        item:{type:'string',description:'옮길 것의 id: 정리할 메모 카드 ⟨id⟩ 또는 위키 행 ⟨id⟩'},
+        item:{type:'string',description:'옮길 것의 id: 정리할 메모나 아직 안 쓴 카드(대사 · 장면도 됨) ⟨id⟩ 또는 위키 행 ⟨id⟩'},
         to:{type:'string',description:'넣을 자리: 위키 행 ⟨id⟩. 비우거나 root 면 작품 바로 아래(맨 위 묶음)'},
         new_group:{type:'string',description:'to 아래에 이 제목의 묶음 행을 새로 만들어(같은 제목이 이미 있으면 그 행) 그 안에 넣어요. 여러 건에 같은 이름을 쓰면 한 묶음에 모여요'},
         alts:{type:'array',items:{type:'string'},maxItems:3,description:'애매할 때 다른 후보 자리(위키 행 ⟨id⟩ 또는 root). 사용자가 고름'},
@@ -77,7 +77,7 @@ function createMcp({source,name='novelmaker',version='1.0.0',instructions}){
       }
       case 'propose_wiki_moves':{
         const {w,st}=await workState(a.work);
-        const X=D.index(st),rows=new Map(X.wiki.map(r=>[String(r.id),r])),memos=new Set(D.wikiMemos(X).map(c=>String(c.id)));
+        const X=D.index(st),rows=new Map(X.wiki.map(r=>[String(r.id),r])),memos=new Set(D.loose(X).map(c=>String(c.id)));
         const spot=v=>{v=clean(v,80).trim();return !v||v==='root'||v==='null'?null:v};
         const bad=[],moves=[],seen=new Set();
         (Array.isArray(a.moves)?a.moves:[]).slice(0,80).forEach((m,i)=>{
@@ -85,7 +85,7 @@ function createMcp({source,name='novelmaker',version='1.0.0',instructions}){
           const item=clean(m.item,80).trim(),to=spot(m.to),group=clean(m.new_group,200).trim();
           const alts=(Array.isArray(m.alts)?m.alts:[]).slice(0,3).map(spot).filter(x=>x!==to).filter((x,j,A)=>A.indexOf(x)===j);
           const isRow=rows.has(item),isMemo=memos.has(item);
-          if(!isRow&&!isMemo)return bad.push(`${i+1}번: ‘${item}’은 위키 행도, 정리할 메모도 아니에요 (get_wiki 목차의 ⟨id⟩)`);
+          if(!isRow&&!isMemo)return bad.push(`${i+1}번: ‘${item}’은 위키 행도, 아직 안 넣은 카드도 아니에요 (get_wiki 목차 · get_cards 의 ⟨id⟩)`);
           if(seen.has(item))return bad.push(`${i+1}번: ‘${item}’을 두 번 옮기려 해요`);
           for(const t of [to,...alts])if(t&&!rows.has(t))return bad.push(`${i+1}번: 자리 ‘${t}’ 위키 행이 없어요`);
           if(isRow)for(const t of [to,...alts]){let x=t&&rows.get(t),n=0;while(x&&n++<60){if(String(x.id)===item)return bad.push(`${i+1}번: 행을 자기 안으로 옮길 수 없어요`);x=x.parent?rows.get(String(x.parent)):null}}

@@ -74,7 +74,7 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
   let {app,win,problems}=await launch(home),card,ep;
   try{
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
-    ({card,ep}=await win.evaluate(()=>{      // 아직 화에 없는 원고 분류 카드 하나 → 첫 화 (끌어다 놓기와 같은 함수)
+    ({card,ep}=await win.evaluate(()=>{      // 아직 화에 없는 장면 카드 하나 → 첫 화 (끌어다 놓기와 같은 함수)
       const c=S.cards.find(c=>!episodeOf(c.id)&&!isWikiKind(c.kind)&&(c.text||'').trim());const e=S.episodes[0];
       placeCard(c.id,e.id);return {card:{id:c.id,text:c.text},ep:e.id};
     }));
@@ -86,6 +86,27 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
   ({app,win}=await launch(home));
   try{
     assert.ok(await win.evaluate(({card,ep})=>S.episodes.find(e=>e.id===ep).cardIds.includes(card.id),{card,ep}),'다시 켜도 그 화에 있어야 함');
+  }finally{await close(app)}
+});
+
+test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 위키에', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
+    const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
+    const [memo,memo2,scene]=ids;
+    await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
+    await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
+    await win.evaluate(id=>msShelve([id],'__new'),memo2);
+    assert.ok(await win.evaluate(id=>!!shelfOf(id),memo2),'메모를 보관 칸에');
+    await win.getByRole('button',{name:'위키',exact:true}).first().click();
+    const card=win.locator(`#pool .wkm[data-id="${scene}"]`);
+    assert.equal(await card.count(),0,'처음엔 메모만');
+    await win.locator('#pool .wkscope').getByText(/^전체/).click();
+    await card.dragTo(win.locator('#mid .wkcol[data-col="0"] .wkrow').first());      // 장면을 끌어서 위키 행에
+    await win.waitForFunction(id=>!!cardById(id).filed,scene);
+    await waitSaved(win);
+    assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
 

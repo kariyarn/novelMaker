@@ -1,7 +1,4 @@
 /* QA 반영 (사용 편의성) */
-/* 타임라인: 위키로 가는 분류(메모 등)는 화에 못 넣으니 끌기 전부터 흐리게 */
-#pool .towiki{opacity:.42;filter:saturate(.5)}
-#pool .towiki:hover{opacity:.7}
 /* 왼쪽 목록: 인물이 생겨도 '＋ 새 인물'이 늘 보이게 */
 .lboard .fadd.lmore{display:block;font:inherit;font-size:.86em;color:var(--acc);background:none;border:0;padding:2px 6px;margin:2px 0 4px;border-radius:5px;cursor:pointer;opacity:.75}
 .lboard .fadd.lmore:hover{opacity:1;background:var(--fill)}
