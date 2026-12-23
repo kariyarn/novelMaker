@@ -110,6 +110,28 @@ test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 
   }finally{await close(app)}
 });
 
+test('보드 ⌘+휠: 마우스는 한 칸에 5% · 트랙패드는 손가락을 따라 · 휠만 굴리면 이동', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'구상',exact:true}).first().click();
+    await win.locator('.bview').waitFor();await win.waitForTimeout(600);      // 처음 맞춤이 끝난 뒤
+    const roll=async o=>{
+      const k0=await win.evaluate(()=>getView(UI.sel).k);
+      await win.evaluate(o=>{const v=document.querySelector('.bview'),r=v.getBoundingClientRect();v.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:r.left+200,clientY:r.top+200,...o}))},o);
+      await win.waitForFunction(()=>ZM.tk==null);
+      return await win.evaluate(()=>getView(UI.sel).k)/k0;
+    };
+    const near=(a,b,m)=>assert.ok(Math.abs(a-b)<.004,`${m}: ${a} (바람 ${b})`);
+    near(await roll({ctrlKey:true,deltaY:-100,wheelDeltaY:120}),1.05,'마우스 한 칸 확대');
+    near(await roll({ctrlKey:true,deltaY:100,wheelDeltaY:-120}),1/1.05,'마우스 한 칸 축소');
+    near(await roll({ctrlKey:true,deltaY:-4,wheelDeltaY:120}),1.05,'맥에서 천천히 굴린 마우스 한 칸');
+    near(await roll({ctrlKey:true,deltaY:-3,deltaMode:1}),1.05,'줄 단위로 오는 휠');
+    near(await roll({ctrlKey:true,deltaY:-2,wheelDeltaY:6}),Math.exp(.02),'트랙패드 핀치는 전과 같음');
+    near(await roll({deltaY:100,wheelDeltaY:-120}),1,'휠만 굴리면 배율 그대로');
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
 test('메모를 위키로 보내고 다시 메모로 되돌리기', async()=>{
   const {app,win,problems}=await launch(newHome());
   try{

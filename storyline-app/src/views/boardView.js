@@ -44,7 +44,7 @@ function bindBoardView(view,world,key){
   });
   view.addEventListener('wheel',e=>{
     e.preventDefault();const r=view.getBoundingClientRect();
-    if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-Math.max(-40,Math.min(40,e.deltaY))*.01));
+    if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,wheelZoom(e));
     else{cancelAnimationFrame(AV.raf);const v=getView(key);v.x-=e.deltaX;v.y-=e.deltaY;applyView();clearTimeout(zoomAt.t);zoomAt.t=setTimeout(saveUIP,300)}
   },{passive:false});
   view.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();view.classList.add('over');
