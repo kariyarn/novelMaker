@@ -15,7 +15,7 @@
    - 별자리: 다 쓴 문장이 하늘로 올라가 별이 되고, 한 카드의 별들이 이어져 별자리 하나. 별을 누르면 그 문장으로 (features/zenStar.js)
    지우개 부스러기: 캔버스 보기(증발 빼고)에서 글자를 지우면 그 자리에서 글자가 부서져 바닥으로 떨어짐 (움직임 줄이기면 없음)
    (예전의 '윤슬' · '한 단어'는 빼고, 잠깐 있던 '먹 번짐' 보기는 빗줄기 · 타자기의 옵션으로 옮김: 골라 두었던 사람은 그 보기 + 먹 번짐 켬) */
-const ZVIEWS=[['note','포스트잇','▢'],['rain','빗줄기','⋮'],['type','타자기','≡'],['evap','증발','∴'],['spiral','소용돌이','◎'],['iris','조리개','◉'],['morse','모스','·−'],['star','별자리','✦']];      // [이름, 보기 이름, 위쪽 막대의 작은 표시]
+const ZVIEWS=[['note','포스트잇','한 장만 크게'],['rain','빗줄기','세로로 흘러내려요'],['type','타자기','쓰는 줄이 늘 가운데'],['evap','증발','쓴 글이 말라 사라져요'],['spiral','소용돌이','글이 가운데로 빨려 들어요'],['iris','조리개','빨리 쓸수록 시야가 좁아져요'],['morse','모스','글이 점과 선으로 찍혀요'],['star','별자리','다 쓴 문장이 별이 돼요']];      // [이름, 보기 이름, 메뉴의 한 줄 설명]
 const ZLIFE=[[4,'빨리'],[9,'보통'],[18,'천천히']];
 const ZGRID=[['line','줄'],['grid','원고지'],['none','없음']];
 const ZTBG=[['line','줄'],['grid','모눈'],['dot','점'],['ms','원고지'],['none','없음']];
@@ -71,9 +71,9 @@ function zvSpanCtl(){      // 한 줄 길이 (글자 수): 빗줄기는 세로 �
   return h('input',{type:'range',class:'zspan',min:lo,max:hi,step:1,value:zvSpanGet(v),title:'한 줄에 들어가는 글자 수',
     oninput:e=>{UIP.zenSpan={...(UIP.zenSpan||{}),[v]:+e.target.value};if(ZV){ZV.lays=new Map();zvRender()}},onchange:()=>saveUIP()});
 }
-function zvChips(){      // 위쪽 막대의 보기 고르기: 지금 보기는 이름까지, 나머지는 작은 표시 하나 (누르면 바로 그 보기)
-  const cur=zvView();
-  return h('span',{class:'zvchips',role:'radiogroup','aria-label':'보기 (⌥V)'},...ZVIEWS.map(([v,n,g])=>h('button',{class:'zvch'+(v===cur?' on':''),role:'radio','aria-checked':String(v===cur),'aria-label':n,title:`${n} (⌥V 로 차례로)`,onclick:()=>{if(v!==cur)zvSet(v)}},h('i',{'aria-hidden':'true'},g),v===cur?h('span',{},n):null)));
+function zvPick(){      // 위쪽 막대의 보기 고르기: 지금 보기 이름 하나 → 누르면 이름과 한 줄 설명이 있는 목록
+  const b=h('button',{class:'zvpick','data-pop':'1','aria-haspopup':'menu',title:'보기 바꾸기 (⌥V 로 차례로)',onclick:()=>popMenu(b,ZVIEWS.map(([v,n,d])=>({label:n,desc:d,on:v===zvView(),fn:()=>{if(v!==zvView())zvSet(v);else zvFocus()}})))},zvName(zvView()),icon('chevD'));
+  return b;
 }
 function zvFocus(){if(!ZV)return;const t=ZV.ta;if(ZFREE.has(ZV.v)){t.focus();return}const n=t.value.length;t.focus();t.setSelectionRange(n,n)}      // 커서를 움직이는 보기는 자리 그대로
 const zvSel=()=>Math.min(ZV.ta.selectionStart,ZV.text.length);

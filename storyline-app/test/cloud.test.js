@@ -97,6 +97,21 @@ test('올리는 사이 다른 기기가 먼저 올리면: 다시 받아서 합�
   assert.deepEqual(JSON.parse(server).cards.map(c=>c.id).sort(),['k1','k2','k9']);
 });
 
+test('받는 사이에 이 기기에서 쓴 글: 받은 글로 덮지 않고 합침', async()=>{
+  const sb=fakeSupabase(),A=await signed(sb,'A');A.store.save('storyline_v1',work([['k1','처음']]));await A.sync.sync();
+  const B=await signed(sb,'B');await B.sync.sync();B.store.load('storyline_v1');
+  A.store.save('storyline_v1',work([['k1','처음'],['k2','A가 쓴 장면']]));await A.sync.sync();
+  const f0=sb.fetch;let once=false;
+  sb.fetch=async(u,o)=>{      // 서버 글을 받아 오는 사이에 화면이 새 카드를 저장
+    const r=await f0(u,o);
+    if(!once&&u.includes('/sl_files')&&decodeURIComponent(u).includes('/storyline.json')){once=true;B.store.save('storyline_v1',work([['k1','처음'],['k3','B가 방금 쓴 장면']]))}
+    return r;
+  };
+  const r=await B.sync.sync();assert.equal(r.ok,true,r.error);assert.ok(once);
+  assert.deepEqual(cardsOf(B.store).sort(),[['k1','처음'],['k2','A가 쓴 장면'],['k3','B가 방금 쓴 장면']]);
+  await A.sync.sync();assert.deepEqual(cardsOf(A.store).sort(),cardsOf(B.store).sort());
+});
+
 test('로그인 표가 만료되면 새로 받아서 계속 · refresh 도 안 되면 로그아웃', async()=>{
   const sb=fakeSupabase(),A=await signed(sb,'A');
   sb.expire();

@@ -82,6 +82,15 @@ test('동기화 도중에 쓴 글: 화면이 받은 글을 다시 읽기 전에 
   assert.deepEqual(cardsOf(A.store),[['k1','처음 고침'],['k2','A가 쓴 장면']]);
 });
 
+test('받은 글을 화면이 다시 읽기 전에 여러 번 저장해도: 내 글끼리 충돌로 안 잡히고 · 새로 만들었다 지운 카드는 안 되살아남', async()=>{
+  const sb=fakeSupabase(),A=await device(sb);A.store.save('storyline_v1',work([['k1','가']]));await A.sync.sync();
+  const B=await device(sb);await B.sync.sync();B.store.load('storyline_v1');
+  A.store.save('storyline_v1',work([['k1','가'],['k2','A가 쓴 장면']]));await A.sync.sync();await B.sync.sync();
+  for(const c of [[['k1','가나']],[['k1','가나다']],[['k1','가나다'],['k9','잠깐']],[['k1','가나다라']]])B.store.save('storyline_v1',work(c));
+  assert.deepEqual(cardsOf(B.store),[['k1','가나다라'],['k2','A가 쓴 장면']]);
+  assert.equal(JSON.parse(B.store.load('storyline_v1').text).syncConflicts,undefined);
+});
+
 test('영구 삭제한 작품은 다른 기기에서 되살아나지 않음', async()=>{
   const sb=fakeSupabase(),A=await device(sb);A.store.save('storyline_v1',doc('남김'));
   const gone=A.store.createNovel('지울 작품');await A.sync.sync();

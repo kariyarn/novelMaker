@@ -31,8 +31,9 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     const id=cur();let merged=false;
     if(key==='storyline_v1'){
       const was=seen[id],now=was==null?null:current(id);
-      if(now!=null&&now!==was&&okState(valid(now))){text=JSON.stringify(mergeWork(valid(was),o,valid(now),newId).merged);merged=true}      // 기준(was)은 화면이 다시 읽을 때까지 그대로
-      else seen[id]=text;
+      const mine=text;
+      if(now!=null&&now!==was&&okState(valid(now))){text=JSON.stringify(mergeWork(valid(was),o,valid(now),newId).merged);merged=true}
+      seen[id]=mine;      // 다음 기준은 화면이 방금 낸 글 (예전 기준을 그대로 두면 이어 쓴 내 글끼리 충돌로 잡히고, 지운 카드가 되살아남)
     }
     const r=works.writeOf(id,key,text);if(merged)r.merged=true;
     if(key==='storyline_v1'){if(r.ok)wrote[id]={text,sig:sigOf(id)};else delete wrote[id]}

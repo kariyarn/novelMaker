@@ -35,7 +35,7 @@ function switchNovel(id,opts){
 async function newNovel(){
   const name=((await askName('새 작품 이름','새 작품'))||'').trim();if(!name)return;
   flushWork();const id=Repo.novels.create(name);if(!id)return toast('작품을 만들 수 없어요');
-  Repo.novels.open(id);closePop();closeModal();enterWork({blank:true});saveNow();saveUIPNow(true);toast(`‘${workName()}’ 작품을 만들었어요`);
+  Repo.novels.open(id);closePop();closeModal();enterWork({blank:true});S.settings.epGoal=EP_GOAL_NEW;saveNow();saveUIPNow(true);toast(`‘${workName()}’ 작품을 만들었어요`);
 }
 async function renameNovel(){
   const n=curNovel(),v=((await askName('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;

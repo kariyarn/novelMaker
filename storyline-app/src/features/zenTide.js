@@ -1,5 +1,5 @@
 /* ============ 집중 모드의 '밀물': 오늘 목표 장수만큼 바닥에서 물이 차오름 ============
-   - 위쪽 막대의 🌊 버튼으로 켜고 끔. 한 번 켜면 계속 켜져 있고 목표 장수도 기억 (UIP.zenTide = {on, goal, hit})
+   - 위쪽 막대의 밀물 버튼으로 켜고 끔. 한 번 켜면 계속 켜져 있고 목표 장수도 기억 (UIP.zenTide = {on, goal, hit})
    - 셈: 이 작품에서 오늘(자정부터) 만든, 글이 있는 카드 장수 (버린 카드 빼고). 카드를 만든 날짜로 세서 집중 모드를 껐다 켜도 이어지고, 자정에 0부터
    - 물은 어느 보기에서나 바닥에서 차오르고(목표면 화면 거의 가득), 목표에 닿으면 물결이 한 번 크게 일고 알림 (하루 한 번)
    - 넘침: 목표를 넘기면 버튼에 +몇 장, 물결이 높고 빨라지고, 한 장 더 쓸 때마다 위로 찰랑 넘쳐흐름
@@ -14,18 +14,18 @@ function zTideCount(){const t0=new Date().setHours(0,0,0,0);return S.cards.filte
 function zTideSet(o){UIP.zenTide={...(UIP.zenTide||{}),...o};saveUIP();zenTideUpdate();const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.focus()}
 const zTideTitle=()=>zDiveKind()?'잠수 — 오늘 쓴 글자가 목표에 가까워질수록 블루홀 깊이 들어가요':'밀물 — 오늘 쓴 카드가 목표 장수에 가까워질수록 바닥에서 물이 차올라요';
 function zenTideBtn(){
-  const b=h('button',{class:'ztm ztb','data-pop':'1',title:zTideTitle(),onclick:()=>zenTideMenu(b)},h('span',{class:'zti'},zDiveKind()?'🤿':'🌊'),h('span',{class:'tv'}));
+  const b=h('button',{class:'ztm ztb','data-pop':'1',title:zTideTitle(),onclick:()=>zenTideMenu(b)},h('span',{class:'zti'},zDiveKind()?'잠수':'밀물'),h('span',{class:'tv'}));
   return b;
 }
 function zenTideMenu(btn){
   const on=zTideOn(),dive=zDiveKind(),g=dive?zDiveGoal():zTideGoal();
   const spiral=typeof zvCurView==='function'&&zvCurView()==='spiral';
   const kinds=!spiral?[]:[{title:'모양 (소용돌이 보기에서만 고를 수 있어요)'},
-    {label:'🌊 밀물 — 쓴 카드 장수만큼 물이 차오름',on:on&&!dive,fn:()=>zTideSet({on:true,kind:'tide'})},
-    {label:'🤿 잠수 — 쓴 글자만큼 블루홀 속으로',on:on&&dive,fn:()=>zTideSet({on:true,kind:'dive'})},
+    {label:'밀물 — 쓴 카드 장수만큼 물이 차오름',on:on&&!dive,fn:()=>zTideSet({on:true,kind:'tide'})},
+    {label:'잠수 — 쓴 글자만큼 블루홀 속으로',on:on&&dive,fn:()=>zTideSet({on:true,kind:'dive'})},
     ...(dive?[{title:'보는 방식'},
-      {label:'⬇ 내려다보기 — 해저를 보며 구멍 속으로',on:on&&zDiveView()==='down',fn:()=>zTideSet({on:true,dview:'down'})},
-      {label:'⬆ 올려다보기 — 멀어지는 수면을 보며',on:on&&zDiveView()==='up',fn:()=>zTideSet({on:true,dview:'up'})}]:[]),'sep'];
+      {label:'내려다보기 — 해저를 보며 구멍 속으로',on:on&&zDiveView()==='down',fn:()=>zTideSet({on:true,dview:'down'})},
+      {label:'올려다보기 — 멀어지는 수면을 보며',on:on&&zDiveView()==='up',fn:()=>zTideSet({on:true,dview:'up'})}]:[]),'sep'];
   const goals=dive?[{title:on?`잠수 · 이번에 ${zDiveProg().toLocaleString()} / ${g.toLocaleString()} · 바닥 ${ZDIVE_BOTTOM}m`:'잠수 · 이번 세션 목표'},{title:`글자 수 + 새 카드 한 장에 ${ZDIVE_CARD}자 · 집중 모드를 열 때마다 수면부터`},
       ...ZDIVE_GOALS.map(n=>({label:`${n.toLocaleString()}자`,on:on&&g===n,fn:()=>zTideSet({on:true,sgoal:n})})),
       {label:'직접 입력…',fn:async()=>{const n=parseInt(await askText('이번에 몇 자를 쓸까요? (공백 빼고 · 새 카드 한 장은 50자로 셈)',String(g)),10);if(n>0)zTideSet({on:true,sgoal:Math.min(n,100000)})}}]
@@ -37,7 +37,7 @@ function zenTideMenu(btn){
 /* 물 높이 · 버튼 숫자를 지금 셈에 맞춤. 카드를 쓰거나 지울 때마다 부름 (features/divider.js) */
 function zenTideUpdate(){
   if(!ZEN||ZEN.phone||!ZEN.el)return;const el=ZEN.el,on=zTideOn();
-  const bt0=el.querySelector('.ztb');if(bt0){bt0.title=zTideTitle();bt0.querySelector('.zti').textContent=zDiveKind()?'🤿':'🌊'}
+  const bt0=el.querySelector('.ztb');if(bt0){bt0.title=zTideTitle();bt0.querySelector('.zti').textContent=zDiveKind()?'잠수':'밀물'}
   if(on&&zDiveKind()){const w0=el.querySelector('.ztide');if(w0)w0.remove();bt0&&bt0.classList.remove('over');return zenDiveUpdate()}
   zenDiveOff();
   const tv=el.querySelector('.ztb .tv'),n=on?zTideCount():0,g=zTideGoal();
@@ -52,7 +52,7 @@ function zenTideUpdate(){
   if(f>=1&&UIP.zenTide.hit!==zTideDay()){      // 목표에 처음 닿은 순간: 하루 한 번만 알림
     UIP.zenTide={...UIP.zenTide,hit:zTideDay()};saveUIP();
     w.classList.remove('swell');void w.offsetWidth;w.classList.add('swell');
-    toast(`🌊 오늘 목표 ${g}장을 채웠어요`);
+    toast(`오늘 목표 ${g}장을 채웠어요`);
   }
 }
 

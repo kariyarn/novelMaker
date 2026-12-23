@@ -22,9 +22,21 @@ function warnSignedOut(r){
 }
 /* 웹: 이 브라우저에 저장하지 못함 (web/boot.js 가 알려 줌) */
 addEventListener('sl-store-error',e=>{notice(String(e.detail||'이 브라우저에 저장하지 못했어요'))});
+/* 받는 몇 초 사이에 쓰기 시작했으면 화면에 반영하는 건 손을 뗀 뒤로: 바로 다시 그리면 쓰던 칸이 닫혀서 그 뒤에 친 글자가 사라짐
+   (그동안 저장한 글은 저장소가 받은 글과 합쳐 둠 — storage/storeCore.js save) */
+const syncHands=()=>!!(DRAG||BRDRAG)||!syncIdle()&&(Date.now()-lastInputAt<1500||!!document.querySelector('.dlg,#modal.on,.pop')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''));
+let syncHeld=null,syncHeldT=0;
+function holdSync(r){
+  const old=syncHeld;syncHeld={...r};
+  if(old)for(const k of ['pulled','pushed','merged','conflicts','needUpdate'])syncHeld[k]=[...new Set([...(old[k]||[]),...(r[k]||[])])];
+  clearInterval(syncHeldT);
+  syncHeldT=setInterval(()=>{if(syncHands())return;clearInterval(syncHeldT);const x=syncHeld;syncHeld=null;onSyncResult(x)},500);
+}
 /* main.js 가 동기화 뒤에 부름 */
 function onSyncResult(r){
   warnSignedOut(r);
+  if(r&&r.ok&&!r.manual&&(r.pulled.length||(r.merged||[]).length)&&syncHands()){UI.syncLast=r;holdSync(r);refreshSyncRow();return}
+  if(r&&r.ok&&syncHeld){clearInterval(syncHeldT);const x=syncHeld;syncHeld=null;for(const k of ['pulled','merged','conflicts','needUpdate'])r[k]=[...new Set([...(x[k]||[]),...(r[k]||[])])]}      // 미뤄 둔 것도 같이
   UI.syncLast=r;
   if(!r||!r.ok){if(r&&!r.skipped&&r.manual)notice('동기화하지 못했어요: '+r.error);refreshSyncRow();return}
   const cur=LIB&&LIB.current,mine=p=>cur&&p.startsWith(`works/${cur}/`);

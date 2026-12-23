@@ -111,9 +111,9 @@ function zenSetToggle(force){
   if(!on){const t=ZEN.el.querySelector('.zta');if(t)t.focus()}
 }
 function zenCtl(){
-  const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'⏱',h('span',{class:'tv'},zenTimerLabel()));
+  const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'타이머',h('span',{class:'tv'},zenTimerLabel()));
   const c=h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
-    zvChips(),h('span',{class:'zsep'}),tb,zenTideBtn(),
+    zvPick(),tb,zenTideBtn(),
     h('button',{class:'zmore','aria-label':'글자 · 보기 설정','aria-expanded':'false',title:'글자 크기 · 한 줄 길이 · 보기 설정',onclick:()=>zenSetToggle()},'⋯'),
     h('button',{class:'zx',title:'닫기 (Esc)','aria-label':'집중 모드 닫기',onclick:()=>zenClose()},'✕'));      // 키보드 없는 태블릿에서도 나갈 수 있게
   if(ZEN.setOpen){c.append(zenSetPanel());c.querySelector('.zmore').classList.add('on')}

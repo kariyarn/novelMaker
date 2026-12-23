@@ -5,7 +5,7 @@
   font:15px/1.5 "Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:auto}
 #wgate .wbox{width:100%;max-width:360px;background:var(--wcard);border-radius:14px;padding:32px 28px;box-shadow:0 0 0 1px color-mix(in srgb,var(--wink) 9%,transparent)}
 #wgate .wbrand{font-weight:700;font-size:22px;letter-spacing:-.025em;margin-bottom:6px}
-#wgate .wmuted{color:var(--wsub);font-size:14px;margin:6px 0 16px}
+#wgate .wmuted{color:var(--wsub);font-size:14px;margin:6px 0 16px;word-break:keep-all;white-space:pre-line}
 #wgate .werr{color:var(--werr);font-size:14px;min-height:1em;margin:8px 0}
 #wgate label{display:block;margin:12px 0}
 #wgate label>span{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
