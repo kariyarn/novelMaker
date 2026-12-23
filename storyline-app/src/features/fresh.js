@@ -157,17 +157,18 @@ function frShelves(sheet,side){
 }
 
 /* ---------- 구상 보드 머리: 인물 소개 한 줄 (시트는 필요할 때만 펼침) ---------- */
-function frProfile(c,cntEl,key){      // 한 줄(이름 · 보기 · 시트) + 소개 한 줄. 접으면 이름표만 남음 (UIP.hdf 로 기억)
-  const open=!UIP.cl.sheet,goal=(c.longGoal||'').trim(),sum=(c.summary||'').trim(),isSet=c.kind==='setting';
-  const fold=()=>{UIP.hdf=!UIP.hdf;saveUIP();const auto=FITAUTO&&FITAUTO.key===key&&viewSig(getView(key))===FITAUTO.sig;renderMid();if(auto)requestAnimationFrame(()=>fitView(key))};      // 저절로 맞춘 모습이었으면 바뀐 높이에 다시 맞춤
-  if(UIP.hdf){const m=useMode();return h('div',{class:'bhead frprof frfold'},
-    h('button',{class:'frpill',title:'머리말 펴기 — 소개 · 목표 · 안 쓴/쓴 고르기 · 인물 시트',onclick:fold},h('b',{},c.name||'(이름 없음)'),m==='unused'?null:h('small',{},m==='used'?'쓴 카드':'전체'),icon('chevD')))}
+function frProfile(c,cntEl,key){      // 왼쪽은 누구인지(이름 · 역할), 오른쪽은 조작(보기 · 시트), 아래에 소개 · 목표 한 줄씩. 이름을 누르면 접히고 펴짐 (UIP.hdf 로 기억)
+  const open=!UIP.cl.sheet,goal=(c.longGoal||'').trim(),sum=(c.summary||'').trim(),isSet=c.kind==='setting',fd=!!UIP.hdf,m=useMode();
+  const fold=()=>{UIP.hdf=!fd;saveUIP();const auto=FITAUTO&&FITAUTO.key===key&&viewSig(getView(key))===FITAUTO.sig;renderMid();document.querySelector('.frname')?.focus({preventScroll:true});if(auto)requestAnimationFrame(()=>fitView(key))};      // 저절로 맞춘 모습이었으면 바뀐 높이에 다시 맞춤
+  const name=h('button',{class:'frname','aria-expanded':fd?'false':'true',title:fd?'눌러서 머리말 펴기 — 소개 · 목표 · 안 쓴/쓴 고르기 · 인물 시트':'눌러서 머리말 접기 — 이름만 남기고 보드를 넓게',onclick:fold},
+    h('b',{},c.name||'(이름 없음)'),fd&&m!=='unused'?h('small',{},m==='used'?'쓴 카드':'전체'):null,icon(fd?'chevD':'chevU'));
+  if(fd)return h('div',{class:'bhead frprof frfold'},h('div',{class:'frnm'},name));
+  const line=(lb,t)=>h('button',{class:'frln',title:t+'\n눌러서 시트에서 고치기',onclick:()=>slidePanel('sheet',false)},h('span',{class:'frlk'},lb),h('span',{class:'frlv'},t));
   return h('div',{class:'bhead frprof'},
-    h('div',{class:'frnm'},h('b',{title:c.name||''},c.name||'(이름 없음)'),c.role?h('small',{},c.role):null,cntEl,h('span',{class:'sp'}),
-      h('button',{class:'quiet frsht','aria-expanded':open?'true':'false',title:open?'인물 시트 접기':'인물 시트 펼치기 — 별칭 · 소개 · 목표 · 칸 묶음',onclick:()=>toggleCl('sheet')},icon('person'),h('span',{},open?'시트 접기':'시트 펼치기')),
-      h('button',{class:'quiet frfoldb',title:'머리말 접기 — 이름만 남기고 보드를 넓게',onclick:fold},icon('foldv'))),
-    open?null:h('p',{class:'frsum'},sum?h('span',{class:'frs1',title:sum},sum):null,
-      isSet?null:h('button',{class:'frgoal',title:(goal?goal+'\n':'')+'눌러서 시트에서 목표 고치기',onclick:()=>slidePanel('sheet',false)},goal?[h('span',{},'목표'),goal]:[icon('plus'),'목표 적기'])));
+    h('div',{class:'frnm'},name,c.role?h('small',{class:'frrole'},c.role):null,h('span',{class:'sp'}),cntEl,
+      h('button',{class:'quiet frsht','aria-expanded':open?'true':'false',title:open?'인물 시트 접기':'인물 시트 펼치기 — 별칭 · 소개 · 목표 · 칸 묶음',onclick:()=>toggleCl('sheet')},icon('person'),h('span',{},open?'시트 접기':'시트 펼치기'))),
+    open||(isSet&&!sum)?null:h('div',{class:'frsum'},sum?line('소개',sum):null,
+      isSet?null:goal?line('목표',goal):h('button',{class:'frln fradd1',onclick:()=>slidePanel('sheet',false)},icon('plus'),'목표 적기')));
 }
 
 /* ---------- 집중: 원고에서 문단을 두 번 누르면 그 카드 한 장만 크게 ---------- */

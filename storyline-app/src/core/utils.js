@@ -54,7 +54,7 @@ const ICONS={sparkle:'<path d="M12 3.5l1.9 5.2 5.1 1.8-5.1 1.8L12 17.5l-1.9-5.2L
   frame:'<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><rect x="8.5" y="9" width="7" height="6" rx="1"/>',
   shuffle:'<path d="M4 7h3.5l8 10H20M4 17h3.5l2-2.5M13.5 9.5l2-2.5H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
   spread:'<rect x="3.5" y="4" width="6" height="5.5" rx="1"/><rect x="14.5" y="4" width="6" height="5.5" rx="1"/><rect x="3.5" y="14.5" width="6" height="5.5" rx="1"/><rect x="14.5" y="14.5" width="6" height="5.5" rx="1"/>',
-  person:'<circle cx="12" cy="8.5" r="3.7"/><path d="M5 19.5c.8-3.7 3.5-5.5 7-5.5s6.2 1.8 7 5.5"/>',foldv:'<path d="M7 11l5-5 5 5M7 18l5-5 5 5"/>',
+  person:'<circle cx="12" cy="8.5" r="3.7"/><path d="M5 19.5c.8-3.7 3.5-5.5 7-5.5s6.2 1.8 7 5.5"/>',
   more:'<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
   table:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 4.5v15"/>',
   graph:'<circle cx="6" cy="7" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M8.5 6.8l7-.6M7.3 9.3l3.5 6.4M16.8 8.4l-3.6 7.3"/>',
@@ -64,7 +64,7 @@ const ICONS={sparkle:'<path d="M12 3.5l1.9 5.2 5.1 1.8-5.1 1.8L12 17.5l-1.9-5.2L
   folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   alert:'<path d="M12 4.5l8.5 15h-17z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
-  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',chevD:'<path d="M6 9l6 6 6-6"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',chevD:'<path d="M6 9l6 6 6-6"/>',chevU:'<path d="M6 15l6-6 6 6"/>',
   sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',origin:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>'};
 const GLYPH={'‹':'chevL','›':'chevR','＋':'plus','−':'minus','⋯':'more','▦':'table','⛓':'graph','✕':'close','⤢':'expand','⤡':'shrink','📌':'pin','⌖':'origin'};
 function icon(n){const s=document.createElement('span');s.className='ic';s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';return s}
