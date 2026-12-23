@@ -991,8 +991,10 @@ test('집중 모드 모스: 화면에는 점과 선 · 조합 중인 한 글자�
     await p.waitForFunction(()=>ZV&&ZV.v==='morse'&&!!ZV.cv);
     assert.ok(await p.locator('#zen .zvch.on').textContent().then(t=>t.includes('모스')));
     await p.waitForFunction(()=>document.activeElement&&document.activeElement.classList.contains('zta'));
+    // 화면이 막 바뀐 순간(20ms 안)에 친 글자: 커서가 옛 자리로 돌아가지 않음
+    await p.evaluate(async()=>{zenDraw();const t=ZEN.el.querySelector('.zta');t.focus();document.execCommand('insertText',false,'비가');await new Promise(r=>setTimeout(r,60));if(t.selectionStart!==2)throw new Error('커서가 '+t.selectionStart+' 로 돌아감')});
     const line='비가 오는 밤이었다. 그는 SOS를 쳤다 ';
-    for(const ch of line)await p.keyboard.insertText(ch);
+    for(const ch of line.slice(2))await p.keyboard.insertText(ch);
     await p.waitForTimeout(400);
     const id=await p.evaluate(()=>ZEN.ids[ZEN.i]);
     assert.equal(await p.evaluate(()=>ZV.ta.value),line,'편집창에는 글 그대로');
@@ -1073,6 +1075,7 @@ test('집중 모드 별자리: 다 쓴 문장은 별 · 지금 문장만 지평�
     if(shot)await p.screenshot({path:shot+'/star-edit.png'});
     // 유성: 별이던 문장을 통째로 지우면
     await p.evaluate(()=>{const t=ZV.ta,e='비가 그친 골목은 조용했다. '.length;t.setSelectionRange(0,e)});
+    await p.waitForTimeout(150);      // 사람처럼: 선택한 뒤 조금 있다 지움 (그사이 별은 지평선에 내려와 있음)
     await p.keyboard.press('Backspace');
     await p.waitForFunction(()=>(ZV.zsMet||[]).length>0,null,{timeout:2000});
     if(shot){await p.waitForTimeout(250);await p.screenshot({path:shot+'/star-meteor.png'})}

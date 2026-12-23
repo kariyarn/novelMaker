@@ -61,16 +61,14 @@ body.resizing #app{transition:none}
 .ctab{transition:background .15s,color .15s}
 /* 접힌 패널: 글자 칸 대신 작은 아이콘 하나 (자리를 차지하지 않음) */
 .panel.cl{overflow:visible;position:relative;z-index:9;min-width:0;width:0;padding:0;border:0}
-.panel.cl .ctab{writing-mode:horizontal-tb;position:absolute;top:12px;margin:0;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--blur);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow),0 0 0 .5px var(--line);color:var(--sub)}
-.panel.cl .ctab:hover{color:var(--acc);background:var(--panel)}
+.panel.cl .ctab{writing-mode:horizontal-tb;position:absolute;top:12px;margin:0;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;color:var(--sub)}
 .panel.cl .ctab .ic svg{width:17px;height:17px}
 .ctab-l,.ctab-s{left:10px}
 .ctab-s.low{top:54px!important}
 .ctab-r{right:10px}
 /* 열려 있는 패널의 접기 아이콘: 헤더 안에서 접힌 아이콘과 같은 자리에 */
 .phead{position:sticky}
-.ptog{position:absolute;top:12px;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:transparent;color:var(--sub);z-index:3}
-.ptog:hover{background:var(--fill2);color:var(--acc)}
+.ptog{position:absolute;top:12px;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--sub);z-index:3}
 .ptog .ic svg{width:17px;height:17px}
 #left .ptog,#sheet .ptog{left:10px}
 #pool .ptog{right:10px}
@@ -86,7 +84,7 @@ body.resizing #app{transition:none}
 .panel.cl.peek{z-index:30}
 .panel.peeking .ptog{background:var(--acc-soft);color:var(--acc)}
 .panel.peeking .ptog::after{content:'';position:absolute;inset:-3px;border-radius:12px;border:1.5px dashed var(--acc);opacity:.55}
-.peekbox{position:absolute;top:0;bottom:0;overflow:auto;background:var(--side);box-shadow:0 18px 50px rgba(0,0,0,.22),0 0 0 .5px var(--line);display:flex;flex-direction:column;animation:peekin .2s cubic-bezier(.2,.8,.2,1)}
+.peekbox{position:absolute;top:0;bottom:0;overflow:auto;background:var(--side);display:flex;flex-direction:column;animation:peekin .2s cubic-bezier(.2,.8,.2,1)}
 #sheet .peekbox{background:var(--panel)}
 .peekbox.pl .peekbox.pr /* 살짝 열린 패널의 아이콘: 접힌 아이콘과 같은 자리에서 그대로 눌러 고정 */
 .peekic{position:absolute;top:12px;z-index:3;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--acc-soft);color:var(--acc);writing-mode:horizontal-tb;margin:0}
@@ -111,10 +109,7 @@ body.slide .panel{overflow:hidden}
 /* 접힌 패널 아이콘과 옆 화면의 글자가 겹치지 않게 비켜 줌 */
 #app:has(#sheet.cl) .bhead,#app.m-tl:has(#left.cl) .bhead{left:58px}
 #app.m-story:has(#left.cl):has(#sheet.cl) .bhead{left:100px}
-#app.m-story:has(#left.cl):has(#sheet.cl) .goalstrip:not(.mini){padding-left:100px}
-#app.m-story:has(#sheet.cl) .goalstrip:not(.mini){padding-left:58px}
 #app.m-story:has(#sheet.cl) #mid>.tlhint{padding-left:58px}
-#app:has(#pool.cl) .goalstrip:not(.mini){padding-right:58px}
 #app:has(#left.cl):not(.m-story) #mid .mbar,#app.m-story:has(#sheet.cl) #mid .mbar{padding-left:58px}
 #app:has(#pool.cl) .bfull{right:56px}
 #app:has(#pool.cl) #mid .mbar{padding-right:58px}
@@ -128,7 +123,6 @@ body.slide .panel{overflow:hidden}
 .kcard.pool:hover,.kcard.tl:hover{box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 24px -8px rgba(0,0,0,.18)}
 .mbar{border-bottom-color:transparent;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .tlcol{border-color:transparent}
-.srow{border-bottom-color:var(--fill2)}
 #top{border-bottom-color:var(--fill2)}
 
 /* ---------- 가독성 다듬기: 보조 글자 대비 · 크기 · 여백 ---------- */
@@ -136,19 +130,16 @@ body.slide .panel{overflow:hidden}
 :root[data-theme=dark]{--sub:#aeaeb3;--line:rgba(255,255,255,.13)}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--sub:#aeaeb3;--line:rgba(255,255,255,.13)}}
 body{line-height:1.55}
-.muted{font-size:.9em}
 .phead b{font-size:.84em;color:var(--ink);font-weight:650}
 .sgh{font-size:.84em;color:var(--ink);letter-spacing:.02em;padding:14px 0 6px}
 .sgh:hover{opacity:1}
 .fl{font-size:.88em}
 .fold{font-size:.9em;color:var(--ink)}
-.cbtn{min-width:24px;min-height:24px;border-radius:7px}
 .phead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .phead .cbtn{padding:0 4px;flex:none}
-.phead{gap:2px}
 .cbtn:hover{background:var(--fill);color:var(--ink)}
 .chip{font-size:.88em;padding:2px 12px}
-.mbar{gap:10px;padding:10px 16px}
+.mbar{padding:10px 16px}
 .seg button{padding:3px 13px}
 .ktext{line-height:1.6}
 .kcard.pool .khead,.kcard.tl .khead{padding:8px 10px 0}

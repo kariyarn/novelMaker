@@ -119,7 +119,10 @@ function renderEpisodeList(p){
   });
   else E.forEach((ep,i)=>p.append(epRow(ep,i)));
 }
-function renderLeft(){renderLeft0();peekWrap('left');fitChips()}
+function renderLeft(){
+  const p=$('left');p.classList.toggle('cl',!!UIP.cl.left&&UI.peek!=='left');
+  const ch=paint(p,[...S.characters,...S.folders,...S.episodes],renderLeft0);peekWrap('left');if(ch)fitChips();
+}
 /* 이름표 줄 채우기: 다음 이름표가 못 들어와서 생긴 작은 틈, 또는 거의 찬 마지막 줄만 늘려서 채움. 한 개뿐이거나 틈이 큰 줄은 그대로 */
 function fitChips(){
   const boxes=[...document.querySelectorAll('#left .lchips')],add=[];
@@ -139,9 +142,7 @@ function fitChips(){
   add.forEach(c=>c.classList.add('fill'));
 }
 let FCT=0;if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(FCT);FCT=setTimeout(fitChips,60)}).observe($('left'));
-function renderLeft0(){
-  const p=$('left');p.innerHTML='';
-  p.classList.toggle('cl',!!UIP.cl.left&&UI.peek!=='left');
+function renderLeft0(p){
   if(UIP.cl.left&&UI.peek!=='left'){p.append(h('button',{class:'ctab ctab-l',onmouseenter:()=>peekSoon('left'),onfocus:()=>startPeek('left',true),title:UI.mode==='tl'?'화 목록 펴기':'인물 · 설정 목록 펴기',onclick:()=>toggleCl('left')},icon(UI.mode==='tl'?'list':'sheet')));return}
   if(UI.mode==='tl')return renderEpisodeList(p);
   const addBtn=h('button',{class:'cbtn','data-pop':'1',title:'더 보기',onclick:()=>popMenu(addBtn,[{label:'설정 표로 보기',fn:()=>openFolderTable()},'sep',{label:'모든 폴더 펴기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=false});saveUIP();renderLeft()}},{label:'모든 폴더 접기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=true});saveUIP();renderLeft()}}])},'⋯');

@@ -1,10 +1,14 @@
 // E2E 도우미: 진짜 앱(Electron)을 따로 된 임시 폴더로 켜서 사람처럼 눌러 봄
 // 진짜 작품 · 설정은 건드리지 않음 (STORYLINE_DATA_DIR · STORYLINE_USER_DATA)
 const fs=require('fs'),os=require('os'),path=require('path');
+const {stage}=require('../tools/bundle');
 const {_electron}=require('playwright-core');
 const electronPath=require('electron');      // node 에서 require 하면 Electron 실행 파일 경로
 
-const APP=path.join(__dirname,'..');
+// 설치본에 들어가는 것과 똑같이 묶은 앱으로 확인 (tools/bundle.js). E2E_SRC=1 이면 묶지 않은 원래 코드로
+const ROOT=path.join(__dirname,'..');
+function shipped(){const d=stage(fs.mkdtempSync(path.join(os.tmpdir(),'storyline-app-')));fs.copyFileSync(path.join(ROOT,'launcher.js'),path.join(d,'launcher.js'));process.on('exit',()=>fs.rmSync(d,{recursive:true,force:true}));return d}
+const APP=process.env.E2E_SRC?ROOT:shipped();
 const newHome=()=>fs.mkdtempSync(path.join(os.tmpdir(),'storyline-e2e-'));
 
 // home 이 같으면 같은 작품 · 설정으로 다시 켬 (끄고 다시 켜도 남아 있는지 볼 때)

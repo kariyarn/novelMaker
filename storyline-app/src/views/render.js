@@ -10,6 +10,19 @@ function fitAll(root){      // 읽기/쓰기를 모아서 처리 (칸마다 번�
 }
 /* 카드가 들어가고 움직일 때 부드럽게 (FLIP): 다시 그리기 전 위치를 기억했다가, 새 위치로 미끄러지게 */
 let FLIPON=false;
+/* 양옆 목록 · 위 줄: 새로 만든 내용이 지난번과 똑같으면 화면은 그대로 둠 (배치를 다시 셈하지 않게) → 바꿔 끼웠으면 true
+   refs: 버튼들이 붙잡고 있는 데이터 객체. 글자가 같아도 객체가 바뀌었으면(동기화 · 되돌리기) 새로 끼움
+   그린 뒤 누가 직접 고친 화면(입력 · 안쪽 바뀜)은 지난번과 같다고 볼 수 없으니 새로 끼움 (카드 쌓기 · 말 표시 · 저장 표시는 예외) */
+const paintBad=r=>{const t=r.target.nodeType===1?r.target:r.target.parentElement;return !(t&&(t.matches('.kbi,.mcol,.mrow')||t.closest('#savedInd')))};
+function paint(p,refs,build){
+  let k=p._k;
+  if(!k){k=p._k={html:null,refs:[],mo:new MutationObserver(rs=>{if(rs.some(paintBad))k.html=null})};
+    k.mo.observe(p,{childList:true,subtree:true,characterData:true});for(const ev of ['input','change'])p.addEventListener(ev,()=>{k.html=null},true)}
+  if(k.mo.takeRecords().some(paintBad))k.html=null;
+  const t=document.createElement('div');build(t);const html=t.innerHTML;
+  if(k.html===html&&k.refs.length===refs.length&&refs.every((r,i)=>r===k.refs[i]))return false;
+  p.replaceChildren(...t.childNodes);k.mo.takeRecords();k.html=html;k.refs=refs;return true;
+}
 function flipRecord(){
   if(document.hidden)return null;const rec={};let n=0;
   document.querySelectorAll('#pool .kcard[data-id],#mid .kcard.tl[data-id]').forEach(el=>{if(n++>160)return;const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;rec[(el.closest('#pool')?'p':'m')+el.dataset.id]=[r.left,r.top]});
@@ -49,9 +62,9 @@ function renderMid(){
   m.querySelectorAll(SC).forEach(el=>{keep[el.className.split(' ')[0]]=[el.scrollLeft,el.scrollTop]});
   const bkey=el=>{const p=el.closest('[data-ep],[data-sh]');return p?(p.dataset.ep!==undefined?'e'+p.dataset.ep:'s'+p.dataset.sh):null};
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&el.scrollTop)kb[k]=el.scrollTop});
-  midClear();m.innerHTML='';
+  midClear();{const kv=boardKeep();if(kv)[...m.children].forEach(x=>{if(x!==kv)x.remove()});else{BV=null;m.innerHTML=''}}
   RMKEEP=keep;midView().render(m);RMKEEP={};      // 타임라인이 보던 자리 가까운 칸부터 채우도록 알려 줌
-  fitAll(m);syncBoard();hlLayoutAll(m);      // 다시 그린 뒤 글 높이를 다시 맞춤
+  fitAll(m);if(BV)hlBatch(BV.fresh.map(e=>e.querySelector('.kwrap')));else hlLayoutAll(m);      // 다시 그린 뒤 글 높이를 다시 맞춤
   m.querySelectorAll(SC).forEach(el=>{const k=keep[el.className.split(' ')[0]];if(k){el.scrollLeft=k[0];el.scrollTop=k[1]}});
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&kb[k])el.scrollTop=kb[k]});
   if(UI.scrollEp!=null){const i=UI.scrollEp;UI.scrollEp=null;      // 새로 만든 화로 부드럽게 이동
@@ -62,7 +75,7 @@ function renderAll0(){
   {const at=(typeof LIB!=='undefined'&&LIB?LIB.current:'')+'|'+UI.mode+'|'+UI.sel;if(renderAll0.at&&renderAll0.at!==at){closePop();if(MSEL.size){MSEL.clear();msRender()}}renderAll0.at=at}      // 다른 보드 · 화면 · 작품으로 가면 여러 장 선택 · 열린 메뉴는 닫음 (안 보이는 카드가 아래 막대 · 메뉴에 남지 않게)
   if(!modeOn(UI.mode)){const v=modesShown().map(m=>m[0]);UI.mode=['story','wiki','tl','graph','all'].find(k=>v.includes(k));if(UI.mode==='all')UI.sel='all';else fixSel()}      // 간단하게(전체 · 관계망 없음) · 이 작품에서 숨긴 화면이면 보이는 화면으로
   applySettings();renderTop();renderBanner();
-  $('app').className=midView().appClass();
+  {const c=midView().appClass();if($('app').className!==c)$('app').className=c}
   applyLayout();
   renderLeft();renderSheet();renderMid();renderPool();
   fitAll();syncBoard();fitDock();['left','sheet'].forEach(k=>hlLayoutAll($(k)));msRender();      // 가운데 · 오른쪽 목록은 그릴 때 이미 맞춤 (큰 작품에서 같은 카드를 두 번 재지 않게)
@@ -110,7 +123,7 @@ function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자�
     h('input',{id:'imp',type:'file',accept:'.json',style:'display:none',onchange:importJson})].filter(Boolean));
 }
 function renderTop(){
-  const t=$('top');t.innerHTML='';renderTop2(t);
+  paint($('top'),[],renderTop2);
 }
 function renderBanner(){
   const b=$('banner');b.innerHTML='';b.classList.toggle('on',!!UI.noSave);
@@ -157,11 +170,11 @@ function sheetW(){
 }
 function maxPoolW(){if(drawerOn())return Math.max(260,innerWidth-60);const lw=UI.mode==='story'?(UIP.cl.left?0:LEFTW)+(UIP.cl.sheet?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?0:240)+2:0);return Math.max(330,innerWidth-lw-440)}
 function applyLayout(){
-  const r=document.documentElement.style;
-  r.setProperty('--lw',(UIP.cl.left&&UI.peek!=='left')?'0px':(UI.mode==='tl'?'240px':LEFTW+'px'));
-  r.setProperty('--sw',(UIP.cl.sheet&&UI.peek!=='sheet')?'0px':sheetW()+'px');
-  r.setProperty('--rw',(poolClosed()&&UI.peek!=='pool')?'0px':Math.min(poolW(),maxPoolW())+'px');      // 새단장 한 줄 보기는 원고가 주인공이라 목록은 보통 폭      // 가운데 보드가 너무 좁아지지 않게 제한
-  r.setProperty('--tlw',(UIP.tlw||250)+'px');r.setProperty('--tll',(UIP.tll||420)+'px');
+  const r=document.documentElement.style,r0={setProperty:(k,v)=>{if(r.getPropertyValue(k)!==v)r.setProperty(k,v)}};      // 같은 값이면 안 씀 (문서 전체를 다시 셈하지 않게)
+  r0.setProperty('--lw',(UIP.cl.left&&UI.peek!=='left')?'0px':(UI.mode==='tl'?'240px':LEFTW+'px'));
+  r0.setProperty('--sw',(UIP.cl.sheet&&UI.peek!=='sheet')?'0px':sheetW()+'px');
+  r0.setProperty('--rw',(poolClosed()&&UI.peek!=='pool')?'0px':Math.min(poolW(),maxPoolW())+'px');      // 새단장 한 줄 보기는 원고가 주인공이라 목록은 보통 폭      // 가운데 보드가 너무 좁아지지 않게 제한
+  r0.setProperty('--tlw',(UIP.tlw||250)+'px');r0.setProperty('--tll',(UIP.tll||420)+'px');
   const sig=['--lw','--sw','--rw','--tlw','--tll'].map(k=>r.getPropertyValue(k)).join();if(sig!==applyLayout.sig){applyLayout.sig=sig;hlLater()}      // 폭이 바뀐 때만 말 표시를 다시 잼
 }
 /* 접힌 패널 살짝 보기: 아이콘에 마우스를 올리거나 포커스를 주면 잠깐 열리고, 벗어나면 다시 접힘 */

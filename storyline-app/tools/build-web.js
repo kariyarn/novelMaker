@@ -3,8 +3,9 @@
 //   index.html 을 웹용으로 바꿈: 화면 코드 <script> 들을 빼고 web/storage.bundle.js 하나로 시작 (로그인 → 작품 받기 → 화면 코드를 순서대로 불러옴)
 //   web/boot.js 에서 시작해 require 로 이어진 storage/ · web/ 파일을 하나로 묶음 (fs 같은 Node 전용 모듈을 쓰면 빌드가 멈춤)
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const {bundleScreen}=require('./bundle');
 const {CLOUD}=require('../storage/cloud');
-const APP=path.join(__dirname,'..'),OUT=path.join(APP,'web-dist');
+const APP=path.join(__dirname,'..'),OUT=process.env.WEB_OUT||path.join(APP,'web-dist');      // WEB_OUT: 테스트를 여러 갈래로 동시에 돌릴 때
 
 function copy(rel,to=rel){
   const src=path.join(APP,rel),dst=path.join(OUT,to);
@@ -35,10 +36,7 @@ function bundle(entry,virtual){
 
 function build(){
   fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(OUT,{recursive:true});
-  let html=fs.readFileSync(path.join(APP,'index.html'),'utf8');
-  const scripts=[...html.matchAll(/<script\s+src="([^"]+)"><\/script>\n?/g)].map(m=>m[1]);
-  if(!scripts.length)throw new Error('index.html 에서 화면 코드를 찾지 못함');
-  html=html.replace(/<script\s+src="[^"]+"><\/script>\n?/g,'');
+  const b=bundleScreen({jsTag:'',cssTag:'<link rel="stylesheet" href="styles/app.css">\n'});let html=b.html;
   // 서버와 주고받을 수 있게 (그 외 주소는 여전히 막음)
   if(!/connect-src 'self'/.test(html))throw new Error('index.html 의 Content-Security-Policy 모양이 바뀜');
   html=html.replace("connect-src 'self'",`connect-src 'self' ${CLOUD.url}`);
@@ -56,18 +54,13 @@ function build(){
   html=html.replace('</body>','<script src="web/storage.bundle.js"></script>\n</body>');
   fs.writeFileSync(path.join(OUT,'index.html'),html);
   // 화면 코드 · 모양 · 아이콘
-  const dirs=new Set(scripts.map(s=>s.split('/')[0]));
-  for(const d of dirs)if(d!=='storage'&&d!=='mcp')copy(d);
-  for(const s of scripts)if(s.startsWith('storage/')||s.startsWith('mcp/'))copy(s);      // storage/ · mcp/ 는 화면이 쓰는 파일만 (나머지는 앱 · 서버 전용)
-  copy('styles');copy('icon.svg');copy('build/icon.png','icon.png');
+  copy('styles/fonts');fs.writeFileSync(path.join(OUT,'styles/app.css'),b.css);copy('icon.svg');copy('build/icon.png','icon.png');
   copy('web/web.css');copy('web/icon-180.png');copy('web/icon-maskable.png');      // 웹 아이콘: tools/make-web-icons.js 로 만들어 둔 것
   fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
     name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f3f3f2',theme_color:'#f3f3f2',lang:'ko',
     icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.svg',sizes:'any',type:'image/svg+xml'},{src:'/web/icon-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'},{src:'/web/icon-180.png',sizes:'180x180',type:'image/png'}]},null,1));
-  for(const s of scripts)if(!fs.existsSync(path.join(OUT,s)))throw new Error('빠진 파일: '+s);
-  // 화면 코드 60여 개를 파일 하나로 이어 붙임: 하나씩 받으면 첫 로딩이 길어짐 ('작품을 받는 중…'). 원래도 같은 전역에서 순서대로 돌던 보통 스크립트라 이어 붙여도 같음
-  const app=scripts.map(s=>`/* ${s} */\n${fs.readFileSync(path.join(APP,s),'utf8')}\n;`).join('\n');
-  fs.writeFileSync(path.join(OUT,'web/app.bundle.js'),'// 만든 파일: tools/build-web.js 가 index.html 의 화면 코드를 순서대로 이어 붙임 (직접 고치지 말 것)\n'+app);
+  // 화면 코드는 파일 하나로: 하나씩 받으면 첫 로딩이 길어짐. 원래 파일은 올리지 않음 (서비스 워커가 두 벌 받지 않게)
+  fs.writeFileSync(path.join(OUT,'web/app.bundle.js'),b.js);
   const entry=path.join(APP,'web/boot.js');
   fs.writeFileSync(path.join(OUT,'web/storage.bundle.js'),bundle(entry,{[path.join(APP,'web/app-scripts.js')]:`module.exports=${JSON.stringify(['web/app.bundle.js'])};`}));
   // 서비스 워커: 만든 파일을 모두 담아 둠 (인터넷이 없어도 열리게). 버전은 파일 내용으로 → 올릴 때마다 바뀜
@@ -76,7 +69,7 @@ function build(){
   const sw=fs.readFileSync(path.join(APP,'web/sw.js'),'utf8').replace("'__VERSION__'",JSON.stringify(hash.digest('hex').slice(0,12))).replace('__FILES__',JSON.stringify(files.map(f=>'/'+f)));
   if(/__(VERSION|FILES)__/.test(sw))throw new Error('web/sw.js 의 자리 표시가 바뀜');
   fs.writeFileSync(path.join(OUT,'sw.js'),sw);
-  return {out:OUT,scripts:scripts.length};
+  return {out:OUT,scripts:b.scripts};
 }
 if(require.main===module){const r=build();console.log(`웹 버전을 만들었어요: ${path.relative(process.cwd(),r.out)} (화면 코드 ${r.scripts}개)`)}
 module.exports={build};

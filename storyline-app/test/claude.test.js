@@ -239,8 +239,9 @@ test('원격 MCP: 로그인 없으면 401 · 읽기 · 제안 · 만료 표', ()
 test('앱 쪽: 화면 코드 목록에 정리 엔진 · 설치본 · 업데이트 묶음에 서버 파일', ()=>{
   const html=fs.readFileSync(path.join(APP,'index.html'),'utf8');
   assert.ok(html.indexOf('mcp/digest.js')<html.indexOf('src/features/claudeBridge.js'));
-  const pkg=require('../package.json');assert.ok(pkg.build.files.includes('mcp/**')&&pkg.build.files.includes('claudeLink.js'));
-  assert.match(fs.readFileSync(path.join(APP,'tools','pack-code.js'),'utf8'),/'claudeLink.js','mcp'/);
+  // 맥 · 윈도우 · 업데이트가 모두 tools/bundle.js 가 만든 폴더를 씀 (서버 파일이 들었는지는 bundle.test.js 가 봄)
+  const pkg=require('../package.json');assert.equal(pkg.build.beforePack,'./tools/bundle.js');assert.ok(pkg.build.files.some(f=>f.from==='app-dist'));
+  assert.match(fs.readFileSync(path.join(APP,'tools','pack-code.js'),'utf8'),/stage\(\)/);assert.match(fs.readFileSync(path.join(APP,'build.sh'),'utf8'),/tools\/bundle\.js/);
   const {createClaudeLink}=require('../claudeLink');assert.equal(typeof createClaudeLink,'function');
 });
 

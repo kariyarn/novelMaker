@@ -196,7 +196,8 @@ function zsMeteors(now,S,stars,drawn,t,calm){
   ZV.zsLen=L;ZV.zsPos=pos;
   const M=ZV.zsMet||(ZV.zsMet=[]),fire=v=>{if(!calm)M.push({x:v.x,y:v.y,t0:now,a:Math.PI*(.62+Math.random()*.16)})};
   if(prev)for(const [k,v] of prev){
-    if(pos.has(k)||t.includes(k))continue;
+    if(pos.has(k))continue;
+    if(t.includes(k)){pos.set(k,v);continue}      // 고르거나 고치느라 지평선에 내려와 있음: 글이 남아 있는 동안 자리를 기억 (그 상태로 지워도 유성)
     if(pL-L>=k.length*.8)fire(v);
     else if(L<pL)ZV.zsFall={...v,L0:pL};      // 끝을 지워 지평선으로 내려옴: 다 지우는지 지켜봄
   }
