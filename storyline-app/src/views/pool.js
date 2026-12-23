@@ -20,7 +20,7 @@ const poolMatch=c=>poolPass(c)&&(!poolCharF()||eff(c).includes(poolCharF())||(UI
 function poolFilterOff(){UI.pchar='';UIP.pmine=false;S.settings.kindFilter=[];delete UIP.pown;saveUIP();saveNow();renderAll()}
 function poolFilterBtn(){
   const mk=poolMineKey(),who=charById(poolCharF()),ks=kindsOn(),own=poolOwn();
-  const on=[who?who.name:'',ks.map(id=>kindOf(id).name).join(', '),poolOwnAll()?'':[['char','인물 노트'],['setting','설정 노트'],['none','연결 없음']].filter(([k])=>own[k]).map(x=>x[1]).join(', ')||'연결 조건'].filter(Boolean);
+  const on=[who&&!poolMine()?who.name:'',ks.map(id=>kindOf(id).name).join(', '),poolOwnAll()?'':[['char','인물 노트'],['setting','설정 노트'],['none','연결 없음']].filter(([k])=>own[k]).map(x=>x[1]).join(', ')||'연결 조건'].filter(Boolean);
   const pick=v=>{UIP.pmine=false;UI.pchar=v;saveUIP();renderPool()};
   const b=h('button',{class:'pfbtn'+(on.length?' fon':''),'data-pop':'1',title:'거르기 — 인물 · 분류 · 연결',onclick:()=>popMenu(b,()=>[{title:'인물'},
     ...(mk?[{label:`${charById(mk).name}만 (보는 보드를 따라감)`,on:!!poolMine(),keep:true,fn:()=>{UIP.pmine=!UIP.pmine;UI.pchar='';saveUIP();renderPool()}}]:[]),
@@ -29,6 +29,11 @@ function poolFilterBtn(){
     'sep',{title:'연결된 노트'},...[['char','인물 노트'],['setting','설정 노트'],['none','연결 없음']].map(([k,n])=>({label:n,on:!!poolOwn()[k],keep:true,fn:()=>{UIP.pown=Object.assign(poolOwn(),{[k]:!poolOwn()[k]});saveUIP();renderPool()}}))])},
     h('span',{},on.join(' · ')||'거르기'),icon('chevD'));
   return h('span',{class:'pfw'},b,on.length?h('button',{class:'pfx',title:'거르기 모두 풀기','aria-label':'거르기 모두 풀기',onclick:poolFilterOff},'✕'):null);
+}
+/* 보는 보드의 인물만: 자주 켜고 끄므로 거르기 메뉴 밖에도 둠 */
+function poolMineBtn(){
+  const mk=poolMineKey();if(!mk)return null;const on=!!poolMine();
+  return h('button',{class:'pfbtn pfmine'+(on?' fon':''),'aria-pressed':on?'true':'false',title:on?'모든 카드 보기':'보고 있는 보드의 카드만 (보드를 따라감)',onclick:()=>{UIP.pmine=!UIP.pmine;UI.pchar='';saveUIP();renderPool()}},h('span',{},charById(mk).name+'만'));
 }
 /* 오른쪽 목록은 처음엔 몇 장만 그리고, 아래로 내려 ‘더 보기’ 가까이 가면 저절로 더 그림
    (큰 작품에서 카드 하나만 바꿔도 목록 전체의 글 높이 · 말 표시를 재느라 느려지던 것) */
@@ -126,7 +131,7 @@ function poolSections(items,pv,nr){
     const top=out.filter(g=>g.cls),gs=out.filter(g=>!g.cls).sort((a,b)=>ix(a)-ix(b));gs.forEach(g=>g.n=g.cards.length);
     return [...top,...gs];
   }
-  rest.forEach(c=>{if(c.star)add('star','★ 별 붙인 카드').cards.push(c);else add('d:'+poolDay(pv(c)),poolDay(pv(c))).cards.push(c)});
+  rest.forEach(c=>{if(c.star)add('star','꼭 쓸 것').cards.push(c);else add('d:'+poolDay(pv(c)),poolDay(pv(c))).cards.push(c)});
   return out;
 }
 /* ⑤ '방금': 구상 보드에서 새로 쓴 카드를 목록 맨 위에 잠깐 표시 — 다른 카드를 쓰거나, 그 카드가 아닌 곳을 누르면 사라짐 */
@@ -180,7 +185,7 @@ function buildPool(p,refs){      // refs: 그린 카드 객체를 담아 줌 (re
     popMenu(vb,()=>[{title:'크기'},{node:sizeRow()},
       ...(!frIcons()&&(UIP.ps||'m')==='x'?[{title:'요약 카드를 누르면'},...[['slide','그 자리에서 펼치기'],['pop','팝업으로 보기']].map(([k,n])=>({label:n,on:(UIP.xm||'slide')===k,keep:true,fn:()=>{UIP.xm=k;saveUIP();renderPool()}}))]:[]),
       ...(poolMine()?[]:['sep',{title:'묶기'},{node:h('div',{class:'psize'},segOld([['','없음 (날짜)'],['char','인물별']],UIP.pgroup==='char'?'char':'',k=>{UIP.pgroup=k||undefined;if(!k)delete UIP.pgroup;saveUIP();closePop();renderPool()}))}]),      // ⑨ 인물별로 묶기 (이 인물만 볼 때는 필요 없음)
-      'sep',{title:'정렬 (별 붙인 카드는 늘 위)'},...[['created','등록일'],['updated','수정일']].map(([k,n])=>({label:n,on:poolSort().by===k,keep:true,fn:()=>{UIP.psort=k;saveUIP();renderPool()}})),
+      'sep',{title:'정렬 (꼭 쓸 것은 늘 위)'},...[['created','등록일'],['updated','수정일']].map(([k,n])=>({label:n,on:poolSort().by===k,keep:true,fn:()=>{UIP.psort=k;saveUIP();renderPool()}})),
       ...[['desc','최신 순 ↓'],['asc','오래된 순 ↑']].map(([k,n])=>({label:n,on:poolSort().dir===k,keep:true,fn:()=>{UIP.pdir=k;saveUIP();renderPool()}}))])},icon('sort'));
   const sb=h('button',{class:'cbtn psbtn'+(UI.pq?' fon':''),title:'이 목록에서 찾기 (전체 검색은 위쪽 돋보기 · ⌘F)',onclick:()=>{UI.psOpen=!UI.psOpen;if(!UI.psOpen)UI.pq='';renderPool();if(UI.psOpen)setTimeout(()=>{const i=document.querySelector('#pool .psearch');if(i)i.focus()})}},icon('search'));
   const left=S.cards.filter(c=>poolMatch(c)&&!episodeOf(c.id)).length;      // 지금 조건에서 아직 화 · 보관 칸에 안 넣은 장수 (미사용 탭에 붙임 · 줄어드는 만큼 정리된 것)
@@ -191,7 +196,7 @@ function buildPool(p,refs){      // refs: 그린 카드 객체를 담아 줌 (re
   qi.placeholder='한 줄 쓰고 Enter';qi.title=`Enter → ${kindOf(quickKind()).name}`;
   const si=UI.psOpen||UI.pq?h('input',{class:'psearch',placeholder:'이 목록에서 찾기 (Esc 닫기)',value:UI.pq,oninput:e=>{UI.pq=e.target.value;clearTimeout(renderPool.t);renderPool.t=setTimeout(()=>{const a=document.activeElement===e.target,s=e.target.selectionStart;renderPool();if(a){const i=document.querySelector('#pool .psearch');if(i){i.focus();i.setSelectionRange(s,s)}}},220)},
     onkeydown:e=>{if(e.key==='Escape'&&!e.isComposing){e.stopPropagation();UI.pq='';UI.psOpen=false;renderPool()}}}):null;
-  p.append(h('div',{class:'pquick'},qi,si,h('div',{class:'ptabrow'},tabs([['unused',`안 쓴 ${left}`],['used','쓴'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),poolFilterBtn())));
+  p.append(h('div',{class:'pquick'},qi,si,h('div',{class:'ptabrow'},tabs([['unused',`안 쓴 ${left}`],['used','쓴'],['all','전체']],UI.pused,k=>{UI.pused=k;renderPool()}),h('span',{class:'sp'}),poolMineBtn(),poolFilterBtn())));
   const list=h('div',{class:'plist'});
   const sig=`${poolKinds().join()}|${JSON.stringify(poolOwn())}|${poolSort().by}${poolSort().dir}|${poolCharF()}|${UIP.pgroup||''}|${UI.pused}|${UI.pq}`;if(renderPool.sig!==sig){UI.poolLimit=POOL_FIRST;renderPool.sig=sig}      // 필터가 바뀌면 처음부터
   const ICON=frIcons(),lim=ICON?Math.max(UI.poolLimit||POOL_FIRST,300):UI.poolLimit||POOL_FIRST;      // 새단장 아이콘은 가벼워서 한 번에 더 많이

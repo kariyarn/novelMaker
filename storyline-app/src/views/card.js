@@ -32,7 +32,7 @@ function footEl(card){
     more=h('button',{class:'kmore','data-pop':'1',title:hid.map(id=>charById(id).name).join(' · '),
       onclick:e=>{e.stopPropagation();popMenu(more,()=>[{title:`연결된 인물 ${ids.length}명`},...eff(card).map(id=>{const c=charById(id);return {label:c.name+' — 연결 해제',sw:c.color,fn:()=>act(()=>{stamp(card);card.chars=card.chars.filter(x=>x!==id);card.autoChars=card.autoChars.filter(x=>x!==id);if(!card.offChars.includes(id))card.offChars.push(id)})}})])}},`+${hid.length}`);
     more.addEventListener('pointerdown',e=>e.stopPropagation())}
-  return h('div',{class:'kfoot'},...chips,more,add,nearTag(card));
+  return h('div',{class:'kfoot'},...chips,more,add,nearTag(card),card.star?h('span',{class:'kstar'},'꼭 쓸 것'):null);
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
 async function delCard(id){

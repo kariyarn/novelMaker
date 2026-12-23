@@ -1,0 +1,12 @@
+/* ============ 움직임 줄이기를 켠 경우 ============ */
+@media (prefers-reduced-motion:reduce){
+  .zvc{animation:none}
+  .ztide,.ztide .zwave,.ztide.swell,.ztide.spill .zspill{animation:none;transition:none}
+  /* 움직임 줄이기를 켠 경우: 애니메이션 최소화 */
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .ltext .lchip:hover .cn{transform:none}
+  .ltext .lchip .cn,.ltext .lchip .cn::after{transition:none}
+  .kcard.tl.fr:is(.land,.stkin,.frout),.frfocus,.frmap{animation:none}
+  .frn{transition:none}
+  .frpk,.frico,.kcard.board .kdf,.bview .kcard.board :is(.kbar,.kwrap,.kfoot){transition:none}
+}

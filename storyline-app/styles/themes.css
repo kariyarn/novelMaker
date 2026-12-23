@@ -1,69 +1,140 @@
-/* ---------- 추가 테마: 라이트 5 · 다크 5 (글자 대비 4.5:1 이상으로 맞춤) ---------- */
-:root[data-theme=lavender]{--bg:#f4f2fa;--panel:#fdfcff;--side:#e9e5f6;--ink:#211b33;--sub:#5a5370;--line:rgba(60,40,120,.13);--fill:rgba(70,50,140,.055);--fill2:rgba(70,50,140,.1);--acc:#6a4fd1;--acc-soft:rgba(106,79,209,.13);--seg:rgba(70,50,140,.08);--segon:#ffffff;--board:#e7e2f3;--dot:rgba(70,50,140,.18);--card:#ffffff;--blur:rgba(244,242,250,.82)}
-:root[data-theme=mocha]{--bg:#1f1916;--panel:#2b231f;--side:#251e1a;--ink:#f1e7dd;--sub:#bba897;--line:rgba(240,210,180,.13);--fill:rgba(240,210,180,.07);--fill2:rgba(240,210,180,.12);--acc:#e0a96d;--acc-soft:rgba(224,169,109,.2);--seg:rgba(240,210,180,.09);--segon:#4a3d35;--board:#1a1512;--dot:rgba(240,210,180,.13);--card:#2e2622;--blur:rgba(31,25,22,.82);--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4)}
+/* ============ 테마: 테마마다 바뀌는 색 값 ============ */
+:root[data-theme=dark]{
+  --bg:#1c1c1e;--panel:#2c2c2e;--side:#242426;--ink:#f5f5f7;--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--acc:#8fb4dc;
+  --acc-soft:rgba(143,180,220,.18);--onacc:#0f2238;--seg:rgba(255,255,255,.1);--segon:#636366;--board:#19191b;--dot:rgba(255,255,255,.13);--card:#2c2c2e;
+  --blur:rgba(28,28,30,.78);--pm:84%;--pt:#37373d;--sub:#aeaeb3;--line:rgba(255,255,255,.13)
+}
 
-/* ---------- 더 많은 테마 (2026-12 되살림): 라이트 7 · 다크 8 — 글자 대비 4.5:1 이상 ---------- */
-:root[data-theme=snow]{--bg:#f7f9fb;--panel:#ffffff;--side:#eef2f6;--ink:#1b2430;--sub:#566173;--line:rgba(40,60,90,0.13);--fill:rgba(40,60,90,0.05);--fill2:rgba(40,60,90,0.095);--acc:#2158b3;--onacc:#ffffff;--acc-soft:rgba(33,88,179,0.13);--seg:rgba(40,60,90,0.07);--segon:#ffffff;--board:#eaeff4;--dot:rgba(40,60,90,0.17);--card:#ffffff;--blur:#f7f9fbd6;--pm:90%;--pt:#eef3f8}
-:root[data-theme=sky]{--bg:#eef5fb;--panel:#fafdff;--side:#e1edf8;--ink:#16283b;--sub:#4d6278;--line:rgba(30,80,140,0.13);--fill:rgba(30,80,140,0.05);--fill2:rgba(30,80,140,0.095);--acc:#165a96;--onacc:#ffffff;--acc-soft:rgba(22,90,150,0.13);--seg:rgba(30,80,140,0.07);--segon:#ffffff;--board:#dbe9f5;--dot:rgba(30,80,140,0.17);--card:#ffffff;--blur:#eef5fbd6;--pm:90%;--pt:#d9eaf8}
-:root[data-theme=mint]{--bg:#eef7f3;--panel:#fbfefc;--side:#e0f0e8;--ink:#15302a;--sub:#4a6860;--line:rgba(20,100,80,0.13);--fill:rgba(20,100,80,0.05);--fill2:rgba(20,100,80,0.095);--acc:#10654d;--onacc:#ffffff;--acc-soft:rgba(16,101,77,0.13);--seg:rgba(20,100,80,0.07);--segon:#ffffff;--board:#dcefe6;--dot:rgba(20,100,80,0.17);--card:#ffffff;--blur:#eef7f3d6;--pm:90%;--pt:#d4efe4}
-:root[data-theme=peach]{--bg:#fbf1ec;--panel:#fffaf7;--side:#f5e3da;--ink:#3b241b;--sub:#76594c;--line:rgba(140,70,40,0.13);--fill:rgba(140,70,40,0.05);--fill2:rgba(140,70,40,0.095);--acc:#8d3f22;--onacc:#ffffff;--acc-soft:rgba(141,63,34,0.13);--seg:rgba(140,70,40,0.07);--segon:#ffffff;--board:#f3e1d7;--dot:rgba(140,70,40,0.17);--card:#fffdfb;--blur:#fbf1ecd6;--pm:90%;--pt:#f8d9c8}
-:root[data-theme=sepia]{--bg:#f1e7d4;--panel:#faf3e4;--side:#e7dbc3;--ink:#3e2f1f;--sub:#6e5b45;--line:rgba(90,60,25,0.13);--fill:rgba(90,60,25,0.05);--fill2:rgba(90,60,25,0.095);--acc:#6d4722;--onacc:#ffffff;--acc-soft:rgba(109,71,34,0.13);--seg:rgba(90,60,25,0.07);--segon:#fbf5e8;--board:#e5d7bc;--dot:rgba(90,60,25,0.17);--card:#fbf5e8;--blur:#f1e7d4d6;--pm:90%;--pt:#e6d3ad}
-:root[data-theme=solarized]{--bg:#fdf6e3;--panel:#fffbef;--side:#eee8d5;--ink:#073642;--sub:#4f6168;--line:rgba(7,54,66,0.13);--fill:rgba(7,54,66,0.05);--fill2:rgba(7,54,66,0.095);--acc:#185a89;--onacc:#ffffff;--acc-soft:rgba(24,90,137,0.13);--seg:rgba(7,54,66,0.07);--segon:#fffbef;--board:#eee8d5;--dot:rgba(7,54,66,0.17);--card:#fffbef;--blur:#fdf6e3d6;--pm:90%;--pt:#eee8d5}
-:root[data-theme=olive]{--bg:#f2f2e6;--panel:#fbfbf3;--side:#e6e7d3;--ink:#2a2c1a;--sub:#5d6145;--line:rgba(70,80,20,0.13);--fill:rgba(70,80,20,0.05);--fill2:rgba(70,80,20,0.095);--acc:#505b1b;--onacc:#ffffff;--acc-soft:rgba(80,91,27,0.13);--seg:rgba(70,80,20,0.07);--segon:#ffffff;--board:#e3e4cd;--dot:rgba(70,80,20,0.17);--card:#fdfdf6;--blur:#f2f2e6d6;--pm:90%;--pt:#e2e5c4}
-:root[data-theme=graphite]{--bg:#232427;--panel:#2e3034;--side:#28292d;--ink:#e8e9ec;--sub:#a6a9b0;--line:rgba(220,225,235,0.15);--fill:rgba(220,225,235,0.07);--fill2:rgba(220,225,235,0.13);--acc:#b4bcc8;--onacc:#1d2026;--acc-soft:rgba(180,188,200,0.2);--seg:rgba(220,225,235,0.1);--segon:#4a4d53;--board:#1e1f22;--dot:rgba(220,225,235,0.14);--card:#303237;--blur:#232427d6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#3a3c41}
-:root[data-theme=ocean]{--bg:#0f1f2b;--panel:#16293a;--side:#132433;--ink:#dbe9f3;--sub:#93aec2;--line:rgba(150,200,235,0.15);--fill:rgba(150,200,235,0.07);--fill2:rgba(150,200,235,0.13);--acc:#4fb3d9;--onacc:#06202e;--acc-soft:rgba(79,179,217,0.2);--seg:rgba(150,200,235,0.1);--segon:#28445a;--board:#0c1a24;--dot:rgba(150,200,235,0.14);--card:#182c3d;--blur:#0f1f2bd6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#21405a}
-:root[data-theme=emerald]{--bg:#0f201b;--panel:#162c25;--side:#132620;--ink:#dcefe7;--sub:#94b8aa;--line:rgba(150,230,200,0.15);--fill:rgba(150,230,200,0.07);--fill2:rgba(150,230,200,0.13);--acc:#3ecf98;--onacc:#06261b;--acc-soft:rgba(62,207,152,0.2);--seg:rgba(150,230,200,0.1);--segon:#28473c;--board:#0c1a16;--dot:rgba(150,230,200,0.14);--card:#183028;--blur:#0f201bd6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#1f4135}
-:root[data-theme=moss]{--bg:#1d2119;--panel:#262c21;--side:#22271d;--ink:#e3e8d6;--sub:#a7b094;--line:rgba(210,225,180,0.15);--fill:rgba(210,225,180,0.07);--fill2:rgba(210,225,180,0.13);--acc:#a9c46c;--onacc:#1e2610;--acc-soft:rgba(169,196,108,0.2);--seg:rgba(210,225,180,0.1);--segon:#3c4533;--board:#191c15;--dot:rgba(210,225,180,0.14);--card:#293024;--blur:#1d2119d6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#3a432f}
-:root[data-theme=plum]{--bg:#1f1623;--panel:#2b1f31;--side:#25192a;--ink:#f0e4f4;--sub:#b8a2c2;--line:rgba(230,200,240,0.15);--fill:rgba(230,200,240,0.07);--fill2:rgba(230,200,240,0.13);--acc:#c98bdc;--onacc:#2a1033;--acc-soft:rgba(201,139,220,0.2);--seg:rgba(230,200,240,0.1);--segon:#47344f;--board:#1a1220;--dot:rgba(230,200,240,0.14);--card:#2f2236;--blur:#1f1623d6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#42304b}
-:root[data-theme=terminal]{--bg:#0b0f0b;--panel:#121812;--side:#0f140f;--ink:#c8f5c8;--sub:#7fbf86;--line:rgba(120,240,140,0.15);--fill:rgba(120,240,140,0.07);--fill2:rgba(120,240,140,0.13);--acc:#39d353;--onacc:#04200a;--acc-soft:rgba(57,211,83,0.2);--seg:rgba(120,240,140,0.1);--segon:#22301f;--board:#080b08;--dot:rgba(120,240,140,0.14);--card:#131a13;--blur:#0b0f0bd6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#1d2a1d}
-:root[data-theme=cyber]{--bg:#120f1f;--panel:#1b1630;--side:#171328;--ink:#ece8ff;--sub:#a9a0d0;--line:rgba(190,170,255,0.15);--fill:rgba(190,170,255,0.07);--fill2:rgba(190,170,255,0.13);--acc:#ff4fd8;--onacc:#2a0322;--acc-soft:rgba(255,79,216,0.2);--seg:rgba(190,170,255,0.1);--segon:#352c58;--board:#0e0b19;--dot:rgba(190,170,255,0.14);--card:#1e1835;--blur:#120f1fd6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#2e2550}
-:root[data-theme=hitel]{--bg:#0a1a8c;--panel:#0f229c;--side:#0c1e93;--ink:#f2f4ff;--sub:#b9c2f2;--line:rgba(220,228,255,0.15);--fill:rgba(220,228,255,0.07);--fill2:rgba(220,228,255,0.13);--acc:#ffd84a;--onacc:#1a1400;--acc-soft:rgba(255,216,74,0.2);--seg:rgba(220,228,255,0.1);--segon:#2a3cb4;--board:#081577;--dot:rgba(220,228,255,0.14);--card:#11249f;--blur:#0a1a8cd6;--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4);--pm:84%;--pt:#22348f}
+/* 추가 테마 */
+:root[data-theme=midnight]{
+  --bg:#12162a;--panel:#1a2038;--side:#151a30;--ink:#e6e9f5;--sub:#98a0c0;--line:rgba(160,175,255,.14);--fill:rgba(150,170,255,.08);
+  --fill2:rgba(150,170,255,.14);--acc:#7aa2ff;--acc-soft:rgba(122,162,255,.22);--seg:rgba(150,170,255,.12);--segon:#2c3558;--board:#0f1326;
+  --dot:rgba(160,175,255,.14);--card:#1a2038;--blur:rgba(18,22,42,.8);--pm:84%;--pt:#2f3560
+}
+:root[data-theme=rose]{
+  --bg:#f8f0f1;--panel:#fffafb;--side:#f1e3e6;--ink:#3a2328;--line:rgba(120,50,70,.13);--fill:rgba(140,50,70,.06);--fill2:rgba(140,50,70,.11);
+  --acc:#c2456b;--acc-soft:rgba(194,69,107,.14);--seg:rgba(140,50,70,.08);--segon:#ffffff;--board:#f0dfe3;--dot:rgba(140,50,70,.2);--card:#fffafb;
+  --blur:rgba(248,240,241,.8);--pm:92%;--pt:#f0c4d2;--sub:#6f5359
+}
 
+/* 가독성: 보조 글자 대비 4.5 이상 · 너무 작은 글자 키우기 */
+:root[data-theme=cotori]{
+  --bg:#f5efe4;--panel:#fdf9f1;--side:#ece3d3;--ink:#443a2f;--line:rgba(90,70,40,.16);--fill:rgba(100,75,40,.065);--fill2:rgba(100,75,40,.12);
+  --acc:#946239;--acc-soft:rgba(148,98,57,.15);--seg:rgba(100,75,40,.09);--segon:#fffdf8;--board:#eadfca;--dot:rgba(110,80,40,.24);--card:#fffdf8;
+  --blur:rgba(245,239,228,.82);--pm:90%;--pt:#e6d4b0;--sub:#655a4b
+}
+:root[data-theme=nord]{
+  --onacc:#1b2330;--pm:85%;--pt:#434c5e;--bg:#2e3440;--panel:#3b4252;--side:#343b49;--ink:#eceff4;--sub:#a9b4c6;--line:rgba(216,222,233,.15);
+  --fill:rgba(216,222,233,.07);--fill2:rgba(216,222,233,.13);--acc:#88c0d0;--acc-soft:rgba(136,192,208,.2);--seg:rgba(216,222,233,.1);--segon:#4c566a;
+  --board:#2a303b;--dot:rgba(216,222,233,.15);--card:#3b4252;--blur:rgba(46,52,64,.84)
+}
+:root[data-theme=contrast]{
+  --pm:100%;--bg:#fff;--panel:#fff;--side:#f0f0f0;--ink:#000;--sub:#262626;--line:rgba(0,0,0,.65);--fill:rgba(0,0,0,.08);--fill2:rgba(0,0,0,.17);
+  --acc:#0033cc;--acc-soft:rgba(0,51,204,.16);--seg:rgba(0,0,0,.1);--segon:#fff;--warn:#c00000;--board:#fff;--dot:rgba(0,0,0,.55);--card:#fff;
+  --blur:rgba(255,255,255,.94);--n-line:rgba(0,0,0,.65);--n-line2:#000;--n-on:rgba(0,0,0,.17)
+}      /* 밝은 기본 화면은 포스트잇 색을 은은하게 · 고대비는 또렷하게 그대로 */
+:root[data-theme=mocha]{
+  --pm:84%;--pt:#4a3a2d;--bg:#1f1916;--panel:#2b231f;--side:#251e1a;--ink:#f1e7dd;--sub:#bba897;--line:rgba(240,210,180,.13);
+  --fill:rgba(240,210,180,.07);--fill2:rgba(240,210,180,.12);--acc:#e0a96d;--acc-soft:rgba(224,169,109,.2);--seg:rgba(240,210,180,.09);--segon:#4a3d35;
+  --board:#1a1512;--dot:rgba(240,210,180,.13);--card:#2e2622;--blur:rgba(31,25,22,.82)
+}
+:root[data-theme=lavender]{
+  --pm:92%;--pt:#cbbff0;--bg:#f4f2fa;--panel:#fdfcff;--side:#e9e5f6;--ink:#211b33;--sub:#5a5370;--line:rgba(60,40,120,.13);--fill:rgba(70,50,140,.055);
+  --fill2:rgba(70,50,140,.1);--acc:#6a4fd1;--acc-soft:rgba(106,79,209,.13);--seg:rgba(70,50,140,.08);--segon:#ffffff;--board:#e7e2f3;
+  --dot:rgba(70,50,140,.18);--card:#ffffff;--blur:rgba(244,242,250,.82)
+}
 
+/* 종이 (Flexoki 라이트 기반 · 글쓰기용 잉크 톤) · 먹 (Flexoki 다크) · 숲 (Everforest 다크 · 눈 편한 녹색) */
+:root[data-theme=paper]{
+  --bg:#f2f0e5;--panel:#fffcf0;--side:#e9e7dc;--ink:#100f0f;--line:rgba(16,15,15,.12);--fill:rgba(16,15,15,.045);--fill2:rgba(16,15,15,.085);
+  --acc:#205ea6;--acc-soft:rgba(32,94,166,.13);--seg:rgba(16,15,15,.06);--segon:#fffcf0;--board:#e6e4d9;--dot:rgba(16,15,15,.17);--card:#fffcf0;
+  --blur:rgba(242,240,229,.82);--pm:92%;--pt:#e6e4d9;--sub:#5b5a55
+}
+:root[data-theme=ink]{
+  --bg:#100f0f;--panel:#1c1b1a;--side:#161514;--ink:#cecdc3;--line:rgba(206,205,195,.12);--fill:rgba(206,205,195,.06);--fill2:rgba(206,205,195,.11);
+  --acc:#4385be;--onacc:#fffcf0;--acc-soft:rgba(67,133,190,.22);--seg:rgba(206,205,195,.08);--segon:#343331;--board:#141313;--dot:rgba(206,205,195,.12);
+  --card:#1c1b1a;--blur:rgba(16,15,15,.84);--pm:84%;--pt:#343331;--sub:#96948e
+}
+:root[data-theme=forest]{
+  --bg:#2d353b;--panel:#343f44;--side:#293136;--ink:#d3c6aa;--line:rgba(211,198,170,.13);--fill:rgba(211,198,170,.06);--fill2:rgba(211,198,170,.11);
+  --acc:#a7c080;--onacc:#232a2e;--acc-soft:rgba(167,192,128,.2);--seg:rgba(211,198,170,.08);--segon:#475258;--board:#272e33;--dot:rgba(211,198,170,.13);
+  --card:#343f44;--blur:rgba(45,53,59,.84);--pm:86%;--pt:#475258;--sub:#aab5ac
+}
 
-/* ---------- 포스트잇 모양 (설정 → 겉모습) ---------- */
-.ktape{display:none}
-/* 인덱스 카드: 흰 카드 + 위 색 띠 + 빨간 줄 + 연한 가로줄 */
-.kcard.board[data-shp=index]{border-radius:3px;background:linear-gradient(var(--kc) 0 7px,transparent 7px),linear-gradient(transparent 30px,rgba(229,72,77,.5) 30px 31.5px,transparent 31.5px),#fffefa}
-.kcard.board[data-shp=index] .kwrap{background:repeating-linear-gradient(transparent 0 calc(1.612em - 1px),rgba(70,120,200,.2) calc(1.612em - 1px) 1.612em) 0 2px}
-/* 테이프 메모: 위에 반투명 마스킹테이프 */
-.kcard.board[data-shp=tape]{border-radius:2px;background-image:none}
-.kcard.board[data-shp=tape] .ktape{display:block;position:absolute;top:-12px;left:50%;width:92px;height:26px;transform:translateX(-50%) rotate(-2.5deg);background:rgba(255,255,255,.5);box-shadow:0 1px 2px rgba(0,0,0,.12);-webkit-mask:linear-gradient(90deg,transparent 0 2px,#000 2px calc(100% - 2px),transparent 0),repeating-linear-gradient(transparent 0 3px,#000 3px 6px);-webkit-mask-composite:source-over;pointer-events:none;z-index:2}
-.dk .kcard.board[data-shp=tape] .ktape{background:rgba(255,255,255,.32)}
-/* 스프링 노트: 윗부분에 구멍 줄 + 연한 가로줄 */
-.kcard.board[data-shp=spiral]{border-radius:2px 2px 6px 6px;background:radial-gradient(circle,var(--board) 0 4px,rgba(0,0,0,.18) 4.5px,transparent 5.5px) 8px 5px/20px 14px repeat-x,var(--kc)}
-.kcard.board[data-shp=spiral] .kwrap{background:repeating-linear-gradient(transparent 0 calc(1.612em - 1px),rgba(0,0,0,.08) calc(1.612em - 1px) 1.612em) 0 2px}
-.kcard.board[data-shp=spiral] .kwrap{margin-top:8px}
-/* 둥근 카드: 애플식 둥근 모서리 + 부드러운 그림자 */
-.kcard.board[data-shp=round]{border-radius:18px;background-image:none;border:.5px solid rgba(0,0,0,.06)}
-/* 폴라로이드: 흰 틀 안에 색 + 아래 넓은 여백 */
-.kcard.board[data-shp=polaroid]{border-radius:3px;background:linear-gradient(var(--kc),var(--kc)) 9px 9px/calc(100% - 18px) calc(100% - 46px) no-repeat,#fdfdfb;padding-bottom:6px}
-.kcard.board[data-shp=polaroid] .kfoot{padding-top:10px}
-/* 마스킹 테이프: 반투명 줄무늬 + 양끝 톱니 */
-.kcard.board[data-shp=washi]{border-radius:0;background:linear-gradient(135deg,var(--board) 4px,transparent 0) 0 0/8px 8px repeat-y,linear-gradient(45deg,var(--board) 4px,transparent 0) 0 0/8px 8px repeat-y,linear-gradient(-135deg,var(--board) 4px,transparent 0) 100% 0/8px 8px repeat-y,linear-gradient(-45deg,var(--board) 4px,transparent 0) 100% 0/8px 8px repeat-y,repeating-linear-gradient(-45deg,rgba(255,255,255,.3) 0 7px,transparent 7px 14px),color-mix(in srgb,var(--kc) 86%,transparent)}
-.kcard.board[data-shp=washi] .kwrap,.kcard.board[data-shp=washi] .kfoot{margin:0 6px}
-/* 말풍선: 둥근 몸통 + 왼쪽 아래 꼬리 */
-.kcard.board[data-shp=bubble]{border-radius:22px;background-image:none}
-.kcard.board[data-shp=bubble] .ktape{display:block;position:absolute;left:28px;bottom:-9px;width:20px;height:20px;background:var(--kc);transform:rotate(45deg);border-radius:0 0 5px 0;box-shadow:4px 4px 8px -4px rgba(0,0,0,.25);pointer-events:none}
-/* 접힌 모서리: 오른쪽 위가 접힌 종이 */
-.kcard.board[data-shp=dogear]{border-radius:2px;background:linear-gradient(to left bottom,transparent 50%,rgba(0,0,0,.2) 0) 100% 0/24px 24px no-repeat,linear-gradient(225deg,transparent 17px,var(--kc) 17px)}
-.kcard.board[data-shp=dogear]:not([data-stars="0"])::before{right:30px}
-/* 영수증: 흰 종이 + 위 색 띠 + 아래 톱니 */
-.kcard.board[data-shp=receipt]{border-radius:0;background:linear-gradient(var(--kc),var(--kc)) 0 0/100% 6px no-repeat,linear-gradient(-45deg,var(--board) 5px,transparent 0) 0 100%/10px 10px repeat-x,linear-gradient(45deg,var(--board) 5px,transparent 0) 0 100%/10px 10px repeat-x,#fffefb}
-.kcard.board[data-shp=receipt] .kfoot{padding-bottom:16px}
-/* 설정 미리보기 */
-.kshape{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;width:100%;margin-top:10px}
-.kshr{display:inline-flex;align-items:center;gap:6px}
-.kshr i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-.kshr select{font-size:.9em;padding:2px 8px}
-.shp{width:46px;height:40px;position:relative;margin:0 auto}
-.shp b{position:absolute;inset:6px 6px 2px;background:#fff1a6;border-radius:2px 2px 9px 2px;box-shadow:0 2px 4px rgba(0,0,0,.18)}
-.shp.index b{background:linear-gradient(#fff1a6 0 4px,transparent 4px),linear-gradient(transparent 11px,rgba(229,72,77,.6) 11px 12px,transparent 12px),repeating-linear-gradient(transparent 0 5px,rgba(70,120,200,.2) 5px 6px) 0 13px,#fffefa;border-radius:2px}
-.shp.tape b{border-radius:1px}.shp.tape i{position:absolute;left:14px;top:2px;width:18px;height:8px;background:rgba(255,255,255,.75);box-shadow:0 1px 1px rgba(0,0,0,.15);transform:rotate(-4deg)}
-.shp.spiral b{border-radius:1px 1px 3px 3px;background:radial-gradient(circle,var(--panel) 0 1.5px,transparent 2px) 2px 2px/7px 6px repeat-x,#fff1a6}
-.shp.round b{border-radius:8px}
-.shp.washi b{border-radius:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.45) 0 3px,transparent 3px 6px),#ffe58a;-webkit-mask:linear-gradient(135deg,transparent 2px,#000 0) 0 0/4px 4px repeat-y,linear-gradient(#000,#000) 3px 0/calc(100% - 6px) 100% no-repeat,linear-gradient(-135deg,transparent 2px,#000 0) 100% 0/4px 4px repeat-y;inset:12px 2px 12px}
-.shp.bubble b{border-radius:10px;inset:4px 4px 8px}.shp.bubble i{position:absolute;left:12px;bottom:3px;width:8px;height:8px;background:#fff1a6;transform:rotate(45deg)}
-.shp.dogear b{border-radius:1px;background:linear-gradient(to left bottom,transparent 50%,rgba(0,0,0,.2) 0) 100% 0/9px 9px no-repeat,linear-gradient(225deg,transparent 6px,#fff1a6 6px)}
-.shp.receipt b{border-radius:0;background:linear-gradient(#fff1a6,#fff1a6) 0 0/100% 3px no-repeat,#fffefb;-webkit-mask:linear-gradient(-45deg,transparent 2px,#000 0) 0 100%/4px 4px repeat-x,linear-gradient(#000,#000) 0 0/100% calc(100% - 3px) no-repeat}
-.shp.polaroid b{background:linear-gradient(#fff1a6,#fff1a6) 3px 3px/calc(100% - 6px) calc(100% - 12px) no-repeat,#fdfdfb;border-radius:1px}
+/* 더 많은 테마 : 라이트 7 · 다크 8 — 글자 대비 4.5:1 이상 */
+:root[data-theme=snow]{
+  --bg:#f7f9fb;--panel:#ffffff;--side:#eef2f6;--ink:#1b2430;--sub:#566173;--line:rgba(40,60,90,0.13);--fill:rgba(40,60,90,0.05);
+  --fill2:rgba(40,60,90,0.095);--acc:#2158b3;--onacc:#ffffff;--acc-soft:rgba(33,88,179,0.13);--seg:rgba(40,60,90,0.07);--segon:#ffffff;--board:#eaeff4;
+  --dot:rgba(40,60,90,0.17);--card:#ffffff;--blur:#f7f9fbd6;--pm:90%;--pt:#eef3f8
+}
+:root[data-theme=sky]{
+  --bg:#eef5fb;--panel:#fafdff;--side:#e1edf8;--ink:#16283b;--sub:#4d6278;--line:rgba(30,80,140,0.13);--fill:rgba(30,80,140,0.05);
+  --fill2:rgba(30,80,140,0.095);--acc:#165a96;--onacc:#ffffff;--acc-soft:rgba(22,90,150,0.13);--seg:rgba(30,80,140,0.07);--segon:#ffffff;--board:#dbe9f5;
+  --dot:rgba(30,80,140,0.17);--card:#ffffff;--blur:#eef5fbd6;--pm:90%;--pt:#d9eaf8
+}
+:root[data-theme=mint]{
+  --bg:#eef7f3;--panel:#fbfefc;--side:#e0f0e8;--ink:#15302a;--sub:#4a6860;--line:rgba(20,100,80,0.13);--fill:rgba(20,100,80,0.05);
+  --fill2:rgba(20,100,80,0.095);--acc:#10654d;--onacc:#ffffff;--acc-soft:rgba(16,101,77,0.13);--seg:rgba(20,100,80,0.07);--segon:#ffffff;--board:#dcefe6;
+  --dot:rgba(20,100,80,0.17);--card:#ffffff;--blur:#eef7f3d6;--pm:90%;--pt:#d4efe4
+}
+:root[data-theme=peach]{
+  --bg:#fbf1ec;--panel:#fffaf7;--side:#f5e3da;--ink:#3b241b;--sub:#76594c;--line:rgba(140,70,40,0.13);--fill:rgba(140,70,40,0.05);
+  --fill2:rgba(140,70,40,0.095);--acc:#8d3f22;--onacc:#ffffff;--acc-soft:rgba(141,63,34,0.13);--seg:rgba(140,70,40,0.07);--segon:#ffffff;--board:#f3e1d7;
+  --dot:rgba(140,70,40,0.17);--card:#fffdfb;--blur:#fbf1ecd6;--pm:90%;--pt:#f8d9c8
+}
+:root[data-theme=sepia]{
+  --bg:#f1e7d4;--panel:#faf3e4;--side:#e7dbc3;--ink:#3e2f1f;--sub:#6e5b45;--line:rgba(90,60,25,0.13);--fill:rgba(90,60,25,0.05);
+  --fill2:rgba(90,60,25,0.095);--acc:#6d4722;--onacc:#ffffff;--acc-soft:rgba(109,71,34,0.13);--seg:rgba(90,60,25,0.07);--segon:#fbf5e8;--board:#e5d7bc;
+  --dot:rgba(90,60,25,0.17);--card:#fbf5e8;--blur:#f1e7d4d6;--pm:90%;--pt:#e6d3ad
+}
+:root[data-theme=solarized]{
+  --bg:#fdf6e3;--panel:#fffbef;--side:#eee8d5;--ink:#073642;--sub:#4f6168;--line:rgba(7,54,66,0.13);--fill:rgba(7,54,66,0.05);
+  --fill2:rgba(7,54,66,0.095);--acc:#185a89;--onacc:#ffffff;--acc-soft:rgba(24,90,137,0.13);--seg:rgba(7,54,66,0.07);--segon:#fffbef;--board:#eee8d5;
+  --dot:rgba(7,54,66,0.17);--card:#fffbef;--blur:#fdf6e3d6;--pm:90%;--pt:#eee8d5
+}
+:root[data-theme=olive]{
+  --bg:#f2f2e6;--panel:#fbfbf3;--side:#e6e7d3;--ink:#2a2c1a;--sub:#5d6145;--line:rgba(70,80,20,0.13);--fill:rgba(70,80,20,0.05);
+  --fill2:rgba(70,80,20,0.095);--acc:#505b1b;--onacc:#ffffff;--acc-soft:rgba(80,91,27,0.13);--seg:rgba(70,80,20,0.07);--segon:#ffffff;--board:#e3e4cd;
+  --dot:rgba(70,80,20,0.17);--card:#fdfdf6;--blur:#f2f2e6d6;--pm:90%;--pt:#e2e5c4
+}
+:root[data-theme=graphite]{
+  --bg:#232427;--panel:#2e3034;--side:#28292d;--ink:#e8e9ec;--sub:#a6a9b0;--line:rgba(220,225,235,0.15);--fill:rgba(220,225,235,0.07);
+  --fill2:rgba(220,225,235,0.13);--acc:#b4bcc8;--onacc:#1d2026;--acc-soft:rgba(180,188,200,0.2);--seg:rgba(220,225,235,0.1);--segon:#4a4d53;
+  --board:#1e1f22;--dot:rgba(220,225,235,0.14);--card:#303237;--blur:#232427d6;--pm:84%;--pt:#3a3c41
+}
+:root[data-theme=ocean]{
+  --bg:#0f1f2b;--panel:#16293a;--side:#132433;--ink:#dbe9f3;--sub:#93aec2;--line:rgba(150,200,235,0.15);--fill:rgba(150,200,235,0.07);
+  --fill2:rgba(150,200,235,0.13);--acc:#4fb3d9;--onacc:#06202e;--acc-soft:rgba(79,179,217,0.2);--seg:rgba(150,200,235,0.1);--segon:#28445a;
+  --board:#0c1a24;--dot:rgba(150,200,235,0.14);--card:#182c3d;--blur:#0f1f2bd6;--pm:84%;--pt:#21405a
+}
+:root[data-theme=emerald]{
+  --bg:#0f201b;--panel:#162c25;--side:#132620;--ink:#dcefe7;--sub:#94b8aa;--line:rgba(150,230,200,0.15);--fill:rgba(150,230,200,0.07);
+  --fill2:rgba(150,230,200,0.13);--acc:#3ecf98;--onacc:#06261b;--acc-soft:rgba(62,207,152,0.2);--seg:rgba(150,230,200,0.1);--segon:#28473c;
+  --board:#0c1a16;--dot:rgba(150,230,200,0.14);--card:#183028;--blur:#0f201bd6;--pm:84%;--pt:#1f4135
+}
+:root[data-theme=moss]{
+  --bg:#1d2119;--panel:#262c21;--side:#22271d;--ink:#e3e8d6;--sub:#a7b094;--line:rgba(210,225,180,0.15);--fill:rgba(210,225,180,0.07);
+  --fill2:rgba(210,225,180,0.13);--acc:#a9c46c;--onacc:#1e2610;--acc-soft:rgba(169,196,108,0.2);--seg:rgba(210,225,180,0.1);--segon:#3c4533;
+  --board:#191c15;--dot:rgba(210,225,180,0.14);--card:#293024;--blur:#1d2119d6;--pm:84%;--pt:#3a432f
+}
+:root[data-theme=plum]{
+  --bg:#1f1623;--panel:#2b1f31;--side:#25192a;--ink:#f0e4f4;--sub:#b8a2c2;--line:rgba(230,200,240,0.15);--fill:rgba(230,200,240,0.07);
+  --fill2:rgba(230,200,240,0.13);--acc:#c98bdc;--onacc:#2a1033;--acc-soft:rgba(201,139,220,0.2);--seg:rgba(230,200,240,0.1);--segon:#47344f;
+  --board:#1a1220;--dot:rgba(230,200,240,0.14);--card:#2f2236;--blur:#1f1623d6;--pm:84%;--pt:#42304b
+}
+:root[data-theme=terminal]{
+  --bg:#0b0f0b;--panel:#121812;--side:#0f140f;--ink:#c8f5c8;--sub:#7fbf86;--line:rgba(120,240,140,0.15);--fill:rgba(120,240,140,0.07);
+  --fill2:rgba(120,240,140,0.13);--acc:#39d353;--onacc:#04200a;--acc-soft:rgba(57,211,83,0.2);--seg:rgba(120,240,140,0.1);--segon:#22301f;
+  --board:#080b08;--dot:rgba(120,240,140,0.14);--card:#131a13;--blur:#0b0f0bd6;--pm:84%;--pt:#1d2a1d
+}
+:root[data-theme=cyber]{
+  --bg:#120f1f;--panel:#1b1630;--side:#171328;--ink:#ece8ff;--sub:#a9a0d0;--line:rgba(190,170,255,0.15);--fill:rgba(190,170,255,0.07);
+  --fill2:rgba(190,170,255,0.13);--acc:#ff4fd8;--onacc:#2a0322;--acc-soft:rgba(255,79,216,0.2);--seg:rgba(190,170,255,0.1);--segon:#352c58;
+  --board:#0e0b19;--dot:rgba(190,170,255,0.14);--card:#1e1835;--blur:#120f1fd6;--pm:84%;--pt:#2e2550
+}
+:root[data-theme=hitel]{
+  --bg:#0a1a8c;--panel:#0f229c;--side:#0c1e93;--ink:#f2f4ff;--sub:#b9c2f2;--line:rgba(220,228,255,0.15);--fill:rgba(220,228,255,0.07);
+  --fill2:rgba(220,228,255,0.13);--acc:#ffd84a;--onacc:#1a1400;--acc-soft:rgba(255,216,74,0.2);--seg:rgba(220,228,255,0.1);--segon:#2a3cb4;
+  --board:#081577;--dot:rgba(220,228,255,0.14);--card:#11249f;--blur:#0a1a8cd6;--pm:84%;--pt:#22348f
+}
+:root:is(:not([data-theme]),[data-theme=light]){--bg:#f3f3f2;--side:#f3f3f2;--ink:#1b1b1a;--sub:#61615e;--line:rgba(27,27,26,.1);--fill:rgba(27,27,26,.045);--fill2:rgba(27,27,26,.08);--board:#fcfcfb;--dot:rgba(27,27,26,.13);--blur:rgba(243,243,242,.86)}

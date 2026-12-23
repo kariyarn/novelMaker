@@ -215,7 +215,7 @@ function wkFit(cols,m){
 /* 열 하나: i=0 은 작품 바로 아래, i>0 은 p[i-1] 행 아래 */
 function wkCol(p,i){
   const parent=i?p[i-1]:null,kids=rowKids(parent);
-  const head=i?rowTitle(rowById(parent)):wkWorkName();
+  const head=i?rowTitle(rowById(parent)):'위키';
   const col=h('div',{class:'wkcol'+(i?'':' wkroot'),'data-col':i});
   const plus=h('button',{class:'cbtn wkplus','data-pop':'1',title:'새 행 (⌘N) · 인물 · 설정 문서',onclick:()=>popMenu(plus,[{label:'새 행',hint:'⌘N',fn:()=>wkNewRow(parent)},{label:'인물 · 설정 문서…',fn:()=>setTimeout(()=>wkNewEntDoc(plus,parent),0)}])},'＋');
   col.append(h('div',{class:'wkch'},h('button',{class:'tt',title:i?head:'작품 첫 화면',onclick:()=>wkSetPath(p.slice(0,i),{focusCol:Math.max(0,i-1)})},head),h('span',{class:'sp'}),plus));
@@ -362,7 +362,7 @@ function wkBackEl(row){
     ent&&modeOn('tl')?h('div',{},h('b',{},`${wkOwnerName(ent)}${jo(wkOwnerName(ent),'이가')} 나온 화`),eps.length?h('div',{class:'wkeps'},...eps.slice(0,24).map(i=>h('button',{class:'wkep',title:S.episodes[i].title||'',onclick:()=>{UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';UI.scrollEp=i;goMode('tl')}},h('em',{},i+1),S.episodes[i].title||'화'))):h('span',{class:'muted'},'아직 화에 넣은 카드가 없어요')):null);
 }
 function wkCrumb(p,extra){
-  const segs=[h('button',{class:'wkcb',onclick:()=>wkSetPath([])},wkWorkName())];
+  const segs=p.length?[h('button',{class:'wkcb',onclick:()=>wkSetPath([])},wkWorkName())]:[];      // 첫 화면에는 바로 아래 큰 제목이 있어서 경로를 안 적음
   p.forEach((id,j)=>{const r=rowById(id);segs.push(h('i',{},'›'),h('button',{class:'wkcb',onclick:()=>wkSetPath(p.slice(0,j+1))},rowTitle(r)))});
   const key=wkKey(p),on=UI.wkRead===key;
   const rb=h('button',{class:'wkrdbtn'+(on?' on':''),'aria-pressed':on?'true':'false',title:p.length?'이 행과 하위 행 전부를 한 화면에 이어서 읽기':'위키 전체를 한 화면에 이어서 읽기',onclick:()=>{wkFlushNow();UI.wkRead=on?null:key;renderMid()}},icon('book'),'몰아 보기');
@@ -401,7 +401,7 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
   ed.append(wkCrumb([],[h('button',{class:'cbtn',title:'위키 전체를 .md로 내보내기',onclick:()=>exportWikiMd({})},icon('download'))]));
   const doc=h('div',{class:'wkdoc'});
   const plus=h('button',{class:'quiet','data-pop':'1',onclick:()=>wkNewEntDoc(plus,null)},'＋ 인물 · 설정 문서');
-  doc.append(h('div',{class:'wkoh'},h('h2',{class:'wkot'},wkWorkName()),h('span',{class:'wkkind'},'위키')),
+  doc.append(h('div',{class:'wkoh'},h('h2',{class:'wkot'},wkWorkName())),
     h('p',{class:'wksum'},'작품 하나가 뿌리예요. ‘세계관’ · ‘인물’ · ‘세력’ · ‘연표’처럼 묶음을 자유롭게 만들고, 인물 · 설정 문서도 그 안 어디에든 둬요.'),
     h('div',{class:'wkstat'},h('span',{},`행 ${wikiRows().length}개`),memos.length?h('span',{class:'wkmb on'},`정리할 메모 ${memos.length}장`):h('span',{class:'muted'},'정리할 메모 없음'),
       noDoc?h('span',{class:'muted'},`문서가 없는 인물 · 설정 ${noDoc}개`):null,h('span',{class:'wkacts'},plus,h('button',{class:'on',onclick:()=>wkNewRow(null)},'＋ 새 행'))));

@@ -439,7 +439,7 @@ test('터치 화면 보드: 두 손가락으로 벌리면 확대 · 오므리면
     const A=await openDevice(browser,url,sb,{viewport:{width:1180,height:820},hasTouch:true});
     await login(A.page);await appReady(A.page);await skipTour(A.page);
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
-    const box=await p.locator('.bview').boundingBox(),cx=box.x+box.width/2,y=box.y+box.height-120;
+    const box=await p.locator('.bview').boundingBox(),cx=box.x+box.width/2,y=box.y+box.height-68;      // 카드와 도구줄 사이의 빈 곳
     const cdp=await p.context().newCDPSession(p);
     const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,yy,id])=>({x,y:yy,id}))});
     const k=()=>p.evaluate(()=>getView(UI.sel).k);

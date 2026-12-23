@@ -6,7 +6,7 @@ addEventListener('error',e=>logErr('처리 못 한 오류',e.error||e.message));
 addEventListener('unhandledrejection',e=>logErr('처리 못 한 오류 (비동기)',e.reason));
 /* 맥이 아니면(Windows) 화면에 보이는 단축키 표기를 바꿈: ⌘N → Ctrl+N, ⌥ → Alt, ⇧ → Shift */
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
-document.documentElement.classList.toggle('sbar',!IS_MAC);      // 스크롤 막대를 앱에서 그림 (styles/neo.css)
+document.documentElement.classList.toggle('sbar',!IS_MAC);      // 스크롤 막대를 앱에서 그림 (styles/tokens.css)
 const KEYNAME={'⌘':'Ctrl','⌥':'Alt','⇧':'Shift','⌫':'Backspace'};
 const IS_WEB=()=>!!(window.appShell&&appShell.web);
 // 웹: ⌘N(Ctrl+N)은 브라우저가 '새 창'으로 먼저 가져가서 막을 수 없음 → 새 카드 · 새 행은 ⌥N(Alt+N) 으로도 (표기도 ⌥N)

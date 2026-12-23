@@ -15,7 +15,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey){
     if(webKindKey(e)){const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kind=m&&S.kinds.find(x=>x.key===m[1]);if(kind){e.preventDefault();newNoteShortcut(kind.id)}return}
     if(e.altKey)return;
-    {      // ⌘+키: 분류별 새 포스트잇 (⌘1, ⌘2 …)
+    {      // ⌘+키: 분류별 새 카드 (⌘1, ⌘2 …)
       const m=/^(?:Digit|Key)(.)$/.exec(e.code||''),kk=!e.shiftKey&&m&&m[1],kind=kk&&S.kinds.find(x=>x.key===kk);
       if(kind){e.preventDefault();newNoteShortcut(kind.id);return}
     }
@@ -59,7 +59,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 addEventListener('resize',()=>{if(drawerSync()|autoFitSheet()|frAutoLeft()){saveUIP();renderAll()}if(onBoard()){scheduleMM();setTimeout(fitDock,0)}if(lineMode()||UI.mode==='story')applyLayout()});      // 구상: 창 폭에 맞춰 인물 시트 폭을 다시 제한
-// ⌘N: 새 포스트잇 (구상 화면은 마우스가 보드 위에 있으면 그 자리, 아니면 화면 중앙 / 타임라인 화면은 목록에 새 카드)
+// ⌘N: 새 카드 (구상 화면은 마우스가 보드 위에 있으면 그 자리, 아니면 화면 중앙 / 타임라인 화면은 목록에 새 카드)
 let PTR={x:-1,y:-1};document.addEventListener('mousemove',e=>{PTR={x:e.clientX,y:e.clientY}},{passive:true});
 function newNoteShortcut(kindId){
   if($('modal').classList.contains('on'))return;
