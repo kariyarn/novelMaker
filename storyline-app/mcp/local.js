@@ -42,6 +42,10 @@ function workFile(id){
 const source={
   async works(){return library()},
   async load(id){const f=workFile(id);return f?f.o:null},
+  async feedback(kind,id){      // 리포트 · 사용 기록: 로컬 사본 폴더의 feedback/ (동기화로 받은 다른 기기 것도)
+    const d=MIRROR&&path.join(MIRROR,'feedback');if(!d)return [];
+    return ls(d).filter(n=>id?n===`${kind}-${id}.json`:n.startsWith(kind+'-')&&n.endsWith('.json')).map(n=>readJson(path.join(d,n))).filter(Boolean);
+  },
   async propose(id,items,meta){
     if(!INBOX)return {ok:false,message:'제안함 폴더를 모르겠어요 (앱에서 Claude 연결을 다시 해 주세요)'};
     if(!/^[\w-]+$/.test(id))return {ok:false,message:'작품 id 가 이상해요'};

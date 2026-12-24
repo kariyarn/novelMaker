@@ -46,6 +46,7 @@ function fakeSupabase({key='key'}={}){
     if(p==='/rest/v1/sl_versions'){const id=+(u.searchParams.get('id')||'').replace(/^eq\./,'');const v=D.versions.find(x=>x.id===id);return json(200,v?[{content:v.content}]:[])}
     if(p==='/rest/v1/sl_files'){
       if(!u.searchParams.get('path'))return json(200,[...D.files].sort(([a],[b])=>a<b?-1:1).map(([path,f])=>({path,content:f.content,updated_at:f.at})));      // 전체 (tools/cloud-backup.js)
+      const lk=/^like\.(.*)\*$/.exec(u.searchParams.get('path')||'');if(lk)return json(200,[...D.files].filter(([p])=>p.startsWith(lk[1])).map(([,f])=>({content:f.content})));
       const path=(u.searchParams.get('path')||'').replace(/^eq\./,''),sha=(u.searchParams.get('sha')||'').replace(/^eq\./,''),f=D.files.get(path);
       return json(200,f&&(!sha||f.sha===sha)?[{content:f.content,device:f.device,updated_at:f.at}]:[]);
     }

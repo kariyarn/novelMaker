@@ -330,6 +330,7 @@ function renderGraph(m){
   const chk=(cls,label,title,on,fn)=>h('label',{class:'gchk '+cls,title},h('input',{type:'checkbox',checked:on,onchange:e=>fn(e.target.checked)}),label);
   const labChk=chk('grlab','관계 라벨 항상 보기','끄면 선이나 사람을 가리킬 때 · 크게 확대했을 때만 보여요',!!UIP.glabels,v=>{UIP.glabels=v;saveUIP();kick()});
   const campChk=chk('gcamp','진영 나누기','적대 관계는 멀리, 협력 · 신뢰 · 가족 · 호감은 가까이 배치해요',UIP.gcamp!==false,v=>{UIP.gcamp=v;saveUIP();rebuild()});
+  let zoomBox;
   const bar=h('div',{class:'mbar gbar'},h('b',{},'관계망'),
     seg([['global','전체'],['local','로컬']],local?'local':'global',k=>{UIP.gscope=k;saveUIP();renderMid()}),
     local?seg([[1,'1단계'],[2,'2단계'],[3,'3단계']],depth,k=>{UIP.gdepth=+k;saveUIP();renderMid()}):null,
@@ -339,7 +340,7 @@ function renderGraph(m){
     h('label',{class:'muted gstrl',title:'함께 나온 횟수가 이 값 이상인 연결만 반영해요 (포스트잇에 같이 나오면 1회, 같은 화에 같이 쓰이면 0.5회로 셈)'},'함께 나온 횟수',minIn,strLab),
     relSel,labChk,campChk,searchIn,h('span',{class:'sp'}),
     h('span',{class:'seg gzoom'},h('button',{class:'ico',title:'축소 ( − )',onclick:()=>zoomBy(.8)},'−'),h('button',{title:'화면에 맞추기 ( 0 )',onclick:()=>{auto=true;kick()}},icon('frame')),h('button',{class:'ico',title:'확대 ( + )',onclick:()=>zoomBy(1.25)},'＋')));
-  {      // 검색 · 대상 드롭다운 · “보기 옵션” 한 곳 · 확대/축소는 캔버스 오른쪽 위
+  {      // 검색 · 대상 드롭다운 · “보기 옵션” 한 곳 · 확대/축소는 아래 막대 (구상과 같은 자리)
     const kids=[...bar.children],pick=sel=>kids.find(x=>x.matches&&x.matches(sel));
     const typeEl=kids[3+(local?1:0)],zoomEl=pick('.gzoom');      // [제목, 범위, (단계), 배치, 대상, 연결, 횟수, 검색, 빈칸, 확대]
     const optEls=kids.slice(1,3+(local?1:0));
@@ -359,14 +360,14 @@ function renderGraph(m){
     document.addEventListener('pointerdown',off,true);offs.push(()=>document.removeEventListener('pointerdown',off,true));
     bar.textContent='';bar.classList.add('gbar-n');
     bar.append(searchIn,typeEl,relSel,h('span',{class:'gobw'},ob,panel),h('span',{class:'sp'}));
-    if(zoomEl){zoomEl.classList.add('gzoom-n');box.append(zoomEl)}
+    zoomBox=zoomEl;zoomBox.classList.add('gzoom-n');
   }
   wrap.append(bar);
   if(nEp&&S.episodes.some(e=>e.cardIds.some(id=>{const c=cardById(id);return c&&!c.discarded&&eff(c).length}))){      // 아래쪽 바 하나: 재생 · 시점 · 배속 (설명은 툴팁으로) · 화에 인물이 나온 카드가 없으면 재생할 게 없어 숨김
     const spd=sel([1,2,5,10].map(v=>[String(v),'×'+v]),String(speed),v=>{UIP.gspeed=+v;saveUIP();if(GC.playT){clearInterval(GC.playT);GC.playT=0;pb.textContent='▶ 재생'}},'seg2');spd.setAttribute('aria-label','재생 속도');
     pb.classList.add('gplay-n');
-    wrap.append(h('div',{class:'gbar2 gbar2-n'},pb,h('span',{class:'muted',title:'1화부터 어디까지 쌓였는지 · 쌓일수록 가까워져요'},'시점'),tIn,tlab,spd));
-  }
+    wrap.append(h('div',{class:'gbar2 gbar2-n'},pb,h('span',{class:'muted',title:'1화부터 어디까지 쌓였는지 · 쌓일수록 가까워져요'},'시점'),tIn,tlab,spd,zoomBox));
+  }else wrap.append(h('div',{class:'gbar2 gbar2-n gbar2-z'},zoomBox));
   wrap.append(box,info,tip);
   /* ---- 입력 ---- */
   canvas.addEventListener('wheel',e=>{e.preventDefault();

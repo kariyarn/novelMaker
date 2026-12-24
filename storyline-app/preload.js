@@ -24,6 +24,10 @@ contextBridge.exposeInMainWorld('nativeStore',{
   fontRead:id=>ipcRenderer.invoke('store:fontRead',id),      // → '{"name","data"(base64)}' 또는 null
   fontAdd:(id,text)=>ipcRenderer.invoke('store:fontAdd',id,text),
   fontRemove:id=>ipcRenderer.sendSync('store:fontRemove',id),
+  fbIds:()=>ipcRenderer.sendSync('store:fbIds'),      // 리포트 · 사용 기록 (storage/feedback.js)
+  fbRead:id=>ipcRenderer.sendSync('store:fbRead',id),
+  fbWrite:(id,text)=>ipcRenderer.sendSync('store:fbWrite',id,text),
+  capture:()=>ipcRenderer.invoke('app:capture'),      // 지금 큰 창의 모습 → 'data:image/png;base64,…' 또는 null
 });
 // 저장 말고 앱 쪽 기능: 동기화 · 포스트잇 창
 contextBridge.exposeInMainWorld('appShell',{

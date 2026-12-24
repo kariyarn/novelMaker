@@ -4,6 +4,7 @@
 //   작품 목록 · 저장 · 합치기는 앱과 같은 코드 (storage/libraryCore.js · storage/storeCore.js)
 //   자동 백업은 없음: 작품은 서버(클라우드)와 데스크톱 앱 쪽 백업에 남음
 const {createStoreCore,valid,okState,FILES}=require('../storage/storeCore');
+const {createFeedback}=require('../storage/feedback');
 const {createLibraryOps,mergeLibs}=require('../storage/libraryCore');
 
 const DB='storyline-web',OS='kv',JK='storyline-web-pending';
@@ -27,7 +28,7 @@ function openKV(){      // → {mem: Map(전부), put, del, clear, stop, flush}
            그때 아직 안 끝난 것만 localStorage 에 바로(동기) 적어 두고, 다음에 열 때 다시 넣음 — 다 끝나면 지움 */
         const pending=new Map();let closing=false,stopped=false;
         const jWrite=()=>{
-          const all=[...pending].filter(([k])=>!/^(base|font)\//.test(String(k)));      // 동기화 기준 사본 · 글꼴 파일은 크고 다시 받을 수 있으니 빼고
+          const all=[...pending].filter(([k])=>!/^(base|font|fb)\//.test(String(k)));      // 동기화 기준 사본 · 글꼴 파일은 크고 다시 받을 수 있으니 빼고
           const tries=[all,all.filter(([,v])=>v==null||JSON.stringify(v).length<5e5)];
           for(const j of tries){try{if(!j.length){localStorage.removeItem(JK);return}localStorage.setItem(JK,JSON.stringify(j));return}catch(e){}}
           try{localStorage.removeItem(JK)}catch(e){}      // 너무 커서 못 적으면 옛 기록도 남기지 않음 (옛 글로 덮지 않게)
@@ -87,7 +88,12 @@ function createWebStore(kv,{now=Date.now,onChange=()=>{}}={}){
       if(!arr('fonts-gone').includes(id))kv.put('fonts-gone',[...arr('fonts-gone'),id]);return true},
     gone:id=>arr('fonts-gone').includes(id),
   };
-  const core=createStoreCore({library,works,backups,prefs,fonts,removeWork});
+  const feedback=createFeedback({      // 리포트 · 사용 기록: 'fb/<id>'
+    ids:()=>[...kv.mem.keys()].filter(k=>String(k).startsWith('fb/')).map(k=>k.slice(3)),
+    get:id=>{const t=kv.mem.get('fb/'+id);return typeof t==='string'?t:null},
+    put:(id,text)=>{kv.put('fb/'+id,text);if(!id.startsWith('u-'))onChange('feedback');return true},      // 사용 기록만 바뀐 걸로는 올리지 않음 (다음에 같이)
+  });
+  const core=createStoreCore({library,works,backups,prefs,fonts,feedback,removeWork});
   // 화면 코드가 쓰는 창구 (preload.js 의 nativeStore 와 같은 모양)
   const nativeStore={
     load:k=>core.load(k),
@@ -110,6 +116,9 @@ function createWebStore(kv,{now=Date.now,onChange=()=>{}}={}){
     fontRead:async id=>core.fontRead(id),
     fontAdd:async(id,text)=>core.fontWrite(id,text),
     fontRemove:id=>core.fontRemove(id),
+    fbIds:()=>core.feedbackIds(),
+    fbRead:id=>core.feedbackRead(id),
+    fbWrite:(id,text)=>core.feedbackWrite(id,text),
   };
   return {core,nativeStore,okState};
 }

@@ -150,3 +150,16 @@ test('큰 창 크기는 끄고 다시 켜도 그대로', {timeout:120000}, async
     assert.equal(b.width,1234);assert.equal(b.height,777);
   }finally{await close(app)}
 });
+
+test('리포트 단축키: 앱에서는 지금 화면이 찍혀 붙고 · 담으면 파일로 남음', async()=>{
+  const home=newHome(),{app,win,problems}=await launch(home);
+  try{
+    await win.evaluate(()=>{closeModal();goMode('story')});await win.keyboard.press('Control+Shift+B');
+    const im=win.locator('.fbpics.now img');await im.waitFor({timeout:10000});
+    const size=await im.evaluate(e=>[e.naturalWidth,e.naturalHeight]);assert.ok(size[0]>400&&size[1]>300,'찍힌 크기 '+size);
+    assert.equal(await win.evaluate(()=>document.getElementById('modal').style.visibility),'');      // 찍는 동안만 숨김
+    await win.locator('.fbq').fill('단추가 겹쳐요');await win.locator('.fbsave').click();await win.locator('.fbit',{hasText:'단추가 겹쳐요'}).locator('img').waitFor();
+    const got=await win.evaluate(()=>Repo.feedback.ids().map(i=>i[0]).sort().join(''));assert.match(got,/^ir/);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});

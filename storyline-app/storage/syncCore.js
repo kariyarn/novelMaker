@@ -18,6 +18,8 @@
 // bases:{get,set}       (있으면) 마지막으로 맞춘 작품 글 사본: 양쪽에서 고쳤을 때 합치기 기준 (상대가 예전 글을 안 가지고 있어도 되게)
 const LIB='library.json',PREFS='prefs.json';
 const order=p=>p===LIB?0:p===PREFS?1:2;
+const isSide=rel=>/^(fonts|feedback)\//.test(rel);      // 작품과 상관없는 딸린 파일: 서버에만 있어도 받고 · 작품 뒤에 하나씩 올림 (하나가 거절돼도 작품은 막히지 않게)
+const isUse=rel=>rel.startsWith('feedback/u-');      // 사용 기록: 기기마다 자기 파일 · 이것만 바뀐 건 서둘러 받지 않음
 const isWork=rel=>/\/storyline\.json$/.test(rel);
 async function pmap(list,fn,n=6){      // 동시에 n 개씩
   let i=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length)await fn(list[i++])}));
@@ -57,7 +59,7 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
       if(pushOnly){      // 올리기만: 다른 기기가 고친 파일은 받기 전까지 건드리지 않음 (덮어쓰면 그쪽 글이 사라짐) · 취향은 이 기기 것
         if(L==null||!localCh)return;
         if(remoteCh&&Rs&&rel===LIB){store.syncWrite(rel,await blob(Rs,rel));base[rel]=Rs;out[rel]=store.syncRead(rel);return}      // 작품 목록은 합쳐도 잃는 게 없음: 막으면 새 작품이 다른 기기에 영영 안 보임
-        if(remoteCh&&Rs&&rel!==PREFS){res.blocked.push(rel);return}
+        if(remoteCh&&Rs&&rel!==PREFS){if(!isUse(rel))res.blocked.push(rel);return}
         out[rel]=L;return;
       }
       if(remoteCh&&Rs&&(!localCh||L==null)){      // 받기
@@ -75,7 +77,7 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
           let bt=null;if(d.B)try{bt=await baseText(d.B,rel)}catch(e){log('동기화: 지난 버전 받기',e)}      // 마지막으로 맞춘 버전: 누가 무엇을 바꿨는지 가르는 기준
           const m=store.syncConflict(rel,text,bt);
           if(m){res.merged.push(rel);if(m.asks)res.conflicts.push({rel,name:m.name,asks:m.asks})}
-        }
+        }else if(store.syncMerge)store.syncMerge(rel,text);      // 리포트 · 사용 기록
         base[rel]=Rs;out[rel]=store.syncRead(rel);      // 취향 · 보기 상태: 이 기기 것을 올림
         return;
       }
@@ -87,8 +89,8 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
     // 작품 파일: 필요한 것을 한꺼번에 받아 두고 차례로 맞춤
     // 작품 파일 + 글꼴 (글꼴은 서버에만 있는 것도: 다른 기기에서 올린 글꼴을 받음 · 이 기기에서 지운 건 빼고)
     const ign=rel=>!!(store.syncIgnore&&store.syncIgnore(rel));
-    const paths=new Set(store.syncPaths().filter(rel=>rel.startsWith('works/')||rel.startsWith('fonts/')));
-    for(const rel of Object.keys(remoteF))if(rel.startsWith('fonts/'))paths.add(rel);
+    const paths=new Set(store.syncPaths().filter(rel=>rel.startsWith('works/')||isSide(rel)));
+    for(const rel of Object.keys(remoteF))if(isSide(rel))paths.add(rel);
     const ds=[...paths].filter(rel=>!ign(rel)).map(look);
     if(!pushOnly){
       const need=[];
@@ -125,7 +127,7 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
         const R=await backend.remote(cfg,st);
         res.blocked=[];
         const out=await pass(cfg,st,R,res,pushOnly,cache,texts);
-        fontsOut={};for(const rel of Object.keys(out))if(rel.startsWith('fonts/')){fontsOut[rel]=out[rel];delete out[rel]}      // 글꼴은 따로 (아래)
+        fontsOut={};for(const rel of Object.keys(out))if(isSide(rel)){fontsOut[rel]=out[rel];delete out[rel]}      // 글꼴은 따로 (아래)
         if(!Object.keys(out).length){backend.remember(st,R);Rlast=R;break}
         try{
           const rels=Object.keys(out).sort((a,b)=>order(a)-order(b)),sorted={};for(const r of rels)sorted[r]=out[r];
@@ -140,7 +142,7 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
       // 글꼴: 작품을 올린 뒤 하나씩 따로 올림 — 큰 글꼴 하나가 서버에서 거절돼도 작품 동기화는 막히지 않게 (실패한 글꼴은 다음에 다시)
       for(const rel of Object.keys(fontsOut)){
         try{const N=await backend.commit(cfg,Rlast,{[rel]:fontsOut[rel]});backend.remember(st,N);st.files[rel]=N.files[rel];res.pushed.push(rel);Rlast=N}
-        catch(e){log('동기화: 글꼴 올리기 '+rel,e);(res.fontFailed=res.fontFailed||[]).push(rel);if(e.status===409||e.status===422)break}      // 그사이 다른 기기가 올림: 나머지는 다음 바퀴에
+        catch(e){log('동기화: 딸린 파일 올리기 '+rel,e);(res.fontFailed=res.fontFailed||[]).push(rel);if(e.status===409||e.status===422)break}      // 그사이 다른 기기가 올림: 나머지는 다음 바퀴에
       }
       st.last=Date.now();keepBases(st,texts);state.write(st);
     }catch(e){state.write(st);return {...res,ok:false,error:e.message||String(e),status:e.status}}
@@ -157,7 +159,7 @@ function createSyncEngine({store,backend,state,bases=null,log=()=>{},tooNewData=
         const Rs=R.files[rel];if(Rs===(st.files[rel]||null))return false;      // 이미 맞춘 버전
         const L=local.has(rel)?store.syncRead(rel):null;return !(L!=null&&sha(L)===Rs);      // 이미 같은 글
       }).sort();
-      const fonts=Object.keys(R.files).filter(rel=>rel.startsWith('fonts/')&&!local.has(rel)&&R.files[rel]!==(st.files[rel]||null)&&!(store.syncIgnore&&store.syncIgnore(rel)));      // 다른 기기에서 올린 글꼴 (클라우드는 바로 받음)
+      const fonts=Object.keys(R.files).filter(rel=>isSide(rel)&&!isUse(rel)&&(!local.has(rel)||rel.startsWith('feedback/')&&sha(store.syncRead(rel)||'')!==R.files[rel])&&R.files[rel]!==(st.files[rel]||null)&&!(store.syncIgnore&&store.syncIgnore(rel)));      // 다른 기기에서 올린 글꼴 · 적거나 고친 리포트 (클라우드는 바로 받음)
       backend.remember(st,R);      // 상대 목록을 기억해 둠: 그대로면 다음 확인은 요청 하나로 (맞춘 버전은 따로라 받기 전엔 계속 알림)
       st.checked=Date.now();state.write(st);
       if(!pending.length)return {ok:true,pending:[],fonts};

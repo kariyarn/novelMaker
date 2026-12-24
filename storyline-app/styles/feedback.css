@@ -1,0 +1,24 @@
+/* ============ 리포트 · 사용 기록 창 ============ */
+#modal:has(.fbw){z-index:95}      /* 집중 모드 위에도 */
+.fbw{display:flex;flex-direction:column;gap:12px}
+.fbq{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font:inherit;line-height:1.6;padding:10px 12px;border-radius:var(--td-rm);border:1px solid var(--n-line2);background:transparent;color:inherit}
+.fbrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fbrow .sp{flex:1}
+.fbhint{font-size:var(--td-xs)}
+.fbsave{padding-left:18px;padding-right:18px}
+.fbpics{display:flex;gap:8px;flex-wrap:wrap}
+.fbpics:empty{display:none}
+.fbpic{position:relative;display:inline-flex}
+.fbth{padding:0;background:transparent;border-radius:var(--td-rs);overflow:hidden;box-shadow:0 0 0 1px var(--n-line2)}
+.fbth img{display:block;height:84px;max-width:180px;object-fit:cover}
+.fbpx{position:absolute;top:4px;right:4px;background:var(--panel)}
+.fblh{margin-top:8px;padding-top:16px;border-top:1px solid var(--n-line)}
+.fbit{padding:12px 0;border-bottom:1px solid var(--n-line);display:flex;flex-direction:column;gap:8px}
+.fbit:last-child{border-bottom:0}
+.fbt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.fbh{margin:8px 0 0;font-size:var(--td-sm)}
+.fbu{display:grid;grid-template-columns:minmax(120px,40%) 1fr auto;align-items:center;gap:12px;padding:4px 0}
+.fbu i{height:6px;border-radius:3px;width:var(--w);background:color-mix(in srgb,var(--ink) 35%,transparent)}
+.fbu b{font-weight:500;font-variant-numeric:tabular-nums}
+.fbview{background:rgba(0,0,0,.7);cursor:zoom-out}
+.fbview img{max-width:94vw;max-height:92vh;border-radius:var(--td-rm)}

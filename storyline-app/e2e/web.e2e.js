@@ -350,7 +350,7 @@ test('PC: 오른쪽 목록의 포스트잇을 누르면 보드에 있는 카드�
     const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
     const p=A.page;
     await login(p);await appReady(p);await skipTour(p);
-    await p.evaluate(()=>{UIP.pico=true;renderAll()});      // 오른쪽 목록을 작은 포스트잇 아이콘 모양으로 (기본은 글이 보이는 목록)
+    await p.evaluate(()=>{UIP.pico=true;setPoolClosed(false);renderAll()});      // 오른쪽 목록을 작은 포스트잇 아이콘 모양으로 (기본은 글이 보이는 목록)
     const id=await p.evaluate(()=>{const ic=[...document.querySelectorAll('#pool .frico[data-id]')].find(e=>boardMap(UI.sel)[e.dataset.id]);return ic&&ic.dataset.id});
     assert.ok(id,'보드에도 있는 미사용 카드');
     await p.locator(`#pool .frico[data-id="${id}"]`).click();
@@ -1276,6 +1276,7 @@ test('첫 화면: 한 줄 쓰면 첫 포스트잇 · 예시는 비워지고 · �
     assert.deepEqual(await p.evaluate(()=>[S.cards[0].text,S.characters.length,!!S.demo,S.settings.epGoal]),['비가 그친 골목에서 그 애가 우산을 접었다',0,false,5000]);
     await p.locator('#board .kcard,.kcard.board').first().waitFor();
     // 거르기: 단추 하나 → 고르면 무엇을 거르는지 글자로 · ✕ 로 모두 풀기
+    await p.locator('#pool .ctab').click();
     await p.evaluate(()=>setKindFilter(['memo']));
     assert.match(await p.locator('#pool .pfbtn').textContent(),/메모/);
     await p.locator('#pool .pfx').click();
@@ -1386,10 +1387,12 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     await login(A.page);await appReady(A.page);await skipTour(A.page);
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
     await p.locator('.frprof').waitFor();
-    // 오른쪽 목록을 접으면 전체 화면 단추가 안쪽으로 옮겨 와도 시트 펼치기 · 접기와 안 겹침
+    // 오른쪽 목록은 접고 시작 · 접힌 목록 단추가 시트 펼치기와 안 겹침 · 도구줄에는 자주 쓰는 것만
+    assert.equal(await p.evaluate(()=>poolClosed()),true);
+    assert.equal(await p.locator('.bdock button').count(),5);
     for(const closed of [false,true]){
       await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
-      const [f,b]=[await p.locator('.frsht').boundingBox(),await p.locator('.bfull').boundingBox()];
+      const [f,b]=[await p.locator('.frsht').boundingBox(),await p.locator(closed?'#pool .ctab':'#pool .ptog').boundingBox()];
       assert.ok(f.x+f.width<=b.x,`겹침 (목록 ${closed?'접음':'폄'}): ${f.x+f.width} > ${b.x}`);
     }
     // 접기: 이름표만 · 다시 그려도 그대로 · 누르면 펴짐
@@ -1405,7 +1408,7 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     await p.locator('.dk-new').click();assert.equal(await n(),n0+1);await p.keyboard.type('한 번에 놓은 카드');await p.keyboard.press('Control+Enter');
     // 배치: 고른 것이 단추로 남고, 다음부터는 한 번에 · 되돌리기
     const xy=()=>p.evaluate(()=>JSON.stringify(boardCards(UI.sel).map(c=>{const q=boardMap(UI.sel)[c.id];return [c.id,q.x,q.y]}).sort()));
-    await p.locator('.dk-m').last().click();await p.locator('.pop .pi',{hasText:'격자로'}).click();
+    await p.locator('.dk-more').click();await p.locator('.pop .pi',{hasText:'격자로'}).click();
     await p.evaluate(()=>act(()=>{Object.values(boardMap(UI.sel)).forEach((q,i)=>{q.x+=i*37})}));const a=await xy();
     await p.locator('.bdock .dk-b',{hasText:'정리'}).click();assert.notEqual(await xy(),a);
     await p.locator('#toast').getByRole('button').first().click();assert.equal(await xy(),a);
@@ -1423,7 +1426,7 @@ test('한 번에 되는 단추: 이름표는 빈자리에 · 눌러서 고치기
     const p=A.page,tab=t=>p.locator('#top').getByText(t,{exact:true}).click();
     await tab('구상');await p.locator('.frprof').waitFor();await p.waitForTimeout(500);
     // 이름표: 단추 한 번 → 바로 쓰기, 카드 뒤에 숨지 않음
-    await p.locator('.bdock button[title^="이름표 글자"]').click();await p.locator('.blabel.editing').waitFor();
+    await p.locator('.dk-more').click();await p.locator('.pop .pi',{hasText:'이름표 넣기'}).click();await p.locator('.blabel.editing').waitFor();
     await p.keyboard.type('만남 쪽');await p.keyboard.press('Enter');await p.waitForTimeout(500);
     const L=p.locator('.blabel'),bx=await L.boundingBox();
     assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.blabel'),[bx.x+bx.width/2,bx.y+bx.height/2]),'이름표가 가려짐');
@@ -1440,5 +1443,45 @@ test('한 번에 되는 단추: 이름표는 빈자리에 · 눌러서 고치기
     const r=await p.evaluate(()=>{const h=document.querySelector('.tlcol .tlhead'),m=h.querySelector('.epmenu'),a=m.getBoundingClientRect(),b=h.querySelector('.epcnt').getBoundingClientRect();return {o:+getComputedStyle(m).opacity,hit:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top}});
     assert.ok(r.o>.5&&!r.hit,JSON.stringify(r));
     assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('리포트 · 사용 기록: 붙여넣은 이미지까지 서버로 · 다른 기기에서 보이고 끝냄 · 사용 기록에는 작품 내용이 없음 · 집중 모드 위에도 열림', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1400,height:860}}),p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.evaluate(()=>act(()=>{S.characters.push(migrate({characters:[{id:'zz',name:'비밀이름'}],cards:[],episodes:[]}).characters.find(c=>c.id==='zz'))}));
+    await p.locator('#top').getByText('구상',{exact:true}).click();await p.locator('#left .lchip',{hasText:'비밀이름'}).click();
+    await p.locator('.dk-new').click();await p.keyboard.type('비밀내용');await p.keyboard.press('Escape');
+    // 집중 모드에서 단축키 → 그 위에 열림 · Esc 는 리포트 창만 닫음
+    await p.evaluate(()=>zenOpen());await p.locator('#zen').waitFor();await p.keyboard.press('Control+Shift+B');
+    const q=p.locator('.fbq');await q.waitFor();await q.fill('아래 막대가 카드를 가려요');
+    assert.ok(await p.evaluate(()=>{const r=document.querySelector('.fbq').getBoundingClientRect();return document.elementFromPoint(r.x+20,r.y+20).className==='fbq'}),'집중 모드에 가려짐');
+    await p.keyboard.press('Escape');assert.equal(await q.count()&&await p.locator('#modal.on').count(),0);assert.equal(await p.locator('#zen').count(),1);
+    await p.keyboard.press('Control+Shift+B');assert.equal(await q.inputValue(),'아래 막대가 카드를 가려요');      // 적던 글은 남음
+    // 캡처한 이미지 붙여넣기 (큰 그림은 줄여서)
+    await p.evaluate(async()=>{const c=document.createElement('canvas');c.width=2880;c.height=1800;const x=c.getContext('2d');for(let i=0;i<4000;i++){x.fillStyle=`hsl(${i*7%360} 60% 60%)`;x.fillRect(i*37%2880,i*91%1800,60,40)}
+      const b=await new Promise(r=>c.toBlob(r,'image/png')),d=new DataTransfer();d.items.add(new File([b],'a.png',{type:'image/png'}));document.querySelector('.fbq').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+    await p.locator('.fbpics.now .fbpic').waitFor();await p.keyboard.press('Control+Enter');
+    await p.locator('.fbit',{hasText:'아래 막대가'}).locator('img').waitFor();
+    await p.evaluate(async()=>{closeModal();zenClose();fbFlush();await Shell.sync.now()});
+    const files=()=>[...sb.db('u1').files].filter(([k])=>k.startsWith('feedback/')).map(([k,v])=>[k,v.content]);
+    for(let i=0;i<40&&files().length<3;i++)await p.waitForTimeout(250);
+    const fb=files();assert.equal(fb.length,3);
+    const use=fb.filter(([k])=>k.startsWith('feedback/u-')).map(x=>x[1]).join();
+    assert.match(use,/새 카드/);assert.match(use,/인물 · 보드 바꾸기/);assert.doesNotMatch(use,/비밀이름|비밀내용/);
+    for(const [k,v] of fb)assert.ok(v.length<700000,k+' 크기 '+v.length);
+    // 폰: 메뉴에서 열고 · 받은 리포트를 끝냄 → 첫 기기에 반영
+    const B=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true}),m=B.page;
+    await login(m);await appReady(m);await skipTour(m);await m.evaluate(()=>showReports());
+    const it=m.locator('.fbit',{hasText:'아래 막대가'});await it.locator('img').waitFor();
+    assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'폰에서 옆으로 넘침');
+    await it.getByRole('button',{name:'끝냄'}).click();await m.locator('.fblh').getByText('끝난 것 1').waitFor();
+    await m.evaluate(()=>Shell.sync.now());await p.evaluate(()=>Shell.sync.now());await p.evaluate(()=>showReports());await p.locator('.fblh').getByText('끝난 것 1').waitFor();
+    assert.deepEqual(A.problems,[]);assert.deepEqual(B.problems,[]);
   }finally{await browser.close();srv.close()}
 });

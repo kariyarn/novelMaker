@@ -63,6 +63,11 @@ function remoteSource(token){
       const t=await file(`works/${id}/storyline.json`);
       try{const o=t?JSON.parse(t):null;return o&&Array.isArray(o.characters)&&Array.isArray(o.cards)?o:null}catch(e){return null}
     },
+    async feedback(kind,id){      // 리포트 · 사용 기록: sl_files 의 feedback/<머리글자>-<id>.json
+      const q=id?'eq.'+encodeURIComponent(`feedback/${kind}-${id}.json`):'like.'+encodeURIComponent(`feedback/${kind}-*`);
+      const rows=await sb('GET',`/rest/v1/sl_files?select=content&path=${q}`,{token});
+      return (Array.isArray(rows)?rows:[]).map(r=>{try{return JSON.parse(r.content)}catch(e){return null}}).filter(Boolean);
+    },
     async propose(id,items,meta){
       try{await sb('POST','/rest/v1/sl_inbox',{token,body:{work:id,reason:(meta&&meta.reason)||'',items},form:'return=minimal'})}
       catch(e){

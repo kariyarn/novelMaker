@@ -229,6 +229,11 @@ app.whenReady().then(()=>{
   ipcMain.handle('store:fontRead',(e,id)=>store.fontRead(String(id)));
   ipcMain.handle('store:fontAdd',(e,id,text)=>{const ok=store.fontWrite(String(id),String(text));if(ok)syncSoon();return ok});
   ipcMain.on('store:fontRemove',(e,id)=>{e.returnValue=store.fontRemove(String(id))});
+  // 리포트 · 사용 기록 (앱 개선용): 리포트는 바로 올리고, 사용 기록은 다음 동기화에 같이
+  ipcMain.on('store:fbIds',e=>{e.returnValue=store.feedbackIds()});
+  ipcMain.on('store:fbRead',(e,id)=>{e.returnValue=store.feedbackRead(String(id))});
+  ipcMain.on('store:fbWrite',(e,id,text)=>{const ok=store.feedbackWrite(String(id),String(text));if(ok&&!String(id).startsWith('u-'))syncSoon();e.returnValue=ok});
+  ipcMain.handle('app:capture',async()=>{try{return win&&!win.isDestroyed()?(await win.webContents.capturePage()).toDataURL():null}catch(e){logError('화면 찍기',e);return null}});
   /* 동기화 */
   ipcMain.on('sync:cloudInfo',e=>{const u=cloud.user();e.returnValue={user:u,last:u?cloudSync.lastSync():0,device:readJson(CLOUD_CFG(),{}).device||'',host:os.hostname(),secure:safeStorage.isEncryptionAvailable()}});
   ipcMain.handle('sync:cloudSignIn',async(e,email,pw,device)=>{

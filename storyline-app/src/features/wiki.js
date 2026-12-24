@@ -225,7 +225,6 @@ function wkCol(p,i){
   if(!kids.length&&(i||wikiRows().length))list.append(h('div',{class:'wkempty'},i?'아직 하위 행이 없어요.':'아직 행이 없어요.',h('br'),i?'＋ 를 누르거나 메모를 여기로 끌어 놓아요.':'＋ 로 ‘세계관’ · ‘인물’ 같은 묶음을 만들거나 오른쪽 메모를 끌어 놓아요.'));
   wkDropOn(list,{parent,end:true});
   col.append(list);
-  if(!i)col.append(h('div',{class:'wkcf'},h('span',{class:'wkcfi'},h('span',{class:'fm'},'✎'),' 메모에서 만든 행'),h('span',{class:'wkcfi'},h('span',{class:'wkdot',style:'--c:var(--acc)'}),' 인물 · 설정 문서'),wikiRows().some(wkAi)?h('span',{class:'wkcfi'},h('span',{class:'wkai'},'✦'),' Claude 제안'):null));
   return col;
 }
 function wkRowEl(r,p,i){
@@ -402,15 +401,14 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
   const doc=h('div',{class:'wkdoc'});
   const plus=h('button',{class:'quiet','data-pop':'1',onclick:()=>wkNewEntDoc(plus,null)},'＋ 인물 · 설정 문서');
   doc.append(h('div',{class:'wkoh'},h('h2',{class:'wkot'},wkWorkName())),
-    h('p',{class:'wksum'},'작품 하나가 뿌리예요. ‘세계관’ · ‘인물’ · ‘세력’ · ‘연표’처럼 묶음을 자유롭게 만들고, 인물 · 설정 문서도 그 안 어디에든 둬요.'),
-    h('div',{class:'wkstat'},h('span',{},`행 ${wikiRows().length}개`),memos.length?h('span',{class:'wkmb on'},`정리할 메모 ${memos.length}장`):h('span',{class:'muted'},'정리할 메모 없음'),
+    h('div',{class:'wkstat'},h('span',{},`행 ${wikiRows().length}개`),memos.length?h('span',{},`정리할 메모 ${memos.length}장`):h('span',{class:'muted'},'정리할 메모 없음'),
       noDoc?h('span',{class:'muted'},`문서가 없는 인물 · 설정 ${noDoc}개`):null,h('span',{class:'wkacts'},plus,h('button',{class:'on',onclick:()=>wkNewRow(null)},'＋ 새 행'))));
   {const pb=wkPlanBar();if(pb)doc.append(pb)}      // Claude 위키 정리안 (features/wikiPlan.js)
   const grid=h('div',{class:'wkcards'});
   rows.forEach(r=>{const t=wkText(r.body),n=rowDesc(r.id).length;
     grid.append(h('button',{class:'wkcard'+(wkAi(r)?' byai':''),onclick:()=>wkSetPath([r.id])},h('b',{},r.ent?wkOwnerIc(r.ent):null,r.ent?' ':null,r.from?h('span',{class:'fm'},'✎ '):null,rowTitle(r),wkAiTag(r,true)),
       t?h('span',{class:'s'},t.slice(0,90)):(n?h('span',{class:'s'},rowKids(r.id).slice(0,5).map(rowTitle).join(' · ')):h('span',{class:'s muted'},'비어 있음')),n?h('small',{},`하위 행 ${n}개`):null))});
-  if(!rows.length)grid.append(h('div',{class:'wkempty big'},'아직 행이 없어요. ＋ 새 행으로 ‘세계관’ 같은 묶음을 만들거나, 오른쪽 메모의 ‘위키로 ▸’를 눌러요.'));
+  if(!rows.length)grid.append(h('div',{class:'wkempty big'},'‘세계관’ · ‘인물’ · ‘연표’처럼 묶음을 만들거나, 오른쪽 메모의 ‘위키로 ▸’를 눌러 시작해요.'));
   doc.append(grid);ed.append(doc);
 }
 function wkEditor(ed,r,p){
@@ -577,7 +575,7 @@ function renderWikiPool(p){
   all.slice(0,UI.wpLimit||120).forEach(c=>list.append(wkMemoEl(c)));
   if(all.length>(UI.wpLimit||120))list.append(h('button',{class:'quiet morebtn',onclick:()=>{UI.wpLimit=(UI.wpLimit||120)+200;renderPool()}},`＋ ${all.length-(UI.wpLimit||120)}장 더 보기`));
   if(!all.length)list.append(h('div',{class:'empty'},own?'이 인물 · 설정의 메모는 다 정리했어요.':(S.cards.some(c=>isWikiKind(c.kind))?'메모를 다 정리했어요.':'위에 메모를 한 줄씩 적어 보세요. 구상 보드에서 붙인 메모도 여기 모여요.')));
-  p.append(list,h('div',{class:'wkpfoot'},'보고 있는 문서나 왼쪽 열의 행에 끌어 놓으면 그 안으로 · ⌘ 클릭으로 여러 장 골라 한 행으로'));
+  p.append(list);if(all.length&&!wikiRows().some(r=>r.from))p.append(h('div',{class:'wkpfoot'},'보고 있는 문서나 왼쪽 열의 행에 끌어 놓으면 그 안으로 · ⌘ 클릭으로 여러 장 골라 한 행으로'));
 }
 /* 메모를 그 자리에서 고치기: 글 칸이 입력칸으로 바뀜 · Enter 줄바꿈 · ⌘Enter 나 바깥을 누르면 저장 · Esc 는 고치기 전으로 */
 function wkMemoEdit(el,c){

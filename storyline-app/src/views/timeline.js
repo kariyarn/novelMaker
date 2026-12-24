@@ -183,16 +183,19 @@ function renderTimeline(m){
     const s=sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
     s.setAttribute('aria-label','보여 줄 화 범위');return s;
   };
-  m.append(h('div',{class:'mbar'},
+  const more=h('button',{class:'cbtn tlmore','data-pop':'1',title:'더 보기 — 분류 · 칸 폭 · 내보내기','aria-label':'더 보기',onclick:()=>popMenu(more,[
+    {label:'보이는 분류 고르기…',fn:()=>setTimeout(()=>popMenu(more,kindFilterItems),0)},
+    ...(mode==='kanban'?[{title:'칸 폭'},{node:h('div',{class:'frvrow'},h('input',{'aria-label':'칸 폭',type:'range',min:200,max:480,step:10,value:UIP.tlw||250,oninput:e=>{UIP.tlw=+e.target.value;applyLayout()},onchange:saveUIP}))}]:[]),
+    'sep',{label:'원고 내보내기…',fn:()=>showManuscriptExport()}])},icon('more'));
+  m.append(h('div',{class:'mbar'},...[
     tabs([['kanban','칸반'],['line','한 줄'],simpleOn()?null:['matrix','등장표'],noShelf?null:['shelf','보관']].filter(Boolean),mode,k=>{UIP.tlMode=k;saveUIP();renderAll()}),
     h('span',{class:'sp'}),
     kindFilterBtn(),
     ...(mode==='line'?frLineBar():[]),
     ...(mode==='matrix'?[h('span',{class:'muted'},'표시'),seg([['c','인물만'],['cs','인물 + 설정']],UIP.mxSet?'cs':'c',k=>{UIP.mxSet=k==='cs';saveUIP();renderAll()})]:(()=>{const tc=UI.tlChar!=='all'&&charById(UI.tlChar);if(UI.tlChar!=='all'&&!tc)UI.tlChar='all';return tc?[chip('인물: '+tc.name+'  ✕',true,()=>{UI.tlChar='all';renderAll()},tc.color)]:[]})()),
     tlRangeSel(),
-    mode==='kanban'?h('label',{class:'frwctl',title:'화 칸 너비'},'칸 폭',h('input',{type:'range',min:200,max:480,step:10,value:UIP.tlw||250,oninput:e=>{UIP.tlw=+e.target.value;applyLayout()},onchange:saveUIP})):null,
-    h('button',{class:'quiet',title:'원고 .txt로 내보내기 (전체 · 몇 화부터 몇 화까지)',onclick:()=>showManuscriptExport()},icon('download'),'내보내기'),
-    h('button',{class:'quiet',onclick:()=>addEpisode()},icon('plus'),'화')));
+    more,
+    h('button',{class:'on',title:'새 화',onclick:()=>addEpisode()},icon('plus'),'화')].filter(Boolean)));
   if(mode==='matrix')return renderMatrix(m,lo,hi);
   if(mode==='shelf')return renderShelf(m);
   const shown=()=>true;      // 전체 보기는 말 그대로 전체 (왼쪽 목록에서 접은 묶음과 상관없음)

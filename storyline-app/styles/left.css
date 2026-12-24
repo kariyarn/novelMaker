@@ -193,11 +193,9 @@ textarea.autofit{field-sizing:content}
 .gpill{pointer-events:auto;position:absolute;top:8px;left:12px;font-size:.82em;padding:2px 11px;border-radius:99px;background:var(--panel);color:var(--sub);box-shadow:var(--shadow);border:.5px solid var(--line)}
 .gpill:hover{color:var(--acc)}
 .crow.emp .cn{opacity:.55}
-.fold .ftb{opacity:0;padding:0 6px;color:var(--sub)}
 .phead .cbtn{padding:0 4px;flex:none}
 .cbtn:hover{background:var(--fill);color:var(--ink)}
 .shhead .shfold{padding:0 4px;color:var(--sub)}
-.fold:hover .ftb,.fold.tview .ftb{opacity:1}
 
 /* 화 머리 단추(복사 · 메뉴 · 지우기): 늘 보이게, 제목 옆 제자리에 */
 .tlhead :is(.tlcopy,.epmenu,.x){flex:none;align-self:center;padding:0 4px;color:var(--sub);opacity:.75;background:transparent}
@@ -254,8 +252,7 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 .lsh small,.lchip small,.crow small,.fold small{font-size:.84em}
 .lbh small{order:1;margin-left:auto;padding-left:6px}
 .lbh small,.lsh small{color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums}
-.lbh .cbtn,.lsh .cbtn,.lbh .cslot{width:26px;padding:0;flex:none;margin:0}
-.lbh .cslot{height:24px;min-width:0;min-height:0;display:inline-flex;align-items:center;justify-content:center}
+.lbh .cbtn,.lsh .cbtn{width:26px;padding:0;flex:none;margin:0}
 .lbh .sp,.lsh .sp{flex:1}
 
 /* 아이콘은 그 줄에 마우스를 올렸을 때만 (판 전체에 올렸을 때 위아래 줄 아이콘이 한꺼번에 나와 어지럽지 않게) */
@@ -287,9 +284,8 @@ body.drawer #left{left:0;width:var(--lw)}
 #left .ltext .lchip .cn{font-family:var(--fr-story);font-size:14px}
 #left :is(.lbh,.lsh) .cbtn{opacity:0;transition:opacity .15s}
 #left .lboard>.lbh>b{order:-3}
-#left .lboard>.lbh :is(.cbtn:not(.add),.cslot){order:-1}
+#left .lboard>.lbh .cbtn:not(.add){order:-1}
 #left .lboard>.lbh .sp{order:-2}
-#left .lboard>.lbh .cbtn.add{opacity:.65}      /* 새 인물 · 새 설정 노트: 이미 여러 명 있어도 만들 곳이 늘 보이게 */
 #left :is(.lbh,.lsh):hover .cbtn,#left :is(.lbh,.lsh) .cbtn:focus-visible{opacity:.8}
 #left .lsh .fn{font-size:11.5px;color:var(--sub)}
 .bcnt .useg{margin-left:8px}
@@ -315,5 +311,6 @@ body:not(.full) #app.m-story:has(#left.cl) #sheet:not(.cl){margin-left:8px}
 #left .ltext .lchip.act{background:var(--n-on)}
 #left .ltext .lchip.act .cn{font-weight:700;color:var(--ink)}
 #left .ltext .lchip.act .cn::after{content:none}
-input.lfind{background:var(--n-hov)}
+input.lfind{background:transparent;border-color:var(--n-line)}
+#left:not(:hover) .lmenu:not(:focus-visible){opacity:0}
 .lboard:is(.lwork,.lnone):hover{border-radius:8px}

@@ -142,6 +142,7 @@ function initWork(opts){      // 현재 작품(저장소 기준)의 데이터를
   let ui={};
   try{const t=Repo.read(UKEY).text;if(t)ui=JSON.parse(t)||{}}catch(e){}
   UIP=ui;
+  if(!UIP.tidyV){UIP.tidyV=1;for(const o of [UIP.pc,UIP.drw&&UIP.drw.pc])if(o)delete o.story}      // 구상 오른쪽 목록은 접고 시작 (예전에 펴 둔 기기도 한 번만 · 다시 펴면 그대로 기억)
   const P=readPrefs();
   if(P){Object.assign(S.settings,pick(P.settings,GLOBAL_SET));Object.assign(UIP,pick(P.ui,GLOBAL_UI))}
   if(!S.settings.patv){if(S.settings.boardPat==='dot')S.settings.boardPat='plain';S.settings.patv=1}      // 점무늬가 기본이던 때의 값은 한 번만 민무늬로 (그 뒤에 직접 고른 점무늬는 그대로)

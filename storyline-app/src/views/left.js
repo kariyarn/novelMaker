@@ -145,8 +145,8 @@ let FCT=0;if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(FCT);FCT
 function renderLeft0(p){
   if(UIP.cl.left&&UI.peek!=='left'){p.append(h('button',{class:'ctab ctab-l',onmouseenter:()=>peekSoon('left'),onfocus:()=>startPeek('left',true),title:UI.mode==='tl'?'화 목록 펴기':'인물 · 설정 목록 펴기',onclick:()=>toggleCl('left')},icon(UI.mode==='tl'?'list':'sheet')));return}
   if(UI.mode==='tl')return renderEpisodeList(p);
-  const addBtn=h('button',{class:'cbtn','data-pop':'1',title:'더 보기',onclick:()=>popMenu(addBtn,[{label:'설정 표로 보기',fn:()=>openFolderTable()},'sep',{label:'모든 폴더 펴기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=false});saveUIP();renderLeft()}},{label:'모든 폴더 접기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=true});saveUIP();renderLeft()}}])},'⋯');
-  p.append(h('div',{class:'phead'},h('b',{title:'인물 · 설정'},'인물 · 설정'),h('span',{class:'sp'}),h('button',{class:'cbtn',title:'설정 표로 한눈에 보기',onclick:()=>openFolderTable()},'▦'),addBtn,ptog('left')));
+  const addBtn=h('button',{class:'cbtn lmenu','data-pop':'1',title:'더 보기',onclick:()=>popMenu(addBtn,[{label:'설정 표로 보기',fn:()=>openFolderTable()},'sep',{label:'모든 폴더 펴기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=false});saveUIP();renderLeft()}},{label:'모든 폴더 접기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=true});saveUIP();renderLeft()}}])},'⋯');
+  p.append(h('div',{class:'phead'},h('b',{title:'인물 · 설정'},'인물 · 설정'),h('span',{class:'sp'}),addBtn,ptog('left')));
   const q=nameKey(UI.lq||'');
   const find=h('input',{class:'lfind',placeholder:'이름으로 찾기',value:UI.lq||'',oninput:e=>{UI.lq=e.target.value;clearTimeout(renderLeft.t);renderLeft.t=setTimeout(()=>{const pos=e.target.selectionStart;renderLeft();const i=document.querySelector('#left .lfind');if(i){i.focus();i.setSelectionRange(pos,pos)}},180)}});
   p.append(h('div',{class:'lfwrap'},find));
@@ -184,8 +184,7 @@ function renderLeft0(p){
     const head=h('div',{class:'lsh'+(UI.folderView===f.id?' tview':''),'data-fid':f.id,draggable:!f.builtin,title:open?'눌러서 접기':'눌러서 펴기'},
       h('span',{class:'car'},open?'▾':'▸'),fic,h('span',{class:'fn'},f.name),h('small',{},folderCount(f.id)),h('span',{class:'sp'}),
       h('button',{class:'cbtn mk',title:isSetF(f)?'이 폴더에 새 설정 노트':'이 폴더에 새 인물',onclick:ev=>{ev.stopPropagation();addEntity(isSetF(f)?'setting':'char',f.id)}},icon('noteplus')),
-      h('button',{class:'cbtn mk',title:'이 폴더 안에 새 폴더',onclick:ev=>{ev.stopPropagation();addFolder(f.id)}},icon('folderplus')),
-      h('button',{class:'cbtn ftb',title:'표로 보기',onclick:ev=>{ev.stopPropagation();openFolderTable(f.id)}},'▦'),mb);
+      mb);
     head.addEventListener('click',()=>{if(q)return;UIP.fo[f.id]=open;saveUIP();renderLeft()});
     if(!f.builtin)head.addEventListener('dblclick',e=>{e.stopPropagation();renameFolder(f)});
     head.addEventListener('dragstart',e=>{if(f.builtin){e.preventDefault();return}DRAGF=f.id;DRAGE=null;e.dataTransfer.setData('text/plain',f.id);e.dataTransfer.effectAllowed='move';setTimeout(()=>dragOn(true),0)});
@@ -214,8 +213,6 @@ function renderLeft0(p){
   const nChars=S.characters.filter(c=>c.kind!=='setting').length;
   if(!q||rootChars.length||rootFolders.length)wrap.append(board('__chars','인물',nChars,[
       h('button',{class:'cbtn mk add',title:'새 인물',onclick:stop(()=>addEntity('char'))},icon('noteplus')),
-      h('button',{class:'cbtn mk',title:'새 폴더',onclick:stop(()=>addFolder())},icon('folderplus')),
-      h('span',{class:'cslot'}),      // 표 보기 자리 (아이콘 열 맞춤)
       (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'인물 메뉴',onclick:stop(()=>popMenu(mb,[
         {label:'새 인물',fn:()=>addEntity('char')},{label:'새 폴더',fn:()=>addFolder()},'sep',
         {label:'인물 폴더 모두 펴기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),true)},{label:'인물 폴더 모두 접기',fn:()=>setFoldersOpen(childFolders(null).filter(f=>!f.builtin),false)}]))},'⋯');return mb})()],
@@ -226,8 +223,6 @@ function renderLeft0(p){
   if(sf&&hasMatch(sf)){const items=entsIn(sf.id),subs=childFolders(sf.id).filter(hasMatch);
     wrap.append(board('f_setting',(sf.icon?sf.icon+' ':'')+sf.name,folderCount(sf.id),[
         h('button',{class:'cbtn mk add',title:'새 설정 노트',onclick:stop(()=>addEntity('setting',sf.id))},icon('noteplus')),
-        h('button',{class:'cbtn mk',title:'새 폴더',onclick:stop(()=>addFolder(sf.id))},icon('folderplus')),
-        h('button',{class:'cbtn',title:'표로 보기',onclick:stop(()=>openFolderTable(sf.id))},'▦'),
         (()=>{const mb=h('button',{class:'cbtn','data-pop':'1',title:'폴더 메뉴',onclick:stop(()=>folderMenu(sf,mb))},'⋯');return mb})()],
       ()=>[items.length?h('div',{class:'lchips'},...items.map(chip)):(!subs.length?q?h('div',{class:'fhint'},'일치하는 항목이 없어요'):h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('setting',sf.id))},icon('plus'),'새 설정 노트'):null),...subs.map(f=>sub(f,1)),(items.length||subs.length)&&!q?h('button',{class:'fadd lmore',onclick:stop(()=>addEntity('setting',sf.id))},icon('plus'),'새 설정 노트'):null].filter(Boolean),
       ()=>{if(DRAGE){const c=charById(DRAGE);DRAGE=null;dragOn(false);if(c)act(()=>{c.folder=sf.id})}else if(DRAGF){const id=DRAGF;DRAGF=null;dragOn(false);moveFolder(id,sf.id)}}))}
