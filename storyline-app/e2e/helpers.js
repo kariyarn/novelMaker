@@ -8,16 +8,17 @@ const electronPath=require('electron');      // node 에서 require 하면 Elect
 // 설치본에 들어가는 것과 똑같이 묶은 앱으로 확인 (tools/bundle.js). E2E_SRC=1 이면 묶지 않은 원래 코드로
 const ROOT=path.join(__dirname,'..');
 function shipped(){const d=stage(fs.mkdtempSync(path.join(os.tmpdir(),'storyline-app-')));fs.copyFileSync(path.join(ROOT,'launcher.js'),path.join(d,'launcher.js'));process.on('exit',()=>fs.rmSync(d,{recursive:true,force:true}));return d}
-const APP=process.env.E2E_SRC?ROOT:shipped();
+const EXE=process.env.E2E_EXE||'';      // 다 만든 앱(설치된 윈도우 앱 · 맥 앱)의 실행 파일: 이걸 주면 묶은 코드 대신 진짜 앱을 켬 (CI 의 windows · mac 작업)
+const APP=EXE?'':process.env.E2E_SRC?ROOT:shipped();
 const newHome=()=>fs.mkdtempSync(path.join(os.tmpdir(),'storyline-e2e-'));
 
 // home 이 같으면 같은 작품 · 설정으로 다시 켬 (끄고 다시 켜도 남아 있는지 볼 때)
 async function launch(home,extraEnv={}){
   const env={...process.env,STORYLINE_DATA_DIR:path.join(home,'data'),STORYLINE_USER_DATA:path.join(home,'user'),...extraEnv};
   delete env.ELECTRON_RUN_AS_NODE;
-  const args=[APP];
+  const args=EXE?[]:[APP];
   if(process.platform==='linux')args.push('--no-sandbox');      // CI(리눅스)의 Chromium 프로세스 샌드박스 제한 피하기 (화면 sandbox 옵션과는 별개)
-  const app=await _electron.launch({executablePath:electronPath,args,env,timeout:60000});
+  const app=await _electron.launch({executablePath:EXE||electronPath,args,env,timeout:60000});
   const win=await app.firstWindow();
   const problems=[];      // 화면 오류 · CSP 위반 모음
   win.on('console',m=>{if(m.type()==='error')problems.push(m.text())});

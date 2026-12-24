@@ -1,6 +1,7 @@
 // 진짜 앱을 켜서 핵심 흐름을 확인 (npm run test:e2e · 리눅스에선 xvfb-run 으로)
 const test=require('node:test');
 const assert=require('node:assert');
+const fs=require('fs'),path=require('path');
 const {launch,newHome,waitSaved,close}=require('./helpers');
 
 test('켜기: 예시 작품이 뜨고 화면 오류 · CSP 위반이 없음', async()=>{
@@ -30,7 +31,7 @@ test('새 메모를 쓰면 끄고 다시 켜도 남아 있음', async()=>{
   let {app,win,problems}=await launch(home);
   try{
     await win.getByRole('button',{name:'구상',exact:true}).first().click();
-    await win.keyboard.press('Control+N');
+    await win.keyboard.press('ControlOrMeta+N');
     const box=win.locator('textarea:focus, [contenteditable="true"]:focus');
     await box.waitFor({timeout:5000});
     await win.keyboard.type(text);
@@ -58,7 +59,7 @@ test('타임라인에서 ⌘N: 오른쪽 목록에 새 메모가 생기고 쓴 �
   try{
     for(const [pu,pq] of [['unused',''],['used','없는 말']]){
       await win.evaluate(([pu,pq])=>{UI.mode='tl';UI.pused=pu;UI.pq=pq;renderAll()},[pu,pq]);
-      await win.keyboard.press('Control+N');
+      await win.keyboard.press('ControlOrMeta+N');
       await win.locator('#pool textarea:focus').waitFor({timeout:5000});
       await win.waitForTimeout(400);      // 목록 배치가 한 번 더 돌아도 쓰기가 풀리면 안 됨
       const text='타임라인 새 메모 '+pu;
@@ -113,13 +114,12 @@ test('메모를 위키로 보내고 다시 메모로 되돌리기', async()=>{
 });
 
 test('더 새 앱이 고친 작품은 읽기만: 알림 띠가 뜨고 고쳐도 파일은 그대로', async()=>{
-  const fs=require('fs'),path=require('path');
   const {DATA_VERSION}=require('../storage/dataVersion');
   const home=newHome();
   let {app,win}=await launch(home),file;
   try{
     await win.getByRole('button',{name:'구상',exact:true}).first().click();
-    await win.keyboard.press('Control+N');await win.keyboard.type('파일을 만들기 위한 메모');await win.keyboard.press('Escape');
+    await win.keyboard.press('ControlOrMeta+N');await win.keyboard.type('파일을 만들기 위한 메모');await win.keyboard.press('Escape');
     await waitSaved(win);
     file=path.join(home,'data','main','works',await win.evaluate(()=>LIB.current),'storyline.json');
   }finally{await close(app)}
@@ -131,7 +131,7 @@ test('더 새 앱이 고친 작품은 읽기만: 알림 띠가 뜨고 고쳐도 
   try{
     assert.equal(await win.evaluate(()=>UI.tooNew),true);
     await win.locator('#banner').getByText('더 새 버전의 앱에서 고쳤어요').waitFor({timeout:5000});
-    await win.keyboard.press('Control+N');await win.keyboard.type('저장되면 안 되는 메모');await win.keyboard.press('Escape');
+    await win.keyboard.press('ControlOrMeta+N');await win.keyboard.type('저장되면 안 되는 메모');await win.keyboard.press('Escape');
     await win.waitForTimeout(1500);
   }finally{await close(app)}
   assert.equal(fs.readFileSync(file,'utf8'),newer,'더 새 데이터 파일은 그대로여야 함');
@@ -154,12 +154,34 @@ test('큰 창 크기는 끄고 다시 켜도 그대로', {timeout:120000}, async
 test('리포트 단축키: 앱에서는 지금 화면이 찍혀 붙고 · 담으면 파일로 남음', async()=>{
   const home=newHome(),{app,win,problems}=await launch(home);
   try{
-    await win.evaluate(()=>{closeModal();goMode('story')});await win.keyboard.press('Control+Shift+B');
+    await win.evaluate(()=>{closeModal();goMode('story')});await win.keyboard.press('ControlOrMeta+Shift+B');
     const im=win.locator('.fbpics.now img');await im.waitFor({timeout:10000});
     const size=await im.evaluate(e=>[e.naturalWidth,e.naturalHeight]);assert.ok(size[0]>400&&size[1]>300,'찍힌 크기 '+size);
     assert.equal(await win.evaluate(()=>document.getElementById('modal').style.visibility),'');      // 찍는 동안만 숨김
     await win.locator('.fbq').fill('단추가 겹쳐요');await win.locator('.fbsave').click();await win.locator('.fbit',{hasText:'단추가 겹쳐요'}).locator('img').waitFor();
     const got=await win.evaluate(()=>Repo.feedback.ids().map(i=>i[0]).sort().join(''));assert.match(got,/^ir/);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('두 가지 창 크기에서 모든 탭: 오류 없음 · 창 밖으로 나간 단추 없음 · 찾기와 설정이 열림', {timeout:120000}, async()=>{
+  const {app,win,problems}=await launch(newHome()),shots=process.env.E2E_SHOTS;
+  if(shots)fs.mkdirSync(shots,{recursive:true});
+  const shot=async n=>{if(shots)await win.screenshot({path:path.join(shots,n+'.png')})};      // CI 에서 사람이 볼 수 있게 (윈도우 · 맥 글꼴로 그려진 모습)
+  try{
+    for(const [w,h] of [[1400,900],[1100,700]]){
+      await app.evaluate(({BrowserWindow},[width,height])=>BrowserWindow.getAllWindows().find(x=>x.isVisible()).setBounds({x:0,y:0,width,height}),[w,h]);
+      await win.waitForTimeout(500);
+      for(const [k,n] of [['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']]){
+        await win.getByRole('button',{name:n,exact:true}).first().click();await win.waitForTimeout(500);
+        assert.equal(await win.evaluate(()=>UI.mode),k);
+        const out=await win.evaluate(()=>[...document.querySelectorAll('#top button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.left<-1||r.right>innerWidth+1)}).map(b=>b.title||b.textContent));
+        assert.deepEqual(out,[],`${w}px ${n}: 창 밖으로 나간 단추`);
+        await shot(`${w}-${k}`);
+      }
+    }
+    await win.keyboard.press('ControlOrMeta+F');await win.locator('.spotin').waitFor({timeout:5000});await win.keyboard.press('Escape');
+    await win.keyboard.press('ControlOrMeta+,');await win.locator('#modal.on').waitFor({timeout:5000});await shot('settings');await win.keyboard.press('Escape');
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });

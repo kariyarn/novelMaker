@@ -45,6 +45,21 @@ jobs:
           name: windows-setup
           path: storyline-app/dist/*.exe
           if-no-files-found: error
+      - name: 설치해서 켜 보기 (설치 파일을 실제로 깔고 그 앱으로 핵심 흐름 확인)
+        timeout-minutes: 12
+        shell: pwsh
+        env: {E2E_SHOTS: shots}
+        run: |
+          Start-Process -Wait dist/storyline-windows-setup.exe -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter *.exe | Where-Object { $_.Name -notmatch 'ninstall|elevate' } | Select-Object -First 1
+          if (-not $exe) { throw '설치된 앱을 찾지 못했어요' }
+          Get-Process | Where-Object { $_.Path -eq $exe.FullName } | Stop-Process -Force
+          $env:E2E_EXE = $exe.FullName
+          node --test --test-concurrency=1 e2e/app.e2e.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: check-windows, path: storyline-app/shots, if-no-files-found: ignore}
   mac:
     needs: test
     runs-on: macos-latest
@@ -62,6 +77,15 @@ jobs:
           name: mac-app
           path: storyline-app/dist/storyline-mac-arm64.zip
           if-no-files-found: error
+      - name: 압축을 풀어 켜 보기 (올릴 zip 그대로 풀어서 핵심 흐름 확인)
+        timeout-minutes: 12
+        env: {E2E_SHOTS: shots}
+        run: |
+          mkdir -p "$RUNNER_TEMP/try" && ditto -x -k dist/storyline-mac-arm64.zip "$RUNNER_TEMP/try"
+          E2E_EXE="$RUNNER_TEMP/try/캐릭터 스토리라인.app/Contents/MacOS/Electron" node --test --test-concurrency=1 e2e/app.e2e.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: check-mac, path: storyline-app/shots, if-no-files-found: ignore}
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [windows, mac, e2e]
