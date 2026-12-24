@@ -139,18 +139,20 @@ test('더 새 앱이 고친 작품은 읽기만: 알림 띠가 뜨고 고쳐도 
 
 test('큰 창 크기는 끄고 다시 켜도 그대로', {timeout:120000}, async()=>{
   const home=newHome();
-  let {app}=await launch(home),set,area;
+  let {app}=await launch(home),set,area,fits;
   try{
     area=await app.evaluate(({screen})=>screen.getPrimaryDisplay().workArea);
     await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(x=>x.isVisible());w.setBounds({x:40,y:30,width:1234,height:777})});
     await new Promise(r=>setTimeout(r,900));
     set=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.isVisible()).getBounds());
-    if(area.width>=1300&&area.height>=820)assert.deepEqual([set.width,set.height],[1234,777]);      // 화면이 이보다 작은 컴퓨터에서는 OS 가 창을 줄여서, 줄어든 크기가 그대로인지만 봄
+    fits=area.width>=1280&&area.height>=820;if(fits)assert.deepEqual([set.width,set.height],[1234,777]);
   }finally{await close(app)}
+  const kept=JSON.parse(fs.readFileSync(path.join(home,'user','window.json'),'utf8')).bounds;      // 화면이 창보다 작은 점검 컴퓨터(맥 CI 는 1024px)에서는 OS 가 켤 때 창을 줄여서, 적어 둔 크기까지만 봄
+  assert.deepEqual([kept.width,kept.height],[set.width,set.height],'화면 크기 '+JSON.stringify(area));
   ({app}=await launch(home));
   try{
     const b=await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows().find(x=>x.isVisible());return w.getBounds()});
-    assert.deepEqual([b.width,b.height],[set.width,set.height],'화면 크기 '+JSON.stringify(area));
+    if(fits)assert.deepEqual([b.width,b.height],[1234,777]);
   }finally{await close(app)}
 });
 
