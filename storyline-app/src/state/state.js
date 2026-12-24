@@ -91,7 +91,7 @@ function wikiEnsureEnt(st,entId){
 function migrateWiki(st){
   st.wiki=Array.isArray(st.wiki)?st.wiki.filter(r=>r&&typeof r==='object'&&r.id):[];
   {const seen=new Set();st.wiki=st.wiki.filter(r=>!seen.has(r.id)&&seen.add(r.id))}
-  st.wiki.forEach(r=>{r.title=String(r.title||'');r.body=String(r.body||'');if(!r.parent)r.parent=null;if(r.ent!=null)r.ent=String(r.ent);if(!r.ent)delete r.ent});
+  st.wiki.forEach(r=>{r.title=String(r.title||'');r.body=String(r.body||'');if(!r.parent)r.parent=null;if(r.ent!=null)r.ent=String(r.ent);if(!r.ent)delete r.ent;if(r.hist){r.hist=Array.isArray(r.hist)?r.hist.filter(x=>x&&x.id&&typeof x.b==='string'):[];if(!r.hist.length)delete r.hist}});
   let byId=new Map(st.wiki.map(r=>[r.id,r]));
   st.wiki.forEach(r=>{if(r.parent&&(!byId.has(r.parent)||r.parent===r.id))r.parent=null});
   st.wiki.forEach(r=>{const seen=new Set([r.id]);let p=r.parent&&byId.get(r.parent);while(p){if(seen.has(p.id)){r.parent=null;break}seen.add(p.id);p=p.parent&&byId.get(p.parent)}});      // 순환 방지
@@ -122,7 +122,7 @@ const shelfInUse=()=>!!(S&&(S.shelves||[]).some(x=>x.cardIds.length));      // �
 // 앱 전체 취향(작품을 바꿔도 그대로): 화면 · 글꼴 · 핀 · 줄 · 말 강조 · 패널 너비. 나머지는 작품마다 따로 저장
 const GLOBAL_SET=['simple','graveDays','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','patv','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways','noteFull'];
 
-const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenSpan','zenIris','zenSym','zenSum'];
+const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenSpan','zenIris','zenSym','zenSum','newsSeen'];
 const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined)r[k]=o[k]});return r};
 let LIB=null,PREFS_LAST='';
 const UI={tooNew:false,goalOpen:false,mode:'story',sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,noSave:false};

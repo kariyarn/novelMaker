@@ -38,7 +38,7 @@
 .wkrow{position:relative;display:flex;align-items:center;gap:7px;margin:1px 6px;padding:5px 8px;border-radius:7px;color:var(--ink);cursor:default;user-select:none;outline:none}
 .wkrow .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkrow .t.none{color:var(--sub);font-style:italic}
-.wkrow .n{font-size:11px;color:var(--sub);opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wkrow .n{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wkrow .chev{color:var(--sub);opacity:.7;font-size:13px;line-height:1}
 .wkrow .fm{color:#2f8a5b;flex:none}
 :root.dk .wkrow .fm{color:#7fcf9c}
@@ -138,7 +138,7 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 }
 .wkcard b{font:700 14.5px/1.4 var(--fr-story);max-width:100%}
 .wkcard .s{max-width:100%;color:var(--sub);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.wkcard small{color:var(--sub);opacity:.8;margin-top:auto}
+.wkcard small{color:var(--sub);margin-top:auto}
 
 /* [[ 자동 완성 */
 .wkac{position:fixed;z-index:60;width:262px;background:var(--panel);border-radius:10px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.18);padding:5px;font-size:13px}
@@ -326,3 +326,23 @@ input[type=range]{accent-color:var(--ink)}
 .wkrow.sel,.wkcols:not(:focus-within) .wkrow.sel{background:var(--n-on);color:var(--ink);font-weight:600}
 .wktb:not(.hl):hover{background:var(--n-on)}
 .wkcard:hover{background:var(--n-hov);transform:none}
+
+/* 아직 안 쓴 문서 · 안 본 문서 · 최근 바뀐 문서 · 지난 글 (features/wikiHist.js) */
+.wkrow.blank .t{color:var(--sub);font-style:italic}
+.wknew{flex:none;display:inline-block;width:7px;height:7px;border-radius:50%;background:#2f7de1}
+.wkrec{margin:0 0 18px}
+.wkrech{display:flex;gap:10px;padding:0 0 6px;color:var(--sub);font-size:var(--td-xs)}
+.wkrc{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px 6px 0;border:0;border-top:1px solid var(--n-line);border-radius:0;background:transparent;box-shadow:none;color:var(--ink);text-align:left}
+.wkrc:hover{background:var(--n-hov)}
+.wkrd0{flex:none;width:8px;display:inline-flex}
+.wkrc b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/1.5 var(--fr-story)}
+.wkrcp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:var(--td-xs)}
+.wkrc small{flex:none;color:var(--sub);font-size:var(--td-xs)}
+.whg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin-top:12px;height:46vh}
+.whl{overflow:auto;display:flex;flex-direction:column;gap:1px}
+.whi{flex:none;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--ink);font-size:var(--td-xs);text-align:left}
+.whi:hover{background:var(--n-hov)}
+.whi.on{background:var(--n-on);color:var(--ink);font-weight:600}
+.whi small{color:var(--sub);font-weight:400}
+.whv{overflow:auto;padding-left:16px;border-left:1px solid var(--n-line);line-height:1.7}
+@media (max-width:760px){.whg{grid-template-columns:minmax(0,1fr);grid-template-rows:30% 1fr}}

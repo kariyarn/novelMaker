@@ -96,10 +96,14 @@ function showShortcuts(){      // 도움말: 주제별 탭
       row(['⌘','F'],'전체 검색 (⌘K 도)'),row(['⌘','O'],'작품 바꾸기 — 이름 몇 글자(초성도) · Enter'),row(['⌘','J'],'Claude에게 물어보기 — 고른 포스트잇이 있으면 그 카드로 · 인물 · 포스트잇 우클릭에서도'),window.appShell?row(['⌘','⌥','N'],'포스트잇 모드 — 작은 포스트잇 창만 띄우기 · 다시 누르면 숨기기 (앱이 뒤에 있어도)'):null,row(['⌘','Z'],'되돌리기'),row(['⌘','Shift','Z'],'다시 하기'),
       row(['⌘','⇧','B'],'버그 · 고칠 점 적기 — 앱에서는 지금 화면을 찍어 붙인 채로 열려요 · 캡처한 이미지는 ⌘V 로'),
       row(['⌘','S'],'바로 저장'),row(['⌘','.'],'전체 화면 — 위 줄 · 양옆 패널을 치우고 화면 가득 (보드 아래 ⋯ · ⌘⇧F 도 같아요)'),row(['⌥','Z'],'집중 모드 — 포스트잇 한 장을 크게 (⌘N 새 카드 · ⌥R 랜덤 · ⌥← ⌥→ 이동 · Esc 끝)'),row('--- (집중 모드)','한 줄에 --- 를 치면 구분선으로 바뀌고, 이어서 쓰면 그 아래가 새 카드이 돼요 — 같은 편집창에서 계속 쓰는데, 만들어진 카드들은 자동으로 핀이 꽂히고 줄로 이어져요 · 구분선을 지우면 다시 합쳐져요'),row(['⌘','1 · 2 (집중 모드)'],'지금 카드의 분류 바꾸기'),row(['⌘','+ · − · 0 (집중 모드)'],'글자 크게 · 작게 · 처음 크기 (보기마다 따로 기억)'),row(['⌥','M (집중 모드)'],'옆 메모 — 떠오른 생각을 한 줄 적어 이 보드에 메모 카드로 두고, 쓰던 자리로'),row(['⌥','I (집중 모드)'],'인물 슬쩍 보기 — 커서 가까이 나온 인물 · 설정의 소개 · 항목 · 위키'),row(['⌥','J · ⌘F (집중 모드)'],'카드 찾기 — 이 보드 카드를 글자로 걸러 그 자리로'),row(['⌥','↑ ⌥↓ (집중 모드)'],'다른 인물 보드로 (왼쪽 위 인물 이름을 눌러도 돼요)'),row('-- · ... (집중 모드)','— · … 로 바꿔요 (⋯ 설정에서 끄기) · 줄 처음에 --- 는 그대로 구분선'),row('⏱ (집중 모드)','타이머 — 5 · 10 · 15 · 25분 또는 직접 입력, 끝나면 알려줘요 · 오른쪽 위 막대'),row(['⌘',','],'설정'),row(['Esc'],'편집 끝내기 · 창 닫기 · 강조 해제'),row(['?'],'이 도움말')]};
-  const tabs=[['start','시작하기'],['board','보드'],['tl','타임라인'],['people','인물 · 관계망'],['wiki','위키'],['input','입력'],['keys','단축키']];
+  const tabs=[['start','시작하기'],['board','보드'],['tl','타임라인'],['people','인물 · 관계망'],['wiki','위키'],['input','입력'],['keys','단축키'],['news','새로워진 점']];
+  T.news=NEWS.flatMap(n=>[sec(n.at.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일')),...n.items.map(([t,d])=>row(t,d))]);
+  const body=h('div',{class:'hbody'}),draw=q=>{const k=normQ(q).split(/\s+/).filter(Boolean);if(!k.length)return body.replaceChildren(...T[tab]);
+    const hit=tabs.flatMap(([id,n])=>{const L=T[id].filter(x=>x.classList.contains('krow2')&&k.every(w=>normQ(x.textContent).includes(w)));return L.length?[sec(n),...L]:[]});
+    body.replaceChildren(...(hit.length?hit:[h('p',{class:'muted'},'찾는 말이 도움말에 없어요.')]))};draw('');
   openModal(h('h3',{class:'mtitle'},'도움말'),
     h('div',{class:'htabs'},(()=>{const t=segOld(tabs,tab,k=>{UI.helpTab=k;showShortcuts()});t.classList.add('tabs');return t})()),
-    ...T[tab],
+    h('input',{class:'hfind',type:'search',placeholder:'도움말에서 찾기 (예: 핀, 보관, ⌘N)',oninput:e=>draw(e.target.value)}),body,
     closeRow());
 }
 

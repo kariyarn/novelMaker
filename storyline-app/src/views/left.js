@@ -33,8 +33,8 @@ function folderChoices(isOn,fn,except){      // 폴더 목록(경로 표시). ex
   return S.folders.filter(f=>!except||!inside(f.id,except)).map(f=>({label:'　'.repeat(Math.max(0,folderPath(f).split(' / ').length-1))+(f.icon?f.icon+' ':'📁 ')+f.name,on:isOn(f),fn:()=>fn(f)}));
 }
 function entItems(c){
-  return [{label:'아이콘 바꾸기…',fn:()=>setTimeout(()=>{const a=document.querySelector(`#left [data-eid="${c.id}"] .eic`);if(a)pickIcon(a,c.icon,v=>setEntIcon(c,v))},30)},
-    {label:'이름 바꾸기',fn:()=>renameEntity(c)},'sep',{title:'폴더로 이동'},
+  return [{label:'아이콘 바꾸기…',key:'I',fn:()=>setTimeout(()=>{const a=document.querySelector(`#left [data-eid="${c.id}"] .eic`);if(a)pickIcon(a,c.icon,v=>setEntIcon(c,v))},30)},
+    {label:'이름 바꾸기',key:'R',fn:()=>renameEntity(c)},'sep',{title:'폴더로 이동'},
     {label:c.kind==='setting'?'기본 위치 (설정)':'폴더 밖으로',on:!c.folder,fn:()=>act(()=>{delete c.folder})},
     ...folderChoices(f=>folderOf(c)===f.id&&!!c.folder,f=>act(()=>{c.folder=f.id})),
     'sep',...claudeMenuItems(c)];

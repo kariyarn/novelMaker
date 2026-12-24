@@ -31,7 +31,7 @@ function wkPlanApply(plan,pick){      // pick: [{m, to}] — act 안에서 한 �
     const w=wkPlanWhat(m),parent=m.group?groupOf(to,m.group):to;
     if(w.kind==='memo'){wkMemoRow([w.card],parent);n++;return}
     const r=w.row;if(parent===r.id||rowDesc(r.id).some(x=>x.id===parent))return;
-    const L=wikiRows();L.splice(L.indexOf(r),1);r.parent=parent||null;wkInsert(r);r.updated=Date.now();n++;
+    const L=wikiRows();L.splice(L.indexOf(r),1);r.parent=parent||null;wkInsert(r);r.updated=Date.now();wkSaw(r);n++;
   });
   plan.done=Date.now();plan.applied=n;
   return n;

@@ -238,3 +238,54 @@ test('좁은 창에서 인물을 눌러도 이름 띠가 남고 · 띠에서 바
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
+
+test('위키: 고치기 전 글이 남고 그 문서만 되돌림 · 안 본 문서는 파란 점 · 빈 문서는 흐리게 · 메뉴는 글자 키로', async()=>{
+  const home=newHome(),shots=process.env.E2E_SHOTS;
+  let {app,win,problems}=await launch(home);
+  try{
+    const id=await win.evaluate(()=>{const r=newWikiRow(null,'항구 도시','<p>바다 쪽으로 난 창이 없는 도시.</p>');act(()=>{S.wiki.push(r);S.wiki.push(newWikiRow(null,'아직 안 쓴 문서',''))});goWikiRow(r.id);return r.id});
+    const body=win.locator('.wkbody');await body.click();await win.keyboard.press('ControlOrMeta+A');await win.keyboard.type('새로 고쳐 쓴 글');await win.waitForTimeout(600);
+    assert.deepEqual(await win.evaluate(id=>rowById(id).hist.map(x=>wkText(x.b).trim()),id),['바다 쪽으로 난 창이 없는 도시.']);
+    // 우클릭 메뉴: H 를 누르면 지난 글 창
+    await win.locator(`.wkrow[data-row="${id}"]`).click({button:'right'});await win.locator('.pop').waitFor();await win.keyboard.press('h');
+    await win.locator('.whv').getByText('바다 쪽으로 난 창이 없는 도시.').waitFor({timeout:5000});if(shots)await win.screenshot({path:path.join(shots,'wiki-hist.png')});
+    await win.getByRole('button',{name:'이 글로 되돌리기'}).click();
+    assert.equal(await win.evaluate(id=>wkText(rowById(id).body).trim(),id),'바다 쪽으로 난 창이 없는 도시.');
+    assert.ok(await win.evaluate(id=>rowById(id).hist.some(x=>wkText(x.b).trim()==='새로 고쳐 쓴 글'),id),'되돌리기 직전 글도 남아야 함');
+    assert.equal(await win.locator('.wkrow.blank',{hasText:'아직 안 쓴 문서'}).count(),1);
+    // 다른 기기 · Claude 가 바꾼 것처럼: 첫 화면에 안 본 문서로, 열면 점이 사라짐
+    await win.evaluate(id=>{wkSetPath([]);act(()=>{const r=rowById(id);r.body='<p>다른 기기에서 고친 글</p>';r.updated=Date.now()+5})},id);
+    await win.locator('.wkrc',{hasText:'항구 도시'}).locator('.wknew').waitFor({timeout:5000});if(shots)await win.screenshot({path:path.join(shots,'wiki-recent.png')});
+    await win.locator('.wkrc',{hasText:'항구 도시'}).click();await win.evaluate(()=>wkSetPath([]));assert.equal(await win.locator('.wknew').count(),0);
+    await waitSaved(win);assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+  ({app,win}=await launch(home));
+  try{assert.equal(await win.evaluate(()=>S.wiki.find(r=>r.title==='항구 도시').hist.length),2,'다시 켜도 지난 글이 남아야 함')}finally{await close(app)}
+});
+
+test('찾기 창: 검색어가 없으면 최근 고친 것 · 고른 줄의 내용이 옆에 · 도움말 찾기 · 새로워진 점은 한 번만', async()=>{
+  const home=newHome(),shots=process.env.E2E_SHOTS;
+  let {app,win,problems}=await launch(home);
+  try{
+    assert.equal(await win.locator('#newsc').count(),0,'처음 쓰는 사람에게는 안 띄움');
+    await win.evaluate(()=>act(()=>{const c=newCard('scene','등대지기가 마지막으로 불을 끈다.\n그 뒤로 아무도 오지 않았다.');c.updated=Date.now()+1000;S.cards.unshift(c)}));
+    await win.keyboard.press('ControlOrMeta+F');await win.locator('.srh').waitFor();
+    assert.match(await win.locator('.sr.on').textContent(),/등대지기/);assert.match(await win.locator('.spvt').textContent(),/아무도 오지 않았다/);
+    await win.keyboard.press('ArrowDown');assert.doesNotMatch(await win.locator('.spvt').textContent(),/등대지기/);
+    if(shots)await win.screenshot({path:path.join(shots,'search.png')});
+    await win.keyboard.type('오지 않았다');await win.locator('.spvt mark').first().waitFor();assert.equal(await win.locator('.srh').count(),0);
+    await win.keyboard.press('Enter');assert.equal(await win.locator('.spot').count(),0);await win.keyboard.press('Escape');
+    await win.evaluate(()=>{UIP.newsSeen=0;S.demo=false;UI.helpTab='start';showShortcuts()});
+    await win.locator('.hfind').fill('무덤');assert.ok(await win.locator('.hbody .krow2').count()>=2);
+    await win.locator('.hfind').fill('없는말없는말');await win.getByText('찾는 말이 도움말에 없어요').waitFor();await win.keyboard.press('Escape');
+    await win.evaluate(()=>{closeModal();act(()=>{});saveUIPNow(true)});await waitSaved(win);assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+  ({app,win,problems}=await launch(home));
+  try{
+    await win.locator('#newsc').waitFor({timeout:5000});if(shots)await win.screenshot({path:path.join(shots,'news.png')});
+    await win.locator('#newsc').getByRole('button',{name:/더 보기/}).click();await win.locator('.hbody').getByText('위키 지난 글').waitFor();
+    assert.equal(await win.locator('#newsc').count(),0);await win.evaluate(()=>{closeModal();saveUIPNow(true);saveNow()});await waitSaved(win);assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+  ({app,win}=await launch(home));
+  try{await win.waitForTimeout(500);assert.equal(await win.locator('#newsc').count(),0,'한 번 봤으면 다시 안 띄움')}finally{await close(app)}
+});

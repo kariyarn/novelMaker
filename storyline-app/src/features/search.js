@@ -19,6 +19,16 @@ const cardWhere=c=>{const e=episodeOf(c.id);return e?`${e.i+1}화`:shelfOf(c.id)
 const SGRP=[['','전체'],['card','카드'],['ent','인물 · 설정'],['wiki','위키'],['ep','화']];
 const occOf=(text,toks)=>{const lo=normQ(text),o=[];toks.forEach(k=>{let p=0;while(k&&(p=lo.indexOf(k,p))>=0){o.push([p,k.length]);p+=k.length}});return o.sort((a,b)=>a[0]-b[0]).slice(0,9)};      // 카드 안에서 찾은 자리들 (앞에서부터 9곳까지)
 const hitCount=(text,toks)=>{const lo=normQ(text);let n=0;toks.forEach(k=>{let p=0;while(k&&(p=lo.indexOf(k,p))>=0){n++;p+=k.length}});return n};
+/* 오른쪽 미리 보기에 넣을 글 전체 */
+const entFull=c=>[c.role,c.summary,c.memo,c.longGoal&&'장기 목표 — '+c.longGoal,...(c.goals||[]).map(g=>g.text&&'· '+g.text),...(c.fields||[]).map(f=>f.value&&`${f.label} — ${f.value}`)].filter(Boolean).join('\n\n');
+const epFull=e=>[e.memo,...e.cardIds.map(cardById).filter(Boolean).map(c=>c.text)].filter(Boolean).join('\n\n');
+const wkPlain=b=>{const d=document.createElement('div');d.innerHTML=wkClean(b).replace(/<br>|<\/(p|li|h3|h4|blockquote)>/g,'$&\n');return d.textContent.trim()};
+function recentRows(f={}){      // 검색어가 없을 때: 최근 고친 카드 · 위키 문서 (범위를 골랐으면 그 안에서)
+  const who=f.who&&charById(f.who)?f.who:'',L=[];
+  if(!f.grp||f.grp==='card')S.cards.forEach(c=>{if((c.text||'').trim()&&!c.discarded&&!c.filed&&(!who||eff(c).includes(who)))L.push({at:c.updated||c.created||0,kind:kindOf(c.kind).name,title:snippet(c.text,[],60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),full:()=>c.text,go:()=>goToCard(c.id)})});
+  if((!f.grp||f.grp==='wiki')&&!who)wikiRows().forEach(r=>{const t=wkText(r.body);if(t.trim())L.push({at:r.updated||0,kind:'위키',title:rowTitle(r),sub:rowChain(r).slice(0,-1).map(rowTitle).join(' › '),color:'var(--acc)',full:()=>wkPlain(r.body),go:()=>goWikiRow(r.id)})});
+  return L.sort((a,b)=>b.at-a.at).slice(0,12);
+}
 function runSearch(q,f={}){
   const toks=normQ(q).split(/\s+/).filter(Boolean),out=[];if(!toks.length)return {out,toks,all:0};
   const has=hay=>{const lo=normQ(hay);return toks.every(k=>lo.includes(k))};
@@ -26,15 +36,15 @@ function runSearch(q,f={}){
   if(want('ent'))S.characters.forEach(c=>{
     if(who&&c.id!==who)return;
     const base=[c.name,(c.aliases||[]).join(' '),c.role,c.summary,c.memo,c.longGoal,(c.goals||[]).map(g=>g.text).join(' ')].join(' ');
-    if(has(base))out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name,sub:snippet([c.role,c.summary,c.memo,c.longGoal?'장기 목표 '+c.longGoal:'',(c.goals||[]).map(g=>g.text).join(' ')].filter(Boolean).join(' · '),toks),color:c.color,go:()=>{UI.mode='story';setSel(c.id)}});
-    (c.fields||[]).filter(fd=>has(fd.label+' '+fd.value)).slice(0,6).forEach(fd=>out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name+' · '+fd.label,sub:snippet(fd.value,toks),color:c.color,go:()=>{UI.mode='story';UIP.cl.sheet=false;setSel(c.id);UIP.cl.sheet=false;renderAll();setTimeout(()=>revealField(fd.id),80)}}));      // 시트 안의 여러 칸에서 찾으면 칸마다 한 줄 (누르면 그 칸으로)
+    if(has(base))out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name,sub:snippet([c.role,c.summary,c.memo,c.longGoal?'장기 목표 '+c.longGoal:'',(c.goals||[]).map(g=>g.text).join(' ')].filter(Boolean).join(' · '),toks),color:c.color,full:()=>entFull(c),go:()=>{UI.mode='story';setSel(c.id)}});
+    (c.fields||[]).filter(fd=>has(fd.label+' '+fd.value)).slice(0,6).forEach(fd=>out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name+' · '+fd.label,sub:snippet(fd.value,toks),color:c.color,full:()=>fd.value,go:()=>{UI.mode='story';UIP.cl.sheet=false;setSel(c.id);UIP.cl.sheet=false;renderAll();setTimeout(()=>revealField(fd.id),80)}}));      // 시트 안의 여러 칸에서 찾으면 칸마다 한 줄 (누르면 그 칸으로)
   });
   if(want('card'))S.cards.forEach(c=>{if(who&&!eff(c).includes(who))return;
-    if(has(c.text)){const n=hitCount(c.text,toks);out.push({kind:kindOf(c.kind).name,title:snippet(c.text,toks,60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),hits:n,occ:occOf(c.text,toks),go:()=>goToCard(c.id)})}
+    if(has(c.text)){const n=hitCount(c.text,toks);out.push({kind:kindOf(c.kind).name,title:snippet(c.text,toks,60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),hits:n,occ:occOf(c.text,toks),full:()=>c.text,go:()=>goToCard(c.id)})}
     else{const b=(c.branches||[]).find(x=>has(x.text||''));      // 갈래에만 쓴 글도 찾음 → 그 카드의 갈래 지도로
-      if(b)out.push({kind:'갈래',title:snippet(b.text,toks,60),sub:'본선: '+snippet(c.text,[],40),color:kindOf(c.kind).color,where:cardWhere(c),go:()=>{goToCard(c.id);if(episodeOf(c.id))setTimeout(()=>brShow(c.id),50)}})}});
-  if(want('ep')&&!who)S.episodes.forEach((e,i)=>{if(has((e.title||'')+' '+(e.memo||'')))out.push({kind:'화',title:`${i+1}화${e.title?' · '+e.title:''}`,sub:snippet(e.memo,toks),color:'var(--acc)',go:()=>{UI.mode='tl';UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';renderAll();setTimeout(()=>{const col=document.querySelector(`[data-ep="${i}"]`);if(col){col.scrollIntoView({inline:'center',block:'start',behavior:'smooth'});flashEl(col)}},60)}})});
-  if(want('wiki')&&!who)wikiRows().forEach(r=>{const t=wkText(r.body),tt=rowTitle(r);if(has(tt+' '+t))out.push({kind:'위키',title:tt,sub:rowChain(r).slice(0,-1).map(rowTitle).join(' › ')+(t?' · '+snippet(t,toks):''),color:'var(--acc)',go:()=>goWikiRow(r.id)})});
+      if(b)out.push({kind:'갈래',title:snippet(b.text,toks,60),sub:'본선: '+snippet(c.text,[],40),color:kindOf(c.kind).color,where:cardWhere(c),full:()=>b.text,go:()=>{goToCard(c.id);if(episodeOf(c.id))setTimeout(()=>brShow(c.id),50)}})}});
+  if(want('ep')&&!who)S.episodes.forEach((e,i)=>{if(has((e.title||'')+' '+(e.memo||'')))out.push({kind:'화',title:`${i+1}화${e.title?' · '+e.title:''}`,sub:snippet(e.memo,toks),color:'var(--acc)',full:()=>epFull(e),go:()=>{UI.mode='tl';UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';renderAll();setTimeout(()=>{const col=document.querySelector(`[data-ep="${i}"]`);if(col){col.scrollIntoView({inline:'center',block:'start',behavior:'smooth'});flashEl(col)}},60)}})});
+  if(want('wiki')&&!who)wikiRows().forEach(r=>{const t=wkText(r.body),tt=rowTitle(r);if(has(tt+' '+t))out.push({kind:'위키',title:tt,sub:rowChain(r).slice(0,-1).map(rowTitle).join(' › ')+(t?' · '+snippet(t,toks):''),color:'var(--acc)',full:()=>wkPlain(r.body),go:()=>goWikiRow(r.id)})});
   const order={'인물':0,'설정':0,'위키':1,'화':1};
   out.sort((a,b)=>((order[a.kind]??2)-(order[b.kind]??2)));
   return {out:out.slice(0,60),toks,all:out.length};
@@ -57,32 +67,40 @@ function goToCard(id,at){      // 카드가 있는 보드로 가서 보여줌 (�
 function openSearch(){
   closeSearch();closePop();
   const inp=h('input',{class:'spotin',placeholder:'카드 · 인물 · 설정 · 위키 · 화 검색   (↑↓ 이동 · Enter 열기 · Esc 닫기)',autofocus:true});
-  const list=h('div',{class:'sres'}),box=h('div',{class:'spotbox'},inp,list),ov=h('div',{class:'spot',onmousedown:e=>{if(e.target===ov)closeSearch()}},box);
+  const list=h('div',{class:'sres'}),prev=h('div',{class:'spv'}),box=h('div',{class:'spotbox find'},inp,h('div',{class:'spgrid'},list,prev)),ov=h('div',{class:'spot',onmousedown:e=>{if(e.target===ov)closeSearch()}},box);
   let res=[],cur=0;const F={grp:UI.sgrp||'',who:UI.swho||''};      // 검색 범위는 창을 다시 열어도 이어감 (앱을 다시 켜면 처음부터)
   const chipsBox=h('div',{class:'sfilt'});
   const drawChips=()=>{chipsBox.replaceChildren(...SGRP.map(([k,l])=>h('button',{class:'sfc'+(F.grp===k?' on':''),onmousedown:e=>e.preventDefault(),onclick:()=>{F.grp=UI.sgrp=k;drawChips();cur=0;draw();inp.focus()}},l)),
     h('span',{class:'sp'}),(()=>{const people=S.characters.filter(c=>c.kind!=='setting');if(!people.length)return null;
       const sl=h('select',{class:'sfwho',title:'이 인물이 나오는 카드만',onchange:e=>{F.who=UI.swho=e.target.value;cur=0;draw();inp.focus()}},h('option',{value:''},'모든 인물'),...people.map(c=>h('option',{value:c.id},c.name)));sl.value=charById(F.who)?F.who:'';return sl})())};
-  drawChips();box.insertBefore(chipsBox,list);
+  drawChips();box.insertBefore(chipsBox,box.lastChild);
+  const rows=()=>[...list.querySelectorAll('.sr')];
+  const show=()=>{      // 고른 줄 표시 + 오른쪽 미리 보기 (좁은 창에서는 CSS 가 숨김)
+    rows().forEach((x,j)=>x.classList.toggle('on',j===cur));const r=res[cur];prev.replaceChildren();prev.scrollTop=0;if(!r)return;
+    const t=r.full?String(r.full()||''):'',toks=normQ(inp.value).split(/\s+/).filter(Boolean);
+    prev.append(h('div',{class:'spvh'},[r.kind,r.where].filter(Boolean).join(' · ')),h('div',{class:'spvt'},t?markNodes(t.slice(0,6000),toks):'아직 쓴 글이 없어요'));
+    const m=prev.querySelector('mark');if(m)prev.scrollTop=Math.max(0,m.offsetTop-90)};
   const draw=()=>{
     list.textContent='';
-    const {out,toks,all}=runSearch(inp.value,F);res=out;cur=Math.min(cur,Math.max(0,res.length-1));
-    if(!inp.value.trim()){list.append(h('div',{class:'sempty'},'찾고 싶은 말을 입력하세요. 카드 글, 인물 시트, 설정 메모, 화 제목까지 한 번에 찾아요.'));return}
-    if(!res.length){list.append(h('div',{class:'sempty'},(F.grp||F.who)?'이 범위에서는 결과가 없어요. 위에서 범위를 ‘전체’로 바꿔 보세요.':'결과가 없어요.'));return}
+    const blank=!inp.value.trim(),{out,toks,all}=blank?{out:recentRows(F),toks:[],all:0}:runSearch(inp.value,F);res=out;cur=Math.min(cur,Math.max(0,res.length-1));
+    box.classList.toggle('nores',!res.length);
+    if(blank){if(!res.length){show();list.append(h('div',{class:'sempty'},'찾고 싶은 말을 입력하세요. 카드 글, 인물 시트, 설정 메모, 화 제목까지 한 번에 찾아요.'));return}list.append(h('div',{class:'srh'},'최근 고친 것'))}
+    if(!res.length){show();list.append(h('div',{class:'sempty'},(F.grp||F.who)?'이 범위에서는 결과가 없어요. 위에서 범위를 ‘전체’로 바꿔 보세요.':'결과가 없어요.'));return}
     res.forEach((r,i)=>{
-      const row=h('div',{class:'sr'+(i===cur?' on':''),onmousemove:()=>{if(cur===i)return;cur=i;      /* 마우스를 실제로 움직일 때만 (가만히 있는 커서 밑에 결과가 새로 그려져도 고른 줄이 바뀌지 않게 → Enter 가 엉뚱한 데로 가지 않게) */[...list.children].forEach((x,j)=>x.classList.toggle('on',j===i))},onclick:()=>{closeSearch();r.go()}},
+      const row=h('div',{class:'sr'+(i===cur?' on':''),onmousemove:()=>{if(cur===i)return;cur=i;show()/* 마우스를 실제로 움직일 때만 (가만히 있는 커서 밑에 결과가 새로 그려져도 고른 줄이 바뀌지 않게 → Enter 가 엉뚱한 데로 가지 않게) */},onclick:()=>{closeSearch();r.go()}},
         h('i',{class:'sdot',style:`background:${r.color}`}),h('span',{class:'stag'},r.kind),
         h('span',{class:'sbody'},h('span',{class:'stitle'},markNodes(r.title,toks)),r.sub?h('span',{class:'ssub'},markNodes(r.sub,toks)):null),r.occ&&r.occ.length>1?h('span',{class:'socc',title:'카드 안에서 찾은 자리 — 눌러서 그 자리로'},...r.occ.map((o,k)=>h('button',{onclick:e=>{e.stopPropagation();closeSearch();goToCard(r.card.id,o)}},String(k+1))),r.hits>r.occ.length?h('small',{},'…'):null):null,
         r.where?h('span',{class:'swhere'+(r.where==='안 씀'?' no':'')},r.where):null);
       list.append(row);
     });
+    show();
     if(all>res.length)list.append(h('div',{class:'sempty'},`${all}개 중 ${res.length}개만 보여요 — 위에서 범위를 좁히거나 말을 더 넣어 보세요`));
   };
   inp.addEventListener('input',()=>{cur=0;draw()});
   inp.addEventListener('keydown',e=>{
     if(e.isComposing)return;
-    if(e.key==='ArrowDown'){e.preventDefault();cur=Math.min(res.length-1,cur+1);draw();list.children[cur]&&list.children[cur].scrollIntoView({block:'nearest'})}
-    else if(e.key==='ArrowUp'){e.preventDefault();cur=Math.max(0,cur-1);draw();list.children[cur]&&list.children[cur].scrollIntoView({block:'nearest'})}
+    if(e.key==='ArrowDown'){e.preventDefault();cur=Math.min(res.length-1,cur+1);show();rows()[cur]&&rows()[cur].scrollIntoView({block:'nearest'})}
+    else if(e.key==='ArrowUp'){e.preventDefault();cur=Math.max(0,cur-1);show();rows()[cur]&&rows()[cur].scrollIntoView({block:'nearest'})}
     else if(e.key==='Enter'){e.preventDefault();const r=res[cur];if(r){closeSearch();r.go()}}
     else if(e.key==='Escape'){e.preventDefault();closeSearch()}
   });

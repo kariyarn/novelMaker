@@ -7,7 +7,7 @@
 .frch .tlhead b.frno small{display:none}
 .frch .tlhead b.frno::after{content:"화"}
 .frch .tlhead input{flex:1;width:0;font:700 25px/1.35 var(--fr-story);padding:0;margin-left:-2px}
-.frch .tlhead .epcnt{color:var(--sub);opacity:.7}
+.frch .tlhead .epcnt{color:var(--sub)}
 .frch .tlmemo{margin:2px 0 18px;padding:0;min-height:0}
 .frch .tlmemo:placeholder-shown:not(:focus){display:none}
 .frch .tlhead:has(+.tlmemo:placeholder-shown:not(:focus)){margin-bottom:18px}      /* 화 메모가 없어도 제목과 첫 카드 사이는 띄움 */

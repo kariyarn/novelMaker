@@ -129,7 +129,7 @@ function wkMemoRow(cs,parent,before){      // act 안에서: 메모 카드들 �
   if(cs.length>1)body+='<ul>'+cs.slice(1).map(c=>`<li>${lines(c.text).map(escHtml).join('<br>')}</li>`).join('')+'</ul>';
   const r=newWikiRow(null,title,body);r.from=cs[0].id;if(cs.length>1)r.froms=cs.map(c=>c.id);
   r.parent=typeof parent==='string'&&parent.startsWith('@ent:')?wkEnsure(parent.slice(5)).id:(parent||null);
-  wkInsert(r,before);cs.forEach(c=>{c.filed=r.id;delete c.clock;delete c.discarded;delete c.graveAt});
+  wkInsert(r,before);wkSaw(r);cs.forEach(c=>{c.filed=r.id;delete c.clock;delete c.discarded;delete c.graveAt});
   return r;
 }
 const wkFrom=r=>(r.froms||[r.from]).filter(Boolean).map(cardById).filter(Boolean);
@@ -229,9 +229,9 @@ function wkCol(p,i){
 }
 function wkRowEl(r,p,i){
   const kids=rowKids(r.id).length,on=p[i]===r.id,isLast=on&&i===p.length-1,n=r.ent?wkMemos(r.ent).length:0;
-  const el=h('div',{class:'wkrow'+(r.ent?' ent':'')+(wkAi(r)?' byai':'')+(on?(isLast?' sel':' path'):''),'data-row':r.id,tabindex:on||(!p[i]&&i===p.length)?0:-1,draggable:true,role:'treeitem','aria-selected':on?'true':'false'},
+  const el=h('div',{class:'wkrow'+(r.ent?' ent':'')+(wkAi(r)?' byai':'')+(on?(isLast?' sel':' path'):'')+(wkBlank(r)?' blank':''),'data-row':r.id,tabindex:on||(!p[i]&&i===p.length)?0:-1,draggable:true,role:'treeitem','aria-selected':on?'true':'false'},
     wkRowIc(r),
-    h('span',{class:'t'+(r.title||r.ent?'':' none')},rowTitle(r)),
+    h('span',{class:'t'+(r.title||r.ent?'':' none')},rowTitle(r)),isLast?null:wkNewDot(r),
     n?h('button',{class:'wkmb'+(UI.wpOwner===r.ent?' on':''),title:`아직 정리 안 한 메모 ${n}장 — 눌러서 오른쪽 목록에 이 메모만 보기`,onclick:e=>{e.stopPropagation();UI.wpOwner=UI.wpOwner===r.ent?null:r.ent;renderPool();renderMid()}},n):null,
     r.oldMemo?h('span',{class:'n',title:'예전 설정 메모 칸에서 옮겨 온 행'},'옛 메모'):null,
     kids?h('span',{class:'chev'},'›'):null);
@@ -250,7 +250,7 @@ function wkRename(el,r){      // 이어진 문서는 인물 · 설정 이름을 
   let done=false;const fin=ok=>{if(done)return;done=true;el._rn=false;const v=inp.value.trim().slice(0,200);
     if(!ok||v===cur)return renderMid();
     if(c){const d=v&&dupName(v,c.id);if(!v||d){toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`);return renderMid()}act(()=>{c.name=v;r.title=v;autoLinkAll()})}
-    else act(()=>{r.title=v;r.updated=Date.now()})};
+    else act(()=>{r.title=v;r.updated=Date.now();wkSaw(r)})};
   inp.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();e.stopPropagation();fin(true)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(false)}e.stopPropagation()});
   inp.addEventListener('blur',()=>fin(true));inp.addEventListener('click',e=>e.stopPropagation());
 }
@@ -258,12 +258,13 @@ function wkRowMenu(at,r){
   const cs=wkFrom(r);
   popMenu(wkAnchor(at),[{title:rowTitle(r)},
     {label:r.ent?'이름 바꾸기 (인물 · 설정 이름)':'이름 바꾸기',hint:'Enter',fn:()=>{const el=document.querySelector(`#mid .wkrow[data-row="${r.id}"]`);if(el)wkRename(el,r)}},
-    {label:'새 하위 행',fn:()=>wkNewRow(r.id)},
+    {label:'새 하위 행',key:'N',fn:()=>wkNewRow(r.id)},
     {label:'아래에 인물 · 설정 문서…',fn:()=>setTimeout(()=>wkNewEntDoc(at,r.id),0)},
-    {label:'다른 곳으로 옮기기…',fn:()=>setTimeout(()=>wkPickRow(wkAnchor(at),pid=>wkMove(r.id,pid),r.id),0)},
-    {label:'여기부터 몰아 보기',fn:()=>{UIP.wpath=wkPathOf(r);saveUIP();UI.wkRead=r.id;renderMid()}},
+    {label:'다른 곳으로 옮기기…',key:'M',fn:()=>setTimeout(()=>wkPickRow(wkAnchor(at),pid=>wkMove(r.id,pid),r.id),0)},
+    {label:'여기부터 몰아 보기',key:'R',fn:()=>{UIP.wpath=wkPathOf(r);saveUIP();UI.wkRead=r.id;renderMid()}},
+    {label:'지난 글…',key:'H',fn:()=>showWkHist(r.id)},
     {label:'이 행 아래 .md로 내보내기',fn:()=>exportWikiMd({row:r.id})},
-    ...(r.ent&&charById(r.ent)?['sep',{label:'구상 보드에서 보기',fn:()=>{UI.mode='story';setSel(r.ent)}}]:[]),
+    ...(r.ent&&charById(r.ent)?['sep',{label:'구상 보드에서 보기',key:'B',fn:()=>{UI.mode='story';setSel(r.ent)}}]:[]),
     ...(cs.length?['sep',{label:cs.length>1?`원본 메모 ${cs.length}장 보기`:'원본 메모 보기',fn:()=>frOpen(cs[0].id,'left')},{label:'메모로 되돌리기',fn:()=>wkRevert(r.id)}]:[]),
     'sep',{label:'휴지통으로',hint:'⌘⌫',fn:()=>wkDelete(r.id)}]);
 }
@@ -376,7 +377,7 @@ function wkReadList(p){
   return L;
 }
 function wkReadView(ed,p){
-  const L=wkReadList(p),base=p.length?rowById(p[p.length-1]):null;
+  const L=wkReadList(p);L.forEach(x=>wkSaw(x.r));const base=p.length?rowById(p[p.length-1]):null;
   ed.append(wkCrumb(p,[h('button',{class:'cbtn',title:'몰아 본 내용을 .md로 내보내기',onclick:()=>exportWikiMd(base?{row:base.id}:{})},icon('download'))]));
   const bar=h('div',{class:'wkrdbar'},h('b',{},icon('book'),'몰아 보기'),h('span',{class:'muted'},`${base?`‘${rowTitle(base)}’ 부터`:'위키 전체'} · 행 ${L.length}개`),h('span',{class:'sp'}),
     h('button',{class:'quiet',onclick:()=>{UI.wkRead=null;renderMid()}},'편집으로 돌아가기'));
@@ -403,6 +404,7 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
   doc.append(h('div',{class:'wkoh'},h('h2',{class:'wkot'},wkWorkName())),
     h('div',{class:'wkstat'},h('span',{},`행 ${wikiRows().length}개`),memos.length?h('span',{},`정리할 메모 ${memos.length}장`):h('span',{class:'muted'},'정리할 메모 없음'),
       noDoc?h('span',{class:'muted'},`문서가 없는 인물 · 설정 ${noDoc}개`):null,h('span',{class:'wkacts'},plus,h('button',{class:'on',onclick:()=>wkNewRow(null)},'＋ 새 행'))));
+  {const rc=wkRecent();if(rc)doc.append(rc)}
   {const pb=wkPlanBar();if(pb)doc.append(pb)}      // Claude 위키 정리안 (features/wikiPlan.js)
   const grid=h('div',{class:'wkcards'});
   rows.forEach(r=>{const t=wkText(r.body),n=rowDesc(r.id).length;
@@ -412,7 +414,7 @@ function wkWorkPage(ed){      // 작품 첫 화면: 맨 위 묶음들 · 정리�
   doc.append(grid);ed.append(doc);
 }
 function wkEditor(ed,r,p){
-  const cs=wkFrom(r),c=r.ent&&charById(r.ent);
+  const cs=wkFrom(r),c=r.ent&&charById(r.ent);wkSaw(r);
   ed.append(wkCrumb(p,[h('button',{class:'cbtn','data-pop':'1',title:'메뉴',onclick:e=>wkRowMenu(e.currentTarget,r)},icon('more'))]));
   const body=h('div',{class:'wkbody',contenteditable:'true',spellcheck:'false','data-ph':c?`${c.name}에 대해 정리해요 · [[ 로 다른 인물 · 설정 · 행 · 화를 연결`:'여기에 정리해요 · [[ 로 인물 · 설정 · 다른 행 · 화를 연결'});
   body.innerHTML=wkClean(r.body);wkLinksFix(body,true);
@@ -423,7 +425,7 @@ function wkEditor(ed,r,p){
         c?h('button',{class:'quiet',title:'구상 화면의 이 인물 · 설정 보드로',onclick:()=>{UI.mode='story';setSel(c.id)}},'구상에서 보기 ›'):null),
       c&&c.summary?h('p',{class:'wksum'},c.summary):null);
   }else title=h('textarea',{class:'wktitle autofit',rows:1,placeholder:'제목',maxlength:200,
-    oninput:e=>{const v=e.target.value.replace(/\n/g,' ');edit(()=>{r.title=v;r.updated=Date.now()});fitOne(e.target);document.querySelectorAll(`#mid .wkrow[data-row="${r.id}"] .t`).forEach(t=>{t.textContent=v||'제목 없음';t.classList.toggle('none',!v)});const cb=document.querySelector('#mid .wkcbs .wkcb:last-child');if(cb)cb.textContent=v||'제목 없음'},
+    oninput:e=>{const v=e.target.value.replace(/\n/g,' ');edit(()=>{r.title=v;r.updated=Date.now();wkSaw(r)});fitOne(e.target);document.querySelectorAll(`#mid .wkrow[data-row="${r.id}"] .t`).forEach(t=>{t.textContent=v||'제목 없음';t.classList.toggle('none',!v)});const cb=document.querySelector('#mid .wkcbs .wkcb:last-child');if(cb)cb.textContent=v||'제목 없음'},
     onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus();const s=getSelection();s.selectAllChildren(body);s.collapseToStart()}}},r.title);
   const n=r.ent?wkMemos(r.ent).length:0;
   const meta=h('div',{class:'wkmeta'},
@@ -435,7 +437,7 @@ function wkEditor(ed,r,p){
     h('span',{class:'muted'},`고친 날 ${wkDate(r.updated)}`));
   const doc=h('div',{class:'wkdoc'},title,meta,body);
   ed.append(tb,doc,wkBackEl(r));wkDocDrop(ed,r);
-  const flush=WKFLUSH=()=>{clearTimeout(WKSAVE);WKSAVE=0;const v=wkClean(body.innerHTML);if(v!==r.body)edit(()=>{r.body=v;r.updated=Date.now()})};
+  const flush=WKFLUSH=()=>{clearTimeout(WKSAVE);WKSAVE=0;const v=wkClean(body.innerHTML);if(v!==r.body)edit(()=>{wkKeep(r,v);r.body=v;r.updated=Date.now();wkSaw(r)})};
   body.addEventListener('input',e=>{body.classList.toggle('empty',wkEmpty(body));clearTimeout(WKSAVE);WKSAVE=setTimeout(flush,350);wkAcCheck(body,r)});
   body.addEventListener('blur',()=>{flush();setTimeout(()=>{if(document.activeElement!==body)wkAcClose()},120)});
   body.addEventListener('keydown',e=>wkBodyKey(e,body,r,flush));
