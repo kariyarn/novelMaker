@@ -191,3 +191,50 @@ test('두 가지 창 크기에서 모든 탭: 오류 없음 · 창 밖으로 나
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
+
+test('뒤로 · 앞으로: 인물 → 화 → 위키로 건너간 뒤 두 번이면 처음 자리 · 지운 자리는 건너뜀', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  const at=()=>win.evaluate(()=>[UI.mode,UI.mode==='story'?UI.sel:UI.mode==='tl'?JSON.stringify(UI.tlScope):wkPath().join('/')].join(' '));
+  const back=win.locator('.navback');
+  try{
+    const [a,b]=await win.evaluate(()=>{goMode('story');const c=S.characters.filter(c=>c.kind!=='setting');setSel(c[0].id);return [c[0].id,c[1].id]});
+    await win.evaluate(()=>{NAV.back=[];NAV.fwd=[];renderAll()});
+    assert.equal(await back.isVisible(),false,'돌아갈 곳이 없으면 단추가 안 보여야 함');
+    const start=await at();
+    await win.evaluate(()=>{UI.mode='tl';UI.tlScope={e:0};renderAll()});const ep=await at();
+    const row=await win.evaluate(()=>{const r=wikiRows()[0];goWikiRow(r.id);return r.id});const wiki=await at();assert.ok(wiki.includes(row));
+    await win.keyboard.press('ControlOrMeta+[');assert.equal(await at(),ep);
+    await back.click();assert.equal(await at(),start);assert.equal(await back.isVisible(),false);
+    await win.keyboard.press('ControlOrMeta+]');await win.keyboard.press('ControlOrMeta+]');assert.equal(await at(),wiki);
+    // 지운 인물의 보드는 건너뜀
+    await win.evaluate(([a,b])=>{NAV.back=[];goMode('story');setSel(a);setSel(b);goMode('graph');act(()=>trashEntity(charById(b)))},[a,b]);
+    await win.keyboard.press('ControlOrMeta+[');assert.equal(await at(),'story '+a);
+    // 설정 창이 떠 있으면 뒤 화면이 바뀌지 않음
+    await win.evaluate(()=>{goMode('tl');showSettings()});await win.keyboard.press('ControlOrMeta+[');assert.equal(await win.evaluate(()=>UI.mode),'tl');await win.keyboard.press('Escape');
+    // 타임라인에서 보던 스크롤 자리까지
+    await win.evaluate(()=>{closeModal();act(()=>{while(S.episodes.length<30)S.episodes.push(newEp())});UIP.tlMode='kanban';UI.tlScope=null;renderAll()});await win.waitForTimeout(300);
+    const x=await win.evaluate(()=>{const e=document.querySelector('.tlcols');e.style.scrollBehavior='auto';e.scrollLeft=1500;return e.scrollLeft});assert.ok(x>500);await win.waitForTimeout(200);
+    await win.evaluate(()=>goMode('graph'));await win.keyboard.press('ControlOrMeta+[');await win.waitForTimeout(300);
+    assert.ok(Math.abs(await win.evaluate(()=>document.querySelector('.tlcols').scrollLeft)-x)<30,'보던 스크롤 자리');
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('좁은 창에서 인물을 눌러도 이름 띠가 남고 · 띠에서 바로 옮겨 다님 · 단추로 다시 폄', async()=>{
+  const {app,win,problems}=await launch(newHome()),shots=process.env.E2E_SHOTS;
+  try{
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.isVisible()).setContentSize(1200,760));await win.waitForTimeout(400);
+    const [a,b]=await win.evaluate(()=>{goMode('story');UIP.chCl=false;UIP.cl.left=false;UIP.noAutoL=false;UI.sel='none';UIP.cl.sheet=true;setPoolClosed(false);renderAll();const c=S.characters.filter(c=>c.kind!=='setting');return [c[0],c[1]].map(x=>({id:x.id,name:x.name}))});
+    await win.locator(`#left [data-eid="${a.id}"]`).click();await win.waitForTimeout(500);
+    const w=()=>win.evaluate(()=>[document.getElementById('left').getBoundingClientRect().width,document.getElementById('mid').getBoundingClientRect().width]);
+    const [lw,mw]=await w();assert.equal(Math.round(lw),88);assert.ok(mw>=460,'보드 폭 '+mw);
+    assert.equal(await win.locator('.lsr.on').textContent(),a.name);
+    await win.locator('.lsr',{hasText:b.name}).first().click();assert.equal(await win.evaluate(()=>UI.sel),b.id);
+    if(shots)await win.screenshot({path:path.join(shots,'strip-story.png')});
+    await win.locator('#left .ctab').click();await win.waitForTimeout(600);assert.equal(Math.round((await w())[0]),300);
+    await win.evaluate(()=>{goMode('tl');UIP.cl.left=true;renderAll()});await win.waitForTimeout(500);
+    await win.locator('.lsr',{hasText:/^2화$/}).click();assert.deepEqual(await win.evaluate(()=>UI.tlScope),{e:1});
+    if(shots)await win.screenshot({path:path.join(shots,'strip-tl.png')});
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});

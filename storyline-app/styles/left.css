@@ -314,3 +314,14 @@ body:not(.full) #app.m-story:has(#left.cl) #sheet:not(.cl){margin-left:8px}
 input.lfind{background:transparent;border-color:var(--n-line)}
 #left:not(:hover) .lmenu:not(:focus-visible){opacity:0}
 .lboard:is(.lwork,.lnone):hover{border-radius:8px}
+
+/* 접은 목록의 좁은 띠: 이름만 */
+.lstrip{display:flex;flex-direction:column;gap:1px;padding:0 6px 12px}
+.lsr{flex:none;padding:5px 8px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--ink);font:500 var(--td-xs)/1.45 var(--fr-story);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsr:hover{background:var(--n-hov)}
+.lsr.grp,.lsr.emp{color:var(--sub)}
+.lsr.on{background:var(--n-on);color:var(--ink);font-weight:650}
+.lsr.over{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.lsl{flex:none;height:1px;margin:6px 8px;background:var(--n-line)}
+#left.strip{scrollbar-gutter:auto;scrollbar-width:none}
+#left.strip>.phead{padding:0}
