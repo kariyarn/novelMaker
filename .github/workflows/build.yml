@@ -1,10 +1,11 @@
 # 테스트 + 앱 만들기: main 에 올리거나 PR 을 열면 자동으로, 또는 Actions 탭에서 직접 (Run workflow)
 # 다 만들어지면 Actions → 해당 실행 → Artifacts 에서 받기
+# beta 에 올리면 시험판(beta-N, prerelease)으로: '시험판 먼저 받기'를 켠 앱만 받음 · README 링크와 정식 앱은 그대로
 # main 에 올리면 설치 파일을 Releases 에도 올림 (README 맨 위 링크가 늘 최신 파일을 가리킴)
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, beta]      # beta 에 올리면 시험판 (설정에서 켠 기기만 받음)
   pull_request:
   workflow_dispatch:
 defaults:
@@ -96,7 +97,7 @@ jobs:
         if: always()
         with: {name: check-mac, path: storyline-app/shots, if-no-files-found: ignore}
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
     needs: [windows, mac, e2e]
     runs-on: ubuntu-latest
     permissions: {contents: write}
@@ -117,9 +118,10 @@ jobs:
       - name: 릴리스에 올리기
         env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
         run: |
-          tag="build-${{ github.run_number }}"
+          if [ "$GITHUB_REF_NAME" = main ]; then kind=build; name=""; flag=--latest; keep=5; else kind=beta; name="시험판 "; flag=--prerelease; keep=2; fi
+          tag="$kind-${{ github.run_number }}"
           gh release create "$tag" out/storyline-windows-setup.exe out/storyline-mac-arm64.zip storyline-app/dist/app-code.json.gz \
-            --target "${{ github.sha }}" --title "캐릭터 스토리라인 ($(date -u +%Y-%m-%d) · ${tag})" \
-            --notes "main 의 최신 코드로 자동으로 만든 설치 파일이에요. Windows 는 .exe, 맥(Apple 칩)은 .zip 을 받아요. 이미 설치한 앱은 app-code.json.gz 를 받아 스스로 업데이트해요." --latest
-          # 오래된 자동 릴리스는 최근 5개만 남김
-          gh release list --limit 100 --json tagName -q '.[].tagName' | grep '^build-' | sort -t- -k2 -n -r | tail -n +6 | while read t; do gh release delete "$t" --yes --cleanup-tag; done
+            --target "${{ github.sha }}" --title "${name}캐릭터 스토리라인 ($(date -u +%Y-%m-%d) · ${tag})" \
+            --notes "$GITHUB_REF_NAME 의 최신 코드로 자동으로 만든 설치 파일이에요. Windows 는 .exe, 맥(Apple 칩)은 .zip 을 받아요. 이미 설치한 앱은 app-code.json.gz 를 받아 스스로 업데이트해요." $flag
+          # 오래된 자동 릴리스는 정식 5개 · 시험판 2개만 남김
+          gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^$kind-" | sort -t- -k2 -n -r | tail -n +$((keep+1)) | while read t; do gh release delete "$t" --yes --cleanup-tag; done

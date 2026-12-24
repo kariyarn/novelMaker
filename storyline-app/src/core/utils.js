@@ -13,7 +13,7 @@ const IS_WEB=()=>!!(window.appShell&&appShell.web);
 const altNewKey=e=>IS_WEB()&&e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.code==='KeyN';
 // 웹: ⌘1 · ⌘2 …(Ctrl+숫자)도 브라우저가 탭 바꾸기로 가져감 → 분류 단축키는 ⌘⌥+숫자 로도 (표기도)
 const webKindKey=e=>IS_WEB()&&(e.metaKey||e.ctrlKey)&&e.altKey&&!e.shiftKey;
-const keyText=s=>{if(typeof s!=='string')return s;if(IS_WEB())s=s.replace(/⌘N/g,'⌥N').replace(/⌘(\d)/g,'⌘⌥$1');return IS_MAC?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''))};
+const keyText=(s,raw)=>{if(typeof s!=='string')return s;if(!raw&&typeof keySwap==='function')s=keySwap(s);if(IS_WEB())s=s.replace(/⌘N/g,'⌥N').replace(/⌘(\d)/g,'⌘⌥$1');return IS_MAC?s:s.replace(/[⌘⌥⇧⌫]/g,(g,i)=>KEYNAME[g]+(/[^\s+]/.test(s[i+1]||' ')&&g!=='⌫'?'+':''))};
 const modKey=e=>IS_MAC?e.metaKey:e.ctrlKey;      // 맥 ⌘ · Windows Ctrl
 /* 조사: 앞 낱말 끝에 받침이 있으면 앞쪽, 없으면 뒤쪽 (jo('하린','을를') → '을'). 'ㄹ' 받침의 '으로'는 따로 안 다룸.
    한글이 아니면 숫자는 읽는 소리로, 그 밖(영어 등)은 '을(를)'처럼 둘 다 */

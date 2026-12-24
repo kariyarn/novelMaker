@@ -1,24 +1,24 @@
 /* ============ 작품 서재 · 빠른 작품 전환 ============ */
-button.brand.workbtn{background:transparent;font-size:1.05em;padding:3px 10px;margin-right:10px;border-radius:9px;letter-spacing:-.02em;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.brand.workbtn{background:transparent;font-size:var(--td-md);padding:3px 10px;margin-right:10px;border-radius:9px;letter-spacing:-.02em;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.brand.workbtn:hover{background:var(--fill)}
-button.brand.workbtn .caret{font-size:.7em;opacity:.55;margin-left:6px}
+button.brand.workbtn .caret{font-size:var(--td-2xs);opacity:.55;margin-left:6px}
 .wshelf{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;animation:dlgin .14s ease-out}
 .wsbox{width:min(1080px,94vw);height:min(760px,90vh);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--ink);border-radius:14px}
 .wsh{display:flex;align-items:center;gap:10px;padding:16px 18px 14px 22px;border-bottom:1px solid var(--line);flex:none}
 .wsh h2{margin:0 4px 0 0;font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
-.wstabs small{color:var(--sub);font-size:.9em}
+.wstabs small{color:var(--sub);font-size:var(--td-sm)}
 .wss{flex:1;min-width:120px;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 12px;border-radius:10px;background:var(--fill);color:var(--sub)}
-.wss .wsq{flex:1;min-width:0;border:0;background:transparent;padding:0;height:100%;font-size:14px;color:var(--ink);box-shadow:none}
+.wss .wsq{flex:1;min-width:0;border:0;background:transparent;padding:0;height:100%;font-size:var(--td-sm);color:var(--ink);box-shadow:none}
 .wss .wsq:focus{box-shadow:none;background:transparent}
 .wss:focus-within{box-shadow:0 0 0 2px var(--acc-soft)}
 .wss kbd{padding:3px 6px;border-radius:5px;background:var(--fill2);color:var(--sub);white-space:nowrap}
-.wssel{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+.wssel{display:flex;align-items:center;gap:4px;font-size:var(--td-xs);white-space:nowrap}
 .wsview button{display:grid;place-items:center;padding:4px 7px}
 .wsnew{font-weight:600;white-space:nowrap}
 .wsb{flex:1;overflow:auto;padding:4px 22px 24px;background:var(--panel)}
-.wssec{display:flex;align-items:center;gap:6px;margin:18px 2px 10px;font-size:12px;font-weight:600;color:var(--sub)}
-.wssec small{font-weight:400;font-size:12px}
-.wsnote,.wsempty{color:var(--sub);font-size:13px;margin:16px 2px}
+.wssec{display:flex;align-items:center;gap:6px;margin:18px 2px 10px;font-size:var(--td-xs);font-weight:600;color:var(--sub)}
+.wssec small{font-weight:400;font-size:var(--td-xs)}
+.wsnote,.wsempty{color:var(--sub);font-size:var(--td-xs);margin:16px 2px}
 .wsempty{text-align:center;padding:40px 0}
 .wsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:14px}
 
@@ -33,18 +33,18 @@ button.brand.workbtn .caret{font-size:.7em;opacity:.55;margin-left:6px}
 .wcv::before,.wcv::after{position:absolute;border-radius:2px 2px 9px 2px;box-shadow:0 4px 8px -4px rgba(0,0,0,.25);content:none}
 .wcv::before{left:14px;top:14px;width:52px;height:40px;background:color-mix(in srgb,var(--c) 55%,var(--card));transform:rotate(-4deg)}
 .wcv::after{left:44px;top:20px;width:48px;height:38px;background:color-mix(in srgb,var(--c) 38%,var(--card));transform:rotate(5deg)}
-.wnow{font-size:10.5px;font-weight:600;padding:3px 7px;white-space:nowrap;border-radius:5px;background:var(--ink);color:var(--bg)}
+.wnow{font-size:var(--td-2xs);font-weight:600;padding:3px 7px;white-space:nowrap;border-radius:5px;background:var(--ink);color:var(--bg)}
 .wmore{
   position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0;border-radius:8px;display:grid;place-items:center;font-weight:700;
   background:var(--blur);color:var(--ink);backdrop-filter:blur(6px);opacity:0;transition:opacity .12s
 }
 .wt:hover .wmore,.wt:focus-within .wmore,.wmore:focus-visible{opacity:1}
 .wbd{display:flex;flex-direction:column;gap:6px;padding:11px 13px 12px}
-.wnm{font-weight:650;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnm{font-weight:650;font-size:var(--td-md);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wnm mark,.phwt mark,.qsw mark{background:none;color:var(--acc);font-weight:750}
-.wst{display:flex;gap:9px;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.wst{display:flex;gap:9px;font-size:var(--td-2xs);color:var(--sub);white-space:nowrap}
 .wst b{font-weight:600;color:var(--ink)}
-.wft{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.wft{display:flex;justify-content:space-between;align-items:center;font-size:var(--td-2xs);color:var(--sub);white-space:nowrap}
 
 /* 목록 보기 · 보관함 */
 .wsl{display:flex;flex-direction:column;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
@@ -67,19 +67,19 @@ button.brand.workbtn .caret{font-size:.7em;opacity:.55;margin-left:6px}
 .phcv .cvsw{width:38px;height:38px;border-radius:10px}
 .phcv .cvsw:not([style]){width:auto;height:38px}
 .cvpick{padding:4px 8px 8px;width:260px}
-.cvt{font-size:11.5px;font-weight:600;color:var(--sub);margin:6px 2px 6px}
+.cvt{font-size:var(--td-2xs);font-weight:600;color:var(--sub);margin:6px 2px 6px}
 .cvrow{display:flex;flex-wrap:wrap;gap:6px;padding:2px}
 .cvsw{width:26px;height:26px;padding:0;border-radius:8px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
-.cvsw:not([style]){width:auto;padding:0 8px;font-size:12px;background:var(--fill);color:var(--sub)}
+.cvsw:not([style]){width:auto;padding:0 8px;font-size:var(--td-xs);background:var(--fill);color:var(--sub)}
 .cvsw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
 
 /* ⌘O 빠른 전환 */
 .qsw .sr{padding:10px 14px}
-.qsf{display:flex;align-items:center;gap:14px;padding:8px 18px;font-size:11.5px;color:var(--sub);border-top:1px solid var(--line);background:var(--side)}
-.qsf button{margin-left:auto;font-size:12px}
-.phwq{flex:none;margin:2px 4px 8px;height:40px;border-radius:11px;border:0;background:var(--fill2);padding:0 12px;font-size:16px;color:var(--ink)}
+.qsf{display:flex;align-items:center;gap:14px;padding:8px 18px;font-size:var(--td-2xs);color:var(--sub);border-top:1px solid var(--line);background:var(--side)}
+.qsf button{margin-left:auto;font-size:var(--td-xs)}
+.phwq{flex:none;margin:2px 4px 8px;height:40px;border-radius:11px;border:0;background:var(--fill2);padding:0 12px;font-size:var(--td-md);color:var(--ink)}
 .phwch{flex:none;display:flex;gap:6px;padding:0 4px 4px;overflow-x:auto}
-.phwch button{flex:none;font-size:13.5px;padding:7px 12px;background:var(--fill);color:var(--ink);border:0;border-radius:9px}
+.phwch button{flex:none;font-size:var(--td-sm);padding:7px 12px;background:var(--fill);color:var(--ink);border:0;border-radius:9px}
 .phwch button.on{background:var(--ink);color:var(--panel)}
 .phshb{display:flex;flex-direction:column}
 .phwg{margin:0 2px;background:var(--card);border-radius:13px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
@@ -88,11 +88,11 @@ button.brand.workbtn .caret{font-size:.7em;opacity:.55;margin-left:6px}
 .phwo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .phwc{flex:none;width:6px;height:38px;border-radius:3px;background:var(--c)}
 .phwt{flex:1;min-width:0;display:flex;flex-direction:column}
-.phwt b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.phwt small{font-size:12.5px;color:var(--sub)}
+.phwt b{font-size:var(--td-md);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phwt small{font-size:var(--td-xs);color:var(--sub)}
 .phwr.cur .phwt b{color:var(--acc)}
-.phwa{flex:none;font-size:12px;color:var(--sub)}
-.phwm{flex:none;width:44px;height:52px;border:0;background:none;color:var(--sub);font-size:18px;font-weight:700}
+.phwa{flex:none;font-size:var(--td-xs);color:var(--sub)}
+.phwm{flex:none;width:44px;height:52px;border:0;background:none;color:var(--sub);font-size:var(--td-lg);font-weight:700}
 .phwe{color:var(--sub);text-align:center;padding:24px 0}
 :is(#modal,.wshelf,.dlg,.spot){background:rgba(20,20,19,.34);backdrop-filter:none;-webkit-backdrop-filter:none}
 :is(.dlgbox,.wsbox){box-shadow:var(--td-s3)}

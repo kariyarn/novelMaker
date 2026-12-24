@@ -16,18 +16,20 @@ function claudeKind(){
 }
 /* 줄글 · 목록 마크다운 → 위키 본문 HTML (wkClean 이 허용하는 태그만) */
 function claudeMdHtml(md){
-  const out=[];let list=null;
+  const out=[];let list=null,tb=null;
   const inl=t=>escHtml(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g,'$1<i>$2</i>');
   String(md||'').split('\n').forEach(raw=>{
     const l=raw.trim(),m=l.match(/^([-*•]|\d+[.)])\s+(.*)$/);
     if(m){const tag=/^\d/.test(m[1])?'ol':'ul';if(!list||list.tag!==tag){list={tag,items:[]};out.push(list)}list.items.push(inl(m[2]));return}
-    list=null;if(!l)return;
+    list=null;if(!l){tb=null;return}
+    if(/^\|.*\|$/.test(l)){if(/^\|[\s:|-]+\|$/.test(l))return;const C=l.slice(1,-1).split('|').map(x=>inl(x.trim())),t=tb?'td':'th';if(!tb){tb={rows:[]};out.push(tb)}tb.rows.push(`<tr>${C.map(x=>`<${t}>${x}</${t}>`).join('')}</tr>`);return}
+    tb=null;
     const hd=l.match(/^(#{1,6})\s+(.*)$/);
     if(hd)out.push(`<${hd[1].length<=2?'h3':'h4'}>${inl(hd[2])}</${hd[1].length<=2?'h3':'h4'}>`);
     else if(l.startsWith('>'))out.push(`<blockquote>${inl(l.replace(/^>\s?/,''))}</blockquote>`);
     else out.push(`<p>${inl(l)}</p>`);
   });
-  return out.map(x=>typeof x==='string'?x:`<${x.tag}>${x.items.map(i=>`<li>${i}</li>`).join('')}</${x.tag}>`).join('');
+  return out.map(x=>typeof x==='string'?x:x.rows?`<table>${x.rows.join('')}</table>`:`<${x.tag}>${x.items.map(i=>`<li>${i}</li>`).join('')}</${x.tag}>`).join('');
 }
 /* 이미 넣은 제안 묶음 id: 카드 · 위키 행 · 휴지통(지운 카드 · 위키 행)에 남은 표시 */
 function claudeHad(){

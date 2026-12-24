@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require(
 const REPO='kariyarn/novelMaker',ASSET='app-code.json.gz';
 const RELEASES=`https://github.com/${REPO}/releases/latest`;
 const buildOf=v=>{const m=/^\d+\.\d+\.(\d+)$/.exec(String(v||''));return m?+m[1]:0};      // 1.0.<빌드 번호>
-const tagBuild=t=>{const m=/^build-(\d+)$/.exec(String(t||''));return m?+m[1]:0};
+const tagBuild=t=>{const m=/^(?:build|beta)-(\d+)$/.exec(String(t||''));return m?+m[1]:0};
 const safeRel=p=>typeof p==='string'&&p&&!path.isAbsolute(p)&&!p.split(/[\\/]/).some(s=>s===''||s==='.'||s==='..');
 
 // 묶음 읽기: {version, minElectron, files:{상대 경로: base64}} 를 gzip 한 것. 꼭 있어야 하는 파일이 없으면 null
@@ -25,10 +25,12 @@ function writeBundle(root,name,o){
 }
 
 function createUpdater({fetch,dir,bundled,running,electron,keep}){      // keep: 지금 켜져 있는 새 코드 폴더 (지우면 안 됨)
-  const CUR=path.join(dir,'current.json');
+  const CUR=path.join(dir,'current.json'),CH=path.join(dir,'channel.json');
+  const beta=()=>{try{return JSON.parse(fs.readFileSync(CH,'utf8')).beta===true}catch(e){return false}};      // 시험판도 받기 (이 기기에만)
+  function setBeta(on){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(CH,JSON.stringify({beta:!!on}));return info()}
   const readCur=()=>{try{return JSON.parse(fs.readFileSync(CUR,'utf8'))}catch(e){return null}};
   const st={checking:false,last:0,latest:null,ready:null,needInstaller:false,error:null};
-  const info=()=>({bundled,running,latest:st.latest,ready:st.ready,needInstaller:st.needInstaller,error:st.error,last:st.last,checking:st.checking,releases:RELEASES,dev:!buildOf(bundled)});
+  const info=()=>({bundled,running,latest:st.latest,ready:st.ready,needInstaller:st.needInstaller,error:st.error,last:st.last,checking:st.checking,releases:RELEASES,beta:beta(),dev:!buildOf(bundled)});
   let pending=null;
   function check(){      // 확인 중에 또 부르면 같은 결과를 기다림
     if(!buildOf(bundled))return Promise.resolve({...info(),error:'개발용으로 켠 앱이라 업데이트를 확인하지 않아요'});      // npm start 등: 버전 번호가 없음
@@ -37,9 +39,10 @@ function createUpdater({fetch,dir,bundled,running,electron,keep}){      // keep:
   }
   async function run(){
     try{
-      const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json','User-Agent':'storyline-app'}});
+      const test=beta(),r=await fetch(`https://api.github.com/repos/${REPO}/releases${test?'?per_page=20':'/latest'}`,{headers:{Accept:'application/vnd.github+json','User-Agent':'storyline-app'}});
       if(!r.ok)throw new Error('릴리스 정보를 받지 못했어요 ('+r.status+')');
-      const rel=await r.json(),n=tagBuild(rel.tag_name);st.last=Date.now();
+      const got=await r.json(),rel=test?(Array.isArray(got)?got:[]).filter(x=>x&&!x.draft).sort((a,b)=>tagBuild(b.tag_name)-tagBuild(a.tag_name))[0]||{}:got,n=tagBuild(rel.tag_name);      // 시험판도: 정식 · 시험판 중 가장 새것
+      st.last=Date.now();
       if(!n)throw new Error('릴리스 이름을 알아볼 수 없어요');
       st.latest=n;
       if(n<=buildOf(running)){st.needInstaller=false;return}      // 이미 최신
@@ -66,6 +69,6 @@ function createUpdater({fetch,dir,bundled,running,electron,keep}){      // keep:
       return;
     }catch(e){st.error=String(e&&e.message||e)}
   }
-  return {check,info};
+  return {check,info,setBeta};
 }
 module.exports={createUpdater,readBundle,buildOf};

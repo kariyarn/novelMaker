@@ -22,7 +22,7 @@ const hitCount=(text,toks)=>{const lo=normQ(text);let n=0;toks.forEach(k=>{let p
 /* 오른쪽 미리 보기에 넣을 글 전체 */
 const entFull=c=>[c.role,c.summary,c.memo,c.longGoal&&'장기 목표 — '+c.longGoal,...(c.goals||[]).map(g=>g.text&&'· '+g.text),...(c.fields||[]).map(f=>f.value&&`${f.label} — ${f.value}`)].filter(Boolean).join('\n\n');
 const epFull=e=>[e.memo,...e.cardIds.map(cardById).filter(Boolean).map(c=>c.text)].filter(Boolean).join('\n\n');
-const wkPlain=b=>{const d=document.createElement('div');d.innerHTML=wkClean(b).replace(/<br>|<\/(p|li|h3|h4|blockquote)>/g,'$&\n');return d.textContent.trim()};
+const wkPlain=b=>{const d=document.createElement('div');d.innerHTML=wkClean(b).replace(/<br>|<\/(p|li|h3|h4|blockquote|tr)>/g,'$&\n').replace(/<\/t[dh]>/g,'$&  ');return d.textContent.trim()};
 function recentRows(f={}){      // 검색어가 없을 때: 최근 고친 카드 · 위키 문서 (범위를 골랐으면 그 안에서)
   const who=f.who&&charById(f.who)?f.who:'',L=[];
   if(!f.grp||f.grp==='card')S.cards.forEach(c=>{if((c.text||'').trim()&&!c.discarded&&!c.filed&&(!who||eff(c).includes(who)))L.push({at:c.updated||c.created||0,kind:kindOf(c.kind).name,title:snippet(c.text,[],60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),full:()=>c.text,go:()=>goToCard(c.id)})});
@@ -54,7 +54,7 @@ function goToCard(id,at){      // 카드가 있는 보드로 가서 보여줌 (�
   if(c.filed&&rowById(c.filed))return goWikiRow(c.filed);      // 위키에 넣은 메모는 그 행으로
   UI.folderView=null;
   if(!(onBoard()&&validSel()&&cardsOf(UI.sel).some(x=>x.id===id))){
-    if(UI.mode==='tl')UI.mode='story';
+    if(!onBoard())UI.mode='story';      // 타임라인 · 위키 · 관계망에서 부르면 구상으로
     const ids=eff(c);UI.sel=c.discarded?'grave':(ids[0]||'none');      // 무덤 카드는 무덤 보드에서
    sheetFor(UI.sel);saveUIP();
   }

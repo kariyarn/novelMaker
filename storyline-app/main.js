@@ -268,6 +268,7 @@ app.whenReady().then(()=>{
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});
   ipcMain.on('update:info',e=>{e.returnValue=updater.info()});
+  ipcMain.on('update:beta',(e,on)=>{e.returnValue=updater.setBeta(on)});
   ipcMain.handle('update:check',()=>checkUpdate({notify:false}));
   ipcMain.handle('update:relaunch',()=>{app.relaunch();app.quit()});
   ipcMain.handle('update:openReleases',()=>openSafe(updater.info().releases));

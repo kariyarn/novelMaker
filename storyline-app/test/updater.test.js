@@ -77,3 +77,12 @@ test('묶음 읽기: 위험한 경로 · 빠진 파일은 거부', ()=>{
   assert.equal(readBundle(bundle('1.0.2',{files:{'main.js':''}})),null);
   assert.equal(readBundle(Buffer.from('nope')),null);
 });
+
+test('시험판: 켠 기기만 받음 · 정식과 시험판 중 더 새것 · 끄면 정식만', async()=>{
+  const d=tmp(),beta=bundle('1.0.8'),rel=(tag,buf,pre)=>({tag_name:tag,prerelease:pre,draft:false,assets:[{name:'app-code.json.gz',browser_download_url:'https://dl/'+tag,digest:'sha256:'+crypto.createHash('sha256').update(buf).digest('hex')}]});
+  const main=bundle('1.0.5'),L=[rel('beta-8',beta,true),rel('build-5',main,false)],calls=[];
+  const fetch=async u=>{calls.push(u);if(u.includes('/releases/latest'))return {ok:true,json:async()=>L[1]};if(u.includes('/releases?'))return {ok:true,json:async()=>[L[1],{...L[0],tag_name:'beta-9',draft:true},L[0]]};return {ok:true,arrayBuffer:async()=>u.endsWith('beta-8')?beta:main}};
+  let r=await mk(d,fetch).check();assert.equal(r.ready,5);assert.equal(r.beta,false);
+  const u=mk(d,fetch);assert.equal(u.setBeta(true).beta,true);r=await u.check();assert.equal(r.error,null);assert.equal(r.ready,8);
+  assert.equal(u.setBeta(false).beta,false);r=await mk(d,fetch,{running:'1.0.8'}).check();assert.equal(r.ready,null);assert.equal(r.latest,5);      // 끄면 다음 정식이 더 새로워질 때까지 그대로
+});

@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 
 const src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 function loadMigrate(){
-  const ctx={Math,Date,String,Array,Set,Map,JSON,Object,Number,RegExp,uid:()=>Math.random().toString(36).slice(2,10),DATA_VERSION:2,dataVersionOf:s=>+s.version||1};
+  const ctx={Math,Date,String,Array,Set,Map,JSON,Object,Number,RegExp,uid:()=>Math.random().toString(36).slice(2,10),DATA_VERSION:3,DATA_BASE:2,dataVersionOf:s=>+s.version||1};
   vm.createContext(ctx);
   vm.runInContext(src('src/model/data.js'),ctx);
   const m=/const WORK_FIELDS[\s\S]*?\nfunction migrateWiki\(st\)\{[\s\S]*?\n\}\n/.exec(src('src/state/state.js'));

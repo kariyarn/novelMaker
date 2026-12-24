@@ -30,13 +30,13 @@
   display:flex;align-items:center;flex-wrap:wrap;position:relative;z-index:4;min-width:0;background:transparent;backdrop-filter:none;
   -webkit-backdrop-filter:none;padding:10px 16px;border-bottom:.5px solid var(--line);gap:8px;padding-top:0;padding-bottom:0;min-height:48px
 }
-.mbar b{font-size:1.05em;font-weight:650;letter-spacing:-.02em}
+.mbar b{font-size:var(--td-md);font-weight:650;letter-spacing:-.02em}
 body.full #app{display:grid;grid-template-columns:minmax(0,1fr)}
 body.full #mid{position:relative;height:100vh}
 body.full .mbar{z-index:8}
-.phead b{text-transform:none;font-size:.84em;color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.85}
+.phead b{text-transform:none;font-size:var(--td-xs);color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.85}
 .mbar .seg{padding:2px}
-.mbar .seg button{padding:2px 11px;font-size:.88em}
+.mbar .seg button{padding:2px 11px;font-size:var(--td-xs)}
 .topic .ic svg{width:18px;height:18px}
 body.focus #app{grid-template-columns:minmax(0,1fr)}
 body.focus #app.m-tl2 #sp2{display:block}
@@ -96,7 +96,7 @@ body:not(.full) #mid{border-radius:12px;box-shadow:0 0 0 1px var(--n-line)}
 #top .seg.tabs button.on{background:var(--n-on);font-weight:650}
 #top .claude-top{padding:0 9px}
 #top .claude-top svg{display:none}
-#top .claude-top::after{content:"Claude";font-size:var(--td-sm,13px)}
+#top .claude-top::after{content:"Claude";font-size:var(--td-sm)}
 
 /* 뒤로 단추: 돌아갈 곳이 있을 때만 (자리는 비워 둬서 가운데 탭이 움직이지 않게) */
 #top .navback{visibility:hidden}

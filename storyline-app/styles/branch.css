@@ -1,9 +1,9 @@
 /* ============ 갈래 · 갈래 지도 · 합치기 ============ */
-.brand{letter-spacing:-.02em;font-size:14px;margin-right:2px;display:inline-flex;align-items:center;gap:4px}
+.brand{letter-spacing:-.02em;font-size:var(--td-sm);margin-right:2px;display:inline-flex;align-items:center;gap:4px}
 .brand .ic{width:14px;height:14px;color:var(--sub)}
-.brlbl{font-size:.74em;font-weight:650;color:var(--br);background:var(--br-soft);border-radius:99px;padding:0 8px;white-space:nowrap}
+.brlbl{font-size:var(--td-2xs);font-weight:650;color:var(--br);background:var(--br-soft);border-radius:99px;padding:0 8px;white-space:nowrap}
 .brlbl.main{color:var(--acc);background:var(--acc-soft)}
-.brbadge{font-size:.74em;font-weight:650;color:var(--br);background:var(--br-soft);border-radius:99px;padding:0 8px;min-height:0;line-height:1.6}
+.brbadge{font-size:var(--td-2xs);font-weight:650;color:var(--br);background:var(--br-soft);border-radius:99px;padding:0 8px;min-height:0;line-height:1.6}
 .brbadge:hover,.brbadge.on{background:var(--br);color:#fff}
 .kcard:is(.pool,.tl) .brmk{color:var(--br);font-weight:700}
 .kcard:is(.pool,.tl):not(:hover):not(.editing):not(.selc) .khead .brmk{opacity:0}
@@ -24,17 +24,17 @@
 }
 
 /* 갈래를 끄는 동안: 오른쪽 목록에 놓으면 떼어내기 */
-.brback{margin:4px 14px 8px;padding:14px;border:2px dashed var(--br);border-radius:12px;color:var(--br);background:var(--br-soft);font-weight:650;font-size:.86em;text-align:center}
+.brback{margin:4px 14px 8px;padding:14px;border:2px dashed var(--br);border-radius:12px;color:var(--br);background:var(--br-soft);font-weight:650;font-size:var(--td-xs);text-align:center}
 .brback.over,body.brdragging .plist.over~.brback{background:var(--br);color:#fff}
 body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 
 /* 합치기 창 */
 .brmbox{width:min(920px,94vw);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.brmt0{font-weight:700;font-size:1.08em}
+.brmt0{font-weight:700;font-size:var(--td-lg)}
 .brmcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .brmcol{background:var(--fill);border-radius:12px;padding:8px;min-width:0}
-.brmh{font-size:.84em;font-weight:650;margin:0 0 6px}
-.brms{display:block;width:100%;text-align:left;background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:6px 9px;margin:0 0 5px;font-size:.92em;white-space:normal}
+.brmh{font-size:var(--td-xs);font-weight:650;margin:0 0 6px}
+.brms{display:block;width:100%;text-align:left;background:var(--panel);border:.5px solid var(--line);border-radius:8px;padding:6px 9px;margin:0 0 5px;font-size:var(--td-sm);white-space:normal}
 .brms::before{content:'＋ ';color:var(--br);font-weight:700}
 .brms:hover{background:var(--br-soft)}
 .brms.used{opacity:.45}
@@ -45,7 +45,7 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 }
 .kcard.tl.fr .khead .grip,.kcard.tl.fr .khead .pinx,.kcard.tl.fr .khead>.sp,.kcard.tl.fr .khead .brbadge{display:none}
 .kcard.tl.fr .khead .brmk{opacity:1;padding:0 4px;min-height:0}
-.brbadge.frbr{font-size:11px;padding:1px 8px}
+.brbadge.frbr{font-size:var(--td-2xs);padding:1px 8px}
 
 /* 메모: 이야기와 다르게 점선 · 작은 글씨 */
 .kcard.tl.fr.frmemo{background:var(--fill);outline:1px dashed var(--line)}
@@ -54,7 +54,7 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .kcard:not(.editing):has(.ktext:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
 .kcard.tl.fr.frmemo .ktext,.kcard.tl.fr.frmemo .kmir{font-family:inherit;font-size:13px;line-height:1.65;color:var(--sub);text-indent:2.8em}
 .frch .kcard.tl.fr .ktext,.frch .kcard.tl.fr .kmir{font-size:var(--frfs,16.5px);line-height:2;text-indent:1em;padding:3px 16px;min-height:0}
-.kcard.tl.fr.frmemo::after{content:"메모";position:absolute;left:16px;top:13px;font-size:11px;font-weight:600;color:var(--sub);opacity:.7;pointer-events:none}
+.kcard.tl.fr.frmemo::after{content:"메모";position:absolute;left:16px;top:13px;font-size:var(--td-2xs);font-weight:600;color:var(--sub);opacity:.7;pointer-events:none}
 .kcard.tl.fr.frmemo .frrow{padding-bottom:8px}
 .frch .kcard.tl.fr.frmemo{background:var(--fill);outline:0;margin:6px 0}
 .frch .kcard.tl.fr.frmemo .ktext,.frch .kcard.tl.fr.frmemo .kmir{font-size:13px;line-height:1.7;text-indent:2.8em;padding:8px 12px}
@@ -64,22 +64,22 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .frmap{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:frin .22s ease-out}
 .frmap.quiet{animation:none}
 .frmap header{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:baseline;gap:14px;padding:22px 32px}
-.frmap header b{font:700 20px var(--fr-story)}
-.frmap header>span{color:var(--sub);font-size:13px}
+.frmap header b{font:700 var(--td-xl) var(--fr-story)}
+.frmap header>span{color:var(--sub);font-size:var(--td-xs)}
 .frml{display:flex;gap:4px;margin-left:24px}
-.frml button{background:none;color:var(--sub);font-size:12.5px;padding:2px 6px;border-radius:0;border-bottom:1.5px solid transparent;min-height:0}
+.frml button{background:none;color:var(--sub);font-size:var(--td-xs);padding:2px 6px;border-radius:0;border-bottom:1.5px solid transparent;min-height:0}
 .frml button:hover{color:var(--ink);background:none}
 .frml button.on{color:var(--br);border-color:var(--br);font-weight:600}
 .frn{position:absolute;transform:translate(-50%,-50%);width:280px;border-radius:6px;padding:14px 16px 12px;transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)}
-.frn .frtag{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--sub)}
+.frn .frtag{font-size:var(--td-2xs);font-weight:600;letter-spacing:.14em;color:var(--sub)}
 .frn .frtag small{font-weight:400;letter-spacing:0;margin-left:6px}
 .frn .frtag .st{color:#e3a008;letter-spacing:1px;margin-left:6px}
-.frnt{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:4px 0 0;margin:0;font:15px/1.8 var(--story);color:var(--ink);word-break:keep-all;min-height:0;cursor:default}
+.frnt{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:4px 0 0;margin:0;font:var(--td-md)/1.8 var(--story);color:var(--ink);word-break:keep-all;min-height:0;cursor:default}
 .frnt:not([readonly]){cursor:text;background:var(--fill);border-radius:4px;box-shadow:none}
 .frnt:focus{box-shadow:none}
 .frn .frcast{margin-top:8px}
 .frn.main{width:320px;background:var(--card);box-shadow:0 0 0 1.5px var(--ink),0 20px 50px rgba(0,0,0,.12);padding:18px 20px 14px;z-index:2}
-.frn.main .frnt{font-size:16.5px}
+.frn.main .frnt{font-size:var(--td-lg)}
 .frn.alt{background:color-mix(in srgb,var(--card) 88%,var(--br));box-shadow:0 0 0 1px var(--br-soft),var(--fr-lift);z-index:1}
 .frn.alt .frtag{color:var(--br)}
 .frn.alt.sel{box-shadow:0 0 0 2px var(--br),var(--fr-lift)}
@@ -91,15 +91,15 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .frn.alt.off :is(.frnt,.frtag){opacity:.55}
 .frn.alt.off .frtag{color:var(--warn)}
 .fraa{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
-.fraa button{font-size:12px;color:var(--sub);padding:3px 9px;border-radius:7px;box-shadow:0 0 0 1px var(--line);background:var(--card);min-height:0}
+.fraa button{font-size:var(--td-xs);color:var(--sub);padding:3px 9px;border-radius:7px;box-shadow:0 0 0 1px var(--line);background:var(--card);min-height:0}
 .fraa button:hover{color:var(--br);box-shadow:0 0 0 1px var(--br)}
 .fraa .pick{color:var(--br);font-weight:600}
 .fraa .del{margin-left:auto;box-shadow:none;background:none}
 .fraa .del:hover{color:var(--warn);box-shadow:none}
 .frn.alt.off .fraa .del{color:var(--acc)}
-.frn.add{width:200px;text-align:center;color:var(--sub);font-size:12.5px;border:1.5px dashed var(--line);background:transparent;padding:16px}
+.frn.add{width:200px;text-align:center;color:var(--sub);font-size:var(--td-xs);border:1.5px dashed var(--line);background:transparent;padding:16px}
 .frn.add:hover{color:var(--br);border-color:var(--br);background:transparent}
-.frmap footer{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--sub);opacity:.7;font-size:12px}
+.frmap footer{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--sub);opacity:.7;font-size:var(--td-xs)}
 .frph{display:flex;align-items:center;gap:6px;margin:-4px 0 6px}
 .frph .sp{flex:1}
 .frph .x{opacity:.6}

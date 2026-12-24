@@ -1,12 +1,12 @@
 /* ============ 타임라인 한 줄 보기: 원고 한 장 ============ */
 .frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;border-radius:4px;padding:56px 72px 60px;background:transparent;box-shadow:none}
 .frch{position:relative;margin:0 0 44px}
-.frch+.frch::before,.frrun+.frch::before{content:"· · ·";display:block;text-align:center;letter-spacing:.6em;color:var(--sub);opacity:.5;font-size:12px;margin:-4px 0 40px}
+.frch+.frch::before,.frrun+.frch::before{content:"· · ·";display:block;text-align:center;letter-spacing:.6em;color:var(--sub);opacity:.5;font-size:var(--td-xs);margin:-4px 0 40px}
 .frch .tlhead{flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:0;border:0;margin-bottom:10px}
 .frch .tlhead b.frno{flex-basis:100%;line-height:1.4;font-family:inherit;color:var(--sub)}
 .frch .tlhead b.frno small{display:none}
 .frch .tlhead b.frno::after{content:"화"}
-.frch .tlhead input{flex:1;width:0;font:700 25px/1.35 var(--fr-story);padding:0;margin-left:-2px}
+.frch .tlhead input{flex:1;width:0;font:700 var(--td-2xl)/1.35 var(--fr-story);padding:0;margin-left:-2px}
 .frch .tlhead .epcnt{color:var(--sub)}
 .frch .tlmemo{margin:2px 0 18px;padding:0;min-height:0}
 .frch .tlmemo:placeholder-shown:not(:focus){display:none}
@@ -31,7 +31,7 @@
 .frrun>.frch{display:none;margin:10px 0 16px}
 .frrun>.frch::before{display:none}
 .frrun:is(.open,.hov)>.frch{display:block}
-.frrun:is(.open,.hov)>.frch .tlhead input{font-size:18px}
+.frrun:is(.open,.hov)>.frch .tlhead input{font-size:var(--td-lg)}
 .fradd{display:block;margin:10px auto 0;background:none;color:var(--sub)}
 .fradd:hover{color:var(--acc);background:none}
 
@@ -43,16 +43,16 @@
 }
 .frpk.on{opacity:.92;transform:none}
 .frpk.open{opacity:1;transform:none;pointer-events:auto;box-shadow:0 0 0 2px var(--acc),0 22px 50px -12px rgba(40,30,0,.5)}
-.frpk small{display:flex;gap:8px;font-size:10.5px;font-weight:600;letter-spacing:.06em;opacity:.6;margin-bottom:6px}
+.frpk small{display:flex;gap:8px;font-size:var(--td-2xs);font-weight:600;letter-spacing:.06em;opacity:.6;margin-bottom:6px}
 .frpk small .s{color:#c08600;letter-spacing:1px;margin-left:auto}
-.frpk p{margin:0;font:15px/1.75 var(--story);word-break:keep-all;white-space:pre-wrap;max-height:16em;overflow:hidden}
-.frpk .who{display:flex;gap:8px;margin-top:10px;font-size:11.5px;opacity:.8;flex-wrap:wrap}
+.frpk p{margin:0;font:var(--td-md)/1.75 var(--story);word-break:keep-all;white-space:pre-wrap;max-height:16em;overflow:hidden}
+.frpk .who{display:flex;gap:8px;margin-top:10px;font-size:var(--td-2xs);opacity:.8;flex-wrap:wrap}
 .frpk .who span{display:inline-flex;align-items:center;gap:4px}
 .frpk .who i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.frpt{display:block;width:100%;min-height:96px;max-height:50vh;border:0;outline:0;resize:none;background:transparent;padding:0;margin:0;color:inherit;font:15px/1.75 var(--story);word-break:keep-all}
+.frpt{display:block;width:100%;min-height:96px;max-height:50vh;border:0;outline:0;resize:none;background:transparent;padding:0;margin:0;color:inherit;font:var(--td-md)/1.75 var(--story);word-break:keep-all}
 .frpt:focus{box-shadow:none;background:transparent}
 .frpf .kfoot{padding:8px 0 0}
-.frpn{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;opacity:.55}
+.frpn{display:flex;justify-content:space-between;margin-top:8px;font-size:var(--td-2xs);opacity:.55}
 
 /* 구상: 보드 머리의 인물 소개 · 포스트잇 · 인물 시트 · 왼쪽 목록 */
 .bhead.frprof{display:block;height:auto;left:0;right:0;top:0;max-width:none;padding:0 54px 8px 32px;background:var(--board,var(--bg));border-bottom:1px solid var(--n-line);container:frp/inline-size}
@@ -66,12 +66,12 @@
 
 /* 한 줄 보기 맨 아래 보관 */
 .frshdiv{display:flex;align-items:baseline;gap:10px;margin:40px 0 18px;padding-top:16px;border-top:1px solid var(--line)}
-.frshdiv b{font:700 16px var(--fr-story)}
-.frshdiv span{color:var(--sub);font-size:12.5px}
+.frshdiv b{font:700 var(--td-md) var(--fr-story)}
+.frshdiv span{color:var(--sub);font-size:var(--td-xs)}
 .frsheet .frch.shelf{width:auto;background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 26px}
 .frsheet .frch.shelf::before{display:none}
 .frch.shelf .tlhead b.frno::after{content:none}
-.frch.shelf .tlhead input{font-size:18px}
+.frch.shelf .tlhead input{font-size:var(--td-lg)}
 .frch.shelf .tlbody{background:var(--fill);border-radius:10px;padding:6px 0}
 .frch.shelf .tlhint{padding:10px 16px}
 .frshadd{margin-top:28px}
@@ -85,14 +85,14 @@
 .frpager{display:flex;justify-content:space-between;gap:16px;margin:8px 0 28px;padding-top:18px;border-top:1px solid var(--line)}
 .frpg{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;min-height:0}
 .frpg.next{text-align:right;align-items:flex-end}
-.frpg small{font-size:11px;color:var(--sub);letter-spacing:.04em}
-.frpg b{font:600 17px/1.3 var(--fr-story)}
+.frpg small{font-size:var(--td-2xs);color:var(--sub);letter-spacing:.04em}
+.frpg b{font:600 var(--td-lg)/1.3 var(--fr-story)}
 .frpg:hover{background:var(--acc-soft)}
 .frpg:hover b{color:var(--acc)}
 .frside .frsheet{padding:48px 52px 56px}
 .frside .frsheet .freg{display:none}
 .frshp .frshdiv{margin-top:0;padding-top:0;border-top:0}
-.frshp .frshx{margin-left:auto;font-size:12px}
+.frshp .frshx{margin-left:auto;font-size:var(--td-xs)}
 .frshp .frch.shelf .tlbody{background:transparent;padding:0;min-height:48px}
 .frshp .frch.shelf .tlbody.over{background:var(--acc-soft)}
 

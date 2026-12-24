@@ -1,12 +1,12 @@
 /* ============ 카드 공통: 글 · 분류 · 별 · 인물 표시 · 말풍선 강조 · 포스트잇 모양 ============ */
-.kchipbtn{border-radius:99px;font-size:.88em;font-weight:500;background:var(--fill);padding:3px 11px 3px 9px}
+.kchipbtn{border-radius:99px;font-size:var(--td-xs);font-weight:500;background:var(--fill);padding:3px 11px 3px 9px}
 .kchipbtn i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--kc);margin-right:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 
 /* 카드 공통 */
 .kcard{display:flex;flex-direction:column;min-width:0}
 .kpill{display:inline-flex;align-items:center;gap:5px;background:var(--fill);border-radius:99px;padding:0 4px 0 8px;cursor:pointer;max-width:10.5em}
 .kpill i{width:8px;height:8px;border-radius:50%;background:var(--kd);flex:none}
-.kpill select{background:transparent;border:0;padding:0 2px;font-size:.8em;font-weight:600;box-shadow:none;cursor:pointer;max-width:9em}
+.kpill select{background:transparent;border:0;padding:0 2px;font-size:var(--td-xs);font-weight:600;box-shadow:none;cursor:pointer;max-width:9em}
 .kpill select:focus{box-shadow:none;background:transparent}
 .stars{display:inline-flex;color:#f0a60a;cursor:pointer;user-select:none;letter-spacing:-1px}
 .stars span{padding:0 1px}
@@ -20,13 +20,13 @@
 .kchip button:hover{background:transparent;color:var(--warn)}
 
 /* ＋ 인물: 글자가 큰 글꼴(명조 등)에서도 위아래가 잘리지 않게 여백 · 줄 높이 · 폭 여유 */
-.kadd{background:transparent;border:1px dashed var(--fill2);border-radius:99px;color:var(--sub);font-size:.78em;line-height:1.4;height:auto;min-height:0;padding:2px 6px 2px 8px;max-width:8em;box-sizing:border-box}
+.kadd{background:transparent;border:1px dashed var(--fill2);border-radius:99px;color:var(--sub);font-size:var(--td-xs);line-height:1.4;height:auto;min-height:0;padding:2px 6px 2px 8px;max-width:8em;box-sizing:border-box}
 .kcard.dragging{opacity:.4}
 .kcard.selc:not(.pool){box-shadow:0 0 0 2.5px var(--acc),var(--shadow)!important}
 .kcard.drop-before,.kcard.drop-after{box-shadow:none}
 .kcard.pool.xclip:not(.xo) .kwrap{overflow:hidden;position:relative;cursor:zoom-in}
 .kcard.pool.xclip:not(.xo) .kwrap{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent)}      /* 3줄 넘는 글: 끝이 흐려지게만 */
-.kcard.pool.xclip:not(.xo) .kwrap::after{position:absolute;right:12px;bottom:1px;font-weight:700;font-size:1.3em;line-height:1;color:var(--sub);pointer-events:none;z-index:3;content:none}
+.kcard.pool.xclip:not(.xo) .kwrap::after{position:absolute;right:12px;bottom:1px;font-weight:700;font-size:var(--td-xl);line-height:1;color:var(--sub);pointer-events:none;z-index:3;content:none}
 .kcard.pool.xclip.xo .kwrap{cursor:zoom-out}
 .kcard.pool .kwrap.xanim{overflow:hidden}
 .xpop .kcard{margin:0}
@@ -88,14 +88,14 @@
 
 /* 전체화면에서도 보드 설정 도구는 떠 있게 */
 .klinks{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 10px 9px;margin-top:-2px}
-.klabel{font-size:.72em;color:var(--sub);font-weight:600;margin-right:2px}
+.klabel{font-size:var(--td-2xs);color:var(--sub);font-weight:600;margin-right:2px}
 .klink{border-radius:99px;padding:1px 9px;background:color-mix(in srgb,#c8412b 13%,transparent);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .klink:hover{background:color-mix(in srgb,#c8412b 26%,transparent)}
 .mbar button,.mbar .seg button,.mbar .kchipbtn{white-space:nowrap}
 .krow2{display:flex;gap:14px;align-items:center;padding:5px 0}
 .krow2 .kk{min-width:150px;display:flex;gap:4px;flex-wrap:wrap}
 .kbd{font:inherit;background:var(--fill);border:.5px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 8px;opacity:1;margin:0}
-.krow .seg button{padding:1px 9px;font-size:.84em}
+.krow .seg button{padding:1px 9px;font-size:var(--td-xs)}
 
 /* 포스트잇 모양 (설정 → 겉모습) */
 .ktape{display:none}
@@ -150,7 +150,7 @@
 .kshape{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;width:100%;margin-top:10px}
 .kshr{display:inline-flex;align-items:center;gap:6px}
 .kshr i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-.kshr select{font-size:.9em;padding:2px 8px;height:var(--td-hm);border-radius:var(--td-rm)}
+.kshr select{font-size:var(--td-sm);padding:2px 8px;height:var(--td-hm);border-radius:var(--td-rm)}
 .shp{width:46px;height:40px;position:relative;margin:0 auto}
 .shp b{position:absolute;inset:6px 6px 2px;background:#fff1a6;border-radius:2px 2px 9px 2px;box-shadow:0 2px 4px rgba(0,0,0,.18)}
 .shp.index b{
@@ -176,7 +176,7 @@
 .shp.polaroid b{background:linear-gradient(#fff1a6,#fff1a6) 3px 3px/calc(100% - 6px) calc(100% - 12px) no-repeat,#fdfdfb;border-radius:1px}
 .kcard:not(:hover):not(.editing):not(.selc) .kfoot .kadd{opacity:0}
 .shhint .kbd{margin:0 2px}
-.placed,.klink{font-size:.8em}
+.placed,.klink{font-size:var(--td-xs)}
 .kcard.wilt{filter:saturate(.45);opacity:.62;transition:opacity .15s,filter .15s}
 .kcard.wilt:is(:hover,.editing,.selc){opacity:1;filter:none}
 
@@ -187,18 +187,18 @@
   .kcard .kchip button{opacity:0;transition:opacity .12s}
   .kcard:hover .kchip button,.kcard .kchip:focus-within button{opacity:.7}
 }
-.kjust{font-size:var(--td-xs,12px);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
+.kjust{font-size:var(--td-xs);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
 
 /* 연필 자리 (features/near.js) — '대충 40화쯤' */
 .knear{
   display:inline-flex;align-items:center;margin-left:auto;padding:0 6px;height:19px;border:1px dashed color-mix(in srgb,var(--sub) 55%,transparent);
-  border-radius:5px;background:transparent;color:var(--sub);font-size:var(--td-xs,12px);line-height:1;white-space:nowrap;cursor:pointer;
+  border-radius:5px;background:transparent;color:var(--sub);font-size:var(--td-xs);line-height:1;white-space:nowrap;cursor:pointer;
   font-variant-numeric:tabular-nums
 }
 .knear:hover{color:var(--ink);border-color:var(--sub)}
 
 /* 인물이 많을 때: 카드 아래 '+N' · 찾아서 고르기 */
-.kmore{font-size:.76em;padding:0 6px;min-height:0;line-height:1.5;border-radius:99px;background:transparent;color:var(--sub);box-shadow:none;border:1px solid var(--line)}
+.kmore{font-size:var(--td-2xs);padding:0 6px;min-height:0;line-height:1.5;border-radius:99px;background:transparent;color:var(--sub);box-shadow:none;border:1px solid var(--line)}
 .kmore:hover{color:var(--ink)}
 /* 오른쪽 목록의 카드: 상자 없이 글만 · 가는 선으로 나눔. 고르거나 고치는 카드에만 판을 깔아 줌 */
 .kcard.pool{padding:16px 0}

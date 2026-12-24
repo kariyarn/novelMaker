@@ -114,7 +114,7 @@ test('메모를 위키로 보내고 다시 메모로 되돌리기', async()=>{
 });
 
 test('더 새 앱이 고친 작품은 읽기만: 알림 띠가 뜨고 고쳐도 파일은 그대로', async()=>{
-  const {DATA_VERSION}=require('../storage/dataVersion');
+  const {DATA_VERSION,DATA_BASE}=require('../storage/dataVersion');
   const home=newHome();
   let {app,win}=await launch(home),file;
   try{
@@ -124,7 +124,7 @@ test('더 새 앱이 고친 작품은 읽기만: 알림 띠가 뜨고 고쳐도 
     file=path.join(home,'data','main','works',await win.evaluate(()=>LIB.current),'storyline.json');
   }finally{await close(app)}
   const d=JSON.parse(fs.readFileSync(file,'utf8'));
-  assert.equal(d.version,DATA_VERSION,'저장할 때 지금 데이터 버전을 적어야 함');
+  assert.equal(d.version,DATA_BASE,'저장할 때 데이터 버전을 적어야 함 (표 · 사진이 없으면 보통 버전)');
   d.version=DATA_VERSION+1;d.futureField={from:'새 앱'};      // 새 앱이 만든 작품인 척
   const newer=JSON.stringify(d);fs.writeFileSync(file,newer);
   ({app,win}=await launch(home));
@@ -288,4 +288,79 @@ test('찾기 창: 검색어가 없으면 최근 고친 것 · 고른 줄의 내�
   }finally{await close(app)}
   ({app,win}=await launch(home));
   try{await win.waitForTimeout(500);assert.equal(await win.locator('#newsc').count(),0,'한 번 봤으면 다시 안 띄움')}finally{await close(app)}
+});
+
+test('단축키 바꾸기 · 바로가기판: 바꾼 키만 되고 화면 표시도 따라감 · 겹치는 키는 거절', async()=>{
+  const {app,win,problems}=await launch(newHome()),shots=process.env.E2E_SHOTS,M=process.platform==='darwin'?'Meta':'Control';
+  try{
+    await win.evaluate(()=>showKeys());const row=n=>win.locator('.keyrow',{hasText:n});
+    await row('전체 검색').locator('.keyb').click();await win.keyboard.press(M+'+o');await win.getByText('‘작품 바꾸기’에 쓰는 키예요').waitFor();
+    await win.keyboard.press(M+'+Shift+e');assert.match(await row('전체 검색').locator('.keyb').textContent(),/E$/);if(shots)await win.screenshot({path:path.join(shots,'keys.png')});
+    await win.keyboard.press('Escape');assert.equal(await win.locator('#modal.on').count(),0);
+    await win.keyboard.press(M+'+f');await win.waitForTimeout(200);assert.equal(await win.locator('.spot').count(),0,'예전 키는 안 됨');
+    await win.keyboard.press(M+'+Shift+e');await win.locator('.spot').waitFor();await win.keyboard.press('Escape');
+    assert.match(await win.locator('#top button[title^="전체 검색"]').getAttribute('title'),/⌘⇧E|Ctrl\+Shift\+E/);
+    await win.mouse.move(500,400);await win.keyboard.press('Alt+q');await win.locator('.dialb').first().waitFor();assert.equal(await win.locator('.dialb').count(),6);if(shots){await win.waitForTimeout(200);await win.screenshot({path:path.join(shots,'dial.png')})}
+    await win.keyboard.press('2');await win.locator('.spot').waitFor();await win.keyboard.press('Escape');
+    await win.evaluate(()=>{UIP.dial=['tl','wiki'];saveUIP()});await win.mouse.move(3,3);await win.keyboard.press('Alt+q');
+    for(const b of await win.locator('.dialb').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.y>=0,'창 구석에서도 안 잘림')}
+    await win.locator('.dialb',{hasText:'위키'}).click();assert.equal(await win.evaluate(()=>UI.mode),'wiki');
+    await win.evaluate(()=>{UIP.keys=undefined;saveUIP()});await win.keyboard.press(M+'+f');await win.locator('.spot').waitFor();
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('퇴고할 일 · 집필 기록: 카드에 적고 모아 보고 그 자리로 · 쓴 글자만 세고 지우면 줄어듦', async()=>{
+  const home=newHome(),shots=process.env.E2E_SHOTS;let {app,win,problems}=await launch(home);
+  try{
+    const id=await win.evaluate(()=>{goMode('story');const c=S.cards.find(c=>!c.discarded&&episodeOf(c.id));goMode('tl');return c.id});
+    await win.locator(`#mid .kcard[data-id="${id}"]`).first().click({button:'right'});await win.locator('.pop .pi',{hasText:'퇴고할 일'}).waitFor();await win.keyboard.press('t');
+    await win.locator('.dlg input').fill('대사 고치기');await win.keyboard.press('Enter');
+    await win.evaluate(()=>{goMode('wiki');showTodos()});await win.locator('.todoin').fill('제목 정하기');await win.keyboard.press('Enter');
+    assert.equal(await win.locator('.todor').count(),2);if(shots)await win.screenshot({path:path.join(shots,'todo.png')});
+    await win.locator('.todor',{hasText:'제목 정하기'}).locator('input').click();assert.equal(await win.locator('.todor').count(),1);
+    await win.locator('.todow').click();assert.equal(await win.evaluate(()=>UI.mode),'story');
+    assert.doesNotMatch(await win.evaluate(()=>manuscriptText(0,S.episodes.length,true).txt),/대사 고치기/);
+    // 집필 기록
+    await win.evaluate(()=>{goMode('story');setSel('none');newNoteShortcut()});const ta=win.locator('.kcard.editing .ktext').first();await ta.waitFor();
+    await win.keyboard.type('가나다 라마바사');assert.equal(await win.evaluate(()=>wlDays(1,true)[0].n),7);
+    await win.keyboard.press('Backspace');await win.keyboard.press('Backspace');assert.equal(await win.evaluate(()=>wlDays(1,false)[0].n),5);
+    await win.evaluate(()=>{const id='u-'+fbDev(),o=fbGet(id),w=LIB.current;const t=new Date();for(let i=1;i<28;i++){t.setDate(t.getDate()-1);if(i%6)o.wr[`${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}`]={[w]:300+(i*977)%2900}}fbPut(id,o);document.activeElement.blur();showWriteLog()});
+    assert.equal(await win.locator('.wlc').count(),30);await win.locator('.wlc').nth(20).hover();assert.match(await win.locator('.wltip').textContent(),/\d+월 \d+일 · [\d,]+자/);if(shots)await win.screenshot({path:path.join(shots,'log.png')});
+    await win.keyboard.press('Escape');await waitSaved(win);assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+  ({app,win}=await launch(home));
+  try{assert.equal(await win.evaluate(()=>S.todos.length),2);assert.equal(await win.evaluate(()=>wlDays(1,true)[0].n),5)}finally{await close(app)}
+});
+
+test('위키 표 · 사진 · 가지 그림: 넣고 다시 켜도 그대로 · 바깥 그림은 안 들어옴 · 옛 앱은 읽기만', async()=>{
+  const home=newHome(),shots=process.env.E2E_SHOTS;let {app,win,problems}=await launch(home);
+  const PNG='iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC';
+  try{
+    assert.equal(await win.evaluate(()=>S.version),2);
+    const id=await win.evaluate(()=>{const r=newWikiRow(null,'세력 표','<p>앞 글</p>');act(()=>{S.wiki.push(r);S.wiki.push(newWikiRow(r.id,'아래 문서',''))});goWikiRow(r.id);return r.id});
+    const body=win.locator('.wkbody');await body.click();await win.keyboard.press('ControlOrMeta+End');
+    await win.locator('.wktb[aria-label="표 · 사진 넣기"]').click();await win.keyboard.press('t');await win.locator('.wkbody table').waitFor();
+    for(const t of ['이름','뜻','비고','북부','얼음'])  {await win.keyboard.type(t);await win.keyboard.press('Tab')}
+    for(let i=0;i<4;i++)await win.keyboard.press('Tab');      // 마지막 칸을 지나면 새 줄
+    assert.equal(await win.locator('.wkbody tr').count(),4);
+    await win.locator('.wkbody td').first().click({button:'right'});await win.locator('.pop .pi',{hasText:'이 칸(세로) 지우기'}).waitFor();await win.keyboard.press('Escape');
+    // 사진: 붙여넣기
+    await win.locator('.wkbody>p').last().click();
+    await win.evaluate(b64=>{const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([u],'a.png',{type:'image/png'}));document.querySelector('.wkbody').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))},PNG);
+    await win.locator('.wkbody img[src^="data:image/jpeg"]').waitFor();await win.waitForTimeout(500);
+    const saved=await win.evaluate(id=>rowById(id).body,id);
+    assert.match(saved,/<table>.*이름.*<\/table>/);assert.match(saved,/<img data-img="wk\w+">/);assert.doesNotMatch(saved,/src=|base64/);
+    assert.equal(await win.evaluate(()=>wkClean('<img src="https://x.test/a.png"><img data-img="../x">가')),'<p>가</p>');
+    assert.ok(await win.evaluate(id=>wkClean(rowById(id).body)===rowById(id).body,id),'다시 걸러도 같아야 함');
+    assert.match(await win.evaluate(id=>wkMd(rowById(id).body),id),/\| 이름 \| 뜻 \| 비고 \|\n\| --- \| --- \| --- \|/);
+    assert.equal(await win.evaluate(()=>S.version),3);if(shots)await win.screenshot({path:path.join(shots,'wiki-table.png')});
+    // 가지 그림
+    await win.evaluate(()=>{wkSetPath([]);UI.wkRead=wkKey([]);UI.wkAs='map';renderMid()});await win.locator('.wkmn',{hasText:'아래 문서'}).waitFor();if(shots)await win.screenshot({path:path.join(shots,'wiki-map.png')});
+    const n=await win.locator('.wkmn').count();await win.locator('.wkmn',{hasText:'세력 표'}).locator('.wkmf').click();assert.equal(await win.locator('.wkmn').count(),n-1);
+    await win.locator('.wkmt',{hasText:'세력 표'}).click();await win.locator('.wkbody table').waitFor();
+    await waitSaved(win);assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+  ({app,win}=await launch(home));
+  try{await win.evaluate(()=>goWikiRow(S.wiki.find(r=>r.title==='세력 표').id));await win.locator('.wkbody table').waitFor();await win.locator('.wkbody img[src^="data:image/jpeg"]').waitFor()}finally{await close(app)}
 });

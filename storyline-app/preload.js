@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('appShell',{
   update:{
     info:()=>ipcRenderer.sendSync('update:info'),      // {bundled, running, latest, ready, needInstaller, error, ...}
     check:()=>ipcRenderer.invoke('update:check'),
+    beta:on=>ipcRenderer.sendSync('update:beta',!!on),      // 시험판도 받기 → info
     relaunch:()=>ipcRenderer.invoke('update:relaunch'),
     openReleases:()=>ipcRenderer.invoke('update:openReleases'),
   },

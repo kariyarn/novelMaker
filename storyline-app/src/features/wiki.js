@@ -20,7 +20,9 @@ function wkClean(html){
       if(n.nodeType===3){dst.append(n.data);continue}
       if(n.nodeType!==1)continue;
       const t=n.tagName.toLowerCase();
+      if(t==='img'&&WK_IMG.test(n.getAttribute('data-img')||'')){const m=document.createElement('img');m.setAttribute('data-img',n.getAttribute('data-img'));dst.append(m);continue}      // 이 앱에서 넣은 사진만 (바깥 그림은 뺌)
       if(WK_DROP.has(t))continue;
+      if(t==='table'&&!(dst.closest&&dst.closest('td,th'))){const x=wkCleanTable(n,walk);if(x)dst.append(x);continue}
       if(t==='br'){dst.append(document.createElement('br'));continue}
       if(t==='a'&&n.classList.contains('lk')){
         const k=n.getAttribute('data-k'),ref=n.getAttribute('data-ref');
@@ -37,18 +39,19 @@ function wkClean(html){
   };
   walk(doc.body,out);
   {let p=null;for(const n of [...out.childNodes]){      // 맨 위에 떠 있는 글 · 굵게 · 링크는 문단 하나로 묶음
-    const blk=n.nodeType===1&&/^(P|H3|H4|UL|OL|BLOCKQUOTE)$/.test(n.tagName);
+    const blk=n.nodeType===1&&/^(P|H3|H4|UL|OL|BLOCKQUOTE|TABLE)$/.test(n.tagName);
     if(blk){p=null;continue}
     if(n.nodeType===1&&n.tagName==='BR'&&p){p.append(n);p=null;continue}
     if(!p){p=document.createElement('p');out.insertBefore(p,n)}p.append(n)}}
   out.querySelectorAll('p').forEach(e=>{while(e.lastChild&&e.lastChild.nodeName==='BR')e.lastChild.remove();const f=e.firstChild;if(f&&f.nodeType===3)f.data=f.data.replace(/^[\s\u00a0]+/,'')});
   out.querySelectorAll('p,h3,h4,blockquote,b,i,u,s,mark').forEach(e=>{if(!e.childNodes.length)e.remove()});      // 빈 껍데기 정리
   out.querySelectorAll('ul,ol').forEach(e=>{if(!e.querySelector('li'))e.remove()});
-  const s=out.innerHTML;return s.length>500000?s.slice(0,500000):s;
+  const s=out.innerHTML;if(typeof S==='object'&&S&&S.version<3&&/<table|<img /.test(s))S.version=3;      // 표 · 사진을 모르는 옛 앱은 읽기만 하게 (storage/dataVersion.js)
+  return s.length>500000?s.slice(0,500000):s;
 }
 function wkText(html){      // 검색 · 미리보기 · 내보내기용 글만
   const d=document.createElement('div');d.innerHTML=wkClean(html);
-  d.querySelectorAll('p,h3,h4,li,blockquote,br').forEach(e=>e.after('\n'));
+  d.querySelectorAll('td,th').forEach(e=>e.after(' '));d.querySelectorAll('p,h3,h4,li,blockquote,br,tr').forEach(e=>e.after('\n'));
   return d.textContent.replace(/\n{3,}/g,'\n\n').trim();
 }
 
@@ -262,6 +265,7 @@ function wkRowMenu(at,r){
     {label:'아래에 인물 · 설정 문서…',fn:()=>setTimeout(()=>wkNewEntDoc(at,r.id),0)},
     {label:'다른 곳으로 옮기기…',key:'M',fn:()=>setTimeout(()=>wkPickRow(wkAnchor(at),pid=>wkMove(r.id,pid),r.id),0)},
     {label:'여기부터 몰아 보기',key:'R',fn:()=>{UIP.wpath=wkPathOf(r);saveUIP();UI.wkRead=r.id;renderMid()}},
+    todoItem('row',r.id),
     {label:'지난 글…',key:'H',fn:()=>showWkHist(r.id)},
     {label:'이 행 아래 .md로 내보내기',fn:()=>exportWikiMd({row:r.id})},
     ...(r.ent&&charById(r.ent)?['sep',{label:'구상 보드에서 보기',key:'B',fn:()=>{UI.mode='story';setSel(r.ent)}}]:[]),
@@ -337,7 +341,8 @@ function wkLinkName(k,ref){
   if(k==='ep'){const i=S.episodes.findIndex(e=>e.id===ref);return i<0?null:`${i+1}화${S.episodes[i].title?' · '+S.episodes[i].title:''}`}
   return null;
 }
-function wkLinksFix(root,editable){      // 링크 이름을 지금 이름으로 · 사라진 곳은 흐리게
+function wkLinksFix(root,editable){      // 링크 이름을 지금 이름으로 · 사라진 곳은 흐리게 · 사진 채우기
+  wkPics(root);
   root.querySelectorAll('a.lk').forEach(a=>{const n=wkLinkName(a.dataset.k,a.dataset.ref);if(n){a.textContent=n;a.classList.remove('gone')}else a.classList.add('gone');
     a.title=n?(a.dataset.k==='ep'?'눌러서 타임라인의 그 화로':'눌러서 열기'):'연결된 곳이 사라졌어요';if(editable)a.contentEditable='false';
     if(a.dataset.k==='ent')a.dataset.ent=a.dataset.ref;else delete a.dataset.ent;
@@ -377,10 +382,11 @@ function wkReadList(p){
   return L;
 }
 function wkReadView(ed,p){
-  const L=wkReadList(p);L.forEach(x=>wkSaw(x.r));const base=p.length?rowById(p[p.length-1]):null;
+  const L=wkReadList(p);if(UI.wkAs!=='map')L.forEach(x=>wkSaw(x.r));const base=p.length?rowById(p[p.length-1]):null;
   ed.append(wkCrumb(p,[h('button',{class:'cbtn',title:'몰아 본 내용을 .md로 내보내기',onclick:()=>exportWikiMd(base?{row:base.id}:{})},icon('download'))]));
-  const bar=h('div',{class:'wkrdbar'},h('b',{},icon('book'),'몰아 보기'),h('span',{class:'muted'},`${base?`‘${rowTitle(base)}’ 부터`:'위키 전체'} · 행 ${L.length}개`),h('span',{class:'sp'}),
+  const bar=h('div',{class:'wkrdbar'},h('b',{},icon('book'),'몰아 보기'),h('span',{class:'muted'},`${base?`‘${rowTitle(base)}’ 부터`:'위키 전체'} · 행 ${L.length}개`),h('span',{class:'sp'}),segOld([['text','글'],['map','가지']],UI.wkAs==='map'?'map':'text',v=>{UI.wkAs=v;renderMid()}),
     h('button',{class:'quiet',onclick:()=>{UI.wkRead=null;renderMid()}},'편집으로 돌아가기'));
+  if(UI.wkAs==='map'){ed.append(bar,wkMapView(p));return}
   const page=h('div',{class:'wkrd'});
   if(L.length>1)page.append(h('nav',{class:'wkrdtoc','aria-label':'목차'},...L.map(({r,d,num},i)=>h('button',{style:`padding-left:${6+Math.min(d,6)*14}px`,onclick:()=>{const s=page.querySelector(`[data-rdi="${i}"]`);if(s)s.scrollIntoView({block:'start',behavior:'smooth'})}},num?h('span',{class:'no'},num):null,rowTitle(r)))));
   L.forEach(({r,d,num},i)=>{
@@ -417,7 +423,7 @@ function wkEditor(ed,r,p){
   const cs=wkFrom(r),c=r.ent&&charById(r.ent);wkSaw(r);
   ed.append(wkCrumb(p,[h('button',{class:'cbtn','data-pop':'1',title:'메뉴',onclick:e=>wkRowMenu(e.currentTarget,r)},icon('more'))]));
   const body=h('div',{class:'wkbody',contenteditable:'true',spellcheck:'false','data-ph':c?`${c.name}에 대해 정리해요 · [[ 로 다른 인물 · 설정 · 행 · 화를 연결`:'여기에 정리해요 · [[ 로 인물 · 설정 · 다른 행 · 화를 연결'});
-  body.innerHTML=wkClean(r.body);wkLinksFix(body,true);
+  body.innerHTML=wkClean(r.body);wkLinksFix(body,true);wkTail(body);
   const tb=wkToolbar(body);
   let title;
   if(r.ent){      // 인물 · 설정 문서: 이름 · 역할 · 소개는 인물을 따라감 (이름은 열에서 Enter 로 바꿈)
@@ -441,7 +447,8 @@ function wkEditor(ed,r,p){
   body.addEventListener('input',e=>{body.classList.toggle('empty',wkEmpty(body));clearTimeout(WKSAVE);WKSAVE=setTimeout(flush,350);wkAcCheck(body,r)});
   body.addEventListener('blur',()=>{flush();setTimeout(()=>{if(document.activeElement!==body)wkAcClose()},120)});
   body.addEventListener('keydown',e=>wkBodyKey(e,body,r,flush));
-  body.addEventListener('paste',e=>{e.preventDefault();const d=e.clipboardData,ht=d.getData('text/html'),tx=d.getData('text/plain');
+  body.addEventListener('contextmenu',e=>wkBlockCtx(e,body));
+  body.addEventListener('paste',e=>{e.preventDefault();const d=e.clipboardData,pics=[...d.files].filter(f=>/^image\//.test(f.type));if(pics.length&&!d.getData('text/plain').trim())return wkPicFiles(pics,body);const ht=d.getData('text/html'),tx=d.getData('text/plain');
     document.execCommand('insertHTML',false,ht?wkClean(ht):textToHtml(tx).replace(/^<p>|<\/p>$/g,'').replace(/<\/p><p>/g,'<br>'))});
   body.addEventListener('click',e=>{const a=e.target.closest('a.lk');if(a){e.preventDefault();wkGoLink(a)}});
   body.classList.toggle('empty',wkEmpty(body));
@@ -449,7 +456,7 @@ function wkEditor(ed,r,p){
   requestAnimationFrame(()=>{if(title.tagName==='TEXTAREA')fitOne(title);
     if(UI.wkEdit===r.id){UI.wkEdit=null;if(title.tagName==='TEXTAREA'&&(UI.wkTitle||!r.title)){UI.wkTitle=false;title.focus()}else{body.focus();const s=getSelection();s.selectAllChildren(body);s.collapseToEnd()}}});
 }
-const wkEmpty=b=>!b.textContent.trim()&&!b.querySelector('li,a.lk');
+const wkEmpty=b=>!b.textContent.trim()&&!b.querySelector('li,a.lk,img,table');
 const wkDate=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일`};
 function wkBlock(){const s=getSelection();let n=s.anchorNode;while(n&&n.nodeType!==1)n=n.parentNode;return n&&n.closest?n.closest('.wkbody>*,.wkbody li'):null}
 function wkFormat(cmd,body){
@@ -467,7 +474,8 @@ function wkToolbar(body){
   const b=(label,cmd,tip,cls)=>h('button',{class:'wktb '+(cls||''),title:tip,onmousedown:e=>{e.preventDefault();cmd==='link'?wkLinkStart(body):wkFormat(cmd,body)}},label);
   return h('div',{class:'wktbar'},b(h('b',{},'B'),'bold','굵게 (⌘B)'),b(h('i',{},'I'),'italic','기울임 (⌘I)'),h('span',{class:'sep'}),
     b([h('b',{class:'wkh'},'H1'),'제목'],'h3','제목 (⌘⌥1 · 줄 맨 앞에서 # 띄어쓰기)'),b([h('b',{class:'wkh'},'H2'),'소제목'],'h4','소제목 (⌘⌥2 · ## 띄어쓰기)'),b([icon('ul'),'목록'],'insertUnorderedList','목록 (- 띄어쓰기)'),b([icon('ol'),'번호'],'insertOrderedList','번호 목록 (1. 띄어쓰기)'),b([icon('quote'),'인용'],'blockquote','인용 (> 띄어쓰기)'),
-    h('span',{class:'sep'}),b('형광펜','mark','형광펜 (⌘⇧H)','hl'),h('span',{class:'sep'}),b([icon('link'),'연결'],'link','인물 · 설정 · 다른 행 · 화 연결 ([[ 입력)'));
+    h('span',{class:'sep'}),b('형광펜','mark','형광펜 (⌘⇧H)','hl'),h('span',{class:'sep'}),b([icon('link'),'연결'],'link','인물 · 설정 · 다른 행 · 화 연결 ([[ 입력)'),
+    (()=>{const x=h('button',{class:'wktb','data-pop':'1',title:'표 · 사진 넣기','aria-label':'표 · 사진 넣기',onmousedown:e=>e.preventDefault(),onclick:()=>wkInsertMenu(x,body)},icon('plus'));return x})());
 }
 function wkLinkStart(body){body.focus();document.execCommand('insertText',false,'[[');wkAcCheck(body)}
 function wkIndent(li,out,body){
@@ -493,6 +501,7 @@ function wkBodyKey(e,body,r,flush){
   if(WKAUTO){const a=WKAUTO;WKAUTO=null;
     if(e.key==='Backspace'&&!e.isComposing&&Date.now()-a.at<8000){const s=getSelection();let n=s.anchorNode;while(n&&n.nodeType!==1)n=n.parentNode;const b=n&&n.closest('li,h3,h4,blockquote');
       if(b&&body.contains(b)&&s.isCollapsed&&!b.textContent.slice(0,1).trim()&&b.textContent.trim().length<=a.len){e.preventDefault();document.execCommand('undo');document.execCommand('insertText',false,a.mark+' ');body.dispatchEvent(new Event('input'));return}}}
+  if(wkCellKey(e,body))return;
   if(e.key==='Tab'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){      // 목록 안: Tab = 한 단계 안으로 · ⇧Tab = 한 단계 밖으로
     const s=getSelection();let n=s.anchorNode;while(n&&n.nodeType!==1)n=n.parentNode;const li=n&&n.closest('li');
     if(li&&body.contains(li)){e.preventDefault();e.stopPropagation();wkIndent(li,e.shiftKey,body);return}
@@ -685,12 +694,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&WKPEEK)wkPeekHide()
 function wkMd(html){
   const d=document.createElement('div');d.innerHTML=wkClean(html);wkLinksFix(d);
   const inl=n=>[...n.childNodes].map(x=>{if(x.nodeType===3)return x.data.replace(/\u00a0/g,' ');const t=x.tagName.toLowerCase(),c=inl(x);
-    return t==='b'?`**${c}**`:t==='i'?`*${c}*`:t==='s'?`~~${c}~~`:t==='mark'?`==${c}==`:t==='br'?'  \n':t==='a'?`[[${x.textContent}]]`:c}).join('');
+    return t==='b'?`**${c}**`:t==='i'?`*${c}*`:t==='s'?`~~${c}~~`:t==='mark'?`==${c}==`:t==='br'?'  \n':t==='a'?`[[${x.textContent}]]`:t==='img'?'(사진)':c}).join('');
   const out=[];
   [...d.children].forEach(b=>{const t=b.tagName.toLowerCase();
     if(t==='h3')out.push(`**${inl(b)}**`,'');else if(t==='h4')out.push(`*${inl(b)}*`,'');
     else if(t==='ul'||t==='ol'){const lst=(l,d)=>[...l.children].forEach((li,i)=>{const subs=[...li.children].filter(x=>/^(UL|OL)$/.test(x.tagName));subs.forEach(x=>x.remove());
         out.push(`${'   '.repeat(d)}${l.tagName==='OL'?(i+1)+'.':'-'} ${inl(li).trim()}`);subs.forEach(x=>lst(x,d+1))});lst(b,0);out.push('')}
+    else if(t==='table')[...b.querySelectorAll('tr')].forEach((tr,i)=>{const C=[...tr.children].map(c=>inl(c).replace(/\s+/g,' ').replace(/\|/g,'\\|').trim());out.push(`| ${C.join(' | ')} |`);if(!i)out.push(`|${' --- |'.repeat(C.length)}`);if(!tr.nextElementSibling)out.push('')});
     else if(t==='blockquote')out.push(...inl(b).split('\n').map(x=>'> '+x),'');
     else out.push(inl(b),'')});
   return out.join('\n').trim();

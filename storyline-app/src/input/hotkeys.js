@@ -55,6 +55,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='?'){const a=document.activeElement;if(!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.tagName==='SELECT'||a.isContentEditable))&&!SPOT){e.preventDefault();showShortcuts()}}
   if(e.key==='Home'){const a=document.activeElement;if(!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))&&onBoard()&&document.querySelector('.bview')){e.preventDefault();goOrigin(UI.sel)}}
   if(e.key==='Escape'){
+    if(SPOT){closeSearch();return}      // 찾기 창을 열자마자 눌러 아직 입력칸에 가기 전이어도
     const a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable);
     if(!typing&&!POP&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg'))drawerCloseAll();      // 태블릿 · 좁은 창: 열린 서랍 닫기
     closePop();closeModal();clearPinFocus();if(!typing)selectCard(null);if(a&&a.blur)a.blur();

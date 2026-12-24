@@ -2,7 +2,7 @@
    지난 글은 행 안에 r.hist=[{id, at(그 글을 마지막으로 고친 때), k(남긴 때), b(본문)}] 로 남아서 작품과 함께 동기화 · 백업됨 */
 const WH_MAX=20,WH_GAP=10*60*1000,WH_BYTES=60000;
 function wkKeep(r,next){      // 본문을 바꾸기 직전에 부름 (edit · act 안): 10분에 하나 · 한꺼번에 많이 지울 때는 바로
-  const old=r.body||'',t=wkText(old).trim();if(!t||old===next)return;
+  const old=r.body||'',t=wkText(old).trim();if((!t&&!/<img |<table/.test(old))||old===next)return;
   const L=Array.isArray(r.hist)?r.hist:[],last=L[L.length-1];if(last&&last.b===old)return;
   const cut=t.length>=60&&wkText(next).trim().length<t.length*.6;
   if(last&&Date.now()-last.k<WH_GAP&&!cut)return;
@@ -42,7 +42,7 @@ function wkUnseen(r){
   const u=r.updated||0;return u>UIP.wkSeen0&&Date.now()-u<WR_DAYS&&u>((UIP.wkSeen||{})[r.id]||0);
 }
 const wkNewDot=r=>wkUnseen(r)?h('i',{class:'wknew',title:'다른 기기나 Claude가 바꾼 뒤 아직 안 연 문서','aria-label':'안 본 문서'}):null;
-const wkBlank=r=>!wkText(r.body).trim()&&!rowKids(r.id).length;      // 아직 안 쓴 문서 (하위 행이 있으면 묶음이라 빼고)
+const wkBlank=r=>!wkText(r.body).trim()&&!/<img |<table/.test(r.body)&&!rowKids(r.id).length;      // 아직 안 쓴 문서 (하위 행이 있으면 묶음이라 빼고)
 function wkRecent(){      // 작품 첫 화면에 넣을 '최근 바뀐 문서' (문서가 몇 개 없으면 아래 묶음에 다 보여서 안 그림)
   const all=wikiRows(),fresh=all.filter(r=>Date.now()-(r.updated||0)<WR_DAYS&&(!wkBlank(r)||wkUnseen(r))&&(wkText(r.body).trim()||wkUnseen(r))),un=fresh.filter(wkUnseen).length;
   if(!fresh.length||all.length<7&&!un)return null;
