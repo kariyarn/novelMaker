@@ -6,6 +6,9 @@ addEventListener('blur',closePop);
 document.addEventListener('keydown',e=>{      // 키보드로 메뉴 고르기: ↑ · ↓ 로 옮기고 Enter 로 고름 · Esc 닫기
   if(!POP||!document.contains(POP)||e.isComposing)return;
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const b=POP._btn;closePop();if(b&&b.focus&&document.contains(b))try{b.focus()}catch(_){}return}
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat&&!(e.target.closest&&e.target.closest('.pop input,.pop textarea,.pop select'))){      // 항목 옆 글자를 누르면 바로 (한글 자판이어도 자리로 봄)
+    const b=[...POP.querySelectorAll('button[data-key]')].find(x=>'Key'+x.dataset.key===e.code);if(b){e.preventDefault();e.stopPropagation();b.click();return}
+  }
   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
   const L=[...POP.querySelectorAll('button.pi')];if(!L.length)return;
   e.preventDefault();e.stopPropagation();const i=L.indexOf(document.activeElement);
@@ -21,7 +24,7 @@ function popMenu(btn,items,opt={}){      // opt.focus: 키보드로 연 메뉴�
       if(it==='sep')m.append(h('div',{class:'psep'}));
       else if(it.title)m.append(h('div',{class:'ptitle'},it.title));
       else if(it.node)m.append(it.node);
-      else m.append(h('button',{class:'pi'+(it.on?' on':''),onclick:()=>{if(it.keep){it.fn();build()}else{closePop();it.fn()}}},h('span',{class:'ck'},it.on?'✓':''),it.sw?h('i',{class:'psw',style:`background:${it.sw}`}):null,h('span',{class:'pl'},it.label,it.desc?h('small',{class:'pds'},it.desc):null),it.hint?h('kbd',{},it.hint):null));
+      else m.append(h('button',{class:'pi'+(it.on?' on':''),'data-key':it.key,onclick:()=>{if(it.keep){it.fn();build()}else{closePop();it.fn()}}},h('span',{class:'ck'},it.on?'✓':''),it.sw?h('i',{class:'psw',style:`background:${it.sw}`}):null,h('span',{class:'pl'},it.label,it.desc?h('small',{class:'pds'},it.desc):null),it.hint||it.key?h('kbd',{},it.hint||it.key):null));
     });
   };
   build();

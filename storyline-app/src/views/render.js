@@ -62,6 +62,7 @@ function renderMid(){
   m.querySelectorAll(SC).forEach(el=>{keep[el.className.split(' ')[0]]=[el.scrollLeft,el.scrollTop]});
   const bkey=el=>{const p=el.closest('[data-ep],[data-sh]');return p?(p.dataset.ep!==undefined?'e'+p.dataset.ep:'s'+p.dataset.sh):null};
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&el.scrollTop)kb[k]=el.scrollTop});
+  Object.assign(keep,navNote(m));      // 뒤로 가기로 돌아온 화면이면 그때 보던 스크롤 자리로 (features/navBack.js)
   midClear();{const kv=boardKeep();if(kv)[...m.children].forEach(x=>{if(x!==kv)x.remove()});else{BV=null;m.innerHTML=''}}
   RMKEEP=keep;midView().render(m);RMKEEP={};      // 타임라인이 보던 자리 가까운 칸부터 채우도록 알려 줌
   fitAll(m);if(BV)hlBatch(BV.fresh.map(e=>e.querySelector('.kwrap')));else hlLayoutAll(m);      // 다시 그린 뒤 글 높이를 다시 맞춤
@@ -112,7 +113,7 @@ function topMenuItems(){
   return [{title:'편집'},u,r,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];
 }
 function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자동 저장됨 · 검색 · 메뉴
-  t.append(...[brandEl(),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null,h('span',{class:'sp'}),
+  t.append(...[brandEl(),h('button',{class:'cbtn topic navback',title:'뒤로 (⌘[) — 방금 보던 화면으로 · 앞으로는 ⌘]',onclick:()=>navGo(-1)},icon('chevL')),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null,h('span',{class:'sp'}),
     (()=>{const m=modesShown();return m.length>1?tabs(m,UI.mode,goMode):h('span',{class:'tabs1'})})(),      // 화면이 하나뿐이면 탭 줄을 그리지 않음
     h('span',{class:'sp'}),
     h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
@@ -140,6 +141,7 @@ function clearDemo(){snap();const keep=S.settings,kinds=S.kinds;S=migrate({chara
 /* 패널 너비 / 접기 */
 const lineMode=()=>UI.mode==='tl'&&(UIP.tlMode||'kanban')==='line';
 const LEFTW=300;      // 왼쪽 인물 · 설정 목록 기본 폭 (인물 시트 폭과는 따로)
+const LSTRIP=88;       // 접은 왼쪽 목록에 남는 띠 (이름만)
 const MIDMIN=460;      // 구상 보드가 이보다 좁아지지 않게 인물 시트 폭을 줄여서 보여 줌 (저장된 폭은 그대로라 창을 넓히면 돌아옴)
 /* 오른쪽 목록 폭은 화면마다 따로 기억: 구상 · 타임라인 · 등장표 · 전체 (예전 하나짜리 값은 처음 값으로) */
 function poolW(){UIP.rwm=UIP.rwm||{};return UIP.rwm[poolKey()]||(poolKey()==='wiki'?300:UIP.rw||330)}
@@ -165,17 +167,26 @@ function drawerCloseAll(){      // 서랍 모두 닫기 (가운데를 눌렀을 
 document.addEventListener('pointerdown',e=>{if(drawerOn()&&e.button===0&&e.target.closest&&e.target.closest('#mid')&&!e.target.closest('.pop,.dlg'))drawerCloseAll()},true);
 function sheetW(){
   const want=UIP.sw||340;if(drawerOn())return Math.max(260,Math.min(want,innerWidth-(UIP.cl.left?0:LEFTW)-60));if(UI.mode!=='story')return want;
-  const left=UIP.cl.left?0:LEFTW,pool=poolClosed()?0:Math.min(poolW(),330);
+  const left=UIP.cl.left?foldW():LEFTW,pool=poolClosed()?0:Math.min(poolW(),330);
   return Math.max(280,Math.min(want,innerWidth-left-pool-MIDMIN-3));
 }
-function maxPoolW(){if(drawerOn())return Math.max(260,innerWidth-60);const lw=UI.mode==='story'?(UIP.cl.left?0:LEFTW)+(UIP.cl.sheet?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?0:240)+2:0);return Math.max(330,innerWidth-lw-440)}
+/* 왼쪽 목록을 접으면 이름만 남은 좁은 띠로 (구상: 인물 · 설정, 타임라인: 화). 서랍 모양이거나 띠를 두면 보드가 너무 좁아질 때는 예전처럼 단추 하나만 */
+function leftStrip(){
+  if(!UIP.cl.left||UI.peek==='left'||drawerOn())return false;
+  if(UI.mode==='tl')return true;
+  if(UI.mode!=='story')return false;
+  if(UI.folderView||UIP.cl.sheet)return true;
+  return innerWidth-LSTRIP-280-(poolClosed()?0:Math.min(poolW(),330))-3>=380;      // 오른쪽 목록까지 펴고 창을 가장 좁게(윈도우 안쪽 1084px) 줄여도 이름은 남게
+}
+const foldW=()=>leftStrip()?LSTRIP:0;
+function maxPoolW(){if(drawerOn())return Math.max(260,innerWidth-60);const lw=UI.mode==='story'?(UIP.cl.left?foldW():LEFTW)+(UIP.cl.sheet?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?foldW():240)+2:0);return Math.max(330,innerWidth-lw-440)}
 function applyLayout(){
   const r=document.documentElement.style,r0={setProperty:(k,v)=>{if(r.getPropertyValue(k)!==v)r.setProperty(k,v)}};      // 같은 값이면 안 씀 (문서 전체를 다시 셈하지 않게)
-  r0.setProperty('--lw',(UIP.cl.left&&UI.peek!=='left')?'0px':(UI.mode==='tl'?'240px':LEFTW+'px'));
+  r0.setProperty('--lw',(UIP.cl.left&&UI.peek!=='left')?foldW()+'px':(UI.mode==='tl'?'240px':LEFTW+'px'));
   r0.setProperty('--sw',(UIP.cl.sheet&&UI.peek!=='sheet')?'0px':sheetW()+'px');
   r0.setProperty('--rw',(poolClosed()&&UI.peek!=='pool')?'0px':Math.min(poolW(),maxPoolW())+'px');      // 새단장 한 줄 보기는 원고가 주인공이라 목록은 보통 폭      // 가운데 보드가 너무 좁아지지 않게 제한
   r0.setProperty('--tlw',(UIP.tlw||250)+'px');r0.setProperty('--tll',(UIP.tll||420)+'px');
-  const sig=['--lw','--sw','--rw','--tlw','--tll'].map(k=>r.getPropertyValue(k)).join();if(sig!==applyLayout.sig){applyLayout.sig=sig;hlLater()}      // 폭이 바뀐 때만 말 표시를 다시 잼
+  const sig=['--lw','--sw','--rw','--tlw','--tll'].map(k=>r.getPropertyValue(k)).join();if(sig!==applyLayout.sig){applyLayout.sig=sig;hlLater();if($('left').classList.contains('strip')!==leftStrip())renderLeft()}      // 폭이 바뀐 때만 말 표시를 다시 잼
 }
 /* 접힌 패널 살짝 보기: 아이콘에 마우스를 올리거나 포커스를 주면 잠깐 열리고, 벗어나면 다시 접힘 */
 let PEEKT=0,PEEKC=0;
@@ -207,7 +218,7 @@ document.addEventListener('dragend',()=>{if(UI.peek)PEEKC=setTimeout(endPeekChec
 /* 창이 좁아서 가운데 보드가 500px 아래가 되면 인물 시트를 자동으로 접고, 다시 넓어지면 펴줌 (직접 열어 둔 경우는 그대로 둠) */
 function autoFitSheet(){
   if(UI.mode!=='story'||UI.folderView)return false;
-  const left=UIP.cl.left?0:LEFTW,sw=Math.min(UIP.sw||340,340),pool=poolClosed()?0:Math.min(poolW(),maxPoolW());
+  const left=UIP.cl.left?foldW():LEFTW,sw=Math.min(UIP.sw||340,340),pool=poolClosed()?0:Math.min(poolW(),maxPoolW());
   const fits=innerWidth-left-sw-pool-2>=500&&innerWidth>=FR_NARROW;      // 새단장: 13인치처럼 좁은 창에선 보드에 자리를 줌
   if(!UIP.cl.sheet){if(fits){UIP.noAuto=false;return false}if(UIP.noAuto)return false;UIP.cl.sheet=true;UIP.autoSh=true;return true}
   if(UIP.autoSh&&fits){UIP.cl.sheet=false;UIP.autoSh=false;return true}
@@ -256,7 +267,7 @@ const togglePool=()=>slidePanel('pool',!poolClosed());
     const end=()=>{if(el.classList.contains('drag')){el.classList.remove('drag');document.body.classList.remove('resizing');saveUIP()}};
     el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   };
-  drag($('sp1'),e=>{const l=$('sheet').getBoundingClientRect().left;UIP.sw=Math.round(Math.max(280,Math.min(640,innerWidth-(UIP.cl.left?0:LEFTW)-(poolClosed()?0:Math.min(poolW(),330))-MIDMIN-3,e.clientX-l)));applyLayout()});
+  drag($('sp1'),e=>{const l=$('sheet').getBoundingClientRect().left;UIP.sw=Math.round(Math.max(280,Math.min(640,innerWidth-(UIP.cl.left?foldW():LEFTW)-(poolClosed()?0:Math.min(poolW(),330))-MIDMIN-3,e.clientX-l)));applyLayout()});
   drag($('sp2'),e=>{setPoolW(Math.round(Math.max(260,Math.min(maxPoolW(),innerWidth-e.clientX-3))));applyLayout()});
   $('sp2').addEventListener('dblclick',()=>{setPoolW(330);saveUIP();applyLayout()});
   $('sp1').addEventListener('dblclick',()=>{UIP.sw=340;saveUIP();applyLayout()});

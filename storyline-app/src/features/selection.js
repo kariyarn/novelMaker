@@ -57,10 +57,10 @@ async function msMenu(btn,only,opt){      // opt.focus: 키보드(⌥E)로 열�
   const items=only?[{title:only.length>1?`${only.length}장을 보낼 화`:'이 카드를 보낼 화'}]:[];
   {const nm=nearMenuItems(ids);if(nm.length)items.push(...nm,'sep')}      // 연필 자리: 화에 넣지 않고 '몇 화쯤'만 (features/near.js)
   {const wk=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));      // 위키로 가는 메모: 화 대신 위키로 (features/wiki.js)
-   if(wk.length){const at={x:PTR.x,y:PTR.y};items.unshift({label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu(at,wk.map(c=>c.id)),0)},'sep');
+   if(wk.length){const at={x:PTR.x,y:PTR.y};items.unshift({label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',key:'W',fn:()=>setTimeout(()=>wkPlaceMenu(at,wk.map(c=>c.id)),0)},'sep');
      if(wk.length===ids.length)return popMenu(btn,items.slice(0,1),opt)}}
-  if(here.length)items.push({label:`${here[here.length-1]+1}화 다음에 새 화로`,fn:()=>msMove(ids,{newAfter:here[here.length-1]})});
-  items.push({label:'맨 뒤에 새 화로',fn:()=>msMove(ids,{newEnd:true})},{label:'화 번호 입력…',fn:async()=>{
+  if(here.length)items.push({label:`${here[here.length-1]+1}화 다음에 새 화로`,key:'A',fn:()=>msMove(ids,{newAfter:here[here.length-1]})});
+  items.push({label:'맨 뒤에 새 화로',key:'N',fn:()=>msMove(ids,{newEnd:true})},{label:'화 번호 입력…',key:'G',fn:async()=>{
       const v=parseInt(await askText(`몇 화로 보낼까요? (1~${E.length||1})`,String(here[0]!=null?here[0]+1:E.length)),10);
       if(!(v>=1))return;if(v>E.length)return msMove(ids,{newEnd:true});msMove(ids,{ep:v-1})}});
   if(!simpleOn()||shelfInUse()){      // 간단하게: 보관 칸을 쓰고 있을 때만

@@ -62,3 +62,22 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 @keyframes lkshake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 @keyframes mfade{from{opacity:0}to{opacity:1}}
 @keyframes mrise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+
+/* 찾기 창: 오른쪽 미리 보기 (넓은 창에서만) */
+.spotbox.find{width:min(940px,94vw)}
+.spgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.srh{padding:6px 12px 4px;color:var(--sub);font-size:var(--td-xs)}
+.spv{position:relative;max-height:56vh;overflow:auto;padding:14px 20px 20px;border-left:1px solid var(--n-line)}
+.spvh{margin-bottom:8px;color:var(--sub);font-size:var(--td-xs)}
+.spvt{font:14px/1.75 var(--fr-story);white-space:pre-wrap;overflow-wrap:anywhere}
+.spvt mark{background:color-mix(in srgb,#f0a000 38%,transparent);color:inherit;border-radius:3px}
+.spotbox.nores .spgrid{grid-template-columns:minmax(0,1fr)}
+.spotbox.nores .spv{display:none}
+@media (max-width:900px){.spgrid{grid-template-columns:minmax(0,1fr)}.spv{display:none}}
+
+/* 도움말 찾기 · 새로워진 점 카드 */
+.hfind{width:100%;margin:10px 0 4px}
+#newsc{position:fixed;right:20px;bottom:20px;z-index:60;width:320px;padding:14px 16px 12px;border-radius:14px;background:var(--panel);box-shadow:var(--n-float)}
+.newsh{display:flex;align-items:center;font-weight:650}
+.newsr{display:flex;flex-direction:column;gap:1px;padding:7px 0;font-size:var(--td-sm)}
+.newsr span{color:var(--sub);line-height:1.5}

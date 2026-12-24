@@ -33,8 +33,8 @@ function folderChoices(isOn,fn,except){      // 폴더 목록(경로 표시). ex
   return S.folders.filter(f=>!except||!inside(f.id,except)).map(f=>({label:'　'.repeat(Math.max(0,folderPath(f).split(' / ').length-1))+(f.icon?f.icon+' ':'📁 ')+f.name,on:isOn(f),fn:()=>fn(f)}));
 }
 function entItems(c){
-  return [{label:'아이콘 바꾸기…',fn:()=>setTimeout(()=>{const a=document.querySelector(`#left [data-eid="${c.id}"] .eic`);if(a)pickIcon(a,c.icon,v=>setEntIcon(c,v))},30)},
-    {label:'이름 바꾸기',fn:()=>renameEntity(c)},'sep',{title:'폴더로 이동'},
+  return [{label:'아이콘 바꾸기…',key:'I',fn:()=>setTimeout(()=>{const a=document.querySelector(`#left [data-eid="${c.id}"] .eic`);if(a)pickIcon(a,c.icon,v=>setEntIcon(c,v))},30)},
+    {label:'이름 바꾸기',key:'R',fn:()=>renameEntity(c)},'sep',{title:'폴더로 이동'},
     {label:c.kind==='setting'?'기본 위치 (설정)':'폴더 밖으로',on:!c.folder,fn:()=>act(()=>{delete c.folder})},
     ...folderChoices(f=>folderOf(c)===f.id&&!!c.folder,f=>act(()=>{c.folder=f.id})),
     'sep',...claudeMenuItems(c)];
@@ -99,10 +99,7 @@ function renderEpisodeList(p){
   const epRow=(ep,i)=>{
     const row=h('div',{class:'ep'+(sc&&sc.e===i?' act':'')+(ep.cardIds.length?'':' empty'),onclick:()=>{UI.tlScope={e:i};renderAll()}},
       h('span',{class:'eno'},`${i+1}화`),h('span',{class:'en'},ep.title||''),h('small',{},ep.cardIds.length||''));
-    row.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();row.classList.add('over')}});      // 카드를 화 위로 끌어다 놓으면 그 화에 배치
-    row.addEventListener('dragleave',()=>row.classList.remove('over'));
-    row.addEventListener('drop',e=>{e.preventDefault();row.classList.remove('over');if(DRAG){const id=DRAG.id;DRAG=null;placeCard(id,ep.id,null)}});
-    return row;
+    return epDrop(row,ep);
   };
   if(gs>0)groups.forEach(([a,b],gi)=>{
     if(b-a===1){p.append(epRow(E[a],a));return}      // 한 화짜리 묶음은 화 줄만
@@ -120,7 +117,7 @@ function renderEpisodeList(p){
   else E.forEach((ep,i)=>p.append(epRow(ep,i)));
 }
 function renderLeft(){
-  const p=$('left');p.classList.toggle('cl',!!UIP.cl.left&&UI.peek!=='left');
+  const p=$('left');const st=leftStrip();p.classList.toggle('strip',st);p.classList.toggle('cl',!!UIP.cl.left&&UI.peek!=='left'&&!st);
   const ch=paint(p,[...S.characters,...S.folders,...S.episodes],renderLeft0);peekWrap('left');if(ch)fitChips();
 }
 /* 이름표 줄 채우기: 다음 이름표가 못 들어와서 생긴 작은 틈, 또는 거의 찬 마지막 줄만 늘려서 채움. 한 개뿐이거나 틈이 큰 줄은 그대로 */
@@ -142,8 +139,37 @@ function fitChips(){
   add.forEach(c=>c.classList.add('fill'));
 }
 let FCT=0;if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(FCT);FCT=setTimeout(fitChips,60)}).observe($('left'));
+const leftTab=peek=>h('button',{class:'ctab ctab-l',...(peek?{onmouseenter:()=>peekSoon('left'),onfocus:()=>startPeek('left',true)}:{}),title:UI.mode==='tl'?'화 목록 펴기':'인물 · 설정 목록 펴기',onclick:()=>toggleCl('left')},icon(UI.mode==='tl'?'list':'sheet'));
+/* 접은 목록: 이름만 남은 좁은 띠 — 펴지 않고 바로 옮겨 다님. 순서는 펼친 목록과 같음 */
+function renderStrip(p){
+  p.append(h('div',{class:'phead'},leftTab()));
+  const box=h('div',{class:'lstrip'}),row=(name,on,fn,cls,title)=>h('button',{class:'lsr'+(on?' on':'')+(cls?' '+cls:''),title:title||name,onclick:fn},name);
+  if(UI.mode==='tl'){
+    const E=S.episodes,gs=tlGroups(),sc=UI.tlScope,go=x=>()=>{UI.tlScope=x;renderAll()};
+    const ep=i=>epDrop(row(`${i+1}화`,!!sc&&sc.e===i,go({e:i}),E[i].cardIds.length?'':'emp',`${i+1}화${E[i].title?' · '+E[i].title:''}`),E[i]);
+    box.append(row('전체',!sc,go(null)));
+    if(!gs.length)E.forEach((_,i)=>box.append(ep(i)));
+    gs.forEach(([a,b],gi)=>{if(b-a===1)return box.append(ep(a));box.append(row(grpLab(a,b),!!sc&&sc.g===gi,go({g:gi}),'grp','이 묶음만 보기'));if(!UIP.tg[gi])for(let i=a;i<b;i++)box.append(ep(i))});
+  }else{
+    const ent=c=>row(c.name||'(이름 없음)',!UI.folderView&&UI.sel===c.id,()=>setSel(c.id),isEmptyEntry(c)?'emp':''),line=()=>h('i',{class:'lsl'});
+    const under=fid=>[...S.characters.filter(c=>folderOf(c)===fid),...childFolders(fid).filter(f=>!f.builtin).flatMap(f=>under(f.id))];
+    const ppl=under(null),set=under('f_setting');
+    if(S.work)box.append(row('작품 노트',UI.sel==='work',()=>setSel('work'),'grp'));
+    if(ppl.length)box.append(...ppl.map(ent));
+    if(set.length)box.append(line(),...set.map(ent));
+    box.append(line(),row('미분류',!UI.folderView&&UI.sel==='none',()=>setSel('none'),'grp'));
+  }
+  p.append(box);
+}
+function epDrop(row,ep){      // 카드를 화 위로 끌어다 놓으면 그 화에 배치
+  row.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();row.classList.add('over')}});
+  row.addEventListener('dragleave',()=>row.classList.remove('over'));
+  row.addEventListener('drop',e=>{e.preventDefault();row.classList.remove('over');if(DRAG){const id=DRAG.id;DRAG=null;placeCard(id,ep.id,null)}});
+  return row;
+}
 function renderLeft0(p){
-  if(UIP.cl.left&&UI.peek!=='left'){p.append(h('button',{class:'ctab ctab-l',onmouseenter:()=>peekSoon('left'),onfocus:()=>startPeek('left',true),title:UI.mode==='tl'?'화 목록 펴기':'인물 · 설정 목록 펴기',onclick:()=>toggleCl('left')},icon(UI.mode==='tl'?'list':'sheet')));return}
+  if(leftStrip())return renderStrip(p);
+  if(UIP.cl.left&&UI.peek!=='left'){p.append(leftTab(true));return}
   if(UI.mode==='tl')return renderEpisodeList(p);
   const addBtn=h('button',{class:'cbtn lmenu','data-pop':'1',title:'더 보기',onclick:()=>popMenu(addBtn,[{label:'설정 표로 보기',fn:()=>openFolderTable()},'sep',{label:'모든 폴더 펴기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=false});saveUIP();renderLeft()}},{label:'모든 폴더 접기',fn:()=>{S.folders.forEach(f=>{UIP.fo[f.id]=true});saveUIP();renderLeft()}}])},'⋯');
   p.append(h('div',{class:'phead'},h('b',{title:'인물 · 설정'},'인물 · 설정'),h('span',{class:'sp'}),addBtn,ptog('left')));

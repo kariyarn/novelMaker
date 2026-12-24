@@ -15,7 +15,7 @@
 .kfoot{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 9px;min-height:4px;align-items:center}
 .kchip{display:inline-flex;align-items:center;gap:2px;border-radius:99px;padding:0 4px 0 2px;background:transparent;font-weight:500}
 .kchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cc);margin-right:4px}
-.kchip.auto{opacity:.76}
+.kchip.auto{opacity:.9}
 .kchip button{background:transparent;padding:0 3px;color:var(--sub);min-height:0;line-height:1.2}
 .kchip button:hover{background:transparent;color:var(--warn)}
 

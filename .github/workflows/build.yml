@@ -51,8 +51,16 @@ jobs:
         env: {E2E_SHOTS: shots}
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "화면 크기를 못 바꿈: $_" }      # 점검 컴퓨터 화면이 작아서 창이 줄어듦
-          Start-Process -Wait dist/storyline-windows-setup.exe -ArgumentList '/S'
-          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter *.exe | Where-Object { $_.Name -notmatch 'ninstall|elevate' } | Select-Object -First 1
+          $exe = $null
+          foreach ($try in 1..2) {      # 설치 프로그램이 스스로를 다시 띄우고 먼저 끝나는 일이 있어서, 깔린 앱이 보이고 설치가 다 끝날 때까지 기다림
+            Start-Process -Wait dist/storyline-windows-setup.exe -ArgumentList '/S'
+            foreach ($i in 1..45) {
+              $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'ninstall|elevate' } | Select-Object -First 1
+              if ($exe -and (Test-Path (Join-Path $exe.DirectoryName 'resources')) -and -not (Get-Process -Name 'storyline-windows-setup*' -ErrorAction SilentlyContinue)) { break }
+              $exe = $null; Start-Sleep 2
+            }
+            if ($exe) { break }
+          }
           if (-not $exe) { throw '설치된 앱을 찾지 못했어요' }
           Get-Process | Where-Object { $_.Path -eq $exe.FullName } | Stop-Process -Force
           $env:E2E_EXE = $exe.FullName
