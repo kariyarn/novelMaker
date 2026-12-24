@@ -1389,13 +1389,13 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     // 오른쪽 목록을 접으면 전체 화면 단추가 안쪽으로 옮겨 와도 시트 펼치기 · 접기와 안 겹침
     for(const closed of [false,true]){
       await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
-      const [f,b]=[await p.locator('.frfoldb').boundingBox(),await p.locator('.bfull').boundingBox()];
+      const [f,b]=[await p.locator('.frsht').boundingBox(),await p.locator('.bfull').boundingBox()];
       assert.ok(f.x+f.width<=b.x,`겹침 (목록 ${closed?'접음':'폄'}): ${f.x+f.width} > ${b.x}`);
     }
     // 접기: 이름표만 · 다시 그려도 그대로 · 누르면 펴짐
     const h0=(await p.locator('.frprof').boundingBox()).height;assert.ok(h0<=100,'머리말 높이 '+h0);
-    await p.locator('.frfoldb').click();assert.equal(await p.locator('.frsht').count(),0);
-    await p.evaluate(()=>renderAll());await p.locator('.frpill').click();assert.equal(await p.locator('.frsht').count(),1);
+    const nx=()=>p.locator('.frname b').boundingBox(),x0=await nx();await p.locator('.frname').click();const x1=await nx();assert.ok(Math.abs(x0.x-x1.x)<1&&Math.abs(x0.y-x1.y)<1,'접어도 이름은 제자리');assert.equal(await p.locator('.frsht').count(),0);
+    await p.evaluate(()=>renderAll());await p.locator('.frname').click();assert.equal(await p.locator('.frsht').count(),1);
     // 휠 한 칸(100): 5~20% 만
     await p.waitForTimeout(500);const k=()=>p.evaluate(()=>getView(UI.sel).k),k0=await k();
     await p.mouse.move(600,500);await p.keyboard.down('Control');await p.mouse.wheel(0,100);await p.waitForTimeout(700);await p.keyboard.up('Control');

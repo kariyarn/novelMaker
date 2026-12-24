@@ -291,16 +291,22 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 .frdragimg{position:fixed;left:-3000px;top:0;width:250px;padding:16px;border-radius:2px;color:#2d2a1e;font:15px/1.75 var(--story);word-break:keep-all;box-shadow:0 16px 30px -10px rgba(60,40,0,.5)}
 .frnm{display:flex;align-items:center;gap:10px;height:48px}
 .frnm>*{flex:none}
-.bhead .frnm b{font:700 var(--td-lg)/1.4 var(--fr-story);flex:0 1 auto;min-width:3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
-.frnm small{color:var(--sub);white-space:nowrap;font-size:var(--td-sm);margin-left:-2px}
+.bhead .frnm b{font:700 var(--td-lg)/1.4 var(--fr-story);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.frnm small{color:var(--sub);white-space:nowrap;font-size:var(--td-sm)}
 .frnm .sp{flex:1}
-.frsum{display:flex;align-items:center;gap:14px;margin:-6px 0 0;height:26px;color:var(--sub);font-size:var(--td-md)}
-.frgoal:has(.ic){flex:none}
-.frs1{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.frgoal{flex:0 1 auto;min-width:0;min-height:0;height:24px;padding:0 8px;margin:0 0 0 -8px;background:transparent;color:var(--ink);font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:var(--td-rs)}
-.frgoal>span:not(.ic){font-weight:600;margin-right:8px;color:var(--sub)}
-.frgoal .ic{margin-right:4px;vertical-align:-2px}
-.frgoal:hover{background:var(--n-hov)}
+.frname{display:inline-flex;align-items:center;gap:6px;height:32px;min-height:0;min-width:4em;max-width:100%;padding:0 8px;margin-left:-8px;background:transparent;color:var(--ink);border-radius:var(--td-rm)}
+.frnm>.frname{flex:0 1 auto}
+.frname:hover{background:var(--n-hov)}
+.frname .ic{flex:none;color:var(--sub)}
+.frname .ic svg{width:14px;height:14px}
+/* 소개 · 목표: 이름표 칸을 맞춘 두 줄 (글은 본문색, 이름표만 옅게) */
+.frsum{display:flex;flex-direction:column;align-items:flex-start;margin-top:-6px}
+.frln{display:flex;align-items:center;max-width:min(100%,860px);height:24px;min-height:0;padding:0 8px;margin-left:-8px;background:transparent;color:var(--ink);font-size:var(--td-md);text-align:left;border-radius:var(--td-rs)}
+.frln:hover{background:var(--n-hov)}
+.frlk{flex:none;width:38px;font-size:var(--td-xs);font-weight:500;color:var(--sub)}
+.frlv{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fradd1{gap:5px;color:var(--sub);font-size:var(--td-sm)}
+.fradd1 .ic svg{width:13px;height:13px}
 .frsend{font-size:12px;color:var(--acc)}
 
 /* 장면 나누기 */
