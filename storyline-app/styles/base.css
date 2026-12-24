@@ -10,7 +10,7 @@
 :where(:root:not(.sbar)) *{scrollbar-width:thin;scrollbar-color:var(--fill2) transparent}
 body{
   font:var(--fs,14px)/1.5 var(--ff,-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif);
-  color:var(--ink);min-width:1100px;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;letter-spacing:-.011em;
+  color:var(--ink);min-width:1080px;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;letter-spacing:-.011em;
   line-height:1.55;--td-rs:6px;--td-rm:8px;--td-rl:10px;--td-rx:14px;--td-s1:0 0 #0000;--td-s2:var(--n-float);
   --td-s3:0 0 0 1px var(--n-line),0 24px 64px -12px rgba(0,0,0,.32);background:var(--side);--td-xs:calc(var(--fs,14px)*.857);
   --td-sm:calc(var(--fs,14px)*.929);--td-md:var(--fs,14px);--td-lg:calc(var(--fs,14px)*1.143);--td-xl:calc(var(--fs,14px)*1.429);--td-hs:24px;
