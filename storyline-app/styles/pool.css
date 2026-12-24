@@ -6,7 +6,7 @@
 .pquick{display:grid;gap:8px;padding:0 24px 4px}
 .pquick input{padding:9px 16px}
 .pfilt{display:flex;flex-wrap:wrap;padding:0 14px 10px;align-items:center;gap:6px}
-.pfilt select,.pfilt input{font-size:.88em;padding:2px 8px}
+.pfilt select,.pfilt input{font-size:var(--td-xs);padding:2px 8px}
 
 /* 오른쪽 목록: 사이드바 너비에 따라 여러 열 */
 .plist{flex:1;display:block;padding:0 24px 20px}
@@ -17,12 +17,12 @@ body.full #top,body.full #banner,body.full #left,body.full #sheet,body.full #sp1
 .plist .kcard.pool{margin:0}
 .plist .empty{column-span:all}
 #pool[data-ps=s] .plist .mrow{gap:16px}
-#pool[data-ps=s] .kcard.pool{font-size:.86em}
+#pool[data-ps=s] .kcard.pool{font-size:var(--td-xs)}
 #pool[data-ps=s] .kcard.pool .khead{flex-wrap:wrap;row-gap:3px;gap:4px}
 #pool[data-ps=s] .kcard.pool .kpill{max-width:100%;min-width:0}
 #pool[data-ps=s] .kcard.pool .kpill select{max-width:none}
-#pool[data-ps=l] .kcard.pool{font-size:1.06em}
-.pfilt .seg button{padding:1px 10px;font-size:.86em}
+#pool[data-ps=l] .kcard.pool{font-size:var(--td-md)}
+.pfilt .seg button{padding:1px 10px;font-size:var(--td-xs)}
 #pool[data-pu=used] .kcard.used{outline:0}      /* '쓴' 만 모아 볼 때는 모두 쓴 카드라 테두리로 가릴 게 없음 ('N화에 씀' 글자가 알려 줌) */
 
 /* 집중 모드 */
@@ -57,7 +57,7 @@ body.drawer #pool{right:0;width:var(--rw)}
 /* 둘러보기: 장마다 붙은 큰 그림 문자(이모지)는 빼고 글만 */
 /* 대기실(오른쪽 목록) 다듬기 — 다듬기
    ① 날짜 구분 · ④ 이 인물만 · ⑤ 방금 · ⑥ 크기 한 줄 · ⑨ 인물별 묶기 */
-#pool .pdiv{display:flex;align-items:center;gap:6px;margin:0;padding:20px 0 8px;border-bottom:1px solid var(--n-line);font-size:var(--td-xs,12px);color:var(--sub)}
+#pool .pdiv{display:flex;align-items:center;gap:6px;margin:0;padding:20px 0 8px;border-bottom:1px solid var(--n-line);font-size:var(--td-xs);color:var(--sub)}
 #pool .pdiv small{opacity:.8}
 #pool .plist>.pdiv:first-child{padding-top:12px}
 #pool .plist .mrow{padding:0;border-bottom:0}

@@ -160,6 +160,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       row('말 표시','따옴표 · 괄호 속 대사',seg([['off','끄기'],['inset','음각'],['raised','양각'],['bubble','말풍선']],s.hlStyle||DEF_HL,k=>setSetting('hlStyle',k))),
       (s.hlStyle||DEF_HL)==='bubble'?row('말풍선 세기','기본은 은은하게',seg([['1','은은하게'],['2','보통'],['3','뚜렷하게']],s.bubbleLv||'1',k=>setSetting('bubbleLv',k))):null,
       SIMPLE?null:row('카드 무덤','화나 보관 칸에 안 넣은 카드는 이 기간이 지나면 무덤으로 가요 · 3일 전부터 D-3 표시 · 별 붙인 카드는 안 가요',seg([['3','3일'],['7','7일'],['14','14일'],['30','30일'],['0','끄기']],String(graveDays()),k=>{setSetting('graveDays',+k);if(graveTick())save();renderAll()})),
+      row('단축키',null,h('button',{onclick:()=>showKeys()},'단축키 바꾸기…'),h('button',{onclick:()=>dialEdit()},'바로가기판 (⌥Q) 고르기…')),
       row('화마다 분량','타임라인 화 머리 아래에 목표까지 얼마나 썼는지 얇은 막대로 · 공백 빼고 글자 수 · 이 작품에만',seg([['0','끄기'],['3000','3천 자'],['5000','5천 자'],['7000','7천 자'],['10000','1만 자']],String(+s.epGoal||0),k=>{setSetting('epGoal',+k);renderAll()})),
       row('새 카드 분류','보드에서 더블클릭 · ⌘N 으로 만들 때 · 이 작품에만',...[['char','인물'],['setting','설정'],['none','미분류']].map(([p,n])=>h('label',{class:'nkind'},h('span',{class:'muted'},n),
         sel(S.kinds.map(k=>[k.id,k.name]),defKindPick(p),v=>{setNewKind(p,v);showSettings()})))),

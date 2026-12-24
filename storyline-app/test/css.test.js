@@ -57,3 +57,12 @@ test('CSS: !important 가 늘지 않음 · 늘 켜진 클래스를 앞에 붙이
   assert.ok(imp.length<=MAX_IMPORTANT,`!important ${imp.length}개 (최대 ${MAX_IMPORTANT}개)\n`+imp.join('\n'));
   assert.deepEqual(pre,[]);
 });
+
+const MAX_LOOSE_FONT=6;
+// 글자 크기는 styles/tokens.css 의 7단계만 (var(--td-…)). 낱개로 적으면 고칠 때마다 조금씩 어긋남
+//   폰 · 집중 모드 · 포스트잇 글처럼 '글 크기를 따라가야 하는' 곳은 빼고, 이미 있는 예외보다 늘지 않게만 봄. 줄였으면 이 수도 같이 줄이기
+test('CSS: 글자 크기를 낱개 값으로 새로 적지 않음', ()=>{
+  const bad=[];
+  for(const {f,root} of parsed)if(!/(phone|zen|tokens)\.css$/.test(f))root.walkDecls('font-size',d=>{if(/^[\d.]+(px|em|rem)/.test(d.value))bad.push(`${f}:${d.source.start.line} ${d.parent.selector.slice(0,60)} ${d.value}`)});
+  assert.ok(bad.length<=MAX_LOOSE_FONT,`낱개 글자 크기 ${bad.length}개 (최대 ${MAX_LOOSE_FONT}개)\n`+bad.join('\n'));
+});

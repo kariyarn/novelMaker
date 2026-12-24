@@ -126,7 +126,7 @@ function frCtx(ev,card,opt){
   const cx=ev.clientX,cy=ev.clientY;
   ctxAt(ev,[{label:'위에 새 카드',fn:()=>frAddAt(box,box.cardIds.indexOf(card.id),card.kind)},{label:'아래에 새 카드',fn:()=>frAddAt(box,box.cardIds.indexOf(card.id)+1,card.kind)},'sep',
     sepItem(up,'위'),sepItem(down,'아래'),'sep',
-    {label:'다른 화로 옮기기…',fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,[card.id]);b.remove()},0)}]);
+    {label:'다른 화로 옮기기…',fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,[card.id]);b.remove()},0)},todoItem('card',card.id)]);
 }
 /* 빈 곳 우클릭: 그 화 · 보관 칸 맨 끝에 새 카드 */
 document.addEventListener('contextmenu',e=>{

@@ -38,7 +38,7 @@
 .kstar{display:none}
 .kcard.board .kstar{display:block;margin-left:auto;font-size:var(--td-xs);font-weight:600;color:#8a5a00}      /* 꼭 쓸 것 (목록 · 타임라인에서는 ★ 로) */
 .kcard.board .ktext::placeholder{color:var(--cx)}
-.kcard.board.clipped::after{content:"⋯";position:absolute;right:14px;bottom:1px;font-size:1.5em;font-weight:700;color:var(--cs);line-height:1;pointer-events:none}
+.kcard.board.clipped::after{content:"⋯";position:absolute;right:14px;bottom:1px;font-size:var(--td-xl);font-weight:700;color:var(--cs);line-height:1;pointer-events:none}
 .kcard.board.clipped:not(.editing) .kwrap{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
 .kcard.board:hover .rz{opacity:1}
 .bhead{position:absolute;left:32px;top:0;height:48px;z-index:6;display:flex;align-items:center;gap:8px;pointer-events:none;max-width:calc(100% - 80px)}

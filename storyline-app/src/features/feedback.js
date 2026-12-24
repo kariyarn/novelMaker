@@ -12,7 +12,7 @@ const FB_FEATS={newNoteShortcut:'새 카드 (단축키)',addBoardCard:'새 카�
   setKindFilter:'분류로 거르기',setPin:'카드 핀',setNear:'가까운 카드',setFull:'전체 화면',setSel:'인물 · 보드 바꾸기',addEntity:'새 인물 · 설정',addFolder:'새 폴더',openFolderTable:'설정 표',showBulkAdd:'여러 개 한꺼번에 추가',
   addEpisode:'새 화',mergeEpisode:'화 합치기',delEpisode:'화 지우기',msMove:'여러 장 → 화로',msShelve:'여러 장 → 보관',msBulkMenu:'여러 장 한꺼번에',brMake:'갈래 만들기',brMerge:'갈래 합치기',
   zenOpen:'집중 모드',zenRandom:'랜덤 카드',zenTimerMenu:'집중 타이머',zenMemo:'집중 · 옆 메모',zenPeek:'집중 · 인물 슬쩍 보기',zenBoardMenu:'집중 · 보드 바꾸기',zenJump:'집중 · 카드 찾기',
-  wkNewRow:'위키 새 행',wkFile:'메모 → 위키',wkMove:'위키 행 옮기기',wkReadView:'위키 몰아 보기',showWkPlan:'위키 정리안',
+  wkNewRow:'위키 새 행',wkFile:'메모 → 위키',wkMove:'위키 행 옮기기',wkReadView:'위키 몰아 보기',wkMapView:'위키 가지 그림',wkTableNew:'위키 표 넣기',wkPicFiles:'위키 사진 넣기',showWkHist:'위키 지난 글',dialOpen:'바로가기판',showTodos:'퇴고할 일',showWriteLog:'집필 기록',showKeys:'단축키 바꾸기',navGo:'뒤로 · 앞으로',showWkPlan:'위키 정리안',
   openSearch:'전체 검색',showSettings:'설정',showTrash:'휴지통',showShortcuts:'도움말',showClaudeAsk:'Claude 에게 물어보기',showShelf:'서재',openWorkSwitch:'작품 빠른 전환',newNovel:'새 작품',
   undo:'되돌리기',redo:'다시 하기',keepNow:'지금 시점 백업',showRestore:'자동 백업 복구',showCloudRestore:'서버 백업 복구',exportJson:'백업 파일 만들기',
   showManuscriptExport:'원고 내보내기',exportTimelineMd:'타임라인 내보내기',exportSheetsMd:'시트 내보내기',exportBoardPng:'보드 이미지 내보내기',exportWikiMd:'위키 내보내기',
@@ -40,7 +40,7 @@ function fbFlush(){      // 모은 횟수를 이 기기의 기록 파일에 더�
   const id='u-'+fbDev(),o=fbGet(id)||{},days=o.days||{},add=FBN;FBN={};
   for(const d of Object.keys(add)){const t=days[d]=days[d]||{};for(const [k,n] of Object.entries(add[d]))t[k]=(t[k]||0)+n}
   for(const d of Object.keys(days).sort().slice(0,-180))delete days[d];      // 쓴 날 180일치만
-  fbPut(id,{dev:fbDev(),name:fbDevName(),days});
+  fbPut(id,{...o,dev:fbDev(),name:fbDevName(),days});
 }
 function fbUsage(days=30){      // 모든 기기를 더한 것 → {기능:횟수}
   fbFlush();const from=Date.now()-days*864e5,out={};

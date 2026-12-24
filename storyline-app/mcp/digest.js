@@ -5,7 +5,7 @@
 const s=v=>String(v==null?'':v);
 const one=t=>s(t).replace(/\s+/g,' ').trim();
 const cut=(t,n)=>{t=one(t);return t.length>n?t.slice(0,n-1)+'…':t};
-const strip=html=>s(html).replace(/<\/(p|li|h\d|div|blockquote)>/gi,'\n').replace(/<br\s*\/?>/gi,'\n').replace(/<li[^>]*>/gi,'- ').replace(/<[^>]+>/g,'')
+const strip=html=>s(html).replace(/<img [^>]*>/gi,'(사진)').replace(/<\/t[dh]>(?=<t[dh])/gi,' | ').replace(/<\/tr>/gi,'\n').replace(/<\/(p|li|h\d|div|blockquote)>/gi,'\n').replace(/<br\s*\/?>/gi,'\n').replace(/<li[^>]*>/gi,'- ').replace(/<[^>]+>/g,'')
   .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\n{3,}/g,'\n\n').trim();
 const norm=t=>one(t).toLowerCase().replace(/\s+/g,'');
 const arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
@@ -59,6 +59,7 @@ function overview(st,name){
   if(sets.length){L.push('','## 설정');sets.forEach(c=>L.push(`- **${s(c.name)}**${one(c.summary)?' — '+cut(c.summary,160):''}`))}
   if(usedEps.length){L.push('','## 화 목록');usedEps.forEach(({e,i})=>L.push(`- ${i+1}화${e.title?' · '+one(e.title):''} (카드 ${(e.cardIds||[]).length})${one(e.memo)?' — '+cut(e.memo,120):''}`))}
   const top=X.wiki.filter(r=>!r.parent);if(top.length){L.push('','## 위키 맨 위 묶음');top.forEach(r=>L.push(`- ${rowTitle(X,r)} (하위 ${X.wiki.filter(w=>w.parent===r.id).length})`))}
+  const td=arr(X.st.todos).filter(t=>!t.done);if(td.length){L.push('','## 퇴고할 일');td.slice(0,60).forEach(t=>{const r=t.ref||{},i=X.eps.findIndex(e=>e.id===r.id),c=X.cd.get(r.id),w=X.wiki.find(x=>x.id===r.id);L.push(`- ${cut(t.text,200)}${i>=0?` (${i+1}화)`:c?` (${placeOf(X,c)} · ${cut(c.text,40)})`:w?` (위키 · ${rowTitle(X,w)})`:''}`)})}
   if(stars.length){L.push('','## ★ 꼭 쓸 것');stars.slice(0,40).forEach(c=>L.push(cardLine(X,c)))}
   L.push('','> 더 자세히: get_entity(인물·설정) · get_timeline(화) · get_wiki · get_cards · search');
   return L.join('\n');

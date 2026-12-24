@@ -1485,3 +1485,24 @@ test('리포트 · 사용 기록: 붙여넣은 이미지까지 서버로 · 다�
     assert.deepEqual(A.problems,[]);assert.deepEqual(B.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('폰: 퇴고할 일 · 집필 기록 — 메뉴에서 열고 폰에서 쓴 글자도 셈', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const P=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const p=P.page,shots=process.env.E2E_SHOTS,wide=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#mbox *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1));
+    await login(p);await appReady(p);const ta=p.locator('textarea.phta');await ta.waitFor();
+    const n0=await p.evaluate(()=>wlDays(1,true)[0].n);await ta.focus();await p.keyboard.type('폰에서 쓴 글');
+    assert.equal(await p.evaluate(()=>wlDays(1,true)[0].n)-n0,5);
+    const id=await p.evaluate(()=>{const c=S.cards.find(c=>!c.discarded&&c.text);todoAdd('3화 대사 고치기',{k:'card',id:c.id});return c.id});assert.ok(id);
+    const menu=async()=>{await p.getByRole('button',{name:'카드 목록'}).tap();await p.getByRole('button',{name:'메뉴'}).tap()};
+    await menu();await p.locator('.phsheet').getByRole('button',{name:/퇴고할 일/}).tap();await p.locator('.todor',{hasText:'3화 대사'}).waitFor();
+    assert.ok(await wide(),'옆으로 넘치지 않음');assert.equal(await p.locator('button.todow').count(),0,'폰에서는 자리로 가는 단추가 없음');if(shots){await p.waitForTimeout(300);await p.screenshot({path:shots+'/ph-todo.png'})}
+    await p.locator('.todor input').tap();assert.equal(await p.evaluate(()=>todoLeft().length),0);
+    await p.evaluate(()=>{closeModal();showWriteLog()});await p.locator('.wlc').first().waitFor();assert.ok(await wide(),'집필 기록도');if(shots){await p.waitForTimeout(300);await p.screenshot({path:shots+'/ph-log.png'})}
+    assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});

@@ -104,13 +104,13 @@ function goMode(k){
 }
 function topMenuItems(){
   const items=[{label:'되돌리기',hint:'⌘Z',fn:undo},{label:'다시 하기',hint:'⌘⇧Z',fn:redo},
-      'sep',{label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},
+      'sep',{label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},{label:`퇴고할 일${todoLeft().length?' ('+todoLeft().length+')':''}…`,fn:()=>showTodos()},
       'sep',...(canKeepNow()?[{label:'지금 시점 백업',fn:keepNow}]:[]),{label:'백업 파일 만들기',fn:exportJson},...(Repo.backups?[{label:'자동 백업에서 복구…',fn:showRestore}]:[]),...(cloudBk()?[{label:'서버 백업에서 복구…',fn:showCloudRestore}]:[]),{label:'불러오기 (.json)…',fn:()=>$('imp').click()},
-      {label:'내보내기…',fn:()=>{UI.setTab='data';showSettings()}},
+      ...(Repo.feedback?[{label:'집필 기록…',fn:()=>showWriteLog()}]:[]),{label:'내보내기…',fn:()=>{UI.setTab='data';showSettings()}},
       'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'Claude에게 물어보기…',hint:'⌘J',fn:()=>showClaudeAsk()},...(Repo.feedback?[{label:'버그 · 고칠 점 적기…',hint:'⌘⇧B',fn:()=>showReports()}]:[]),{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
   // 하는 일 기준 3묶음 (편집 · 데이터 · 앱)
-  const [u,r,,tr,,bk,...rest]=items,i=rest.indexOf('sep');
-  return [{title:'편집'},u,r,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];
+  const [u,r,,tr,td,,bk,...rest]=items,i=rest.indexOf('sep');
+  return [{title:'편집'},u,r,td,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];
 }
 function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자동 저장됨 · 검색 · 메뉴
   t.append(...[brandEl(),h('button',{class:'cbtn topic navback',title:'뒤로 (⌘[) — 방금 보던 화면으로 · 앞으로는 ⌘]',onclick:()=>navGo(-1)},icon('chevL')),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null,h('span',{class:'sp'}),

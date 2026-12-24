@@ -29,8 +29,9 @@ function appUpdRows(row){
     const x=await AppUpd.check();UI.appUpd=x;check.disabled=false;
     if(!x.error&&!x.ready&&!x.needInstaller&&x.latest)toast('최신 버전이에요');
     if($('modal').classList.contains('on'))showSettings();renderBanner()}},'업데이트 확인');
+  const beta=AppUpd.beta&&!r.dev?row('시험판 먼저 받기','고친 것을 정식보다 먼저 써 봐요 · 문제가 있을 수 있어요 · 이 기기에만',segOld([['0','끄기'],['1','켜기']],r.beta?'1':'0',v=>{UI.appUpd=AppUpd.beta(v==='1');showSettings();if(v==='1')AppUpd.check().then(onAppUpdate)})):null;
   return [row('앱 업데이트','새 버전이 나오면 알아서 받아 두고, 다시 켤 때 적용해요',st,
     r.dev?null:check,
     r.ready?h('button',{class:'on',onclick:appUpdRelaunch},'다시 시작해서 적용'):null,
-    r.needInstaller?h('button',{onclick:()=>AppUpd.openReleases()},'설치 파일 받기'):null)];
+    r.needInstaller?h('button',{onclick:()=>AppUpd.openReleases()},'설치 파일 받기'):null),beta].filter(Boolean);
 }

@@ -7,7 +7,7 @@ const MIGRATIONS={
 function migrate(st){
   {const from=dataVersionOf(st);
    for(let v=from+1;v<=DATA_VERSION;v++)if(MIGRATIONS[v])MIGRATIONS[v](st);
-   st.version=Math.max(from,DATA_VERSION)}      // 더 새 앱의 데이터는 버전을 낮추지 않음 (읽기만 함)
+   st.version=Math.max(from,DATA_BASE)}      // 더 새 앱의 데이터는 버전을 낮추지 않음 (읽기만 함)
   // 망가진 데이터(빠지거나 null 인 칸)도 열리게: 목록 · 글 · 칸의 모양부터 바로잡음
   const objs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[];
   if(!st.settings||typeof st.settings!=='object')st.settings={};
@@ -68,6 +68,7 @@ function migrate(st){
   st.cards.forEach(c=>{c.chars=c.chars||[];c.autoChars=c.autoChars||[];c.offChars=c.offChars||[];oldMarks(c);
     if(c.branches!==undefined){c.branches=(Array.isArray(c.branches)?c.branches:[]).filter(b=>b&&b.id).map(b=>{oldMarks(b);return Object.assign({text:'',chars:[],offChars:[]},b)});if(!c.branches.length)delete c.branches}});      // 갈래 (branches.js)
   st.trash.forEach(t=>{if(t&&t.type==='card')oldMarks(t.data)});
+  st.todos=(Array.isArray(st.todos)?st.todos:[]).filter(t=>t&&t.id&&String(t.text||'').trim());      // 퇴고할 일 (features/todos.js)
   st.graveBoard=st.graveBoard||{};      // 무덤 보드의 포스트잇 자리
   if(st.settings.useFilter==='disc')st.settings.useFilter='unused';      // 예전 보기 '폐기만'은 무덤 보드로 바뀜
   migrateWiki(st);
@@ -122,7 +123,7 @@ const shelfInUse=()=>!!(S&&(S.shelves||[]).some(x=>x.cardIds.length));      // �
 // 앱 전체 취향(작품을 바꿔도 그대로): 화면 · 글꼴 · 핀 · 줄 · 말 강조 · 패널 너비. 나머지는 작품마다 따로 저장
 const GLOBAL_SET=['simple','graveDays','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','patv','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways','noteFull'];
 
-const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenSpan','zenIris','zenSym','zenSum','newsSeen'];
+const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenSpan','zenIris','zenSym','zenSum','newsSeen','keys','dial'];
 const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined)r[k]=o[k]});return r};
 let LIB=null,PREFS_LAST='';
 const UI={tooNew:false,goalOpen:false,mode:'story',sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,noSave:false};

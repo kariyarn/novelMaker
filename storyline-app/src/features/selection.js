@@ -58,11 +58,12 @@ async function msMenu(btn,only,opt){      // opt.focus: 키보드(⌥E)로 열�
   {const nm=nearMenuItems(ids);if(nm.length)items.push(...nm,'sep')}      // 연필 자리: 화에 넣지 않고 '몇 화쯤'만 (features/near.js)
   {const wk=ids.map(cardById).filter(c=>c&&!c.filed&&isWikiKind(c.kind));      // 위키로 가는 메모: 화 대신 위키로 (features/wiki.js)
    if(wk.length){const at={x:PTR.x,y:PTR.y};items.unshift({label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',key:'W',fn:()=>setTimeout(()=>wkPlaceMenu(at,wk.map(c=>c.id)),0)},'sep');
-     if(wk.length===ids.length)return popMenu(btn,items.slice(0,1),opt)}}
+     if(wk.length===ids.length)return popMenu(btn,[items[0],...(ids.length===1?[todoItem('card',ids[0])]:[])],opt)}}
   if(here.length)items.push({label:`${here[here.length-1]+1}화 다음에 새 화로`,key:'A',fn:()=>msMove(ids,{newAfter:here[here.length-1]})});
   items.push({label:'맨 뒤에 새 화로',key:'N',fn:()=>msMove(ids,{newEnd:true})},{label:'화 번호 입력…',key:'G',fn:async()=>{
       const v=parseInt(await askText(`몇 화로 보낼까요? (1~${E.length||1})`,String(here[0]!=null?here[0]+1:E.length)),10);
       if(!(v>=1))return;if(v>E.length)return msMove(ids,{newEnd:true});msMove(ids,{ep:v-1})}});
+  if(only&&ids.length===1)items.push('sep',todoItem('card',ids[0]));
   if(!simpleOn()||shelfInUse()){      // 간단하게: 보관 칸을 쓰고 있을 때만
   items.push('sep',{title:'보관 (화 번호 없이 모아두기)'});
   (S.shelves.length?S.shelves:[{id:'__new',name:'보관'}]).forEach(x=>items.push({label:`보관 · ${x.name}`,fn:()=>msShelve(ids,x.id)}));

@@ -156,7 +156,7 @@ function mergeEpisode(a,b){      // b화를 a화 뒤에 이어 붙이고 b화는
 function epMenu(btn,idx){
   const E=S.episodes,ep=E[idx],n=ep.cardIds.filter(cardById).length;
   popMenu(btn,[{title:`${idx+1}화${ep.title?' · '+ep.title:''}`},
-    ...(n?[{label:`카드 ${n}장 모두 보내기…`,fn:()=>setTimeout(()=>msMenu(btn,ep.cardIds.filter(cardById)),0)},{label:'이 화 원고 .txt로 내보내기',fn:()=>exportManuscriptTxt(idx,idx+1)}]:[]),
+    ...(n?[{label:`카드 ${n}장 모두 보내기…`,fn:()=>setTimeout(()=>msMenu(btn,ep.cardIds.filter(cardById)),0)},{label:'이 화 원고 .txt로 내보내기',fn:()=>exportManuscriptTxt(idx,idx+1)}]:[]),todoItem('ep',ep.id),
     'sep',{title:'화 순서'},
     ...(idx>0?[{label:`앞으로 한 칸 (${idx}화 자리)`,fn:()=>moveEpisode(idx,idx-1)}]:[]),
     ...(idx<E.length-1?[{label:`뒤로 한 칸 (${idx+2}화 자리)`,fn:()=>moveEpisode(idx,idx+1)}]:[]),

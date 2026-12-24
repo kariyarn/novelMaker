@@ -41,6 +41,7 @@ test('두 기기에서 다르게 바뀌면: 리포트는 나중 것 · 지운 �
   assert.equal(m('r-x',{text:'a',upd:2},{text:'b',upd:1}).text,'a');assert.equal(m('r-x',{text:'a',upd:1},{text:'b',upd:2}).text,'b');
   assert.equal(m('r-x',{gone:true,upd:1},{text:'b',upd:9}).gone,true);assert.equal(m('r-x',{text:'b',upd:9},{gone:true,upd:1}).gone,true);
   assert.deepEqual(m('u-d',{days:{a:{k:3}}},{days:{a:{k:1,z:2},b:{k:1}}}).days,{a:{k:3,z:2},b:{k:1}});
+  assert.deepEqual(m('u-d',{days:{},wr:{a:{w:-5}}},{days:{},wr:{a:{w:-9,z:3}}}).wr,{a:{w:-5,z:3}});      // 집필 기록도
   const sb=fakeSupabase(),A=await device(sb,'A'),B=await device(sb,'B');
   put(A,'r-x',{id:'x',upd:1,text:'처음'});await A.sync.sync();await B.sync.sync();
   put(A,'r-x',{id:'x',upd:2,text:'A'});put(B,'r-x',{id:'x',upd:3,text:'B'});
