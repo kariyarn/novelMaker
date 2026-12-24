@@ -1,7 +1,7 @@
 // Claude 연결 (MCP 서버): 도구 · 프롬프트 정의와 JSON-RPC 처리. 주고받는 길(내 컴퓨터 stdio · 원격 HTTP)과 상관없음
 //   source: {works() → [{id,name,archived,updated,current}], load(id) → 작품 객체, propose(id, items, meta) → {ok, message}}
 //   내 컴퓨터: mcp/local.js · 원격(claude.ai 커넥터): api/mcp.js
-const D=require('./digest');
+const D=require('./digest'),F=require('./feedback');
 const PROTOCOL='2025-06-18';
 const SUPPORTED=['2025-06-18','2025-03-26','2024-11-05'];
 
@@ -27,6 +27,9 @@ const TOOLS=[
         new_group:{type:'string',description:'to 아래에 이 제목의 묶음 행을 새로 만들어(같은 제목이 이미 있으면 그 행) 그 안에 넣어요. 여러 건에 같은 이름을 쓰면 한 묶음에 모여요'},
         alts:{type:'array',items:{type:'string'},maxItems:3,description:'애매할 때 다른 후보 자리(위키 행 ⟨id⟩ 또는 root). 사용자가 고름'},
         why:{type:'string',description:'왜 여기인지 한 줄'}},required:['item']}}},required:['moves']},annotations:{readOnlyHint:false,destructiveHint:false}},
+  {name:'get_app_usage',title:'앱 사용 기록',description:'노벨메이커 앱을 고칠 때 참고하는 기록: 사용자가 어떤 기능을 몇 번, 어느 화면을 몇 분 썼는지. 앱(노벨메이커) 개선안 · 화면 정리를 말할 때 먼저 봐요. 소설 내용은 없어요.',inputSchema:{type:'object',properties:{days:{type:'integer',description:'최근 며칠 (기본 30)'}}},annotations:{readOnlyHint:true}},
+  {name:'list_app_reports',title:'앱 리포트 목록',description:'사용자가 앱에서 적어 둔 버그 · 고칠 점 목록. 노벨메이커 앱을 고치거나 개선안을 낼 때 봐요. 이미지는 get_app_report 로.',inputSchema:{type:'object',properties:{status:{type:'string',enum:['open','done','all'],description:'open: 남은 것(기본) · done: 끝난 것 · all: 전체'}}},annotations:{readOnlyHint:true}},
+  {name:'get_app_report',title:'앱 리포트 보기',description:'리포트 하나의 글 · 적을 때의 화면과 기기 · 붙인 이미지.',inputSchema:{type:'object',properties:{id:{type:'string',description:'list_app_reports 의 ⟨id⟩'}},required:['id']},annotations:{readOnlyHint:true}},
 ];
 const PROMPTS=[
   {name:'check_consistency',title:'설정 모순 찾기',description:'인물 시트 · 위키 · 장면 사이의 어긋남을 찾아요',args:['work','focus'],text:a=>`노벨메이커의 ‘${a.work||'가장 최근 작품'}’ 작품을 get_overview 로 보고, ${a.focus?`‘${a.focus}’를 중심으로 `:''}get_entity · get_wiki · get_timeline 을 읽어서 설정끼리 · 설정과 장면이 어긋나는 곳을 찾아 줘. 어디와 어디가 어떻게 다른지 근거(카드 id · 위키 행)와 함께, 고치는 방법은 두 가지씩. 정리한 결과는 propose_wiki 로 ‘설정 점검’ 문서로 남겨 줘.`},
@@ -52,6 +55,7 @@ function createMcp({source,name='novelmaker',version='1.0.0',instructions}){
     return w;
   }
   async function workState(q){const w=await pickWork(q);const st=await source.load(w.id);if(!st)throw new Error(`‘${w.name}’ 작품 파일을 읽지 못했어요`);return {w,st}}
+  const feedback=(kind,id)=>source.feedback?source.feedback(kind,id):Promise.resolve([]);      // 앱 개선용 기록 (mcp/feedback.js)
   const clean=(v,n)=>String(v==null?'':v).slice(0,n);
 
   async function callTool(nm,a={}){
@@ -67,6 +71,15 @@ function createMcp({source,name='novelmaker',version='1.0.0',instructions}){
       case 'get_cards':{const {st}=await workState(a.work);return text(D.cards(st,{filter:a.filter,who:a.who,limit:a.limit||120}))}
       case 'search':{const {st}=await workState(a.work);return text(D.search(st,String(a.query||'')))}
       case 'get_full_text':{const {w,st}=await workState(a.work);return text(D.fullMarkdown(st,w.name))}
+      case 'get_app_usage':return text(F.usageText(await feedback('u'),a.days));
+      case 'list_app_reports':return text(F.reportsText(await feedback('r'),['open','done','all'].includes(a.status)?a.status:'open'));
+      case 'get_app_report':{
+        const id=String(a.id||'').replace(/^r-/,''),r=/^[\w-]{1,58}$/.test(id)?F.live(await feedback('r',id))[0]:null;
+        if(!r)return oops('그 리포트를 찾지 못했어요 (list_app_reports 의 ⟨id⟩)');
+        const pics=[];for(const x of (Array.isArray(r.images)?r.images:[]).slice(0,6)){const i=/^[\w-]{1,58}$/.test(String(x))&&F.imageOf((await feedback('i',x))[0]);if(i)pics.push(i)}
+        const lost=(r.images||[]).length-pics.length,out=text(F.reportText(r)+(lost>0?`\n\n(이미지 ${lost}장은 아직 이쪽에 없어요: 적은 기기에서 동기화되면 보여요)`:''));
+        out.content.push(...pics);return out;
+      }
       case 'propose_cards':{
         const w=await pickWork(a.work);
         const cards=(Array.isArray(a.cards)?a.cards:[]).slice(0,30).map(c=>({type:'card',text:clean(c&&c.text,4000).trim(),characters:Array.isArray(c&&c.characters)?c.characters.slice(0,12).map(x=>clean(x,80)):[],episode:Number.isInteger(c&&c.episode)?c.episode:undefined})).filter(c=>c.text);

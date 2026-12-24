@@ -7,14 +7,15 @@ function ensureKindVisible(kid){      // 필터에 가려질 분류의 카드를
 }
 function quickKind(){const on=kindsOn();if(!on.length)return S.kinds.some(k=>k.id===UI.qkind)?UI.qkind:'scene';return on.length===1||!on.includes('scene')?on[0]:'scene'}
 function toggleKind(id){const c2=kindsOn(),s2=new Set(c2.length?c2:S.kinds.map(x=>x.id));if(s2.has(id))s2.delete(id);else s2.add(id);setKindFilter([...s2])}
-function kindFilterBtn(){
-  const on=kindsOn();
-  const b=h('button',{class:'menubtn'+(on.length?' on':''),'data-pop':'1',title:'보고 싶은 분류만 보기 (장면 · 메모 …)',onclick:()=>popMenu(b,()=>{
+function kindFilterItems(){
     const cur=kindsOn(),selSet=new Set(cur.length?cur:S.kinds.map(k=>k.id));
     return [{title:'보고 싶은 분류'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:selSet.has(k.id),keep:true,fn:()=>{
       const c2=kindsOn(),s2=new Set(c2.length?c2:S.kinds.map(x=>x.id));if(s2.has(k.id))s2.delete(k.id);else s2.add(k.id);setKindFilter([...s2])}})),
-      'sep',{label:'모두 보기',on:!cur.length,fn:()=>setKindFilter([])}]})},
-    on.length?`분류 ${on.length}/${S.kinds.length}`:'분류',icon('chevD'));
+      'sep',{label:'모두 보기',on:!cur.length,fn:()=>setKindFilter([])}];
+}
+function kindFilterBtn(){      // 거르는 중일 때만 보임 (고르기는 ⋯ 안에서)
+  const on=kindsOn();if(!on.length)return null;
+  const b=h('button',{class:'menubtn on','data-pop':'1',title:'이 분류만 보는 중 — 눌러서 바꾸기',onclick:()=>popMenu(b,kindFilterItems)},`분류 ${on.length}/${S.kinds.length}`,icon('chevD'));
   return b;
 }
 /* 보드마다 새 카드 기본 분류: 인물 · 설정 · 미분류 보드에서 더블클릭 · ⌘N · 집중 모드로 만들 때 (설정 → 글쓰기 · 이 작품에만) */

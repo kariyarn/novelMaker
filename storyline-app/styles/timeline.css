@@ -191,7 +191,6 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:.92em}
 @media (hover:none) and (pointer:coarse){
   #mid .tstrip input.tsgo{height:32px}
 }
-body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸 폭 막대는 숨겨 도구 줄이 한 줄에 들어가게 */
 .tlcol .tlhead{flex-wrap:wrap;align-items:baseline;row-gap:0;gap:8px;padding:0 2px 8px;margin:0 0 2px;border-bottom:0;padding-bottom:4px}
 
 /* 타임라인 */
@@ -200,7 +199,7 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 .tlcol .tlhead input{width:0;font:700 16px/1.35 var(--fr-story);padding:2px 4px}      /* 입력칸 기본 폭 때문에 열이 넓어지지 않게 */
 .tlcol .tlhead .epcnt{order:1;flex-basis:100%;color:var(--sub);opacity:.75}      /* 장 수 · 글자 수는 제목 아래 줄로 (제목 옆은 단추 자리) */
 .tlcol .tlmemo{margin:4px 2px 8px;padding:2px 4px;min-height:0}
-.tlcol .tlmemo:placeholder-shown:not(:focus){opacity:0}
+.tlcol .tlmemo:placeholder-shown:not(:focus){opacity:0;min-height:0;max-height:20px;margin:0 2px;padding-top:0;padding-bottom:0}      /* 메모가 없으면 빈 자리를 크게 차지하지 않게 */
 .tlcol:hover .tlmemo:placeholder-shown{opacity:.6}
 .tlcol .tlbody{padding:14px 2px 8px}      /* 첫 카드 위로 뜨는 도구 막대(.khead top:-12px)가 잘리지 않게 */
 .tlcols .addcol{flex-basis:110px;border-color:var(--line)}
@@ -256,8 +255,6 @@ body.drawer .frwctl{display:none}      /* 좁은 화면 · 태블릿 세로: 칸
 .freg::after{content:"";width:4px;height:44px;border-radius:4px;background:var(--sub);opacity:.5}
 .freg.l{left:-20px}
 .freg.r{right:-20px}
-.frwctl{display:flex;align-items:center;gap:8px;color:var(--sub)}
-.frwctl input{width:100px;padding:0;background:transparent;border:0;accent-color:var(--acc)}
 
 /* 집중: 문단 한 장만 크게 */
 .frfocus{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:frin .22s ease-out}

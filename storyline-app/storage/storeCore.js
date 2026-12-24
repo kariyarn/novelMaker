@@ -3,9 +3,11 @@
 //   sigOf(id): 작품 파일을 다른 쪽(동기화 · iCloud)이 건드렸는지 알아보는 표시 (웹은 없음)
 //   removeWork(id): 작품 파일 지우기
 //   fonts: 올린 글꼴 {list, read, write, remove, gone} (앱: storage/fonts.js · 웹: web/webStore.js) — 'fonts/<id>.json' 으로 동기화
+//   feedback: 리포트 · 사용 기록 {ids, read, write} (storage/feedback.js) — 'feedback/<id>.json' 으로 동기화
 const {mergeWork}=require('./merge');
 const {tooNewData,dataVersionOf}=require('./dataVersion');
 const {newId,statsOf}=require('./libraryCore');
+const {fbMerge,fbRel,fbIdOf,NOFEEDBACK}=require('./feedback');
 const valid=t=>{try{const o=JSON.parse(t);return o&&typeof o==='object'?o:null}catch(e){return null}};
 const okState=o=>o&&Array.isArray(o.characters)&&Array.isArray(o.cards);
 const FILES={storyline_v1:'storyline.json',storyline_ui_v1:'storyline_ui.json'};
@@ -13,7 +15,7 @@ const FILES={storyline_v1:'storyline.json',storyline_ui_v1:'storyline_ui.json'};
 const FONT_SYNC_MAX=12*1024*1024;      // 이보다 큰 글꼴(base64 글자 수, 원래 파일 9MB쯤)은 이 기기에만: 서버 전송량 · 폰 저장 공간
 const NOFONTS={list:()=>[],read:()=>null,write:()=>false,remove:()=>false,gone:()=>false};
 const fontRel=id=>`fonts/${id}.json`,fontIdOf=rel=>{const m=/^fonts\/([\w-]{1,64})\.json$/.exec(rel);return m?m[1]:null};
-function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>'',removeWork=()=>{}}){
+function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,feedback=NOFEEDBACK,sigOf=()=>'',removeWork=()=>{}}){
   const cur=library.current;
   /* ---------- 현재 작품 데이터 ---------- */
   // 화면이 마지막으로 읽은 작품 글: 그사이 동기화가 파일을 바꿨는데 화면이 예전 글로 저장하면, 덮어쓰지 않고 합침
@@ -59,6 +61,7 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     const out=['library.json','prefs.json'];
     for(const n of library.snapshot().novels)for(const f of Object.keys(SYNC_FILES))out.push(`works/${n.id}/${f}`);
     for(const x of fonts.list())if(x.size<=FONT_SYNC_MAX)out.push(fontRel(x.id));
+    for(const id of feedback.ids())out.push(fbRel(id));
     return out;
   }
   const syncIgnore=rel=>{const id=fontIdOf(rel);return !!id&&fonts.gone(id)};      // 이 기기에서 지운 글꼴: 서버에 있어도 받지 않음
@@ -66,6 +69,7 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     if(rel==='library.json')return library.exportSync();
     if(rel==='prefs.json')return prefs.load();
     const fid=fontIdOf(rel);if(fid)return fonts.read(fid);
+    const bid=fbIdOf(rel);if(bid)return feedback.read(bid);
     const w=workPath(rel);return w?works.loadOf(w.id,w.key).text:null;
   }
   function syncWrite(rel,text){
@@ -73,12 +77,14 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
     if(rel==='library.json'){if(!Array.isArray(o.novels))return false;library.adopt(o,{merge:true});return true}
     if(rel==='prefs.json')return prefs.save(text);
     const fid=fontIdOf(rel);if(fid)return fonts.gone(fid)?true:(typeof o.data==='string'&&fonts.write(fid,text));
+    const bid=fbIdOf(rel);if(bid)return feedback.write(bid,text);
     const w=workPath(rel);if(!w||(w.key==='storyline_v1'&&!okState(o)))return false;
     if(w.key==='storyline_v1'){delete wrote[w.id];const cur=works.loadOf(w.id,w.key).text;if(cur)backups.force(w.id,cur)}      // 덮어쓰기 전 이 기기 것을 백업
     const ok=works.writeOf(w.id,w.key,text).ok;
     if(ok&&w.key==='storyline_v1')library.setStats(w.id,statsOf(o));
     return ok;
   }
+  function syncMerge(rel,text){const id=fbIdOf(rel);if(id)feedback.write(id,fbMerge(id,feedback.read(id),text))}      // 양쪽에서 바뀐 리포트 · 사용 기록
   function syncConflict(rel,text,baseText){      // 양쪽에서 고친 작품: 카드 · 인물 단위로 합침 (같은 글을 둘 다 고친 곳은 작품 안에 남겨 두고 사용자가 고름)
     const w=workPath(rel),theirs=valid(text);if(!w||!okState(theirs)||tooNewData(theirs))return null;      // 더 새 앱의 글은 합치지 않음 (syncCore.js 가 먼저 거름)
     const curText=works.loadOf(w.id,w.key).text,mine=valid(curText);
@@ -104,7 +110,8 @@ function createStoreCore({library,works,backups,prefs,fonts=NOFONTS,sigOf=()=>''
 
   return {
     load,save,
-    syncPaths,syncRead,syncWrite,syncConflict,syncIgnore,
+    syncPaths,syncRead,syncWrite,syncConflict,syncMerge,syncIgnore,
+    feedbackIds:()=>feedback.ids(),feedbackRead:id=>feedback.read(id),feedbackWrite:(id,text)=>feedback.write(id,text),
     fontList:()=>fonts.list(),fontRead:id=>fonts.read(id),fontWrite:(id,text)=>fonts.write(id,text),fontRemove:id=>fonts.remove(id),
     library:libraryView,setNovelMeta,
     createNovel:library.create,openNovel:library.open,renameNovel:library.rename,duplicateNovel,

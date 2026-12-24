@@ -59,7 +59,8 @@ body.resizing #app{transition:none}
 .panel .peekic:hover{background:var(--acc);color:var(--onacc,#fff)}
 .panel.fadeout>*{opacity:0;transition:opacity .13s ease-out}
 body.slide .panel{overflow:hidden}
-.mbar .seg.tabs button{padding:11px 1px 9px}
+.mbar .seg.tabs button{padding:0 10px;height:var(--td-hm);border-radius:var(--td-rm);border-bottom:0}
+.mbar .seg.tabs button.on{background:var(--n-on)}
 
 
 /* 태블릿 · 좁은 창 (render.js drawerSync): 가운데가 창 전체, 양옆 목록은 그 위에 서랍처럼 */
@@ -75,7 +76,7 @@ body.drawer #app>.panel:not(.cl){box-shadow:0 0 0 .5px var(--line),0 12px 40px r
 }
 body.drawer #mid>.mbar{padding-right:58px}      /* 오른쪽 접힌 목록 아이콘과 겹치지 않게 */
 #top .cbtn.topic,.mtools .cbtn{min-width:var(--td-hl);height:var(--td-hl);border-radius:var(--td-rm)}
-.mbar .seg.tabs{gap:16px}
+.mbar .seg.tabs{gap:4px;align-items:center}
 
 /* 바탕색 하나 */
 #app.m-tl2 #mid{background:var(--bg)}

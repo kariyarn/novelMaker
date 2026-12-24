@@ -79,38 +79,38 @@ function renderBoard(m){
   // 아래 가운데: 도구 독 (새 카드 · 보기 · 배치 · 배율 · 꾸미기)
   const pop=(b,items)=>popMenu(b,items);
   const dbtn=(ic,label,title,fn,cls)=>{const b=h('button',{class:'dk-b'+(cls?' '+cls:''),'data-pop':'1',title,onclick:()=>fn(b)},icon(ic),label?h('span',{},label):null);return b};
-  const more=(title,fn,cls)=>{const b=h('button',{class:'dk-m'+(cls?' '+cls:''),'data-pop':'1',title,onclick:()=>fn(b)},icon('chevD'));return b};      // 단추 옆 ▾: 단추는 바로 하고, 고르기는 여기서
   const ARR=[['fit','frame','맞춤','모두 한눈에','⌥F',()=>fitView(key,true)],['tidy','grid','정리','격자로 가지런히','⌥T',tidyBoard],['random','shuffle','랜덤','중앙 근처에 흩기','⌥R',()=>scatterBoard('random')],['spread','spread','스프레드','겹치지 않게 펼치기','⌥S',()=>scatterBoard('spread')]];
   const arr=ARR.find(a=>a[0]===UIP.arr)||ARR[0],runArr=a=>{const n=boardCards(key).filter(c=>!c.pin).length;a[5]();if(a[0]!=='fit'&&n&&!RO)toast(`${a[2]}: 카드 ${n}장을 옮겼어요`,{undo:true})};      // 처음 단추는 카드를 안 옮기는 '맞춤'
-  const viewLabel=on.length?on.map(id=>kindOf(id).name).join(', '):'분류';      // 안 쓴 · 쓴 · 전체는 보드 머리에서 고름 → 독은 분류 · 무덤만
-  const dock=h('div',{class:'bdock'},
-    RO||GR?null:dbtn('plus','새 카드',`새 카드 — 누르면 바로 ${kindOf(defKindFor(key)).name} 한 장 (빈 곳 더블클릭 · ⌘N)`,()=>newNoteShortcut(),'dk-new'),
-    RO||GR?null:more('분류를 골라 새 카드',b=>pop(b,[{title:'새 카드'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)}))]),'dk-newm'),
-    RO||GR||asList?null:dbtn('type','이름표','이름표 글자 — 상자 없이 글자만 두기 (⇧ + 빈 곳 더블클릭)',()=>addLabelHere()),
-    RO||GR?null:dbtn('zen','집중','집중 모드 — 포스트잇 한 장씩 크게 (⌥Z)',()=>zenOpen(),'dk-zen'),
-    dbtn('eye',GR?(on.length?on.map(id=>kindOf(id).name).join('·'):'전체'):viewLabel,'보이는 포스트잇 고르기 (분류 · 무덤)',b=>pop(b,()=>[{label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
+  // 늘 보이는 건 새 카드 · 집중 · 배치 하나 · 배율, 가끔 쓰는 건 ⋯ 안에
+  const later=fn=>()=>setTimeout(fn,0),step=k=>{const {W,H}=viewSize();zoomAt(W/2,H/2,k)};
+  const eyeItems=()=>[{label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
       ...(GR?[]:['sep',{label:'핀 꽂은 카드는 썼어도 계속 보이기',on:!!S.settings.pinAlways,keep:true,fn:()=>setSetting('pinAlways',!S.settings.pinAlways)}]),
-      'sep',{title:'분류 (여러 개 함께)'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:!kindsOn().length||kindsOn().includes(k.id),keep:true,fn:()=>toggleKind(k.id)}))]),on.length?'dk-on':''),
-    asList?null:dbtn(arr[1],arr[2],`${arr[3]} — 누르면 바로 (${arr[4]}) · 다른 배치는 옆의 ▾`,()=>runArr(arr)),
-    asList?null:more('다른 배치 고르기',b=>pop(b,[{title:'배치 (고른 것이 단추로 남아요)'},...ARR.map(a=>({label:`${a[2]} — ${a[3]}`,hint:a[4],on:a===arr,fn:()=>{UIP.arr=a[0];saveUIP();runArr(a);renderMid()}}))])),
-    h('span',{class:'dk-sep'}),
-    asList?null:h('span',{class:'dk-zoom'},
-      h('button',{class:'ico',title:'축소',onclick:()=>{const {W,H}=viewSize();zoomAt(W/2,H/2,.78)}},'−'),
-      h('button',{id:'zoomlbl',class:'zlbl',title:'눌러서 100%로',onclick:()=>{const {W,H}=viewSize(),v=getView(key);zoomAt(W/2,H/2,1/v.k)}},'100%'),
-      h('button',{class:'ico',title:'확대',onclick:()=>{const {W,H}=viewSize();zoomAt(W/2,H/2,1.28)}},'＋'),
-      h('button',{class:'ico',title:'처음 중앙점(원점)으로 돌아가기 · Home 키',onclick:()=>goOrigin(key)},'⌖')),
-    asList?h('button',{class:'dk-b',title:'포스트잇을 보드에 펼쳐서 보기 (카드가 많으면 느려질 수 있어요)',onclick:()=>{UI.usedAsBoard=true;renderMid()}},icon('grid'),h('span',{},'보드로 보기')):null,
-    h('span',{class:'dk-sep'}),
-    asList?null:dbtn('brush','','꾸미기 — 배경 · 줄 · 말 표시 · 미니맵',b=>pop(b,()=>[
+      'sep',{title:'분류 (여러 개 함께)'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:!kindsOn().length||kindsOn().includes(k.id),keep:true,fn:()=>toggleKind(k.id)}))];
+  const lookItems=()=>[
       {title:'배경 색'},...BOARDS.map(b=>({label:b[1],sw:b[2]||'var(--board)',on:(S.settings.boardBg||'')===b[0],fn:()=>setSetting('boardBg',b[0])})),
       'sep',{title:'배경 무늬'},...PATS.map(([k,n])=>({label:n,on:(S.settings.boardPat||'plain')===k,fn:()=>setSetting('boardPat',k)})),
       'sep',{label:'핀 줄 보이기',on:S.settings.showStrings!==false,fn:()=>setSetting('showStrings',S.settings.showStrings===false)},
       'sep',{title:'말(따옴표 · 대괄호) 표시'},{label:'끄기',on:(S.settings.hlStyle||DEF_HL)==='off',fn:()=>setSetting('hlStyle','off')},{label:'음각 (안으로 눌린 느낌)',on:(S.settings.hlStyle||DEF_HL)==='inset',fn:()=>setSetting('hlStyle','inset')},{label:'양각 (튀어나온 느낌)',on:(S.settings.hlStyle||DEF_HL)==='raised',fn:()=>setSetting('hlStyle','raised')},{label:'말풍선',on:(S.settings.hlStyle||DEF_HL)==='bubble',fn:()=>setSetting('hlStyle','bubble')},
       'sep',
-      {label:'미니맵 항상 보기',on:!!UIP.mm,fn:()=>{UIP.mm=!UIP.mm;saveUIP();renderMid()}}])));
-  for(let r=0;r<3;r++)[...dock.children].forEach(e=>{if(e.classList.contains('dk-sep')){const a=e.previousElementSibling,b=e.nextElementSibling;if(!a||!b||a.classList.contains('dk-sep')||b.classList.contains('dk-sep'))e.remove()}});      // 빈 구분선 정리
+      {label:'미니맵 항상 보기',on:!!UIP.mm,fn:()=>{UIP.mm=!UIP.mm;saveUIP();renderMid()}}];
+  const newItems=()=>[{title:'새 카드'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)}))];
+  const moreB=h('button',{class:'dk-b dk-more','data-pop':'1',title:'더 보기 — 이름표 · 분류 · 배치 · 꾸미기','aria-label':'더 보기',onclick:()=>pop(moreB,[
+    ...(RO||GR?[]:[...(asList?[]:[{label:'이름표 넣기',hint:'⇧ 두 번 클릭',fn:()=>addLabelHere()}]),{label:'분류 골라 새 카드…',fn:later(()=>pop(moreB,newItems()))}]),
+    {label:'보이는 분류 고르기…',fn:later(()=>pop(moreB,eyeItems))},
+    ...(asList?[]:['sep',{title:'배치 (고른 것이 단추로 남아요)'},...ARR.map(a=>({label:`${a[2]} — ${a[3]}`,hint:a[4],on:a===arr,fn:()=>{UIP.arr=a[0];saveUIP();runArr(a);renderMid()}})),
+      'sep',{label:'확대',keep:true,fn:()=>step(1.28)},{label:'축소',keep:true,fn:()=>step(.78)},{label:'처음 자리로',hint:'Home',fn:()=>goOrigin(key)},
+      'sep',{label:'꾸미기…',fn:later(()=>pop(moreB,lookItems))}]),
+    {label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}])},icon('more'));
+  const dock=h('div',{class:'bdock'},
+    RO||GR?null:dbtn('plus','새 카드',`새 카드 — 누르면 바로 ${kindOf(defKindFor(key)).name} 한 장 (빈 곳 더블클릭 · ⌘N)`,()=>newNoteShortcut(),'dk-new'),
+    RO||GR?null:dbtn('zen','집중','집중 모드 — 포스트잇 한 장씩 크게 (⌥Z)',()=>zenOpen(),'dk-zen'),
+    on.length?dbtn('eye',on.map(id=>kindOf(id).name).join(', '),'이 분류만 보는 중 — 눌러서 바꾸기',b=>pop(b,eyeItems),'dk-on'):null,
+    asList?null:dbtn(arr[1],arr[2],`${arr[3]} — 누르면 바로 (${arr[4]}) · 다른 배치는 ⋯ 안에`,()=>runArr(arr)),
+    asList?null:h('span',{class:'dk-zoom'},h('button',{id:'zoomlbl',class:'zlbl',title:'눌러서 100%로',onclick:()=>step(1/getView(key).k)},'100%')),
+    asList?h('button',{class:'dk-b',title:'포스트잇을 보드에 펼쳐서 보기 (카드가 많으면 느려질 수 있어요)',onclick:()=>{UI.usedAsBoard=true;renderMid()}},icon('grid'),h('span',{},'보드로 보기')):null,
+    moreB);
   // 사용 카드를 보드로 보고 있을 때: 목록으로 돌아가는 버튼 / 전체에서 사용 카드가 많을 때: 목록 안내
-  if(uf==='used'&&UI.usedAsBoard)dock.append(h('span',{class:'dk-sep'}),h('button',{class:'dk-b',title:'화별 정리 목록으로 보기',onclick:()=>{UI.usedAsBoard=false;renderMid()}},icon('list'),h('span',{},'목록으로 보기')));
+  if(uf==='used'&&UI.usedAsBoard)moreB.before(h('button',{class:'dk-b',title:'화별 정리 목록으로 보기',onclick:()=>{UI.usedAsBoard=false;renderMid()}},icon('list'),h('span',{},'목록으로 보기')));
   if(uf==='all'&&cards.length>300){const nu=cards.filter(c=>episodeOf(c.id)).length;if(nu>150)bhead.append(h('button',{class:'quiet ulhint',title:'이미 쓴 카드는 화별 목록으로 보면 훨씬 빨라요',onclick:()=>setSetting('useFilter','used')},`쓴 카드 ${nu}장 · 목록으로 보기`))}
   put(dock);
   if(asList){BV=null;if(BOARD_RO){BOARD_RO.disconnect();BOARD_RO=null}renderUsedList(view,cards,key,RO);return}
@@ -140,7 +140,7 @@ function renderBoard(m){
   if(!cards.length)put(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':UI.mode==='all'?'구상에서 인물 · 설정 보드에 붙인 포스트잇이 모두 여기 한눈에 모여요. (보기 전용)':'빈 곳을 더블클릭하거나 ⌘N, 또는 오른쪽 목록의 카드를 끌어다 놓으세요.',h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'새 카드')));
   if(!kept){view.append(mm);bindMinimap(mm)}
   view.classList.toggle('ro',UI.mode==='all');
-  view.append(h('button',{class:'bfull','data-pop':'1',title:full?'전체 화면 끝내기 (Esc)':'전체 화면 — 패널을 치우고 크게 (⌘.)',onclick:()=>setFull(!full)},icon(full?'shrink':'expand')));
+  if(full)view.append(h('button',{class:'bfull','data-pop':'1',title:'전체 화면 끝내기 (Esc)',onclick:()=>setFull(false)},icon('shrink')));
   if(!kept)bindBoardView(view,world,key);
   requestAnimationFrame(()=>{
     if(!view.isConnected)return;

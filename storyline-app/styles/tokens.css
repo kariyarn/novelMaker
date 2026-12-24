@@ -46,9 +46,7 @@ html,body{height:100%;margin:0}
 .dk-b{display:inline-flex;align-items:center;gap:6px;background:transparent;padding:6px 10px;font-size:.9em;color:var(--ink)}
 .dk-b:hover{background:var(--fill2)}
 .dk-b .ic svg{width:17px;height:17px}
-.dk-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .dk-zoom{display:inline-flex;align-items:center}
-.dk-zoom .ico{padding-left:8px;padding-right:8px}
 .dk-zoom .zlbl{background:transparent;min-width:3.4em;padding-left:4px;padding-right:4px;color:var(--sub);font-variant-numeric:tabular-nums}
 :where(.dk-zoom) .zlbl:hover{color:var(--acc);background:var(--fill2)}
 html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
@@ -64,13 +62,13 @@ html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
 .dk.hl-raised .kcard .hl{text-shadow:0 1px 1px rgba(0,0,0,.55)}
 .dk.hl-inset .kcard .kb{background:rgba(0,0,0,.3)}
 .dk.hl-inset .kcard .hl{text-shadow:0 -1px 0 rgba(0,0,0,.6)}
-.dk-b.dk-on{background:var(--fill2);color:var(--ink)}
+.dk-b.dk-on{background:var(--n-on);color:var(--ink)}
 @media (hover:none) and (pointer:coarse){
   /* 터치 화면(아이패드 등): 손가락으로 누르기 쉽게 버튼을 조금 크게 · 마우스를 올려야 보이던 버튼은 늘 흐리게 보이게 */
   :root{--td-hs:32px;--td-hm:36px;--td-hl:40px}
 }
 :root.dk{--fr-note:#3a3420}
-.dk-zoom button:is(.ico,.zlbl){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0;border-radius:var(--td-rs)}
+.dk-zoom .zlbl{height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0;border-radius:var(--td-rs)}
 @media (min-width:1100px){
   html:not(.phone){overflow-x:clip}      /* PC 창: 그림자 · 장식이 몇 px 삐져나와 창이 옆으로 살짝 밀리지 않게 (폰의 ‘PC 화면으로 보기’는 넓게 그려 줄여 보여 줘야 해서 빼고) */
 }

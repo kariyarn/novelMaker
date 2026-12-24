@@ -14,7 +14,7 @@
   .epg .epeye,
   .gl .gdrop,
   .gl .gback,
-  .fold .ftb,
+  .phead .cbtn.lmenu,
   .ftab tr.trow .emenu,
   .ftab tr.grp .gadd,
   .uhead .ugo,
@@ -33,15 +33,15 @@
 .wkcol:last-child{border-right:0}
 .wkch{display:flex;align-items:center;gap:6px;padding:12px 12px 6px 14px;font-size:11.5px;font-weight:600;color:var(--sub);letter-spacing:.02em;min-height:38px}
 .wkch .sp{flex:1}
-.wkch .wkplus{color:var(--acc);padding:0 4px}
+.wkch .wkplus{color:var(--ink);padding:0 4px}
 .wklist{flex:1;overflow-y:auto;padding:0 0 12px;min-height:40px}
 .wkrow{position:relative;display:flex;align-items:center;gap:7px;margin:1px 6px;padding:5px 8px;border-radius:7px;color:var(--ink);cursor:default;user-select:none;outline:none}
 .wkrow .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkrow .t.none{color:var(--sub);font-style:italic}
 .wkrow .n{font-size:11px;color:var(--sub);opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wkrow .chev{color:var(--sub);opacity:.7;font-size:13px;line-height:1}
-.wkrow .fm,.wkcf .fm{color:#2f8a5b;flex:none}
-:root.dk .wkrow .fm,:root.dk .wkcf .fm{color:#7fcf9c}
+.wkrow .fm{color:#2f8a5b;flex:none}
+:root.dk .wkrow .fm{color:#7fcf9c}
 .wkic{width:16px;text-align:center;font-size:12.5px;flex:none}
 .wkdot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none;margin:0 3.5px;display:inline-block}
 .wkrow.path .t{font-weight:600}
@@ -54,7 +54,6 @@
 .wkmb{line-height:16px;min-width:18px;padding:0 6px;cursor:pointer}
 .wkempty{padding:14px 16px;font-size:12px;color:var(--sub);line-height:1.6}
 .wkempty.big{grid-column:1/-1;border:1.5px dashed var(--line);border-radius:12px;padding:26px 22px;text-align:center}
-.wkcf{flex:none;padding:9px 14px 11px;color:var(--sub);opacity:.8;border-top:1px solid var(--line);line-height:1.5;display:flex;flex-wrap:wrap;column-gap:10px}
 
 /* 끌어다 놓을 자리 */
 .wkrow.wkdb::before,.wkrow.wkda::after{content:"";position:absolute;left:4px;right:4px;height:2px;border-radius:2px;background:var(--acc)}
@@ -197,10 +196,10 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkpm{font-size:11.5px;color:var(--sub);padding:6px 8px 0}
 
 /* 몰아 보기 */
-.wkrdbtn{padding:3px 10px;color:var(--sub);background:transparent;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+.wkrdbtn{padding:3px 10px;color:var(--ink);background:transparent;white-space:nowrap}
 .wkrdbtn .ic,.wkrdbar .ic{width:14px;height:14px}
-.wkrdbtn:hover{color:var(--ink);background:var(--fill)}
-.wkrdbtn.on{color:var(--acc);background:var(--acc-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.wkrdbtn:hover{background:var(--n-hov)}
+.wkrdbtn.on{background:var(--n-on)}
 .wkrdbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 32px 0;padding:0 0 10px;border-bottom:1px solid var(--line);font-size:12.5px}
 .wkrdbar b{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
 .wkrdbar b .ic{color:var(--acc)}
@@ -306,7 +305,7 @@ input[type=range]{accent-color:var(--ink)}
   background:rgba(255,255,255,.5);border:0;border-radius:6px;padding:4px 6px;margin:-4px -6px;outline:2px solid var(--acc);cursor:text;max-height:50vh
 }
 .wkm.editing{cursor:default}
-:is(.mbar,.gbar2) button.quiet,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
+:is(.mbar,.gbar2) button.quiet,.mbar>button.on,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
 :is(.wktb,.wkcb,.pkchip,.wkto){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0}
 :is(.wktb,.wkcb){border-radius:var(--td-rs)}
 
@@ -317,8 +316,7 @@ input[type=range]{accent-color:var(--ink)}
 .wksh>.muted{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 /* 한글 설명 글: 낱말 가운데서 꺾이지 않게 (‘인/물’처럼) */
-:is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.wkcf,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
-.wkcfi{white-space:nowrap}
+:is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
 /* 메모도 구상의 오른쪽 목록처럼 상자 없이 가는 선으로 */
 #pool .kcard.wkm{position:relative;display:block;margin:0;cursor:grab;outline:none;padding:14px 0 10px;color:var(--ink)}
 #pool .kcard.wkm+.kcard.wkm{border-top:1px solid var(--n-line)}

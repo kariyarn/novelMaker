@@ -106,7 +106,7 @@ function topMenuItems(){
       'sep',{label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},
       'sep',...(canKeepNow()?[{label:'지금 시점 백업',fn:keepNow}]:[]),{label:'백업 파일 만들기',fn:exportJson},...(Repo.backups?[{label:'자동 백업에서 복구…',fn:showRestore}]:[]),...(cloudBk()?[{label:'서버 백업에서 복구…',fn:showCloudRestore}]:[]),{label:'불러오기 (.json)…',fn:()=>$('imp').click()},
       {label:'내보내기…',fn:()=>{UI.setTab='data';showSettings()}},
-      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'Claude에게 물어보기…',hint:'⌘J',fn:()=>showClaudeAsk()},{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
+      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'Claude에게 물어보기…',hint:'⌘J',fn:()=>showClaudeAsk()},...(Repo.feedback?[{label:'버그 · 고칠 점 적기…',hint:'⌘⇧B',fn:()=>showReports()}]:[]),{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
   // 하는 일 기준 3묶음 (편집 · 데이터 · 앱)
   const [u,r,,tr,,bk,...rest]=items,i=rest.indexOf('sep');
   return [{title:'편집'},u,r,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];
@@ -244,9 +244,9 @@ document.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();ICLICK=Date.now();clearTimeout(PEEKT);slidePanel(id,b.classList.contains('ptog')&&!b.closest('.panel').classList.contains('peeking'));
 },true);
 document.addEventListener('click',e=>{if(Date.now()-ICLICK<700&&e.target.closest&&e.target.closest('.panel .ctab,.panel .peekic,.panel .ptog')){e.stopPropagation();e.preventDefault()}},true);
-/* 오른쪽 사이드바 열림/닫힘은 화면마다 따로 기억: 구상 · 타임라인(칸반/한 줄) · 등장표 · 전체. 등장표와 전체는 기본으로 닫아둠 */
+/* 오른쪽 사이드바 열림/닫힘은 화면마다 따로 기억: 구상 · 타임라인(칸반/한 줄) · 등장표 · 전체. 구상 · 등장표 · 전체는 기본으로 닫아둠 */
 const poolKey=()=>UI.mode==='tl'?((UIP.tlMode||'kanban')==='matrix'?'mx':'tl'):(UI.mode==='all'?'all':UI.mode==='wiki'?'wiki':'story');
-const poolClosed=()=>{UIP.pc=UIP.pc||{};const k=poolKey(),v=UIP.pc[k];return v===undefined?(k==='mx'||k==='all'):!!v};
+const poolClosed=()=>{UIP.pc=UIP.pc||{};const k=poolKey(),v=UIP.pc[k];return v===undefined?(k==='mx'||k==='all'||k==='story'):!!v};
 const setPoolClosed=v=>{UIP.pc=UIP.pc||{};UIP.pc[poolKey()]=!!v};
 const togglePool=()=>slidePanel('pool',!poolClosed());
 (function(){

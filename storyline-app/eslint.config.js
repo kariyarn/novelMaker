@@ -36,7 +36,7 @@ function topNames(files){      // 파일들 맨 위에 선언된 이름 → {이
 const mainFiles=scriptsOf(path.join(__dirname,'index.html'));
 const noteFiles=scriptsOf(path.join(__dirname,'note','note.html'));
 
-const sharedStorage=['storage/syncCore.js','storage/cloud.js','storage/sha1.js','storage/libraryCore.js','storage/storeCore.js','storage/merge.js','storage/dataVersion.js'];      // 앱 · 웹이 같이 씀
+const sharedStorage=['storage/syncCore.js','storage/cloud.js','storage/sha1.js','storage/libraryCore.js','storage/storeCore.js','storage/feedback.js','storage/merge.js','storage/dataVersion.js'];      // 앱 · 웹이 같이 씀
 const shared={
   'no-unused-vars':['warn',{vars:'local',args:'none',caughtErrors:'none'}],      // 맨 위 이름은 다른 파일이 쓰니까 안 따짐
   'no-empty':['error',{allowEmptyCatch:true}],

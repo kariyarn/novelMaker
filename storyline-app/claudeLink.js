@@ -4,7 +4,7 @@
 //   제안함: <앱 데이터>/claude-inbox/<작품 id>.jsonl  (mcp/local.js 가 한 줄씩 쓰고, 지금 연 작품 것만 여기서 화면에 넘김)
 const fs=require('fs'),path=require('path');
 const KEY='novelmaker';
-const MCP_FILES=['server.js','digest.js','local.js'];
+const MCP_FILES=['server.js','digest.js','local.js','feedback.js'];
 
 function createClaudeLink({app,store,callMain,logError,isReady=()=>true}){
   const userData=app.getPath('userData');

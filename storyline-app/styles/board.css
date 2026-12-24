@@ -50,9 +50,6 @@
 .bhead .gpill{position:static}
 .bview.compact .dk-b:not(.dk-new) span:not(.ic){display:none}
 .bview.compact .dk-b:not(.dk-new){padding-left:8px;padding-right:8px}
-.dk-m{display:inline-flex;align-items:center;justify-content:center;width:22px;height:var(--td-hl);min-height:0;padding:0;margin-left:-4px;background:transparent;color:var(--sub)}
-.dk-m:hover{background:var(--n-hov);color:var(--ink)}
-.dk-m .ic svg{width:12px;height:12px}
 .bview.tiny .dk-b.dk-new span:not(.ic),.bview.tiny #zoomlbl{display:none}
 .bdock{
   position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:2px;white-space:nowrap;

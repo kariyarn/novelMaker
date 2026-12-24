@@ -34,8 +34,10 @@ select{cursor:pointer}
 .seg button.on{background:var(--segon);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
 button.ico{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;background:transparent}
 button.ico:hover{background:var(--fill)}
-button.quiet{background:var(--n-hov);color:var(--ink)}      /* 누를 수 있는 것은 늘 옅은 바탕으로 (글자만 두면 설명 글과 구분이 안 됨) */
-button.quiet:hover{background:var(--n-on)}
+button.quiet{background:transparent;color:var(--ink)}      /* 회색 바탕은 '고른 것'에만 — 단추는 진한 글자, 설명은 흐린 글자로 구분 */
+button.quiet:hover{background:var(--n-hov)}
+:is(#modal,.dlg,.pop) button.quiet{background:var(--n-hov)}      /* 창 안에서는 설명 글이 많아 옅은 바탕을 둠 */
+:is(#modal,.dlg,.pop) button.quiet:hover{background:var(--n-on)}
 #banner{display:none;align-items:center;justify-content:center;gap:12px;padding:6px 16px;background:var(--acc-soft);font-size:.9em}
 #banner.on{display:flex}
 .gview{position:absolute;inset:0;display:flex;flex-direction:column}
@@ -205,6 +207,9 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.8}
 .demotag{margin-left:2px}
 .saved{display:inline-flex;align-items:center;gap:4px;color:var(--sub);margin-right:6px;white-space:nowrap;font-size:var(--t-small);opacity:1}
 .saved .ic{width:13px;height:13px}
+.saved[data-st=saved]{visibility:hidden}      /* 잘 저장된 때는 조용히 — 오래 걸리거나 못 했을 때만 알림 */
+.saved[data-st=saving]{animation:savshow 2s step-end}
+@keyframes savshow{from{visibility:hidden}}
 .saved[data-st=saving] .ic{opacity:.25}
 .saved[data-st=fail]{color:var(--warn);opacity:1}
 
@@ -221,10 +226,10 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.8}
 .seg:not(.tabs){background:transparent;border-radius:var(--td-rm);padding:2px;gap:2px;align-items:center}
 select.seg2{
   -webkit-appearance:none;appearance:none;
-  background:var(--n-hov) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center/13px;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center/13px;
   border:0;box-shadow:none;color:var(--ink);padding:4px 24px 4px 8px;border-radius:6px;font:inherit;cursor:pointer
 }
-select.seg2:hover,select.seg2:focus{background-color:var(--n-on)}
+select.seg2:hover,select.seg2:focus{background-color:var(--n-hov)}
 .chip.on{background:var(--acc-soft);color:var(--acc)}
 
 /* 인물 시트 */
@@ -251,9 +256,9 @@ select.seg2:hover,select.seg2:focus{background-color:var(--n-on)}
 /* 글자 옆 선 아이콘 · 흐린 글자 버튼 */
 .ic.em{display:inline-flex;width:1.05em;height:1.05em;margin-right:6px;vertical-align:-.17em;color:var(--sub)}
 .ic.em svg{width:100%;height:100%}
-.menubtn{background:var(--n-hov);color:var(--ink);padding:4px 8px;border-radius:6px}
+.menubtn{color:var(--ink);padding:4px 8px;border-radius:6px}
 .menubtn:hover{background:var(--n-on)}
-.menubtn.on{background:var(--acc-soft);color:var(--acc)}
+.menubtn.on{background:var(--n-on);color:var(--ink)}
 .shelf.folded{padding-bottom:6px}
 .shelf.folded .shbody{display:none}
 .shhint{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--sub);text-align:center;padding:16px 8px;line-height:1.6}
@@ -331,7 +336,8 @@ body.drawer{min-width:0}
 
 /* 동기화 충돌: 두 글에서 다른 곳 */
 mark.dfx{background:rgba(255,196,0,.45);color:inherit;border-radius:3px;padding:0 1px}
-:is(button.demotag,.robadge){border:0;border-radius:5px;background:var(--n-on);color:var(--sub);box-shadow:none;padding:1px 7px;font-weight:600}
+:is(button.demotag,.robadge){border:0;border-radius:5px;background:transparent;color:var(--sub);box-shadow:none;padding:1px 7px;font-weight:400}
+button.demotag:hover{background:var(--n-hov);color:var(--ink)}
 .rbadge{
   background:var(--ink);color:var(--bg);position:absolute;left:0;top:8px;width:32px;height:32px;padding:0;border-radius:50%;font-weight:700;
   font-size:.9em;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px var(--bg);z-index:1;font-variant-numeric:tabular-nums
