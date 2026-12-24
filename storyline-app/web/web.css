@@ -17,7 +17,7 @@
 #wgate .won{background:var(--won);color:var(--wonk)}
 #wgate button:disabled{opacity:.6;cursor:default}
 
-/* PC 브라우저 창이 앱의 최소 너비(1100px)보다 좁을 때: 오른쪽이 잘려 안 보이던 것 → 옆으로 밀어서 볼 수 있게
+/* PC 브라우저 창이 앱의 최소 너비(1080px)보다 좁을 때: 오른쪽이 잘려 안 보이던 것 → 옆으로 밀어서 볼 수 있게
    (폰 · 태블릿은 브라우저가 알아서 줄여 보여 줘서 여기 안 걸림. 폰 화면은 phone.css) */
 @media (min-width:761px) and (max-width:1099px){
   html.web:not(.phone){overflow-x:auto;overflow-y:hidden}
@@ -32,7 +32,7 @@
 #wupd .won{background:var(--won);color:var(--wonk);padding:0 14px}
 #wupd .won:disabled{opacity:.6}
 #wupd .wx{background:transparent;color:var(--wsub);padding:0 8px}
-/* 앱 화면의 최소 너비(1100px)는 데스크톱 앱 창 최소 크기에 맞춘 것. 웹은 창(태블릿 세로 등)이 더 좁을 수 있고
+/* 앱 화면의 최소 너비(1080px)는 데스크톱 앱 창 최소 크기에 맞춘 것. 웹은 창(태블릿 세로 등)이 더 좁을 수 있고
    옆으로 스크롤도 안 돼서 검색 · 메뉴 · 오른쪽 목록이 창 밖으로 나가 누를 수 없었음 → 웹에서는 없앰 (760px 아래는 폰 화면) */
 body{min-width:0}
 /* 폰 크기: 로그인 화면 뒤의 넓은 앱 틀 때문에 화면 폭이 늘어나 로그인 칸이 잘리던 것 (폰 화면은 어차피 #app 을 숨김) */

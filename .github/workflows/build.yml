@@ -50,6 +50,7 @@ jobs:
         shell: pwsh
         env: {E2E_SHOTS: shots}
         run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "화면 크기를 못 바꿈: $_" }      # 점검 컴퓨터 화면이 작아서 창이 줄어듦
           Start-Process -Wait dist/storyline-windows-setup.exe -ArgumentList '/S'
           $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter *.exe | Where-Object { $_.Name -notmatch 'ninstall|elevate' } | Select-Object -First 1
           if (-not $exe) { throw '설치된 앱을 찾지 못했어요' }
