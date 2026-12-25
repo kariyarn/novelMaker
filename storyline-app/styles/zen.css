@@ -276,17 +276,3 @@ button.zinfo:hover{color:var(--ink)}
 @keyframes zswell{30%{filter:brightness(1.25) saturate(1.4);transform:translateY(-10px)}100%{filter:none;transform:none}}
 @keyframes zspill{20%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translateY(-2px)}}
 
-/* 교정 (features/zenProof.js): 테마 바탕의 원고지. 칸은 옅은 먹색, 부호는 빨간 펜 */
-#zen[data-zv=proof]{--pen:#d23c33}
-:where(.dk) #zen[data-zv=proof]{--pen:#ff7d70}
-.pfbox{position:absolute;left:50%;top:50%;--gl:color-mix(in srgb,var(--ink) 16%,transparent);transition:transform .2s ease-out}
-.pfrow{position:absolute;left:0;width:100%;height:var(--c);box-shadow:0 0 0 1px var(--gl);background:repeating-linear-gradient(90deg,transparent 0 calc(var(--c) - 1px),var(--gl) calc(var(--c) - 1px) var(--c))}
-.pfc{position:absolute;width:var(--c);height:var(--c);display:grid;place-items:center;line-height:1}
-.pfc.pu{place-items:end start;padding:0 0 .22em .26em}
-.pfc.tail{place-items:end;padding:0 .08em .1em 0;font-size:.8em}
-.pfcar{position:absolute;height:var(--c);margin:0}
-.pfm{position:absolute;padding:0;min-height:0;border:0;border-radius:4px;background:transparent;color:var(--pen);cursor:pointer;z-index:1}
-.pfm:is(:hover,:focus-visible){background:color-mix(in srgb,var(--pen) 12%,transparent);outline:none}
-.pfm svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.pft{position:absolute;top:0;transform:translateX(-50%);font-size:.56em;font-weight:600;line-height:1.1;white-space:nowrap}
-.pfn{position:absolute;right:20px;bottom:12px;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--pen) 12%,var(--bg));color:var(--pen);font-size:var(--td-xs)}

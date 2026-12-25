@@ -36,9 +36,8 @@ function renderMatrix(m,lo,hi){
   const foot=h('tr',{class:'tot'},h('th',{class:'rh'},'카드 수'),...cols.map(c=>h('td',{class:'c'+gb(c)+(c.ep?'':' gb')},(c.ep?cardsIn(c.ep).length:E.slice(c.a,c.b).reduce((x,ep)=>x+cardsIn(ep).length,0))||'')));
   const nOpts=[['5','5명'],['10','10명'],['15','15명'],['30','30명'],['0','전체']];
   m.append(h('div',{class:'tlmx'},
-    h('div',{class:'mxbar'},h('span',{class:'muted'},'많이 등장한 순 · 표시 인원'),Object.assign(sel(nOpts,String(lim),v=>{UIP.mxN=+v;saveUIP();renderMid()}),{ariaLabel:'표시 인원'}),
+    h('div',{class:'mxbar'},h('span',{class:'muted',title:'점을 누르면 그 인물의 그 화로 가요 · 점 속 숫자는 등장한 횟수예요'+(tailN?` · 뒤쪽 빈 화 ${tailN}개는 접어 뒀어요`:'')},'많이 등장한 순 · 표시 인원'),Object.assign(sel(nOpts,String(lim),v=>{UIP.mxN=+v;saveUIP();renderMid()}),{ariaLabel:'표시 인원'}),
       cut?h('span',{class:'muted'},`등장한 ${named.length}명 중 ${cut}명은 숨겨져 있어요`):h('span',{class:'muted'},`이 범위에 등장한 ${named.length}명`),
       cut?h('button',{class:'quiet',onclick:()=>{UIP.mxN=0;saveUIP();renderMid()}},'모두 보기'):null),
-    rows.length?h('table',{class:'mx'},h('thead',{},...trs),h('tbody',{},...body,foot)):h('div',{class:'empty'},'이 범위에는 등장한 인물이 없어요.'),
-    h('div',{class:'muted',style:'padding:10px 2px'},'점을 누르면 그 인물의 그 화로 이동해요 · 점 속 숫자는 그 화에서 등장한 횟수예요'+(grouped?' · 위의 묶음 이름을 누르면 접고 펴요':'')+(withSet?' · 네모 표시는 설정 노트예요':'')+(tailN?` · 뒤쪽 빈 화 ${tailN}개는 접어 뒀어요`:''))));
+    rows.length?h('table',{class:'mx'},h('thead',{},...trs),h('tbody',{},...body,foot)):h('div',{class:'empty'},'이 범위에는 등장한 인물이 없어요.')));
 }

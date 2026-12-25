@@ -240,9 +240,12 @@ function renderGraph(m){
       const must=(nb&&nb.has(n.id))||matches(n)||n.id===centerId||n.id===hov;
       let inside=false;if(circleIn&&w+6<=rr*2){inside=true}
       const at=(x,y)=>[x-w/2-3,y-9,x+w/2+3,y+9],free=r=>!rects.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
-      let lx=px,ly=inside?py:py+rr+12,rc=at(lx,ly),room=inside||free(rc);
-      if(!room)for(const [x,y] of [[px,py-rr-12],[px+rr+w/2+5,py],[px-rr-w/2-5,py]]){const r=at(x,y);      // 아래가 막히면 위 · 옆에 (다른 노드 위는 피함)
-        if(free(r)&&!dots.some(d=>d[3]!==n.id&&d[0]+d[2]>r[0]&&d[0]-d[2]<r[2]&&d[1]+d[2]>r[1]&&d[1]-d[2]<r[3])){lx=x;ly=y;rc=r;room=true;break}}
+      let lx=px,ly=inside?py:py+rr+12,rc=at(lx,ly),room=inside||(free(rc)&&!dots.some(d=>d[3]!==n.id&&d[0]+d[2]>rc[0]&&d[0]-d[2]<rc[2]&&d[1]+d[2]>rc[1]+3&&d[1]-d[2]<rc[3]-3));
+      if(!room){let bs=1e9;const far=rr+w/2+5;      // 아래가 막히면 위 · 옆 · 비스듬한 자리 · 한 줄 더 떨어진 자리 (다른 점 위는 피함). 다 막히면 가장 덜 겹치는 곳
+        for(const [x,y] of [[px,py-rr-12],[px+far,py],[px-far,py],[px+far*.8,py+rr+8],[px-far*.8,py+rr+8],[px+far*.8,py-rr-8],[px-far*.8,py-rr-8],[px,py+rr+30],[px,py-rr-30],[px+far+6,py+22],[px-far-6,py+22]]){const r=at(x,y);
+          let s=0;rects.forEach(q=>{s+=Math.max(0,Math.min(r[2],q[2])-Math.max(r[0],q[0]))*Math.max(0,Math.min(r[3],q[3])-Math.max(r[1],q[1]))});
+          dots.forEach(d=>{if(d[3]!==n.id)s+=Math.max(0,Math.min(r[2],d[0]+d[2])-Math.max(r[0],d[0]-d[2]))*Math.max(0,Math.min(r[3],d[1]+d[2])-Math.max(r[1],d[1]-d[2]))});
+          if(s<bs){bs=s;lx=x;ly=y;rc=r}if(!s){room=true;break}}}
       let ok=must||(few&&k>.35)||inside||(k>.5&&room);
       if(px<-80||px>Wd+80||py<-40||py>Hh+40)ok=false;if(!ok)return;
       if(!inside)rects.push(rc);

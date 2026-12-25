@@ -216,3 +216,7 @@
 .kcard.pool .kfoot:not(:has(.kchip,.kmore,.knear)){position:absolute;right:0;bottom:4px;padding:0}      /* 이어진 인물이 없으면 빈 줄을 차지하지 않게 */
 .kcard.pool .kchip button{margin-right:-22px}
 .kcard.pool:is(.xclip,.editing) .kfoot{position:static}
+
+/* 카드마다 되풀이되는 단추는 올리거나 고른 카드에만 */
+:is(.kgo,.wkto){transition:opacity .15s}
+.kcard:not(:hover,:focus-within,.selc,.msel) :is(.kgo,.wkto){opacity:0}

@@ -21,9 +21,19 @@ async function pwSet(pw){      // 빈 값이면 암호 풀기 (되돌리기 기�
   S.settings.lock={v:1,salt:b64(salt),it:LOCK_IT,hash:await pwHash(pw,salt,LOCK_IT)};saveNow();
 }
 
+/* 암호 칸: 브라우저 · 암호 관리 앱이 저장된 암호를 권하거나 저장하겠냐고 묻지 않게, 비밀번호 칸이 아니라 글자만 가린 보통 칸으로 */
+const pwIn=(label,cls,ph)=>h('input',{type:'text',class:'pwin '+cls,placeholder:ph||label,'aria-label':label,name:'k'+uid(),autocomplete:'off',autocorrect:'off',autocapitalize:'off',spellcheck:'false','data-1p-ignore':'','data-lpignore':'true','data-bwignore':'','data-form-type':'other'});
+/* 보통 칸은 한글 상태로도 써지므로, 같은 자판을 영문으로 눌렀을 때의 글자로 바꿈 (한글 상태로 쳐도 열리게) */
+function pwKeys(s){
+  const C='r R s e E f a q Q t T d w W c z x v g'.split(' '),V='k o i O j p u P h hk ho hl y n nj np nl b m ml l'.split(' '),F=' r R rt s sw sg e f fr fa fq ft fx fv fg a q qt t T d w c z x v g'.split(' '),
+    J='r R rt s sw sg e E f fr fa fq ft fx fv fg a q Q qt t T d w W c z x v g'.split(' ').concat(V);
+  return [...String(s||'').normalize('NFC')].map(ch=>{const n=ch.charCodeAt(0),i=n-0xac00;if(i>=0&&i<11172)return C[Math.floor(i/588)]+V[Math.floor(i%588/28)]+F[i%28];return J[n-0x3131]||ch}).join('');
+}
+const pwTry=async v=>await pwCheck(v)||(pwKeys(v)!==v&&await pwCheck(pwKeys(v)));      // 적은 그대로 → 영문 자판으로
+
 /* 암호 입력 대화상자: [{label, name}] → {name: 값} 또는 null(취소) */
 function askPw(title,fields,note){return new Promise(res=>{
-  const ins=fields.map(f=>h('input',{type:'password',class:'dlgin',placeholder:f.label,'aria-label':f.label,autocomplete:'off'}));
+  const ins=fields.map(f=>pwIn(f.label,'dlgin'));
   const err=h('div',{class:'pwerr'});
   const done=v=>{o.remove();document.removeEventListener('keydown',key,true);res(v)};
   const ok=()=>{const v={};fields.forEach((f,i)=>v[f.name]=ins[i].value);const m=fields.check&&fields.check(v);if(m){err.textContent=m;return}done(v)};
@@ -36,15 +46,15 @@ async function lockSetup(){
   const f=[{label:'새 암호',name:'a'},{label:'한 번 더',name:'b'}];
   f.check=v=>!v.a?'암호를 적어 주세요':v.a!==v.b?'두 암호가 달라요':'';
   const v=await askPw(`‘${workName()}’ 작품에 암호 걸기`,f,'이 작품을 열 때 · 앱을 다시 켤 때 · 최소화했다가 돌아올 때 물어요. 다른 기기에서도 같은 암호예요.\n잊으면 이 앱에서 풀 수 없으니 꼭 기억해 두세요.');
-  if(!v)return;await pwSet(v.a);toast('암호를 걸었어요');if($('modal').classList.contains('on'))showSettings();
+  if(!v)return;await pwSet(pwKeys(v.a));toast('암호를 걸었어요');if($('modal').classList.contains('on'))showSettings();
 }
 async function lockAskCurrent(what){
-  for(;;){const v=await askPw(what,[{label:'지금 암호',name:'p'}]);if(!v)return false;if(await pwCheck(v.p))return true;toast('암호가 맞지 않아요')}
+  for(;;){const v=await askPw(what,[{label:'지금 암호',name:'p'}]);if(!v)return false;if(await pwTry(v.p))return true;toast('암호가 맞지 않아요')}
 }
 async function lockChange(){
   if(!await lockAskCurrent('지금 암호를 넣어 주세요'))return;
   const f=[{label:'새 암호',name:'a'},{label:'한 번 더',name:'b'}];f.check=v=>!v.a?'암호를 적어 주세요':v.a!==v.b?'두 암호가 달라요':'';
-  const v=await askPw('새 암호',f);if(!v)return;await pwSet(v.a);toast('암호를 바꿨어요');if($('modal').classList.contains('on'))showSettings();
+  const v=await askPw('새 암호',f);if(!v)return;await pwSet(pwKeys(v.a));toast('암호를 바꿨어요');if($('modal').classList.contains('on'))showSettings();
 }
 async function lockRemove(){
   if(!await lockAskCurrent('암호를 풀려면 지금 암호를 넣어 주세요'))return;
@@ -58,10 +68,10 @@ function lockNow(){
   const a=document.activeElement;if(a&&a.blur)a.blur();
   try{closePop();closeSearch()}catch(e){}
   document.body.classList.add('locked');
-  const inp=h('input',{type:'password',class:'lkin',placeholder:'암호','aria-label':'작품 암호',autocomplete:'off'});
+  const inp=pwIn('작품 암호','lkin','암호');
   const msg=h('div',{class:'lkmsg'});
   const go=async()=>{
-    if(!lockOn()||await pwCheck(inp.value))return unlock();
+    if(!lockOn()||await pwTry(inp.value))return unlock();
     msg.textContent='암호가 맞지 않아요';inp.value='';inp.focus();ov.classList.remove('shake');void ov.offsetWidth;ov.classList.add('shake');
   };
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}});

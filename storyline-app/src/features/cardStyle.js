@@ -50,11 +50,13 @@ function kcard(card,mode,opt={}){
   const wrap=h('div',{class:'kwrap'},blk,mir,ta);
   ta.addEventListener('input',()=>{hlFill(mir,ta.value);hlBlocks(wrap);if(mir.scrollTop!==ta.scrollTop){mir.scrollTop=ta.scrollTop;blk.firstChild.style.transform=`translateY(${-mir.scrollTop}px)`}});      // 글을 고친 뒤에도 두 층의 스크롤을 맞춤 (한글 조합 중 포함)
   ta.addEventListener('scroll',()=>{mir.scrollTop=ta.scrollTop;blk.firstChild.style.transform=`translateY(${-mir.scrollTop}px)`});      // 글자는 mir이 보여주므로 mir의 실제 스크롤 위치를 따라감
-  if(card.pin)el.classList.add('pinned');
+  if(card.pin&&!opt.flow)el.classList.add('pinned');
   if(isB){
     {const sh=cardShape(card);if(sh)el.setAttribute('data-shp',sh)}
-    el.append(bar,wrap);if(!card.idea)el.append(footEl(card));
-    el.append(frDefLayer(card));      // 작게 보기에서만 보이는 모양 층
+    el.append(bar,wrap);
+    if(opt.flow)ideaInteract(el,card,ta);
+    else{
+    el.append(footEl(card),frDefLayer(card));      // 작게 보기에서만 보이는 모양 층
     if(card.discarded){el.classList.add('disc');el.prepend(h('i',{class:'kx','aria-hidden':'true'}))}      // 무덤 카드: 바탕에 붉은 X (글자 아래)
     else{const d=ddayEl(card);if(d){el.classList.add('wilt');el.append(d)}}      // 무덤 3일 전부터 흐려지며 모서리에 D-3 · D-2 · D-1
     if(pl)el.querySelector('.kfoot').append(h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화에 씀`));
@@ -70,6 +72,7 @@ function kcard(card,mode,opt={}){
     el.append(h('i',{class:'ktape','aria-hidden':'true'}),pinB);bindPin(el,card,pinB,opt.key);
     if(UI.mode==='all'){const to=charById(eff(card)[0]),go=h('button',{class:'kgo',title:`${to?to.name:'미분류'} 보드에서 이 카드 열기`,onclick:e=>{e.stopPropagation();boardGo(card)}},'보드',icon('chevR'));el.querySelector('.kfoot').append(go)}      // 전체 보기: 한 번에 그 카드의 보드로
     boardInteract(el,card,ta,opt.key);
+    }
     longPress(el);      // 터치: 꾹 누르면 아래 메뉴
     if(UI.mode!=='all')el.addEventListener('contextmenu',e=>{      // 오른쪽 클릭: 무덤으로 / 되살리기
       if(e.target.closest('.pin'))return;e.preventDefault();e.stopPropagation();selectCard(card.id);
@@ -79,7 +82,7 @@ function kcard(card,mode,opt={}){
         {ic:'note',label:'구상 카드로 꺼내기',key:'K',fn:()=>{act(()=>ideaOut(ids));msClear();toast(`${n>1?n+'장을 ':''}카드로 꺼냈어요 · 오른쪽 목록에 있어요`,{undo:true})}},
         {ic:'move',label:'화에 넣기',key:'M',fn:()=>setTimeout(()=>msMenuAt(x,y,ids),0)},
         {ic:'book',label:'위키에 넣기',key:'W',fn:()=>setTimeout(()=>wkPlaceMenu({x,y},ids),0)},
-        {ic:'pin',on:!!card.pin,label:card.pin?'핀 빼기':'핀 꽂기',key:'P',fn:()=>act(()=>setPin(card,!card.pin))},
+        {ic:'undo',label:'맨 앞으로',key:'T',fn:()=>{const f=S.work.ideas.find(c=>!ids.includes(c.id));if(f)ideaMove(ids,f.id)}},
         {ic:'trash',end:true,label:'지우기',fn:()=>n>1?deleteCardsKey(ids):delCard(card.id)}]);
       popAt(x,y,[{title:n>1?`카드 ${n}장`:`${kindOf(card.kind).name} 카드`},
         {ic:'move',label:used?'다른 화로 옮기기':'화에 넣기',key:'M',fn:()=>setTimeout(()=>msMenuAt(x,y,ids),0)},

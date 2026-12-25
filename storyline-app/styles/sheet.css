@@ -13,8 +13,9 @@
 .shead input.ghost,.shead textarea.ghost{background:transparent;border-color:transparent}
 .shead input.ghost:hover,.shead textarea.ghost:hover{background:var(--fill)}
 .shead input.ghost:focus,.shead textarea.ghost:focus{background:var(--panel)}
-.sgrp{padding:2px 20px 10px}
-.sgh{cursor:pointer;font-weight:600;user-select:none;font-size:var(--td-xs);color:var(--ink);letter-spacing:.02em;padding:14px 0 6px;display:flex;align-items:center;gap:8px;opacity:.85}
+.sgrp{padding:0 20px 4px}
+.sgnew{margin:6px 0 20px -14px}
+.sgh{cursor:pointer;font-weight:600;user-select:none;font-size:var(--td-xs);color:var(--ink);letter-spacing:.02em;padding:8px 0 4px;display:flex;align-items:center;gap:8px;opacity:.85}
 .sgh:hover{color:var(--ink);opacity:1}
 .flabel{border-color:transparent;background:transparent;padding:0 2px;font-size:var(--td-xs);font-weight:600;color:var(--ink);width:100%}
 .flabel:hover{background:var(--fill)}

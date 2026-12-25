@@ -522,7 +522,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvpick').textContent(),'빗줄기');
-    await p.locator('#zen .zvpick').click();assert.equal(await p.locator('.pop .pi').count(),10);await p.locator('.pop .pi',{hasText:'빗줄기'}).click();      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스 · 별자리
+    await p.locator('#zen .zvpick').click();assert.equal(await p.locator('.pop .pi').count(),9);await p.locator('.pop .pi',{hasText:'빗줄기'}).click();      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스 · 별자리
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
