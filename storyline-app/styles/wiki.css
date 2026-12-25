@@ -1,5 +1,4 @@
 /* ============ 위키 ============ */
-#app:has(#pool.cl) #mid :is(.mbar,.wkcrumb){padding-right:58px}      /* 위키도: 접힌 목록 버튼이 내보내기 · ⋯ 를 덮던 것 */
 @media (hover:none) and (pointer:coarse){
   .lbh .cbtn,
   .lsh .cbtn,
@@ -66,20 +65,17 @@
 /* 편집기 */
 /* 보고 있는 문서에 메모 끌어 놓기 (wkDocDrop) */
 .wked{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);overflow:hidden;position:relative}
-.wkcrumb{display:flex;align-items:center;gap:6px;padding:0 18px 0 12px;font-size:var(--td-xs);color:var(--sub);min-height:48px}
+.wkcrumb{display:flex;align-items:center;gap:6px;padding:0 18px 0 26px;font-size:var(--td-xs);color:var(--sub);min-height:48px}
 .wkcbs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;white-space:nowrap}
 .wkcbs i{font-style:normal;opacity:.6;margin:0 1px}
 .wkcb{padding:2px 6px;background:transparent;color:var(--sub);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wkcb:hover{background:var(--fill);color:var(--ink)}
 .wkcb:last-child{color:var(--ink);font-weight:600}
 .wkcrumb .sp{flex:1}
-.wktbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:8px 26px 0;border-radius:9px;width:max-content;max-width:calc(100% - 52px);font-size:var(--td-xs);background:transparent;padding:0;margin-left:22px}
-.wktb{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:24px;padding:2px 6px;color:var(--ink);background:var(--n-hov)}
-.wktb .ic svg{width:14px;height:14px}
+.wktbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 26px 0;border-radius:9px;width:max-content;max-width:calc(100% - 52px);font-size:var(--td-xs);background:transparent;padding:0;margin-left:18px}
 .wkh{font-size:var(--td-xs);color:var(--sub)}
-.wktb.hl{background:#fff1a6;color:#4a3d12}
-:root.dk .wktb.hl{background:rgba(255,220,90,.28);color:var(--ink)}
-.wktbar .sep{width:1px;align-self:stretch;margin:3px 3px;background:var(--line)}
+.wkhl{padding:0 3px;border-radius:3px;background:var(--mk,#fff1a6);color:var(--mki,#4a3d12);line-height:1.35}
+:root.dk .wkhl{background:rgba(255,220,90,.28);color:var(--ink)}
 .wkdoc{flex:1;overflow-y:auto;padding:16px 32px 30px}
 .wktitle{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;color:var(--ink);font:700 var(--td-2xl)/1.35 var(--fr-story);padding:2px 0;margin:0 0 4px;outline:none;field-sizing:content}
 .wktitle::placeholder{color:var(--sub);opacity:.5}
@@ -89,13 +85,13 @@
 .wkml{color:var(--acc);font-size:var(--td-2xs);padding:0 2px;background:transparent}
 .wkml:hover{text-decoration:underline}
 .wkbody{position:relative;outline:none;min-height:180px;font:var(--td-md)/1.85 var(--fr-story);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;padding-bottom:40px}
-.wkbody.empty::before,.wkbody:empty::before{content:attr(data-ph);color:var(--sub);opacity:.55;pointer-events:none;position:absolute;left:0;top:0}
+.wkbody.blank::before,.wkbody:empty::before{content:attr(data-ph);color:var(--sub);opacity:.55;pointer-events:none;position:absolute;left:0;top:0}
 .wkbody p,.wkpv p{margin:0 0 .35em}
 .wkbody h3,.wkpv h3{font:700 var(--td-lg)/1.45 var(--fr-story);margin:1.1em 0 .3em}
 .wkbody h4,.wkpv h4{font:700 var(--td-md)/1.45 var(--fr-story);margin:.9em 0 .2em;color:var(--sub)}
 .wkbody ul,.wkbody ol,.wkpv ul,.wkpv ol{margin:.2em 0 .5em;padding-left:1.4em}
 .wkbody blockquote,.wkpv blockquote{margin:.5em 0;padding:4px 14px;border-left:3px solid var(--line);color:var(--sub)}
-.wkbody mark,.wkpv mark{background:#fff1a6;color:inherit;border-radius:2px;padding:0 1px}
+.wkbody mark,.wkpv mark{background:var(--mk,#fff1a6);color:inherit;border-radius:2px;padding:0 1px}
 :root.dk .wkbody mark,:root.dk .wkpv mark{background:rgba(255,220,90,.28)}
 a.lk{
   display:inline-flex;align-items:baseline;gap:4px;font:600 .86em var(--ff,inherit);color:var(--acc);background:var(--acc-soft);border-radius:5px;
@@ -126,7 +122,6 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:16px 0 14px;color:var(--sub)}
 .wkstat .sp{flex:1}
 .wkstat>*{white-space:nowrap;flex:none}      /* 좁으면 낱말 중간에서 갈라지지 말고 줄째로 넘김 */
-.wkstat .wkacts{margin-left:auto;display:flex;align-items:center;gap:8px}      /* 버튼 둘은 함께 오른쪽에 */
 .wkstat .wkmb{line-height:20px;padding:0 10px}
 .wkcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
 
@@ -150,21 +145,20 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkac .ic2{width:16px;text-align:center}
 
 /* 오른쪽: 정리할 메모 */
-#pool .wkpn{color:var(--sub)}
 .wkpq{display:flex;flex-direction:column;gap:8px}
 .wkpf{display:flex;align-items:center;gap:6px;font-size:var(--td-xs);color:#1f5a3d;background:#d9f2e6;border-radius:8px;padding:3px 4px 3px 10px}
 .wkpf>span{display:flex;align-items:center;gap:5px;flex:1}
 :root.dk .wkpf{background:#1f3a30;color:#cdeedd}
-.wkpl{display:flex;flex-direction:column;padding:4px 24px 14px}
+.wkpl{display:flex;flex-direction:column;gap:8px;padding:4px 24px 14px}
 #pool .kcard.wkm .tx{font:1em/1.72 var(--story);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 #pool .kcard.wkm .ft{display:flex;align-items:center;gap:4px;margin-top:6px;min-height:20px}
 #pool .kcard.wkm .ft .sp{flex:1}
 #pool .kcard.wkm .who{display:flex;gap:2px 10px;flex-wrap:wrap}
 #pool .kcard.wkm .who i{border-radius:50%;text-align:center;display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;background:none;color:var(--sub);font:500 var(--td-xs)/1.4 var(--ff,inherit)}
 #pool .kcard.wkm .wkto{font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:99px;padding-left:10px;padding-right:10px}
-#pool .kcard.wkm .dday{position:absolute;right:0;top:7px;font:700 var(--td-2xs) var(--ff,inherit);color:#c4492f}
+#pool .kcard.wkm .dday{position:absolute;right:12px;top:7px;font:700 var(--td-2xs) var(--ff,inherit);color:#c4492f}
 #pool .kcard.wkm:has(.dday) .tx{padding-right:28px}
-#pool .kcard.wkm .wkst{position:absolute;right:0;bottom:30px;color:#e3a008;font-size:var(--td-2xs)}
+#pool .kcard.wkm .wkst{position:absolute;right:14px;bottom:30px;color:#e3a008;font-size:var(--td-2xs)}
 #pool .kcard.wkm.wilt{opacity:.82}
 #pool .kcard.wkm.msel{box-shadow:0 0 0 2px var(--acc),0 4px 10px -4px rgba(0,0,0,.14)}
 #pool .kcard.wkm.dragging{opacity:.35}
@@ -196,10 +190,9 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 .wkpm{font-size:var(--td-2xs);color:var(--sub);padding:6px 8px 0}
 
 /* 몰아 보기 */
-.wkrdbtn{padding:3px 10px;color:var(--ink);background:transparent;white-space:nowrap}
-.wkrdbtn .ic,.wkrdbar .ic{width:14px;height:14px}
-.wkrdbtn:hover{background:var(--n-hov)}
-.wkrdbtn.on{background:var(--n-on);color:var(--ink)}
+.wkplanbtn{padding:3px 10px;background:transparent;white-space:nowrap}
+.wkrdbar .ic{width:14px;height:14px}
+.wkplanbtn:hover{background:var(--n-hov)}
 .wkrdbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 32px 0;padding:0 0 10px;border-bottom:1px solid var(--line);font-size:var(--td-xs)}
 .wkrdbar b{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
 .wkrdbar b .ic{color:var(--acc)}
@@ -229,7 +222,7 @@ button.on{background:var(--ink);color:var(--bg)}      /* 기본 강조 버튼만
 .wkrdb h4{font-size:var(--td-md);margin:.8em 0 .2em;color:var(--sub)}
 .wkrdb ul,.wkrdb ol{margin:.2em 0 .5em;padding-left:1.4em}
 .wkrdb blockquote{margin:.5em 0;padding:4px 14px;border-left:3px solid var(--line);color:var(--sub)}
-.wkrdb mark{background:#fff1a6;color:inherit;border-radius:2px;padding:0 1px}
+.wkrdb mark{background:var(--mk,#fff1a6);color:inherit;border-radius:2px;padding:0 1px}
 :root.dk .wkrdb mark{background:rgba(255,220,90,.28)}
 
 /* 들여쓴 목록: 단계마다 글머리 모양을 바꿔 깊이가 보이게 */
@@ -294,7 +287,7 @@ input[type=range]{accent-color:var(--ink)}
 .wpl-why{font-size:var(--td-xs);color:var(--sub);overflow-wrap:anywhere}
 .wpl-foot{align-items:center}
 .wpl-foot .sp{flex:1}
-.wkdochint{display:none;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:var(--acc);color:#fff;font-size:var(--td-xs);font-weight:600;pointer-events:none;z-index:5;white-space:nowrap}
+.wkdochint{display:none;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:var(--acc);color:var(--onacc,#fff);font-size:var(--td-xs);font-weight:600;pointer-events:none;z-index:5;white-space:nowrap}
 .wked.wkdocover{box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 5%,transparent)}
 .wked.wkdocover .wkdochint{display:block}
 
@@ -305,9 +298,9 @@ input[type=range]{accent-color:var(--ink)}
   background:rgba(255,255,255,.5);border:0;border-radius:6px;padding:4px 6px;margin:-4px -6px;outline:2px solid var(--acc);cursor:text;max-height:50vh
 }
 .wkm.editing{cursor:default}
-:is(.mbar,.gbar2) button.quiet,.mbar>button.on,.mbar .menubtn,.wkrdbtn{display:inline-flex;align-items:center;gap:6px}
-:is(.wktb,.wkcb,.pkchip,.wkto){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0}
-:is(.wktb,.wkcb){border-radius:var(--td-rs)}
+:is(.mbar,.gbar2) button.quiet,.mbar>button.on,.wkplanbtn{display:inline-flex;align-items:center;gap:6px}
+:is(.wkcb,.pkchip,.wkto){height:var(--td-hs);min-height:0;padding-top:0;padding-bottom:0}
+.wkcb{border-radius:var(--td-rs)}
 
 /* 모서리 · 그림자 */
 :is(.pop,.bdock,.tsw,.swb,.wkcard,.spotbox,.dlgbox){border-radius:var(--td-rl)}
@@ -318,13 +311,11 @@ input[type=range]{accent-color:var(--ink)}
 /* 한글 설명 글: 낱말 가운데서 꺾이지 않게 (‘인/물’처럼) */
 :is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
 /* 메모도 구상의 오른쪽 목록처럼 상자 없이 가는 선으로 */
-#pool .kcard.wkm{position:relative;display:block;margin:0;cursor:grab;outline:none;padding:14px 0 10px;color:var(--ink)}
-#pool .kcard.wkm+.kcard.wkm{border-top:1px solid var(--n-line)}
-#pool .kcard.wkm:is(.selc,:focus-visible){z-index:1;border-radius:1px;background:var(--card);box-shadow:0 0 0 8px var(--card),0 0 0 9.5px var(--acc)}
+#pool .kcard.wkm{position:relative;display:block;margin:0;cursor:grab;outline:none;padding:12px 14px 10px;color:var(--ink);border-radius:var(--td-rm);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#pool .kcard.wkm:is(.selc,:focus-visible){z-index:1;background:var(--card);box-shadow:0 0 0 1.5px var(--acc)}
 #pool .kcard.wkm .who i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
 .wkrow:is(:hover,.path){background:var(--n-hov)}
 .wkrow.sel,.wkcols:not(:focus-within) .wkrow.sel{background:var(--n-on);color:var(--ink);font-weight:600}
-.wktb:not(.hl):hover{background:var(--n-on)}
 .wkcard:hover{background:var(--n-hov);transform:none}
 
 /* 아직 안 쓴 문서 · 안 본 문서 · 최근 바뀐 문서 · 지난 글 (features/wikiHist.js) */

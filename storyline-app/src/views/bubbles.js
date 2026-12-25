@@ -56,7 +56,18 @@ let hlT=null;const hlLater=()=>{clearTimeout(hlT);hlT=setTimeout(()=>hlLayoutAll
 addEventListener('resize',hlLater);
 function setPin(card,on){card.pin=!!on;if(on)card.pinAngle=Math.round(Math.random()*90-45);      // 꽂을 때마다 -45°~45° 임의의 각도
   else{delete card.pinAngle;S.links=S.links.filter(l=>l.a!==card.id&&l.b!==card.id)}}
-function enterEditList(el){
+function enterEditList(el,at){      // at: 커서 자리 (없으면 글 끝)
   const ta=el.querySelector('.ktext');if(!ta)return;
-  el.classList.add('editing');el.draggable=false;ta.readOnly=false;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+  el.classList.add('editing');el.draggable=false;ta.readOnly=false;ta.focus({preventScroll:true});const n=at==null?ta.value.length:at;ta.setSelectionRange(n,n);
+  if(!el._fol){el._fol=true;ta.addEventListener('input',()=>{clearTimeout(caretFollow.t);caretFollow.t=setTimeout(()=>{if(document.activeElement===ta)caretFollow(ta)},40)})}      // 브라우저가 커서를 보이게 한 다음에
+}
+/* 쓰는 줄이 화면 아래쪽에 붙지 않게 따라 올림. 직접 휠로 다른 곳을 보러 갔으면 다시 칠 때까지 그대로 (치면 브라우저가 커서를 보이게 함) */
+function scrollerOf(el){for(let p=el.parentElement;p;p=p.parentElement)if(p.scrollHeight>p.clientHeight+1&&/auto|scroll/.test(getComputedStyle(p).overflowY))return p;return null}
+function caretFollow(ta){
+  const box=scrollerOf(ta),mir=ta.parentNode.querySelector('.kmir');if(!box||!mir)return;
+  let n=ta.selectionEnd,node=null;const w=document.createTreeWalker(mir,NodeFilter.SHOW_TEXT);
+  while(w.nextNode()){node=w.currentNode;if(n<=node.data.length)break;n-=node.data.length}
+  if(!node)return;const r=document.createRange();r.setStart(node,Math.max(0,Math.min(node.data.length,n)));
+  const tr=ta.getBoundingClientRect(),c=r.getClientRects()[0]||{bottom:tr.top+tr.height*Math.max(.1,ta.selectionEnd/Math.max(1,ta.value.length))},b=box.getBoundingClientRect(),y=(c.bottom-b.top)/b.height;
+  if(y>.7)box.scrollBy({top:(y-.55)*b.height,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }

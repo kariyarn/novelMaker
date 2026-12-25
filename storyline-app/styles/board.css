@@ -32,9 +32,9 @@
 .kcard.board .ktext{flex:none;overflow:hidden;padding:16px 20px 6px;min-height:calc(var(--clh) + 22px);max-height:calc(var(--clh)*8 + 22px);pointer-events:none;color:var(--ci);cursor:inherit}
 .kcard.board.editing .ktext{pointer-events:auto;overflow:auto;cursor:text}
 .kcard.board .kfoot{padding:0 20px 14px;gap:4px 14px;min-height:20px}
-.kcard.board :is(.kchip,.placed){color:var(--cs)}
+.kcard.board :is(.kchip,.placed.use){color:var(--cs)}
 .kcard.board .kchip button{color:inherit;margin-right:-22px}      /* 올렸을 때만 보이는 ✕ 는 이름 사이 여백에 */
-.kcard.board .kadd{border-color:var(--cx);color:var(--cs);border-radius:6px}
+.kcard.board .kfoot .kadd{position:absolute;left:16px;bottom:-11px;z-index:3;border:0;border-radius:8px;background:var(--card);color:var(--sub);box-shadow:0 0 0 1px var(--n-line2)}      /* 카드 위 막대처럼 아래 가장자리에 뜸 (안 보일 때도 자리를 차지해 ‘N화에 씀’이 다음 줄로 밀리던 것) */
 .kstar{display:none}
 .kcard.board .kstar{display:block;margin-left:auto;font-size:var(--td-xs);font-weight:600;color:#8a5a00}      /* 꼭 쓸 것 (목록 · 타임라인에서는 ★ 로) */
 .kcard.board .ktext::placeholder{color:var(--cx)}
@@ -48,12 +48,10 @@
 .bhead b{letter-spacing:-.01em;pointer-events:none;flex:0 2 auto}
 .bhead .muted{pointer-events:none}
 .bhead .gpill{position:static}
-.bview.compact .dk-b:not(.dk-new) span:not(.ic){display:none}
-.bview.compact .dk-b:not(.dk-new){padding-left:8px;padding-right:8px}
-.bview.tiny .dk-b.dk-new span:not(.ic),.bview.tiny #zoomlbl{display:none}
+/* 전체 화면: 맨 위 줄이 없으니 도구를 아래 가운데에 띄움 (views/tools.js) */
 .bdock{
-  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:2px;white-space:nowrap;
-  animation:dockin .3s cubic-bezier(.2,.8,.2,1);padding:4px;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 24px);
+  animation:dockin .3s cubic-bezier(.2,.8,.2,1);padding:5px;border-radius:21px;background:var(--panel)
 }
 
 /* 보드에서 ⇧(또는 ⌘) + 빈 곳 끌기: 네모 안 포스트잇 여러 장 고르기 */
@@ -109,17 +107,12 @@
 .bview.bdef .kcard.board :is(.rz,.rzb,.rzc){display:none}
 .bview.bdef .kcard.board{cursor:pointer}
 .bview.bdef .kcard.board:hover{filter:brightness(1.05) saturate(1.05)}
-.bview .bfull{opacity:.55;box-shadow:none;background:transparent}
-.bview .bfull:hover{opacity:1}
 .kcard.board[data-stars] :is(.ktext,.kmir){font-weight:400}
 :is(.pop,.bdock,.spotbox){box-shadow:var(--td-s2),0 0 0 1px var(--line)}
 
 /* 빈 보드: 안내 글과 원점 표시가 겹치지 않게 */
 .bview:has(.bempty) .orig{display:none}
 
-/* 아래 도구줄: 떠 있는 느낌 줄이고, 새 카드은 채운 버튼 대신 잉크색 */
-.bdock button.on,.bdock button.pri{background:var(--ink);color:var(--panel)}
-.bcnt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 2px}
 
 /* 긴 포스트잇: 설정 → '글 길이에 맞추기'면 보드에서 잘리지 않음 */
 .notefull .kcard.board .ktext{max-height:none}
@@ -128,4 +121,3 @@
 .kcard.board:not(.editing,.selc,.lift,.pf-on,.flash):hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 8px 20px -8px rgba(0,0,0,.24)}
 .kcard.board :is(.kpill,.stars,.kchip,.placed,.x){background:transparent;box-shadow:none}
 .kcard.board :is(.kpill,.stars,.x):hover{background:var(--n-hov);border-radius:6px}
-:where(.bdock) .dk-b:where(:not(.dk-new)):hover{background:var(--n-hov)}

@@ -45,10 +45,10 @@ function renderFolderTable(m){
   if(st){const val=c=>st.key==='cards'?cardsOf(c.id).length:(st.key==='def'?(c.summary||''):c.name);
     list=[...list].sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko'))*st.dir})}
   const find=h('input',{class:'lfind',style:'width:150px',placeholder:'이름 · 정의 찾기',value:UI.tq||'',oninput:e=>{UI.tq=e.target.value;clearTimeout(renderFolderTable.t);renderFolderTable.t=setTimeout(()=>{const pos=e.target.selectionStart;renderMid();const i=document.querySelector('#mid .lfind');if(i){i.focus();i.setSelectionRange(pos,pos)}},180)}});
-  m.append(h('div',{class:'mbar'},h('b',{},f.icon?f.icon+' ':EM('📁 ','folder'),f.name),h('span',{class:'muted'},`${total}개${subs?' · 하위 폴더 포함':''}`),h('span',{class:'sp'}),find,
-    h('button',{onclick:()=>showBulkAdd(fid)},'＋ 여러 개 추가'),
-    emptyN?h('button',{class:'quiet',title:'정의 · 메모 · 별칭 · 카드가 모두 없는 항목을 한 번에 정리',onclick:()=>cleanEmpty(ids)},`빈 항목 ${emptyN}개 정리`):null,
-    h('button',{class:'quiet',onclick:()=>{UI.folderView=null;renderAll()}},'보드로 ›')));
+  m.append(h('div',{class:'mbar'},h('b',{},f.icon?f.icon+' ':EM('📁 ','folder'),f.name),h('span',{class:'muted'},`${total}개${subs?' · 하위 폴더 포함':''}`),h('span',{class:'sp'}),find));
+  setTools([ib('listplus','여러 개 한꺼번에 추가',{fn:()=>showBulkAdd(fid)}),
+    emptyN?ib('brush',`빈 항목 ${emptyN}개 정리`,{desc:'정의 · 메모 · 별칭 · 카드가 모두 없는 항목을 한 번에',fn:()=>cleanEmpty(ids)}):null,
+    ib('sticky','보드로 돌아가기',{fn:()=>{UI.folderView=null;renderAll()}})]);
   const sortTh=(label,key)=>h('th',{class:'sortable',onclick:()=>{UI.tsort=(st&&st.key===key)?(st.dir===1?{key,dir:-1}:null):{key,dir:1};renderMid()}},label,st&&st.key===key?(st.dir===1?' ▲':' ▼'):'');
   const rename=(c,e)=>{const v=e.target.value.trim(),d=v&&dupName(v,c.id);if(!v||d){e.target.value=c.name;return toast(!v?'이름은 비워둘 수 없어요':`'${d.name}'${jo(d.name,'은는')} 이미 있는 이름이에요`)}act(()=>{c.name=v;autoLinkAll()})};
   const memoRow=c=>h('tr',{class:'mrow'},h('td',{colspan:6},h('textarea',{class:'fval autofit',rows:2,placeholder:'메모 (세계관 · 규칙 · 자유롭게)',style:'resize:none;overflow:hidden;width:100%;box-sizing:border-box',oninput:e=>{edit(()=>c.memo=e.target.value);fitOne(e.target)}},c.memo||'')));
@@ -102,13 +102,12 @@ const workProgText=w=>{const n=writtenEps(),t=+w.total||0;return t?`${n}/${t}화
 function renderWorkSheet(p,c){
   const n=writtenEps(),t=+c.total||0,pct=t?Math.min(100,Math.round(n/t*100)):0;
   p.append(h('div',{class:'shead'},
-    h('div',{class:'nm',style:'font-weight:700;font-size:1.5em;padding:6px 0'},EM('📖 ','book'),'작품 노트'),
     h('div',{class:'muted',style:'margin-bottom:6px'},'소설 전체의 컨셉과 목표를 모아두는 곳이에요. 여기 적은 건 카드 목록 · 전체 보기와 섞이지 않아요.')));
   p.append(h('div',{class:'sgrp wprog'},
     h('div',{class:'gh'},'연재 진행'),
     h('div',{class:'row',style:'align-items:center;gap:8px'},
       h('span',{},`${n}화 작성`),h('span',{class:'muted'},'/ 목표'),
-      h('input',{class:'ghost',type:'number',min:0,style:'width:70px',value:t||'',placeholder:'예: 50',onchange:e=>act(()=>{c.total=Math.max(0,parseInt(e.target.value)||0)})}),h('span',{class:'muted'},'화'),
+      h('input',{class:'ghost',type:'number',min:0,style:'width:96px',value:t||'',placeholder:'예: 50',onchange:e=>act(()=>{c.total=Math.max(0,parseInt(e.target.value)||0)})}),h('span',{class:'muted'},'화'),
       t?h('span',{class:'muted',style:'margin-left:auto'},pct+'%'):null),
     t?h('div',{class:'wbar'},h('i',{style:`width:${pct}%`})):null));
   p.append(goalSection(c));

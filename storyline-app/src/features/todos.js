@@ -10,7 +10,7 @@ function todoWhere(t){      // 어디에 붙인 일인지 (지웠으면 null)
   const w=rowById(r.id);return w?'위키 · '+rowTitle(w):null;
 }
 function todoAdd(text,ref){text=String(text||'').trim();if(!text)return false;act(()=>todos().push({id:uid(),text:text.slice(0,500),at:Date.now(),...(ref?{ref}:{})}));return true}
-const todoItem=(k,id)=>{const n=todoOf(k,id).length;return {label:`퇴고할 일 적기…${n?` (${n})`:''}`,key:'T',fn:()=>setTimeout(async()=>{const v=await askText('여기에 무엇을 고칠까요?','');if(todoAdd(v,{k,id}))toast('퇴고할 일에 담았어요 · ⋯ 메뉴에서 모아 봐요',{undo:true})},0)}};
+const todoItem=(k,id)=>{const n=todoOf(k,id).length;return {ic:'todo',label:`퇴고할 일 적기${n?` (${n})`:''}`,key:'T',fn:()=>setTimeout(async()=>{const v=await askText('여기에 무엇을 고칠까요?','');if(todoAdd(v,{k,id}))toast('퇴고할 일에 담았어요 · ⋯ 메뉴에서 모아 봐요',{undo:true})},0)}};
 function todoGo(t){
   if(PHONE||!todoWhere(t))return;closeModal();
   if(t.ref.k==='card')goToCard(t.ref.id);else wkGoLink({dataset:{k:t.ref.k,ref:t.ref.id}});

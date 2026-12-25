@@ -77,6 +77,7 @@ async function delFont(id){      // 그만두면 false
   const i=FONTS.findIndex(f=>f.id===id);if(i>=0){document.fonts.delete(FONTS[i].ff);FONTS.splice(i,1)}
   if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();      // 폰 화면에서 지울 때는 설정 창을 열지 않음
 }
+const MAIN_THEMES=new Set(['auto','light','paper','sepia','contrast','dark','ink','midnight','nord']);
 const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest','graphite','ocean','emerald','moss','plum','terminal','cyber','hitel']);      // 어두운 테마
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
@@ -115,7 +116,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     r.querySelectorAll('select:not([aria-label])').forEach(x=>{const p=x.previousElementSibling,sub=p&&p.matches('span.muted')?' '+p.textContent:'';x.setAttribute('aria-label',label+sub)});      // 화면 읽기 프로그램이 무엇을 고르는 칸인지 읽게 (가로 · 세로처럼 앞에 작은 이름이 있으면 같이)
     return r};
   const SIMPLE=simpleOn(),TH=SIMPLE?THEMES.filter(t=>['auto','light','dark',s.theme||'auto'].includes(t[0])):THEMES;      // 간단하게: 자동 · 밝게 · 어둡게 (지금 쓰는 테마는 그대로 보임)
-  const DARK=DARK_THEMES;
+  const DARK=DARK_THEMES,TS=UI.allTh?TH:TH.filter(t=>MAIN_THEMES.has(t[0])||t[0]===s.theme);      // 자주 쓰는 것만 먼저 (지금 쓰는 테마는 늘 보임)
   const cur=TH.find(t=>t[0]===(s.theme||'auto'))||TH[0];
   const dot=([k,n,bg])=>h('button',{class:'tsw'+((s.theme||'auto')===k?' sel':''),title:n,onclick:()=>setSetting('theme',k)},h('i',{style:`background:${bg}`}),h('span',{},n.replace(/\s*\(.*\)/,'')));
   const SHAPES=[['','포스트잇'],['index','인덱스 카드'],['tape','테이프 메모'],['spiral','스프링 노트'],['round','둥근 카드'],['polaroid','폴라로이드'],['washi','마스킹 테이프'],['bubble','말풍선'],['dogear','접힌 모서리'],['receipt','영수증']];
@@ -126,7 +127,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     h('input',{type:'color',value:k.color,title:k.colorMode==='random'?'랜덤 색 사용 중':'포스트잇 색',style:k.colorMode==='random'?'opacity:.3':'',disabled:k.colorMode==='random',onchange:e=>{act(()=>k.color=e.target.value);showSettings()},oninput:e=>edit(()=>k.color=e.target.value)}),
     h('input',{value:k.name,class:'kname',onchange:e=>{const v=e.target.value.trim();if(!v||S.kinds.some(x=>x!==k&&nameKey(x.name)===nameKey(v))){e.target.value=k.name;return toast('이름이 비었거나 이미 있어요')}act(()=>k.name=v);showSettings()}}),
     seg([['fixed','고정'],['random','랜덤']],k.colorMode||'fixed',v=>{act(()=>{k.colorMode=v});showSettings()}),
-    h('span',{class:'kdest',title:'원고: 타임라인 · 원고 내보내기로 · 위키: 위쪽 위키 탭에서 행으로 정리 (오른쪽 목록 · 구상 보드에는 둘 다 나와요)'},h('span',{class:'muted'},'가는 곳'),
+    h('span',{class:'kdest',title:'위키로 두면 위키 탭의 ‘정리할 메모’에 먼저 보여요 · 무엇을 고르든 화 · 보관 칸 · 위키 어디에나 넣을 수 있어요'},h('span',{class:'muted'},'주로 가는 곳'),
       segOld([['draft','원고'],['wiki','위키']],kindDest(k),v=>{act(()=>{k.dest=v});showSettings()})),
     h('span',{class:'khk',title:'이 키를 누르면 이 분류의 포스트잇이 바로 만들어져요'},h('span',{class:'muted'},IS_WEB()?'⌘⌥':'⌘'),
       sel(HOTKEYS.map(x=>[x,x||'없음']),k.key||'',v=>{
@@ -144,7 +145,8 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
           setSetting('hideModes',next);renderAll()}},on?'✓ ':'',n)}))),
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
-      row('화면 색',cur[1],h('div',{class:'tdots'},h('span',{class:'tlab'},'자동'),dot(TH[0]),h('span',{class:'tlab tlab2'},'라이트'),...TH.filter(t=>t[0]!=='auto'&&!DARK.has(t[0])).map(dot)),h('div',{class:'tdots'},h('span',{class:'tlab'},'다크'),...TH.filter(t=>DARK.has(t[0])).map(dot))),
+      row('화면 색',cur[1],...[['자동',[TH[0]]],['라이트',TS.filter(t=>t[0]!=='auto'&&!DARK.has(t[0]))],['다크',TS.filter(t=>DARK.has(t[0]))]].map(([n,L])=>h('div',{class:'tdots'},h('span',{class:'tlab'},n),h('div',{class:'tdl'},...L.map(dot)))),
+        TH.length>TS.length||UI.allTh?h('button',{class:'quiet tmore',onclick:()=>{UI.allTh=!UI.allTh;showSettings()}},UI.allTh?'접기':`더 보기 (${TH.length-TS.length})`):null),
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
           sel([['global','기본 모양'],...SHAPES,['random','랜덤']],k.shape===undefined||k.shape===null?'global':k.shape,v=>{act(()=>{if(v==='global')delete k.shape;else k.shape=v});showSettings()}))))),
@@ -176,13 +178,13 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         act(()=>S.kinds.push({id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:free}));showSettings();
       }},'＋ 분류 추가'))))].filter(Boolean),
     data:[
-      row('백업',canKeepNow()?'큰 수정 전에 ‘지금 시점 백업’을 눌러 두면 그 시점으로 언제든 돌아갈 수 있어요':null,canKeepNow()?h('button',{onclick:keepNow},'지금 시점 백업'):null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null),
+      row('백업',canKeepNow()?'큰 수정 전에 ‘지금 시점 백업’을 눌러 두면 그 시점으로 언제든 돌아갈 수 있어요':null,canKeepNow()?h('button',{onclick:keepNow},'지금 시점 백업'):null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null,h('button',{title:'백업 파일(.json)을 골라 불러오기',onclick:()=>$('imp').click()},'불러오기 (.json)')),
       ...syncRows(row),
       ...appUpdRows(row),
       row('내보내기',null,h('button',{onclick:()=>showManuscriptExport([0,S.episodes.length])},'원고 .txt'),h('button',{onclick:exportTimelineMd},'타임라인 .md'),h('button',{onclick:()=>exportWikiMd()},'위키 .md'),h('button',{onclick:exportSheetsMd},'인물 · 설정 .md'),h('button',{onclick:exportBoardPng},'코르크보드 .png')),
       row('작품 암호',lockOn()?'걸려 있어요 · 이 작품을 열 때 · 앱을 다시 켤 때 · 최소화했다 돌아올 때 물어요':'이 작품에만 · 다른 기기에서도 같은 암호',
         ...(lockOn()?[h('button',{onclick:()=>{closeModal();lockNow()}},'지금 잠그기'),h('button',{onclick:lockChange},'암호 바꾸기…'),h('button',{onclick:lockRemove},'암호 풀기…')]:[h('button',{onclick:lockSetup},'암호 걸기…')])),
-      row('정리',null,h('button',{onclick:showTrash},`휴지통 (${S.trash.length})`),S.demo?h('button',{onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지울까요?')){closeModal();clearDemo()}}},'예시 지우고 시작'):null),
+      row('정리',null,h('button',{onclick:showTrash},'휴지통'+(S.trash.length?` (${S.trash.length})`:'')),S.demo?h('button',{onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지울까요?')){closeModal();clearDemo()}}},'예시 지우고 시작'):null),
       ...(Repo.openFolder?more('data',row('폴더',null,h('button',{onclick:()=>Repo.openFolder('data')},'저장 폴더 열기'),h('button',{onclick:()=>Repo.openFolder('backups')},'백업 폴더 열기'),h('button',{title:'저장 · 백업 · 동기화가 실패하면 여기에 기록돼요',onclick:()=>Repo.openFolder('logs')},'오류 기록 폴더 열기'))):[])]};
   openModal(h('h3',{class:'mtitle'},'설정'),
     h('div',{class:'stabs'},tabs([['look','겉모습'],['write','글쓰기'],['data','데이터'],['claude','Claude']],tab,k=>{UI.setTab=k;showSettings()})),
@@ -190,12 +192,12 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     closeRow());
 }
 function showTrash(){
-  openModal(mtitle(`휴지통 (${S.trash.length})`),
+  openModal(mtitle('휴지통'+(S.trash.length?` (${S.trash.length})`:'')),
     h('p',{class:'muted'},'삭제한 카드와 인물이 여기에 모여요. 복구하면 원래 목록으로 돌아가요.'),
     !S.trash.length?h('p',{class:'muted'},'비어 있어요.'):null,
     ...[...S.trash].reverse().map(t=>h('div',{class:'mrow'},
       h('span',{class:'l'},t.type==='char'?`인물 · ${t.data.name}`:t.type==='wiki'?`위키 · ${((t.data.rows||[])[0]||{}).title||'제목 없음'}${(t.data.rows||[]).length>1?` 외 ${t.data.rows.length-1}개`:''}`:`카드 · ${(t.data.text||'(빈 카드)').slice(0,30)}`),h('span',{class:'muted'},fmtTime(t.at)),
-      h('button',{onclick:()=>{act(()=>{if(t.type==='wiki')wkRestore(t);else if(t.type==='char'){if(dupName(t.data.name))return toast('같은 이름의 인물이 이미 있어요');S.characters.push(t.data)}else{const c=t.data;delete c.discarded;delete c.graveAt;c.clock=Date.now();S.cards.unshift(c)}S.trash=S.trash.filter(x=>x!==t);autoLinkAll()});showTrash()}},'복구'),
+      h('button',{onclick:()=>{act(()=>{if(t.type==='wiki')wkRestore(t);else if(t.type==='char'){if(dupName(t.data.name))return toast('같은 이름의 인물이 이미 있어요');S.characters.push(t.data)}else{const c=t.data;delete c.discarded;delete c.graveAt;c.clock=Date.now();(c.idea?S.work.ideas:S.cards).unshift(c)}S.trash=S.trash.filter(x=>x!==t);autoLinkAll()});showTrash()}},'복구'),
       h('button',{onclick:async()=>{if(await askConfirm('완전히 삭제할까요? 되돌릴 수 없어요.')){S.trash=S.trash.filter(x=>x!==t);save();renderTop();showTrash()}}},'✕'))),
     closeRow(S.trash.length?h('button',{style:'color:var(--warn)',onclick:async()=>{if(await askConfirm('휴지통을 모두 비울까요?')){S.trash=[];save();renderTop();showTrash()}}},'휴지통 비우기'):null));
 }

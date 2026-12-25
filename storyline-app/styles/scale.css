@@ -3,7 +3,7 @@
 
 /* 글자 크기 */
 /* 가장 작은 표시 (12): 개수 · 날짜 · 표 머리 · 단축키 · 작은 꼬리표 */
-:is(.epcnt,.shcnt,.gcnt,.kbd,kbd,.demotag,.robadge,.ssec,.ptitle,.tlab,.wkpfoot,.wkpn,.wkkind,.frlb,.tlhint,.fhint,.fadd,.wkto,.tt,.car,.meta,.fm,.kchip,.cnt,.frbk,.frdc,.brmk,.stars),
+:is(.epcnt,.shcnt,.gcnt,.kbd,kbd,.demotag,.robadge,.ssec,.ptitle,.tlab,.wkpfoot,.wkkind,.frlb,.tlhint,.fhint,.wkto,.tt,.car,.meta,.fm,.kchip,.cnt,.frbk,.frdc,.brmk,.stars),
 :is(.tsw,.swb,.sfold,.lbh,.frno,.gh,.wkcard) small,
 .tsw span,
 .swb,
@@ -14,13 +14,12 @@
 .wksh .muted,
 .saved span,
 .kcard.tl.fr .khead :is(.frbk,.frdc,.stars),
-.kcard.tl.fr .khead .kpill select{font-size:var(--td-xs)!important}
 
 /* 보조 글자 (13): 고르는 버튼 · 안내 문장 · 목록의 행 · 패널 제목 */
 .seg:not(.tabs) button,
 select.seg2,
-:is(.muted,.pkchip,.wkcb,.wktb,.wkrdbtn,.frsht,.fradd,.frrunh,.addcol,.tlmemo,.wksum,.kshr,.zlbl,.gtl,.lfind,.gsearch,.wkmb),
-:is(.dk-b,.frnm,.shhint,.wkstat,.frcast) span,
+:is(.muted,.pkchip,.wkcb,.wkplanbtn,.fradd,.frrunh,.addcol,.tlmemo,.wksum,.kshr,.gtl,.lfind,.gsearch,.wkmb),
+:is(.frnm,.shhint,.wkstat,.frcast) span,
 .wkstat button,
 .phead>b,
 .phead>button.quiet,
@@ -29,9 +28,9 @@ select.seg2,
 #toast{font-size:var(--td-sm)!important}
 
 /* 본문 (14): 버튼 · 메뉴 · 입력칸 · 이름 */
-.mbar :is(button.quiet,.menubtn),
+.mbar button.quiet,
 .pop .pi,
-:is(.row,.sc,.klist,.krow,.wbhead,.gobw,.sgrp)>button,
+:is(.row,.sc,.klist,.krow,.sgrp)>button,
 .seg.tabs button,
 .srow .sl,
 .bhead b,
@@ -40,7 +39,7 @@ select.seg2,
 #top .brand{font-size:var(--td-md)}
 
 /* 작은 제목 (16) · 큰 제목 (20) · 보드의 인물 이름은 작은 제목 크기 */
-.wbhead>b,.tlcol .tlhead input{font-size:var(--td-lg)}
+.tlcol .tlhead input{font-size:var(--td-lg)}
 .mtitle,#mbox>h3,.wkot,.wktitle{font-size:var(--td-xl)!important;letter-spacing:-.02em}
 
 /* 굵기 3단계: 400 본문 · 500 버튼 · 700 제목 (600 · 650 은 700 으로) */
@@ -48,8 +47,8 @@ select.seg2,
 
 /* 버튼 · 입력칸 높이와 모서리 */
 /* 막대 안의 조절 장치 (28) */
-:is(.mbar,.gbar2,.mxbar,.wkstat,.wbhead) :is(button:not(.cbtn):not(.ptog):not(.x):not(.seg button),select,input:not([type=range]):not([type=checkbox])),
-:is(.wkrdbtn,.fradd,.gob,.frrunh,.lfind){height:var(--td-hm);min-height:0;padding-top:0!important;padding-bottom:0!important;border-radius:var(--td-rm)}
+:is(.mbar,.gbar2,.mxbar,.wkstat) :is(button:not(.cbtn):not(.ptog):not(.x):not(.seg button),select,input:not([type=range]):not([type=checkbox])),
+:is(.wkplanbtn,.fradd,.frrunh,.lfind){height:var(--td-hm);min-height:0;padding-top:0!important;padding-bottom:0!important;border-radius:var(--td-rm)}
 .seg:not(.tabs) button{color:var(--sub);transition:background .15s,color .15s;height:var(--td-hs);min-height:0;padding:0 10px;border-radius:var(--td-rs)}
 
 /* 아이콘 버튼 (24) · 위쪽 막대 아이콘 (32) */
@@ -59,7 +58,6 @@ select.seg2,
 #mbox :is(.row,.sc,.klist,.krow,.sgrp)>:is(button:not(.sw):not(.tsw):not(.swb),select,input:not([type=color]):not([type=range]):not([type=file])),
 #mbox .khk select,
 .dlg :is(button,input),
-.dk-b,
 #top .brand{height:var(--td-hl);min-height:0;padding-top:0;padding-bottom:0;border-radius:var(--td-rm)}
 
 /* 입력칸 */
@@ -76,4 +74,4 @@ select.seg2,
 :is(button,select,[role=button]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* 남은 조각 맞추기 */
-:is(.ctab,.ptog,.bfull),.tlhead input,#mbox :is(.row,.krow)>input{border-radius:var(--td-rm)}
+:is(.ctab,.ptog),.tlhead input,#mbox :is(.row,.krow)>input{border-radius:var(--td-rm)}

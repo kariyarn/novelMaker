@@ -51,14 +51,42 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const ICONS={sparkle:'<path d="M12 3.5l1.9 5.2 5.1 1.8-5.1 1.8L12 17.5l-1.9-5.2L5 10.5l5.1-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',sticky:'<path d="M5 4.5h14v9.5l-5.5 5.5H5z"/><path d="M13.5 19.5V14H19"/><path d="M8.5 9h7M8.5 12.5h4"/>',download:'<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>',zen:'<rect x="5" y="4.5" width="14" height="15" rx="2.5"/><path d="M8.5 9.5h7M8.5 13h5"/><path d="M2.5 8v8M21.5 8v8" opacity=".55"/>',noteplus:'<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M12 11.5v5M9.5 14h5"/>',folderplus:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.8v5M9.5 13.3h5"/>',shelfbox:'<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',xcol:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>',people:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14c2.2.2 3.8 1.6 4.5 4"/>',sheet:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/>',panelR:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/><path d="M16.9 8.5h1.3M16.9 11.5h1.3M16.9 14.5h1.3"/>',sort:'<path d="M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',plusc:'<path d="M12 6v12M6 12h12"/>',eye:'<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',brush:'<path d="M14.5 4.5l5 5-8 8H6.5v-5z"/><path d="M12.5 6.5l5 5"/>',chevL:'<path d="M15 6l-6 6 6 6"/>',chevR:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
   type:'<path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/>',ul:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.1" fill="currentColor"/><circle cx="4.8" cy="12" r="1.1" fill="currentColor"/><circle cx="4.8" cy="17.5" r="1.1" fill="currentColor"/>',
   ol:'<path d="M10 6.5h10M10 12h10M10 17.5h10M3.8 5.2l1.5-.7v4.2M3.6 15.6c.3-1.3 2.4-1.2 2.3.2 0 .9-1.4 1.5-2.3 2.7h2.5"/>',quote:'<path d="M5 5v14M9.5 8h10M9.5 12h10M9.5 16h6"/>',
+  listplus:'<path d="M4 6h16M4 12h9M4 18h9M18 11.5v7M14.5 15h7"/>',fold2:'<path d="M7 4l5 5 5-5M7 20l5-5 5 5"/>',spread2:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',
+  mAll:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  mTl:'<rect x="4" y="4" width="4.5" height="16" rx="1.3"/><rect x="10" y="4" width="4.5" height="10" rx="1.3"/><rect x="16" y="4" width="4.5" height="13" rx="1.3"/>',
+  lines:'<path d="M4 6h16M4 12h16M4 18h16"/>',play:'<path d="M8 5.5v13l10-6.5z"/>',pause:'<path d="M8.5 6v12M15.5 6v12"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',wave:'<path d="M3 9c2-2.2 4-2.2 6 0s4 2.200 6 0 4-2.200 6 0M3 15.500c2-2.200 4-2.200 6 0s4 2.200 6 0 4-2.200 6 0"/>',
   frame:'<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><rect x="8.5" y="9" width="7" height="6" rx="1"/>',
   shuffle:'<path d="M4 7h3.5l8 10H20M4 17h3.5l2-2.5M13.5 9.5l2-2.5H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
   spread:'<rect x="3.5" y="4" width="6" height="5.5" rx="1"/><rect x="14.5" y="4" width="6" height="5.5" rx="1"/><rect x="3.5" y="14.5" width="6" height="5.5" rx="1"/><rect x="14.5" y="14.5" width="6" height="5.5" rx="1"/>',
   person:'<circle cx="12" cy="8.5" r="3.7"/><path d="M5 19.5c.8-3.7 3.5-5.5 7-5.5s6.2 1.8 7 5.5"/>',
+  pencil:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+  child:'<path d="M5 4v9a3 3 0 0 0 3 3h4"/><path d="M17 12v8M13 16h8"/>',
+  move:'<path d="M4 12h11M11 8l4 4-4 4"/><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/>',
+  todo:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+  trash:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10.2 11v5M13.8 11v5"/>',
+  undo:'<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
+  redo:'<path d="M16 5l4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h4"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
+  help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.4c-.8.4-1.2.9-1.2 1.8M12 16.6v.1"/>',
+  flag:'<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>',
+  star:'<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z"/>',
+  smile:'<circle cx="12" cy="12" r="8.5"/><path d="M8.8 14a4 4 0 0 0 6.4 0M9.2 9.6v.1M14.8 9.6v.1"/>',
+  cardup:'<rect x="4" y="13" width="16" height="7" rx="2"/><path d="M12 9.5V3.5M9 6.5h6"/>',
+  carddn:'<rect x="4" y="4" width="16" height="7" rx="2"/><path d="M12 20.5v-6M9 17.5h6"/>',
+  sepup:'<path d="M4 6h3M10.5 6h3M17 6h3"/><rect x="4" y="11" width="16" height="8" rx="2"/>',
+  sepdn:'<rect x="4" y="5" width="16" height="8" rx="2"/><path d="M4 18h3M10.5 18h3M17 18h3"/>',
+  goL:'<path d="M20 12H6M10 7l-5 5 5 5"/>',goR:'<path d="M4 12h14M14 7l5 5-5 5"/>',
+  joinL:'<path d="M5 5v14M20 12H9M13 8l-4 4 4 4"/>',joinR:'<path d="M19 5v14M4 12h11M11 8l4 4-4 4"/>',
+  hash:'<path d="M9.5 4L7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>',
+  newlast:'<path d="M5 5v14"/><rect x="9" y="5" width="11" height="14" rx="2"/><path d="M14.5 9.5v5M12 12h5"/>',
+  grave:'<path d="M6 20V11a6 6 0 0 1 12 0v9M4 20h16M12 9.5v5M10 11.5h4"/>',
+  phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  label:'<path d="M6 7.5V5.5h12v2M12 5.5v13M9.5 18.5h5"/>',
   more:'<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
   table:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M9.5 4.5v15"/>',
   graph:'<circle cx="6" cy="7" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M8.5 6.8l7-.6M7.3 9.3l3.5 6.4M16.8 8.4l-3.6 7.3"/>',
   close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',expand:'<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',shrink:'<path d="M4 14h6v6M20 10h-6V4M10 14l-6.5 6.5M14 10l6.5-6.5"/>',
+  note:'<path d="M6 3.8h9l4 4v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.8V5.3a1.5 1.5 0 0 1 1-1.5z"/><path d="M14.5 4v4.3H19M8.5 12h7M8.5 15.8h4.5"/>',
   pin:'<path d="M9.5 3.5h5l-.8 5.2 3.3 3.3H7l3.3-3.3z"/><path d="M12 12v8.5"/>',
   book:'<path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h5.5v15.5H6a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M19.5 5.5A1.5 1.5 0 0 0 18 4h-5.5v15.5H18a1.5 1.5 0 0 1 1.5 1.5z"/>',
   folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
@@ -84,32 +112,31 @@ function h(t,a={},...c){
   for(const x of c.flat())if(x!=null&&x!==false)e.append(x.nodeType?x:document.createTextNode(keyText(x)));
   return e;
 }
+/* 고르기 상자: 앱 모양의 단추 + 목록 (많으면 찾기 칸). 폰에서는 기기의 고르기 화면을 그대로 씀
+   opts: [값, 이름, 색?] · {title:'묶음 이름'} · 배열이나 배열을 주는 함수 (함수면 누를 때 만듦 — 카드가 수백 장이어도 가볍게) */
+const nativePick=()=>(typeof PHONE!=='undefined'&&PHONE)||matchMedia('(hover:none) and (pointer:coarse)').matches;
 function sel(opts,val,onch,cls){
-  const s=h('select',{class:cls||'',onchange:e=>onch(e.target.value)});
-  for(const [v,l] of opts)s.append(h('option',{value:v,selected:v===val},l));
-  return s;
+  const get=()=>(typeof opts==='function'?opts():opts),first=opts.first||(o=>o.find(x=>x[0]===val)||o.find(x=>!x.title)||['',''])(get());
+  if(nativePick()){
+    const s=h('select',{class:cls||'',onchange:e=>onch(e.target.value)}),add=L=>{for(const x of L)if(!x.title)s.append(h('option',{value:x[0],selected:x[0]===val},x[1]))};
+    if(typeof opts!=='function'){add(opts);return s}
+    s.append(h('option',{value:first[0],selected:true},first[1]));let full=false;
+    const fill=()=>{if(full)return;full=true;const keep=s.value;s.textContent='';add(get());s.value=keep};
+    for(const ev of ['pointerdown','mousedown','touchstart','focus','keydown'])s.addEventListener(ev,fill,{passive:true});
+    return s}
+  const t=h('span',{class:'selt'},first[1]);let cur=first[0];
+  const b=h('button',{type:'button',class:'selb'+(cls?' '+cls:''),'data-pop':'1','aria-haspopup':'listbox',onclick:e=>{e.preventDefault();e.stopPropagation();const L=get();
+    popMenu(b,L.map(x=>x.title?x:{label:x[1],sw:x[2],on:x[0]===cur,fn:()=>{if(x[0]===cur)return;b.value=x[0];onch(x[0])}}),{find:L.length>9,at:'left'})}},t,icon('chevD'));
+  Object.defineProperty(b,'value',{get:()=>cur,set:v=>{cur=v;const x=get().find(y=>y[0]===v);if(x)t.textContent=x[1]}});
+  return b;
 }
-/* 카드마다 들어가는 고르기 상자: 처음엔 고른 항목 하나만 넣어 두고, 누르거나 포커스가 갈 때 나머지를 채움
-   (카드가 수백 장 · 인물이 수십 명이면 항목만 수천 개라 보드를 다시 그릴 때마다 느려짐). 모양 · 동작은 sel 과 같음 */
-function lazySel(getOpts,val,onch,cls){
-  const s=h('select',{class:cls||'',onchange:e=>onch(e.target.value)});
-  let full=false;
-  const first=getOpts.first;      // 처음 보일 항목 [값, 이름] (없으면 목록에서 찾음)
-  const cur=first||(o=>o.find(([v])=>v===val)||o[0])(getOpts());      // 없는 값이면 sel 처럼 첫 항목
-  if(cur)s.append(h('option',{value:cur[0],selected:true},cur[1]));
-  const fill=()=>{if(full)return;full=true;const keep=s.value;s.textContent='';
-    for(const [v,l] of getOpts())s.append(h('option',{value:v,selected:v===keep},l));s.value=keep};
-  for(const ev of ['pointerdown','mousedown','touchstart','focus','keydown'])s.addEventListener(ev,fill,{passive:true});
-  return s;
-}
-const segOld=(items,val,fn)=>h('span',{class:'seg'},...items.map(([k,l])=>h('button',{class:val===k?'on':'',onclick:()=>fn(k)},l)));
-/* 화면을 바꾸는 탭은 밑줄 탭, 고르는 버튼이 3개 이상 나란히면 드롭다운 하나로 */
+const lazySel=sel;
+const segOld=(items,val,fn)=>h('span',{class:'seg'},...items.map(([k,l])=>h('button',{class:val===k?'on':'','aria-pressed':String(val===k),onclick:()=>fn(k)},l)));
+/* 나란한 버튼: 가짓수가 적고 이름이 짧으면 한눈에 다 보이게, 많으면 고르기 상자로 */
 const seg=(items,val,fn)=>{
-  if(items.length<3)return segOld(items,val,fn);
+  if(items.length<3||(items.length<6&&items.reduce((n,[,l])=>n+String(l).length,0)<=20))return segOld(items,val,fn);
   const i=Math.max(0,items.findIndex(([k])=>k===val));
-  const s=h('select',{class:'seg2',onchange:e=>fn(items[+e.target.value][0])});
-  items.forEach(([k,l],j)=>s.append(h('option',{value:j,selected:j===i},l)));
-  return s;
+  return sel(items.map(([,l],j)=>[j,l]),i,v=>fn(items[+v][0]),'seg2');
 };
 const tabs=(items,val,fn)=>{const t=segOld(items,val,fn);t.classList.add('tabs');return t};
 const EM=(e,ic)=>{const i=icon(ic);i.classList.add('em');return i};      // 이모지 대신 선 아이콘

@@ -505,20 +505,20 @@ function phFindAll(){
 function phMenu(){
   const C=window.appShell&&appShell.sync&&appShell.sync.cloud,info=C?C.info():null;
   phSheet('메뉴',[
-    S.demo?phRow({label:'예시 지우고 시작',sub:'지금 보이는 건 예시 작품이에요',cls:'warn',fn:async()=>{      // 폰으로만 쓰는 사람도 예시를 지울 수 있게 (PC 화면은 위 줄의 '예시')
+    S.demo?phRow({label:'예시 지우고 시작',cls:'warn',fn:async()=>{      // 폰으로만 쓰는 사람도 예시를 지울 수 있게 (PC 화면은 위 줄의 '예시')
       if(!await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))return;
       phCommit();ZEN=null;PHONE.rid=null;clearDemo();PHONE.view='write';phoneZen(phoneDefaultKey());toast('빈 작품으로 시작해요')}}):null,
-    phRow({label:'모든 카드에서 찾기',sub:'인물 · 설정 상관없이',fn:phFindAll}),
-    phRow({label:'타이머',sub:PHONE.timer?`남은 시간 ${phTimerLabel()}`:'정해 둔 시간 동안 쓰기 (집중 모드와 같음)',fn:phTimerSheet}),
-    phRow({label:'랜덤 카드',sub:'아무 카드나 하나 꺼내 보기',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
+    phRow({label:'모든 카드에서 찾기',fn:phFindAll}),
+    phRow({label:'타이머',sub:PHONE.timer?`남은 시간 ${phTimerLabel()}`:'',fn:phTimerSheet}),
+    phRow({label:'랜덤 카드',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
     phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
     phRow({label:'글자 · 문단',sub:`${phFontName()} · ${phView().fs}`,fn:phViewSheet}),
-    info&&info.user?phRow({label:'지금 맞추기',sub:'마지막 동기화 '+agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
-    S.trash.length?phRow({label:`휴지통 (${S.trash.length})`,sub:'지운 카드 되살리기',fn:showTrash}):null,      // 되돌리기 알림을 놓쳐도 (PC 화면과 같은 창)
-    phRow({label:`퇴고할 일${todoLeft().length?` (${todoLeft().length})`:''}`,sub:'고칠 것을 적어 두고 하나씩 끝내기',fn:showTodos}),
-    Repo.feedback?phRow({label:'집필 기록',sub:'모든 기기에서 날마다 쓴 글자 수',fn:showWriteLog}):null,
-    Repo.feedback?phRow({label:'버그 · 고칠 점 적기',sub:'캡처한 화면도 붙일 수 있어요',fn:()=>showReports()}):null,
-    phRow({label:'PC 화면으로 보기',sub:'구상 · 타임라인 · 위키',fn:phoneStop}),
+    info&&info.user?phRow({label:'지금 맞추기',sub:agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
+    S.trash.length?phRow({label:`휴지통 (${S.trash.length})`,fn:showTrash}):null,      // 되돌리기 알림을 놓쳐도 (PC 화면과 같은 창)
+    phRow({label:`퇴고할 일${todoLeft().length?` (${todoLeft().length})`:''}`,fn:showTodos}),
+    Repo.feedback?phRow({label:'집필 기록',fn:showWriteLog}):null,
+    Repo.feedback?phRow({label:'버그 · 고칠 점 적기',fn:()=>showReports()}):null,
+    phRow({label:'PC 화면으로 보기',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
 }
 

@@ -13,7 +13,7 @@ let FLIPON=false;
 /* 양옆 목록 · 위 줄: 새로 만든 내용이 지난번과 똑같으면 화면은 그대로 둠 (배치를 다시 셈하지 않게) → 바꿔 끼웠으면 true
    refs: 버튼들이 붙잡고 있는 데이터 객체. 글자가 같아도 객체가 바뀌었으면(동기화 · 되돌리기) 새로 끼움
    그린 뒤 누가 직접 고친 화면(입력 · 안쪽 바뀜)은 지난번과 같다고 볼 수 없으니 새로 끼움 (카드 쌓기 · 말 표시 · 저장 표시는 예외) */
-const paintBad=r=>{const t=r.target.nodeType===1?r.target:r.target.parentElement;return !(t&&(t.matches('.kbi,.mcol,.mrow')||t.closest('#savedInd')))};
+const paintBad=r=>{const t=r.target.nodeType===1?r.target:r.target.parentElement;return !(t&&(t.matches('.kbi,.mcol,.mrow')||t.closest('#savedInd,#tools')))};
 function paint(p,refs,build){
   let k=p._k;
   if(!k){k=p._k={html:null,refs:[],mo:new MutationObserver(rs=>{if(rs.some(paintBad))k.html=null})};
@@ -64,7 +64,7 @@ function renderMid(){
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&el.scrollTop)kb[k]=el.scrollTop});
   Object.assign(keep,navNote(m));      // 뒤로 가기로 돌아온 화면이면 그때 보던 스크롤 자리로 (features/navBack.js)
   midClear();{const kv=boardKeep();if(kv)[...m.children].forEach(x=>{if(x!==kv)x.remove()});else{BV=null;m.innerHTML=''}}
-  RMKEEP=keep;midView().render(m);RMKEEP={};      // 타임라인이 보던 자리 가까운 칸부터 채우도록 알려 줌
+  setTools.done=false;RMKEEP=keep;midView().render(m);RMKEEP={};if(!setTools.done)setTools();else toolsMount();      // 도구를 안 넘긴 화면이면 앞 화면 것을 치움      // 타임라인이 보던 자리 가까운 칸부터 채우도록 알려 줌
   fitAll(m);if(BV)hlBatch(BV.fresh.map(e=>e.querySelector('.kwrap')));else hlLayoutAll(m);      // 다시 그린 뒤 글 높이를 다시 맞춤
   m.querySelectorAll(SC).forEach(el=>{const k=keep[el.className.split(' ')[0]];if(k){el.scrollLeft=k[0];el.scrollTop=k[1]}});
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&kb[k])el.scrollTop=kb[k]});
@@ -79,7 +79,7 @@ function renderAll0(){
   {const c=midView().appClass();if($('app').className!==c)$('app').className=c}
   applyLayout();
   renderLeft();renderSheet();renderMid();renderPool();
-  fitAll();syncBoard();fitDock();['left','sheet'].forEach(k=>hlLayoutAll($(k)));msRender();      // 가운데 · 오른쪽 목록은 그릴 때 이미 맞춤 (큰 작품에서 같은 카드를 두 번 재지 않게)
+  fitAll();syncBoard();['left','sheet'].forEach(k=>hlLayoutAll($(k)));msRender();      // 가운데 · 오른쪽 목록은 그릴 때 이미 맞춤 (큰 작품에서 같은 카드를 두 번 재지 않게)
   if(UI.focusCard){
     const el=document.querySelector(`.kcard[data-id="${UI.focusCard}"]`);
     if(el){if(el.classList.contains('board'))enterEdit(el);else enterEditList(el)}
@@ -87,7 +87,7 @@ function renderAll0(){
   }
 }
 /* 위쪽 화면 탭: 간단하게면 전체 · 관계망 빼고, 작품마다 숨긴 화면(S.settings.hideModes — 작품마다 따로)도 뺌. 다 숨기면 숨기지 않은 것처럼 */
-const MODES=[['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']];
+const MODES=[['all','전체','mAll'],['story','구상','sticky'],['tl','타임라인','mTl'],['graph','관계망','graph'],['wiki','위키','book']];
 function modesShown(){
   const L=MODES.filter(([k])=>!(simpleOn()&&(k==='all'||k==='graph')));
   const hid=new Set(Array.isArray(S.settings.hideModes)?S.settings.hideModes:[]),v=L.filter(([k])=>!hid.has(k));
@@ -102,26 +102,24 @@ function goMode(k){
   frLeftSwap(UI.mode,k);      // 새단장: 타임라인의 화 목록은 구상의 인물 목록과 따로 접고 폄
   UI.mode=k;renderAll();
 }
-function topMenuItems(){
-  const items=[{label:'되돌리기',hint:'⌘Z',fn:undo},{label:'다시 하기',hint:'⌘⇧Z',fn:redo},
-      'sep',{label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},{label:`퇴고할 일${todoLeft().length?' ('+todoLeft().length+')':''}…`,fn:()=>showTodos()},
-      'sep',...(canKeepNow()?[{label:'지금 시점 백업',fn:keepNow}]:[]),{label:'백업 파일 만들기',fn:exportJson},...(Repo.backups?[{label:'자동 백업에서 복구…',fn:showRestore}]:[]),...(cloudBk()?[{label:'서버 백업에서 복구…',fn:showCloudRestore}]:[]),{label:'불러오기 (.json)…',fn:()=>$('imp').click()},
-      ...(Repo.feedback?[{label:'집필 기록…',fn:()=>showWriteLog()}]:[]),{label:'내보내기…',fn:()=>{UI.setTab='data';showSettings()}},
-      'sep',...(Shell&&Shell.note?[{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}]:[]),...(Shell&&Shell.web?[{label:'폰 화면으로 보기',fn:phoneStart}]:[]),{label:'Claude에게 물어보기…',hint:'⌘J',fn:()=>showClaudeAsk()},...(Repo.feedback?[{label:'버그 · 고칠 점 적기…',hint:'⌘⇧B',fn:()=>showReports()}]:[]),{label:'설정',hint:'⌘,',fn:showSettings},{label:'도움말',hint:'?',fn:showShortcuts}];
-  // 하는 일 기준 3묶음 (편집 · 데이터 · 앱)
-  const [u,r,,tr,td,,bk,...rest]=items,i=rest.indexOf('sep');
-  return [{title:'편집'},u,r,td,tr,'sep',{title:'데이터'},bk,...rest.slice(0,i),'sep',{title:'앱'},...rest.slice(i+1)];
+function topMenuItems(){      // 자주 하는 일은 아이콘 줄, 이름이 필요한 것은 아래 목록 (백업 · 불러오기는 설정 → 데이터)
+  const full=document.body.classList.contains('full'),td=todoLeft().length;
+  return [{title:'메뉴'},{ic:'undo',label:'되돌리기',hint:'⌘Z',fn:undo},{ic:'redo',label:'다시 하기',hint:'⌘⇧Z',fn:redo},{ic:'trash',label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},{ic:'gear',label:'설정',hint:'⌘,',fn:showSettings},{ic:'help',label:'도움말',hint:'?',fn:showShortcuts},
+    'sep',{label:'퇴고할 일',hint:td?String(td):'',fn:()=>showTodos()},Repo.feedback?{label:'집필 기록',fn:()=>showWriteLog()}:null,{label:'내보내기',fn:()=>{UI.setTab='data';showSettings()}},Repo.feedback?{label:'고칠 점 적기',hint:'⌘⇧B',fn:()=>showReports()}:null,
+    'sep',Shell&&Shell.note?{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}:null,Shell&&Shell.web?{label:'폰 화면으로 보기',fn:phoneStart}:null,{label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}];
 }
-function renderTop2(t){      // 위쪽 바: 작품 이름 · 밑줄 탭 · 자동 저장됨 · 검색 · 메뉴
-  t.append(...[brandEl(),h('button',{class:'cbtn topic navback',title:'뒤로 (⌘[) — 방금 보던 화면으로 · 앞으로는 ⌘]',onclick:()=>navGo(-1)},icon('chevL')),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null,h('span',{class:'sp'}),
-    (()=>{const m=modesShown();return m.length>1?tabs(m,UI.mode,goMode):h('span',{class:'tabs1'})})(),      // 화면이 하나뿐이면 탭 줄을 그리지 않음
-    h('span',{class:'sp'}),
-    h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
-    Shell&&Shell.note?h('button',{class:'cbtn topic',title:'포스트잇 모드 (⌘⌥N) — 작은 포스트잇 창만 띄우기',onclick:()=>Shell.note.show()},icon('sticky')):null,
-    h('button',{class:'cbtn topic claude-top',title:'Claude에게 물어보기 (⌘J) — 지금 보는 인물 · 작품으로',onclick:()=>showClaudeAsk()},icon('sparkle')),
-    h('button',{class:'cbtn topic',title:'전체 검색 (⌘F)',onclick:openSearch},icon('search')),
-    (()=>{const b=h('button',{class:'cbtn topic','data-pop':'1',title:'메뉴',onclick:()=>popMenu(b,topMenuItems())},icon('more'));return b})(),
-    h('input',{id:'imp',type:'file',accept:'.json',style:'display:none',onchange:importJson})].filter(Boolean));
+function renderTop2(t){      // 맨 위 줄: 왼쪽 작품 이름 · 가운데 화면 탭 · 오른쪽 그 화면의 도구(views/tools.js)와 앱 단추
+  const m=modesShown();
+  t.append(h('div',{class:'topl'},...[brandEl(),ib('chevL','뒤로',{key:'⌘[',desc:'방금 보던 화면으로 · 앞으로는 ⌘]',cls:'navback',fn:()=>navGo(-1)}),S.demo?h('button',{class:'demotag',title:'예시 데이터예요 — 눌러서 지우고 시작',onclick:async()=>{if(await askConfirm('예시 데이터를 모두 지우고 빈 작품으로 시작할까요?'))clearDemo()}},'예시'):null].filter(Boolean)),
+    m.length>1?iconTabs(m,UI.mode,goMode):h('span',{class:'tabs1'}),      // 화면이 하나뿐이면 탭 줄을 그리지 않음
+    h('div',{class:'topr'},
+      h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
+      h('span',{class:'tgrp tapp'},...[
+        Shell&&Shell.note?ib('sticky','포스트잇 모드',{key:'⌘⌥N',desc:'작은 포스트잇 창만 띄우기',fn:()=>Shell.note.show()}):null,
+        ib('sparkle','Claude에게 물어보기',{key:'⌘J',cls:'claude-top',fn:()=>showClaudeAsk()}),
+        ib('search','전체 검색',{key:'⌘F',cls:'tb-search',fn:openSearch}),
+        ib('more','메뉴',{pop:true,cls:'tb-menu',fn:b=>popMenu(b,topMenuItems())})].filter(Boolean)),
+      h('input',{id:'imp',type:'file',accept:'.json',style:'display:none',onchange:importJson})));
 }
 function renderTop(){
   paint($('top'),[],renderTop2);
@@ -165,25 +163,24 @@ function drawerCloseAll(){      // 서랍 모두 닫기 (가운데를 눌렀을 
   ks.forEach(k=>{if(k==='pool')setPoolClosed(true);else UIP.cl[k]=true});saveUIP();applyLayout();ks.forEach(rerenderPanel);      // 가운데는 폭이 그대로라 다시 그리지 않음 (누르는 중인 보드가 바뀌지 않게)
 }
 document.addEventListener('pointerdown',e=>{if(drawerOn()&&e.button===0&&e.target.closest&&e.target.closest('#mid')&&!e.target.closest('.pop,.dlg'))drawerCloseAll()},true);
+/* 미분류 · 무덤에는 보여 줄 시트가 없음 → 칸을 아예 안 냄. 펴고 접은 기억(UIP.cl.sheet)은 그대로 두어, 인물을 고르면 쓰던 대로 */
+const noSheet=()=>UI.sel!=='work'&&!charById(UI.sel),sheetCl=()=>noSheet()||!!UIP.cl.sheet,sheetHid=()=>noSheet()||!!UIP.cl.sheet&&UI.peek!=='sheet';
 function sheetW(){
   const want=UIP.sw||340;if(drawerOn())return Math.max(260,Math.min(want,innerWidth-(UIP.cl.left?0:LEFTW)-60));if(UI.mode!=='story')return want;
   const left=UIP.cl.left?foldW():LEFTW,pool=poolClosed()?0:Math.min(poolW(),330);
   return Math.max(280,Math.min(want,innerWidth-left-pool-MIDMIN-3));
 }
-/* 왼쪽 목록을 접으면 이름만 남은 좁은 띠로 (구상: 인물 · 설정, 타임라인: 화). 서랍 모양이거나 띠를 두면 보드가 너무 좁아질 때는 예전처럼 단추 하나만 */
+/* 타임라인의 화 목록을 접으면 화 번호만 남은 좁은 띠로. 구상의 인물 · 설정 목록은 남기지 않고 다 접음 (아이콘에 마우스를 올리면 잠깐 열림) */
 function leftStrip(){
   if(!UIP.cl.left||UI.peek==='left'||drawerOn())return false;
-  if(UI.mode==='tl')return true;
-  if(UI.mode!=='story')return false;
-  if(UI.folderView||UIP.cl.sheet)return true;
-  return innerWidth-LSTRIP-280-(poolClosed()?0:Math.min(poolW(),330))-3>=380;      // 오른쪽 목록까지 펴고 창을 가장 좁게(윈도우 안쪽 1084px) 줄여도 이름은 남게
+  return UI.mode==='tl';
 }
 const foldW=()=>leftStrip()?LSTRIP:0;
-function maxPoolW(){if(drawerOn())return Math.max(260,innerWidth-60);const lw=UI.mode==='story'?(UIP.cl.left?foldW():LEFTW)+(UIP.cl.sheet?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?foldW():240)+2:0);return Math.max(330,innerWidth-lw-440)}
+function maxPoolW(){if(drawerOn())return Math.max(260,innerWidth-60);const lw=UI.mode==='story'?(UIP.cl.left?foldW():LEFTW)+(sheetCl()?0:sheetW())+2:(UI.mode==='tl'?(UIP.cl.left?foldW():240)+2:0);return Math.max(330,innerWidth-lw-440)}
 function applyLayout(){
   const r=document.documentElement.style,r0={setProperty:(k,v)=>{if(r.getPropertyValue(k)!==v)r.setProperty(k,v)}};      // 같은 값이면 안 씀 (문서 전체를 다시 셈하지 않게)
   r0.setProperty('--lw',(UIP.cl.left&&UI.peek!=='left')?foldW()+'px':(UI.mode==='tl'?'240px':LEFTW+'px'));
-  r0.setProperty('--sw',(UIP.cl.sheet&&UI.peek!=='sheet')?'0px':sheetW()+'px');
+  r0.setProperty('--sw',sheetHid()?'0px':sheetW()+'px');
   r0.setProperty('--rw',(poolClosed()&&UI.peek!=='pool')?'0px':Math.min(poolW(),maxPoolW())+'px');      // 새단장 한 줄 보기는 원고가 주인공이라 목록은 보통 폭      // 가운데 보드가 너무 좁아지지 않게 제한
   r0.setProperty('--tlw',(UIP.tlw||250)+'px');r0.setProperty('--tll',(UIP.tll||420)+'px');
   const sig=['--lw','--sw','--rw','--tlw','--tll'].map(k=>r.getPropertyValue(k)).join();if(sig!==applyLayout.sig){applyLayout.sig=sig;hlLater();if($('left').classList.contains('strip')!==leftStrip())renderLeft()}      // 폭이 바뀐 때만 말 표시를 다시 잼
@@ -192,7 +189,7 @@ function applyLayout(){
 let PEEKT=0,PEEKC=0;
 function peekSoon(k){clearTimeout(PEEKT);PEEKT=setTimeout(()=>startPeek(k),420);const el=$(k);el.addEventListener('mouseleave',()=>clearTimeout(PEEKT),{once:true})}
 function startPeek(k,fromKey){clearTimeout(PEEKT);clearTimeout(PEEKC);if(UI.peek===k)return;const old=UI.peek;UI.peek=k;applyLayout();if(old)rerenderPanel(old);rerenderPanel(k);
-  if(fromKey)setTimeout(()=>{const t=$(k).querySelector('.ptog');if(t)t.focus({preventScroll:true})},0);      // 키보드로 열었다면 포커스를 패널 안으로 (벗어날 때 닫히도록)
+  if(fromKey)setTimeout(()=>{const t=$(k).querySelector('.ptog,.phead button,button');if(t)t.focus({preventScroll:true})},0);      // 키보드로 열었다면 포커스를 패널 안으로 (벗어날 때 닫히도록)
   PEEKC=setTimeout(endPeekCheck,1600)}      // 아무도 안 보고 있으면 알아서 닫힘
 function rerenderPanel(k){if(k==='left')renderLeft();else if(k==='sheet'){renderSheet();fitAll($('sheet'))}else renderPool()}
 function peekWrap(k){
@@ -202,7 +199,7 @@ function peekWrap(k){
 }
 function endPeekCheck(){
   clearTimeout(PEEKC);if(!UI.peek)return;const el=$(UI.peek);
-  const busy=el.matches(':hover')||el.contains(document.activeElement)||DRAG||DRAGE||DRAGF||POP||document.querySelector('.dlg')||$('modal').classList.contains('on');
+  const busy=el.matches(':hover')||!!document.querySelector(`.tb-${UI.peek}:hover`)||el.contains(document.activeElement)||DRAG||DRAGE||DRAGF||POP||document.querySelector('.dlg')||$('modal').classList.contains('on');
   if(busy){PEEKC=setTimeout(endPeekCheck,400);return}
   const k=UI.peek;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('fadeout');setTimeout(()=>{el.classList.remove('fadeout');if(UI.peek===k){UI.peek=null;applyLayout();rerenderPanel(k)}},140)}      // 닫힐 때도 스르르
@@ -218,6 +215,7 @@ document.addEventListener('dragend',()=>{if(UI.peek)PEEKC=setTimeout(endPeekChec
 /* 창이 좁아서 가운데 보드가 500px 아래가 되면 인물 시트를 자동으로 접고, 다시 넓어지면 펴줌 (직접 열어 둔 경우는 그대로 둠) */
 function autoFitSheet(){
   if(UI.mode!=='story'||UI.folderView)return false;
+  if(noSheet())return autoFitLeft();
   const left=UIP.cl.left?foldW():LEFTW,sw=Math.min(UIP.sw||340,340),pool=poolClosed()?0:Math.min(poolW(),maxPoolW());
   const fits=innerWidth-left-sw-pool-2>=500&&innerWidth>=FR_NARROW;      // 새단장: 13인치처럼 좁은 창에선 보드에 자리를 줌
   if(!UIP.cl.sheet){if(fits){UIP.noAuto=false;return false}if(UIP.noAuto)return false;UIP.cl.sheet=true;UIP.autoSh=true;return true}
@@ -227,7 +225,7 @@ function autoFitSheet(){
 /* 인물 시트를 직접 편 좁은 창: 보드가 너무 좁아지지 않게 왼쪽 이름 목록을 대신 접음 · 자리가 생기면 다시 폄 (직접 편 목록은 그대로) */
 function autoFitLeft(){
   if(UI.mode!=='story'||UI.folderView||drawerOn())return false;
-  const pool=poolClosed()?0:Math.min(poolW(),maxPoolW()),tight=!UIP.cl.sheet&&innerWidth-LEFTW-280-pool-2<MIDMIN;
+  const pool=poolClosed()?0:Math.min(poolW(),maxPoolW()),tight=!sheetCl()&&innerWidth-LEFTW-280-pool-2<MIDMIN;
   if(tight&&!UIP.cl.left&&!UIP.noAutoL){UIP.cl.left=true;UIP.autoL=true;return true}
   if(!tight){UIP.noAutoL=false;if(UIP.autoL&&UIP.cl.left){UIP.cl.left=false;UIP.autoL=false;return true}}
   return false;
@@ -246,7 +244,7 @@ function slidePanel(k,close){
 }
 const toggleCl=k=>{if(k==='pool')return togglePool();slidePanel(k,!UIP.cl[k])};
 /* 열고 접는 버튼: 열려 있을 때도 접혀 있을 때와 같은 자리의 같은 아이콘 (누르면 접고, 접힌 아이콘을 누르면 펴짐) */
-const ptog=id=>h('button',{class:'ptog',title:'접기 · 펴기'},icon(id==='left'?(UI.mode==='tl'?'list':'sheet'):id==='sheet'?'people':'panelR'));      // 오른쪽 목록: 오른쪽 옆 칸이 있는 창 모양 (열고 닫는 버튼인 걸 알아보게)
+const ptog=()=>h('button',{class:'ptog',title:'접기 · 펴기'},icon(UI.mode==='tl'?'list':'sheet'));      // 왼쪽 목록만. 인물 시트 · 오른쪽 목록은 맨 위 줄에서 여닫음 (views/tools.js paneIb)
 /* 접힌 패널 아이콘: 누르는 순간 바로 고정 (살짝 열리는 중에 아이콘이 바뀌어도 클릭이 사라지지 않게 pointerdown 에서 처리) */
 let ICLICK=0;
 document.addEventListener('pointerdown',e=>{

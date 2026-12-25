@@ -121,11 +121,12 @@ function timeline(st,{from,to,full,budget=BUDGET}={}){
   return L.join('\n');
 }
 
-/* 정리할 메모: 위키로 가는 분류인데 아직 위키 · 화 · 보관 칸에 안 넣은 카드 (앱의 wkLive 와 같음) */
+/* 정리할 메모: 주로 위키로 가는 분류인데 아직 위키 · 화 · 보관 칸에 안 넣은 카드 (앱의 wkLive 와 같음) */
 const kindDest=k=>k&&k.dest?k.dest:(k&&k.id==='memo'?'wiki':'draft');
+const loose=X=>X.cards.filter(c=>live(c)&&!c.filed&&!X.where.has(c.id));      // 아직 어디에도 안 넣은 카드 (분류 상관없이 위키에 넣을 수 있음 · 앱의 wkFree)
 function wikiMemos(X){
   const wk=new Set(X.kinds.filter(k=>kindDest(k)==='wiki').map(k=>k.id));
-  return X.cards.filter(c=>live(c)&&!c.filed&&!X.where.has(c.id)&&wk.has(c.kind));
+  return loose(X).filter(c=>wk.has(c.kind));
 }
 /* 위키: query 가 없으면 나무 전체(제목만), 있으면 맞는 행의 본문 */
 function wiki(st,{query}={}){
@@ -193,7 +194,7 @@ function fullMarkdown(st,name){
   return L.join('\n');
 }
 
-const api={BUDGET,index,wikiMemos,rowPath,rowTitle,overview,findEntity,entity,timeline,wiki,cards,search,fullMarkdown,strip};
+const api={BUDGET,index,wikiMemos,loose,rowPath,rowTitle,overview,findEntity,entity,timeline,wiki,cards,search,fullMarkdown,strip};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else if(typeof window!=='undefined')window.claudeDigest=api;
 })();

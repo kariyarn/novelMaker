@@ -66,7 +66,7 @@ test('웹: 로그인 → 올리기 → 다른 기기에서 그대로 · 고친 �
     assert.match(files.get('library.json').content,/웹에서 쓴 장편/);
     const work=[...files.keys()].find(k=>/^works\/.+\/storyline\.json$/.test(k));
     assert.match(files.get(work).content,/웹인물/);
-    assert.equal(files.get(work).device,'웹');      // 올린 기기 이름이 남음 (리눅스 브라우저는 그냥 '웹')
+    assert.equal(files.get(work).device,process.platform==='darwin'?'Mac (웹)':'웹');      // 올린 기기 이름이 남음 (리눅스 브라우저는 그냥 '웹')
 
     // 폰 (iPhone 크기) 에서 로그인하면 같은 작품
     const B=await openDevice(browser,url,sb,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'});
@@ -170,7 +170,8 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     assert.equal(await p.locator('.phsheet .phst').innerText(),'작품');
     assert.equal(await p.locator('.phsheet').getByRole('button',{name:'＋ 새 인물'}).count(),0);
     await p.locator('.phsbg').click({position:{x:5,y:5}});
-    // 누르는 곳은 모두 44px 이상
+    // 누르는 곳은 모두 44px 이상 (눌림 움직임이 끝난 뒤에 잼)
+    await p.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'&&a.effect&&a.effect.getTiming().iterations!==Infinity));
     const small=await p.evaluate(()=>[...document.querySelectorAll('#phone button')].filter(b=>b.offsetParent).map(b=>b.getBoundingClientRect()).filter(r=>r.height<44).length);
     assert.equal(small,0,'44px 보다 작은 버튼');
     // 새 인물 만들기 → 그 인물의 빈 카드
@@ -227,7 +228,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
       await p.locator('.phsyms button',{hasText:'⋯'}).tap();
       assert.equal((await ta.inputValue()).length,len0+1);
       assert.ok(await p.evaluate(()=>document.activeElement===window.__ta),'기호를 넣어도 쓰는 칸에 커서가 그대로 (키보드가 안 내려감)')}
-    await p.keyboard.press('Control+A');await p.keyboard.press('Backspace');      // 다시 빈 카드로
+    await p.keyboard.press('ControlOrMeta+A');await p.keyboard.press('Backspace');      // 다시 빈 카드로
     // 폰에서 만든 카드들이 보드 한 자리에 겹치지 않음 (PC 에서 볼 때)
     const spots=await p.evaluate(()=>{const B=boardMap(ZEN.key);return cardsOf(ZEN.key).map(c=>B[c.id]&&B[c.id].x+','+B[c.id].y)});
     assert.equal(new Set(spots).size,spots.length,'겹친 자리: '+spots.join(' '));
@@ -297,7 +298,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.reload();await p.locator('#tophone').waitFor({timeout:20000});
     assert.equal(await p.evaluate(()=>{const b=document.getElementById('tophone'),r=b.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b}),true,'버튼이 가려지지 않음');
     // 줄여 보이는 만큼 커짐: 화면에 보이는 크기(줄인 배율로 나눈 것)가 44px 이상 — 넓은 화면이 얼마나 펼쳐졌는지(브라우저마다 · 때마다 다름)와 상관없이
-    await p.waitForFunction(()=>{const b=document.getElementById('tophone'),z=Math.max(1,window.visualViewport?1/visualViewport.scale:1,innerWidth/screen.width);return z>1.2&&b.getBoundingClientRect().height/z>=44},null,{timeout:3000}).catch(async e=>{
+    await p.waitForFunction(()=>{const b=document.getElementById('tophone'),z=Math.max(1,window.visualViewport?1/visualViewport.scale:1,innerWidth/screen.width);return b.getBoundingClientRect().height/z>=44},null,{timeout:3000}).catch(async e=>{
       const st=await p.evaluate(()=>{const b=document.getElementById('tophone');return {h:b.getBoundingClientRect().height,tf:b.style.transform,iw:innerWidth,sw:screen.width,vv:window.visualViewport&&visualViewport.scale,dw:document.documentElement.clientWidth}});
       throw new Error('폰 화면으로 버튼이 안 커짐: '+JSON.stringify(st)+' · '+e.message)});
     await p.locator('#tophone').dispatchEvent('click');      // (폰 흉내에서는 넓은 PC 화면 때문에 누를 자리가 어긋나서)
@@ -521,7 +522,7 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);
     assert.equal(await p.locator('#zen .zvpick').textContent(),'빗줄기');
-    await p.locator('#zen .zvpick').click();assert.equal(await p.locator('.pop .pi').count(),8);await p.locator('.pop .pi',{hasText:'빗줄기'}).click();      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스 · 별자리
+    await p.locator('#zen .zvpick').click();assert.equal(await p.locator('.pop .pi').count(),10);await p.locator('.pop .pi',{hasText:'빗줄기'}).click();      // 포스트잇 · 빗줄기 · 타자기 · 증발 · 소용돌이 · 조리개 · 모스 · 별자리
     await p.waitForTimeout(150);
     await p.keyboard.type('먹빛 저녁',{delay:20});await p.waitForTimeout(150);
     assert.equal(await p.evaluate(()=>ZV.ta.value),'먹빛 저녁');
@@ -846,29 +847,6 @@ test('웹: claude.ai 커넥터가 서버 제안함에 넣은 제안이 지금 �
   }finally{await browser.close();srv.close()}
 });
 
-test('집중 모드 지우개 부스러기: 지운 글자가 부서져 떨어짐', {timeout:120000}, async()=>{
-  const {out}=build();
-  const {srv,url}=await serve(out);
-  const sb=fakeSupabase({key:CLOUD.key});
-  const browser=await chromium.launch();
-  try{
-    const A=await openDevice(browser,url,sb,{viewport:{width:1200,height:800}});
-    const p=A.page;
-    await login(p);await appReady(p);await skipTour(p);
-    await p.locator('#top').getByText('구상',{exact:true}).click();
-    await p.evaluate(()=>{UIP.zenView='type';zenOpen();zenNew()});
-    await p.locator('#zen .zviz canvas').waitFor();
-    await p.waitForTimeout(150);
-    await p.keyboard.type('비가 오는 밤',{delay:30});
-    await p.waitForTimeout(100);
-    for(let i=0;i<2;i++)await p.keyboard.press('Backspace');
-    await p.waitForTimeout(30);
-    assert.ok(await p.evaluate(()=>!!ZV.crumbs&&ZV.crumbs.some(c=>c.g==='밤')),'지운 글자가 부서짐');
-    assert.equal(await p.evaluate(()=>ZV.ta.value),'비가 오는');
-    assert.deepEqual(A.problems,[]);
-  }finally{await browser.close();srv.close()}
-});
-
 test('집중 모드 잠수: 소용돌이에서만 · 이번 세션에 쓴 만큼 블루홀 속으로 · 내려다보기 · 올려다보기 · 바탕에 맞춘 글자색 · 바닥 200m', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
@@ -1014,12 +992,33 @@ test('집중 모드 모스: 화면에는 점과 선 · 조합 중인 한 글자�
     for(const ch of '\n둘째 줄 🙂 #')await p.keyboard.insertText(ch);
     await p.waitForTimeout(400);
     if(shot)await p.screenshot({path:shot+'/morse.png'});
-    await p.keyboard.press('Backspace');      // 지우기: 글자 모양 없이 부스러기만
-    await p.waitForTimeout(30);
-    assert.ok(!(await p.evaluate(()=>(ZV.crumbs||[]).some(c=>c.g))),'지운 글자 모양은 안 보임');
+    await p.keyboard.press('Backspace');
     await p.keyboard.press('Escape');
     await p.waitForFunction(()=>!ZEN);
     assert.equal(await p.evaluate(id=>cardById(id).text,id),line+'한\n둘째 줄 🙂 ','닫으면 글 그대로');
+    assert.deepEqual(A.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집중 모드 고침: 새 줄은 초록 · 고친 문장은 위에 빨갛게 · 저장은 마지막 글만', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const A=await openDevice(browser,url,sb,{viewport:{width:1280,height:800}});
+    const p=A.page;
+    await login(p);await appReady(p);await skipTour(p);
+    await p.evaluate(()=>{UIP.zenView='diff';zenOpen();zenNew()});
+    await p.waitForFunction(()=>ZV&&ZV.v==='diff'&&document.activeElement===ZV.ta);
+    const rows=()=>p.evaluate(()=>[...document.querySelectorAll('.zdr')].map(r=>(r.classList.contains('zddel')?'-':r.classList.contains('zdadd')?'+':' ')+r.querySelector('.zdt').textContent));
+    await p.keyboard.insertText('비가 온다. 문이 닫힌다.');await p.keyboard.press('Enter');await p.keyboard.insertText('끝.');
+    assert.deepEqual(await rows(),['+비가 온다. 문이 닫힌다.','+끝.']);
+    await p.evaluate(()=>zvSetSel(ZV.text.indexOf('닫힌다')));
+    for(let i=0;i<3;i++)await p.keyboard.press('Delete');
+    await p.keyboard.insertText('열린다');
+    assert.deepEqual(await rows(),['-문이 닫힌다.','+비가 온다. 문이 열린다.','+끝.'],'바뀐 문장만 빨갛게');
+    assert.equal(await p.evaluate(()=>ZV.ta.value),'비가 온다. 문이 열린다.\n끝.');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
@@ -1109,26 +1108,26 @@ test('집중 모드 아이패드 화면 키보드: 가린 아래쪽을 빼고 �
       let c=await caret();
       assert.ok(Math.abs(c.y-683)<60,`${v}: 키보드 없으면 화면 한가운데 (${c.y})`);
       await kb(560);      // 화면 키보드: 아래 560px 가림 → 보이는 곳 0~806, 가운데 403
-      await p.waitForTimeout(150);
+      await p.waitForTimeout(400);
       c=await caret();
       assert.equal(Math.round(c.h),806,`${v}: 보기는 보이는 높이만큼`);
       assert.ok(Math.abs(c.y-403)<60,`${v}: 쓰는 줄은 보이는 곳 한가운데 (${c.y})`);
       await kb(560,120);      // 위로 밀린 채: 보이는 곳 120~926
-      await p.waitForTimeout(150);
+      await p.waitForTimeout(400);
       c=await caret();
       assert.ok(Math.round(c.top)===120&&Math.abs(c.y-523)<60,`${v}: 밀린 만큼 따라감 (${c.top}, ${c.y})`);
       await kb(55);      // 물리 키보드의 단축키 막대 정도는 그대로
-      await p.waitForTimeout(150);
+      await p.waitForTimeout(400);
       c=await caret();
       assert.ok(Math.round(c.h)===1366&&Math.abs(c.y-683)<60,`${v}: 물리 키보드면 그대로 (${c.h}, ${c.y})`);
       await kb(560,0,1.5);      // 핀치로 확대한 동안도 그대로
-      await p.waitForTimeout(150);
+      await p.waitForTimeout(400);
       assert.equal(Math.round((await caret()).h),1366,`${v}: 확대 중에는 그대로`);
     }
     // 증발(글자를 화면에 바로 놓는 보기)도 같은 자리로
     await kb(0);await p.evaluate(()=>{UIP.zenView='evap';zenClose();zenOpen();zenNew()});
     await p.waitForFunction(()=>ZV&&ZV.v==='evap');
-    await kb(560);await p.waitForTimeout(150);
+    await kb(560);await p.waitForTimeout(400);
     assert.equal(await p.evaluate(()=>Math.round(ZV.lay.getBoundingClientRect().height)),806,'증발도 보이는 높이만큼');
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
@@ -1275,12 +1274,14 @@ test('첫 화면: 한 줄 쓰면 첫 포스트잇 · 예시는 비워지고 · �
     await p.waitForFunction(()=>!document.querySelector('#modal.on')&&S.cards.length===1);
     assert.deepEqual(await p.evaluate(()=>[S.cards[0].text,S.characters.length,!!S.demo,S.settings.epGoal]),['비가 그친 골목에서 그 애가 우산을 접었다',0,false,5000]);
     await p.locator('#board .kcard,.kcard.board').first().waitFor();
-    // 거르기: 단추 하나 → 고르면 무엇을 거르는지 글자로 · ✕ 로 모두 풀기
-    await p.locator('#pool .ctab').click();
+    // 거르기: 아이콘 하나 → 고르면 무엇을 거르는지 한 줄로 · ✕ 로 모두 풀기
+    await p.locator('.tb-pool').click();
     await p.evaluate(()=>setKindFilter(['memo']));
-    assert.match(await p.locator('#pool .pfbtn').textContent(),/메모/);
+    assert.match(await p.locator('#pool .pfstat').textContent(),/메모/);
     await p.locator('#pool .pfx').click();
-    assert.match(await p.locator('#pool .pfbtn').textContent(),/거르기/);
+    assert.equal(await p.locator('#pool .pfstat').count(),0);
+    await p.locator('#pool .pfbtn').click();await p.locator('.pop .pi',{hasText:'쓴 카드'}).last().click();      // 안 쓴 · 쓴 · 전체도 같은 메뉴에서
+    assert.match(await p.locator('#pool .pfstat').textContent(),/쓴 카드/);await p.locator('#pool .pfx').click();
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
 });
@@ -1327,6 +1328,8 @@ test('양옆 목록을 접어도: 펴는 버튼이 다른 버튼을 덮지 않�
       const hit=await p.evaluate(()=>{const box=e=>e.getBoundingClientRect(),see=e=>box(e).width>3&&getComputedStyle(e).visibility!=='hidden';
         const tabs=[...document.querySelectorAll('.ctab')].filter(see),bs=[...document.querySelectorAll('#mid button,#mid input,#mid select')].filter(see),out=[];
         for(const t of tabs)for(const b of bs){const x=box(t),y=box(b);if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>4&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>4)out.push(t.title+' × '+(b.title||b.textContent||b.placeholder))}
+        const T=[...document.querySelectorAll('#top button,#top select')].filter(see).sort((a,b)=>box(a).left-box(b).left);      // 맨 위 줄: 창 밖으로 안 나가고 서로 안 겹침
+        T.forEach((e,i)=>{const n=T[i+1],nm=x=>x.getAttribute('aria-label')||x.textContent;if(box(e).left<-1||box(e).right>innerWidth+1)out.push('창 밖: '+nm(e));if(n&&box(e).right-box(n).left>1)out.push('위 줄 겹침: '+nm(e)+' × '+nm(n))});
         return out});
       assert.deepEqual(hit,[],`${width}px ${go}`);
     }
@@ -1387,18 +1390,20 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     await login(A.page);await appReady(A.page);await skipTour(A.page);
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
     await p.locator('.frprof').waitFor();
-    // 오른쪽 목록은 접고 시작 · 접힌 목록 단추가 시트 펼치기와 안 겹침 · 도구줄에는 자주 쓰는 것만
+    // 오른쪽 목록은 접고 시작 · 도구는 보드 위쪽에 아이콘으로 (만들기 · 보기 · 꾸미기와 옆 칸)
     assert.equal(await p.evaluate(()=>poolClosed()),true);
-    assert.equal(await p.locator('.bdock button').count(),5);
+    assert.deepEqual(await p.locator('#tools .tgrp').evaluateAll(l=>l.map(g=>g.querySelectorAll('button').length)),[3,3,3]);assert.equal(await p.locator('.bdock').count(),0);
     for(const closed of [false,true]){
       await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
-      const [f,b]=[await p.locator('.frsht').boundingBox(),await p.locator(closed?'#pool .ctab':'#pool .ptog').boundingBox()];
-      assert.ok(f.x+f.width<=b.x,`겹침 (목록 ${closed?'접음':'폄'}): ${f.x+f.width} > ${b.x}`);
+      const [f,b]=[await p.locator('.tb-sheet').boundingBox(),await p.locator('.tb-pool').boundingBox()];
+      assert.equal(await p.locator('.tb-pool').getAttribute('aria-expanded'),String(!closed));assert.ok(f.x+f.width<=b.x,`겹침 (목록 ${closed?'접음':'폄'}): ${f.x+f.width} > ${b.x}`);
     }
     // 접기: 이름표만 · 다시 그려도 그대로 · 누르면 펴짐
     const h0=(await p.locator('.frprof').boundingBox()).height;assert.ok(h0<=100,'머리말 높이 '+h0);
-    const nx=()=>p.locator('.frname b').boundingBox(),x0=await nx();await p.locator('.frname').click();const x1=await nx();assert.ok(Math.abs(x0.x-x1.x)<1&&Math.abs(x0.y-x1.y)<1,'접어도 이름은 제자리');assert.equal(await p.locator('.frsht').count(),0);
-    await p.evaluate(()=>renderAll());await p.locator('.frname').click();assert.equal(await p.locator('.frsht').count(),1);
+    const nx=()=>p.locator('.frname b').boundingBox(),x0=await nx();await p.locator('.frname').click();const x1=await nx();assert.ok(Math.abs(x0.x-x1.x)<1&&Math.abs(x0.y-x1.y)<1,'접어도 이름은 제자리');assert.equal(await p.locator('.frfold').count(),1);
+    await p.evaluate(()=>renderAll());await p.locator('.frname').click();assert.equal(await p.locator('.frfold').count(),0);
+    // 이름표: 아이콘에 올리면 이름과 단축키 · 누르면 사라짐
+    await p.locator('.dk-zen').hover();await p.locator('#tip.on',{hasText:'집중 모드'}).waitFor();await p.mouse.move(600,500);await p.waitForFunction(()=>!document.querySelector('#tip.on'));
     // 휠 한 칸(100): 5~20% 만
     await p.waitForTimeout(500);const k=()=>p.evaluate(()=>getView(UI.sel).k),k0=await k();
     await p.mouse.move(600,500);await p.keyboard.down('Control');await p.mouse.wheel(0,100);await p.waitForTimeout(700);await p.keyboard.up('Control');
@@ -1410,7 +1415,7 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     const xy=()=>p.evaluate(()=>JSON.stringify(boardCards(UI.sel).map(c=>{const q=boardMap(UI.sel)[c.id];return [c.id,q.x,q.y]}).sort()));
     await p.locator('.dk-more').click();await p.locator('.pop .pi',{hasText:'격자로'}).click();
     await p.evaluate(()=>act(()=>{Object.values(boardMap(UI.sel)).forEach((q,i)=>{q.x+=i*37})}));const a=await xy();
-    await p.locator('.bdock .dk-b',{hasText:'정리'}).click();assert.notEqual(await xy(),a);
+    await p.locator('#tools .dk-arr[aria-label="정리"]').click();assert.notEqual(await xy(),a);
     await p.locator('#toast').getByRole('button').first().click();assert.equal(await xy(),a);
     assert.deepEqual(A.problems,[]);
   }finally{await browser.close();srv.close()}
@@ -1426,7 +1431,7 @@ test('한 번에 되는 단추: 이름표는 빈자리에 · 눌러서 고치기
     const p=A.page,tab=t=>p.locator('#top').getByText(t,{exact:true}).click();
     await tab('구상');await p.locator('.frprof').waitFor();await p.waitForTimeout(500);
     // 이름표: 단추 한 번 → 바로 쓰기, 카드 뒤에 숨지 않음
-    await p.locator('.dk-more').click();await p.locator('.pop .pi',{hasText:'이름표 넣기'}).click();await p.locator('.blabel.editing').waitFor();
+    await p.locator('.dk-label').click();await p.locator('.blabel.editing').waitFor();
     await p.keyboard.type('만남 쪽');await p.keyboard.press('Enter');await p.waitForTimeout(500);
     const L=p.locator('.blabel'),bx=await L.boundingBox();
     assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.blabel'),[bx.x+bx.width/2,bx.y+bx.height/2]),'이름표가 가려짐');

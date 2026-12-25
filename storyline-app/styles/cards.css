@@ -4,10 +4,12 @@
 
 /* 카드 공통 */
 .kcard{display:flex;flex-direction:column;min-width:0}
-.kpill{display:inline-flex;align-items:center;gap:5px;background:var(--fill);border-radius:99px;padding:0 4px 0 8px;cursor:pointer;max-width:10.5em}
+.kpill{display:inline-flex;align-items:center;gap:5px;flex:none;min-height:0;height:22px;background:transparent;color:inherit;border-radius:99px;padding:0 8px;font-size:var(--td-xs);font-weight:600;cursor:pointer;white-space:nowrap}
+.kpill:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 .kpill i{width:8px;height:8px;border-radius:50%;background:var(--kd);flex:none}
-.kpill select{background:transparent;border:0;padding:0 2px;font-size:var(--td-xs);font-weight:600;box-shadow:none;cursor:pointer;max-width:9em}
-.kpill select:focus{box-shadow:none;background:transparent}
+.kpick{display:inline-flex;gap:1px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.kpick .kpill.on{background:color-mix(in srgb,currentColor 14%,transparent)}
+.kopen>:not(.kpick){display:none!important}
 .stars{display:inline-flex;color:#f0a60a;cursor:pointer;user-select:none;letter-spacing:-1px}
 .stars span{padding:0 1px}
 .ktext{border:0;background:transparent;padding:6px 12px;resize:none;width:100%;min-height:2.8em;border-radius:0;line-height:1.6}
@@ -152,28 +154,28 @@
 .kshr i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .kshr select{font-size:var(--td-sm);padding:2px 8px;height:var(--td-hm);border-radius:var(--td-rm)}
 .shp{width:46px;height:40px;position:relative;margin:0 auto}
-.shp b{position:absolute;inset:6px 6px 2px;background:#fff1a6;border-radius:2px 2px 9px 2px;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.shp b{position:absolute;inset:6px 6px 2px;background:var(--mk,#fff1a6);border-radius:2px 2px 9px 2px;box-shadow:0 2px 4px rgba(0,0,0,.18)}
 .shp.index b{
-  background:linear-gradient(#fff1a6 0 4px,transparent 4px),linear-gradient(transparent 11px,rgba(229,72,77,.6) 11px 12px,transparent 12px),repeating-linear-gradient(transparent 0 5px,rgba(70,120,200,.2) 5px 6px) 0 13px,#fffefa;
+  background:linear-gradient(var(--mk,#fff1a6) 0 4px,transparent 4px),linear-gradient(transparent 11px,rgba(229,72,77,.6) 11px 12px,transparent 12px),repeating-linear-gradient(transparent 0 5px,rgba(70,120,200,.2) 5px 6px) 0 13px,var(--shp,#fffefa);
   border-radius:2px
 }
 .shp.tape b{border-radius:1px}
 .shp.tape i{position:absolute;left:14px;top:2px;width:18px;height:8px;background:rgba(255,255,255,.75);box-shadow:0 1px 1px rgba(0,0,0,.15);transform:rotate(-4deg)}
-.shp.spiral b{border-radius:1px 1px 3px 3px;background:radial-gradient(circle,var(--panel) 0 1.5px,transparent 2px) 2px 2px/7px 6px repeat-x,#fff1a6}
+.shp.spiral b{border-radius:1px 1px 3px 3px;background:radial-gradient(circle,var(--panel) 0 1.5px,transparent 2px) 2px 2px/7px 6px repeat-x,var(--mk,#fff1a6)}
 .shp.round b{border-radius:8px}
 .shp.washi b{
-  border-radius:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.45) 0 3px,transparent 3px 6px),#ffe58a;
+  border-radius:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.45) 0 3px,transparent 3px 6px),var(--mk,#fff1a6);
   -webkit-mask:linear-gradient(135deg,transparent 2px,#000 0) 0 0/4px 4px repeat-y,linear-gradient(#000,#000) 3px 0/calc(100% - 6px) 100% no-repeat,linear-gradient(-135deg,transparent 2px,#000 0) 100% 0/4px 4px repeat-y;
   inset:12px 2px 12px
 }
 .shp.bubble b{border-radius:10px;inset:4px 4px 8px}
-.shp.bubble i{position:absolute;left:12px;bottom:3px;width:8px;height:8px;background:#fff1a6;transform:rotate(45deg)}
-.shp.dogear b{border-radius:1px;background:linear-gradient(to left bottom,transparent 50%,rgba(0,0,0,.2) 0) 100% 0/9px 9px no-repeat,linear-gradient(225deg,transparent 6px,#fff1a6 6px)}
+.shp.bubble i{position:absolute;left:12px;bottom:3px;width:8px;height:8px;background:var(--mk,#fff1a6);transform:rotate(45deg)}
+.shp.dogear b{border-radius:1px;background:linear-gradient(to left bottom,transparent 50%,rgba(0,0,0,.2) 0) 100% 0/9px 9px no-repeat,linear-gradient(225deg,transparent 6px,var(--mk,#fff1a6) 6px)}
 .shp.receipt b{
-  border-radius:0;background:linear-gradient(#fff1a6,#fff1a6) 0 0/100% 3px no-repeat,#fffefb;
+  border-radius:0;background:linear-gradient(var(--mk,#fff1a6),var(--mk,#fff1a6)) 0 0/100% 3px no-repeat,var(--shp,#fffefa);
   -webkit-mask:linear-gradient(-45deg,transparent 2px,#000 0) 0 100%/4px 4px repeat-x,linear-gradient(#000,#000) 0 0/100% calc(100% - 3px) no-repeat
 }
-.shp.polaroid b{background:linear-gradient(#fff1a6,#fff1a6) 3px 3px/calc(100% - 6px) calc(100% - 12px) no-repeat,#fdfdfb;border-radius:1px}
+.shp.polaroid b{background:linear-gradient(var(--mk,#fff1a6),var(--mk,#fff1a6)) 3px 3px/calc(100% - 6px) calc(100% - 12px) no-repeat,var(--shp,#fffefa);border-radius:1px}
 .kcard:not(:hover):not(.editing):not(.selc) .kfoot .kadd{opacity:0}
 .shhint .kbd{margin:0 2px}
 .placed,.klink{font-size:var(--td-xs)}
@@ -187,6 +189,7 @@
   .kcard .kchip button{opacity:0;transition:opacity .12s}
   .kcard:hover .kchip button,.kcard .kchip:focus-within button{opacity:.7}
 }
+@media (hover:none){.kcard:not(.selc,.editing) .kchip button{display:none}}      /* 손가락 화면: ✕ 는 고른 카드에서만 */
 .kjust{font-size:var(--td-xs);font-weight:700;color:var(--acc);margin-right:4px;white-space:nowrap}
 
 /* 연필 자리 (features/near.js) — '대충 40화쯤' */
@@ -200,11 +203,11 @@
 /* 인물이 많을 때: 카드 아래 '+N' · 찾아서 고르기 */
 .kmore{font-size:var(--td-2xs);padding:0 6px;min-height:0;line-height:1.5;border-radius:99px;background:transparent;color:var(--sub);box-shadow:none;border:1px solid var(--line)}
 .kmore:hover{color:var(--ink)}
-/* 오른쪽 목록의 카드: 상자 없이 글만 · 가는 선으로 나눔. 고르거나 고치는 카드에만 판을 깔아 줌 */
-.kcard.pool{padding:16px 0}
-.kcard.pool:is(.editing,.selc)>.khead{margin-top:-8px}      /* 깔아 준 판의 위쪽 선에 걸치게 */
-.kcard.pool+.kcard.pool{border-top:1px solid var(--n-line)}
-.kcard.pool:is(.editing,.selc){z-index:1;background:var(--card);box-shadow:0 0 0 8px var(--card),0 0 0 9.5px var(--acc);border-radius:1px}
+/* 오른쪽 목록의 카드: 테두리 없이 아주 옅은 바탕으로 한 장씩 나눔 · 분류는 왼쪽 위 작은 색 점 */
+.kcard.pool{padding:12px 14px 12px 24px;border-radius:var(--td-rm);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.kcard.pool:hover{background:color-mix(in srgb,var(--ink) 7.5%,transparent)}
+.kcard.pool:is(.editing,.selc){z-index:1;background:var(--card);box-shadow:0 0 0 1.5px var(--acc)}
+.kdot{position:absolute;left:10px;top:20px;width:7px;height:7px;border-radius:50%;background:var(--kd)}
 .kcard.pool:is(:hover,:focus-within) .khead{opacity:1;pointer-events:auto}
 .kcard.pool .stars{color:var(--n-star)}
 .kcard.pool :is(.ktext,.kmir){padding:0;font-family:var(--story);line-height:1.72;word-break:keep-all;overflow-wrap:anywhere}

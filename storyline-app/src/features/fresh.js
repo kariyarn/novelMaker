@@ -23,8 +23,8 @@ function frCard(el,card,bar){
   el.insertBefore(row,el.querySelector('.kfoot'));
   // 도구: 휴지통 대신 ↩ 빼기 · 폐기(무덤으로)
   const x=bar.querySelector(':scope>.x');
-  const tools=[h('button',{class:'frbk',title:'오른쪽 목록으로 돌려놓기',onclick:e=>{e.stopPropagation();unplaceCard(card.id);toast('오른쪽 목록으로 돌려놨어요',{undo:true})}},'↩',h('span',{class:'frlb'},' 빼기')),
-    simpleOn()?null:h('button',{class:'frdc',title:'폐기 — 지우지 않고 무덤으로 보내요 · 왼쪽 목록 맨 아래 ‘무덤’(⌥4)에서 되살릴 수 있어요',onclick:e=>{e.stopPropagation();frDiscard(card.id)}},'폐기')];
+  const tools=[h('button',{class:'frbk',title:'오른쪽 목록으로 돌려놓기',onclick:e=>{e.stopPropagation();unplaceCard(card.id);toast(card.filed?'화에서 뺐어요 · 위키에는 그대로 있어요':'오른쪽 목록으로 돌려놨어요',{undo:true})}},icon('undo')),
+    simpleOn()?null:h('button',{class:'frdc',title:'폐기 — 지우지 않고 무덤으로 보내요 · 왼쪽 목록 맨 아래 ‘무덤’(⌥4)에서 되살릴 수 있어요',onclick:e=>{e.stopPropagation();frDiscard(card.id)}},icon('grave'))];
   if(x)x.replaceWith(...tools.filter(Boolean));else bar.append(...tools.filter(Boolean));
 }
 function frDiscard(id){
@@ -36,19 +36,19 @@ function frDiscard(id){
 
 /* ---------- 한 줄 보기: 원고 한 장 ---------- */
 const frW=()=>UIP.frw||720,frFs=()=>UIP.frfs||16.5;
-const frSc=()=>['line','box'].includes(UIP.frsc)?UIP.frsc:'card';      // 한 줄 보기 모양: 원고(문단으로 이어짐) · 묶음(장면별 상자) · 카드(한 장씩 구분, 기본)
-const frScCls=()=>({box:' scbox',card:' sccard'})[frSc()]||'';
+const frSc=()=>['line','box'].includes(UIP.frsc)?'line':'card';      // 한 줄 보기 모양: 원고(문단으로 이어짐) · 카드(한 장씩 구분, 기본). 예전 '묶음'(box)은 원고와 비슷해서 합침
+const frScCls=()=>frSc()==='card'?' sccard':'';
 function frSetW(w){UIP.frw=Math.max(520,Math.min(1100,Math.round(w/10)*10));const s=document.querySelector('.frsheet');if(s)s.style.setProperty('--frw',UIP.frw+'px');const r=document.querySelector('#frwr');if(r)r.value=UIP.frw}
-function frLineBar(){      // 한 줄 보기 막대: 모양 · 글 폭 · 글자 크기는 '보기 설정' 하나 안에, 보관함만 밖에
+function frLineBar(){      // 한 줄 보기 도구: 모양 · 글 폭 · 글자 크기는 '보기 설정' 하나 안에, 보관함만 밖에
   const fs=d=>{UIP.frfs=Math.max(14,Math.min(22,frFs()+d));saveUIP();const s=document.querySelector('.frsheet');if(s)s.style.setProperty('--frfs',UIP.frfs+'px');const o=document.querySelector('.frvfs');if(o)o.textContent=UIP.frfs+'px'};
-  const vb=h('button',{class:'quiet frvbtn','data-pop':'1',title:'보기 설정 — 원고 모양 · 글 폭 · 글자 크기',onclick:()=>{
+  const vb=ib('sliders','보기 설정',{pop:true,cls:'frvbtn',desc:'원고 모양 · 글 폭 · 글자 크기 · 보관함',fn:()=>{
     if(POP&&POP._frv){closePop();return}
-    popMenu(vb,()=>[{title:'원고 모양'},...[['line','원고 · 문단으로 이어 읽기'],['box','묶음 · 장면별 상자'],['card','카드 · 한 장씩 구분']].map(([k,n])=>({label:n,on:frSc()===k,keep:true,fn:()=>{UIP.frsc=k;saveUIP();renderMid()}})),
+    popMenu(vb,()=>[{title:'원고 모양'},...[['line','원고 · 문단으로 이어 읽기'],['card','카드 · 한 장씩 구분']].map(([k,n])=>({label:n,on:frSc()===k,keep:true,fn:()=>{UIP.frsc=k;saveUIP();renderMid()}})),
       'sep',{title:'글 폭 (원고 양옆을 끌어도 돼요)'},{node:h('div',{class:'frvrow'},h('input',{id:'frwr','aria-label':'글 폭',type:'range',min:520,max:1100,step:10,value:frW(),oninput:e=>frSetW(+e.target.value),onchange:saveUIP}))},
-      {title:'글자 크기'},{node:h('div',{class:'frvrow'},h('button',{class:'quiet','aria-label':'글자 작게',onclick:()=>fs(-1)},'가−'),h('span',{class:'frvfs'},frFs()+'px'),h('button',{class:'quiet','aria-label':'글자 크게',onclick:()=>fs(1)},'가+'))}]);
-    if(POP)POP._frv=true}},icon('sliders'),'보기 설정');
-  return [vb,
-    simpleOn()&&!shelfInUse()?null:h('button',{class:'cbtn frshtg'+(UIP.frshs?' on':''),title:UIP.frshs?'보관함 닫기':'보관함 열기 — 원고 옆에 나란히 두고 끌어 옮겨요',onclick:()=>{UIP.frshs=!UIP.frshs;saveUIP();renderMid()}},icon('shelfbox'))];
+      {title:'글자 크기'},{node:h('div',{class:'frvrow'},h('button',{class:'quiet','aria-label':'글자 작게',onclick:()=>fs(-1)},'가−'),h('span',{class:'frvfs'},frFs()+'px'),h('button',{class:'quiet','aria-label':'글자 크게',onclick:()=>fs(1)},'가+'))},
+      ...(simpleOn()&&!shelfInUse()?[]:['sep',{label:'보관함을 원고 옆에 나란히',on:!!UIP.frshs,keep:true,fn:()=>{UIP.frshs=!UIP.frshs;saveUIP();renderMid()}}])]);
+    if(POP)POP._frv=true}});
+  return [vb];
 }
 function frRenderLine(m,E,lo,hi,build){
   const sheet=h('div',{class:'frsheet'+frScCls(),style:`--frw:${frW()}px;--frfs:${frFs()}px`});
@@ -112,28 +112,56 @@ function frSetSeps(ep,fn){act(()=>{ep.seps=fn((ep.seps||[]).filter(id=>ep.cardId
 /* 문단 우클릭: 위 · 아래에 새 문단 / 장면 구분 넣기 · 지우기 / 다른 화로 */
 /* 타임라인 카드 우클릭 (칸반 · 한 줄 · 보관 같은 메뉴): 위 · 아래에 새 카드 · 장면 구분(화 안에서만) · 다른 화로 */
 const frBox=opt=>opt.shelfId?(S.shelves||[]).find(x=>x.id===opt.shelfId):S.episodes.find(e=>e.id===opt.epId);
-function frAddAt(box,at,kind){      // 그 화 · 보관 칸의 at 자리에 빈 카드 · 바로 그 자리에서 쓰기 (비워 두고 나가면 저절로 지워짐)
-  const c=newCard(kind||quickKind(),'');
-  act(()=>{S.cards.push(c);idxClear();box.cardIds.splice(at,0,c.id)});
-  requestAnimationFrame(()=>{const el=document.querySelector(`#mid .kcard[data-id="${c.id}"]`);if(el){el.scrollIntoView({block:'nearest'});enterEditList(el)}});
+function frAddAt(box,at,kind,text){      // 그 화 · 보관 칸의 at 자리에 새 카드 · 바로 그 자리에서 쓰기 (비워 두고 나가면 저절로 지워짐) · 분류는 앞 카드를 따라감
+  const prev=cardById(box.cardIds[at-1])||cardById(box.cardIds[at]),c=newCard(kind||(prev?prev.kind:quickKind()),text||'');
+  act(()=>{S.cards.push(c);idxClear();box.cardIds.splice(at,0,c.id)});selectCard(c.id);
+  requestAnimationFrame(()=>{const el=document.querySelector(`#mid .kcard[data-id="${c.id}"]`);if(!el)return;enterEditList(el,0);el.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 }
-const ctxAt=(ev,items)=>{const a=h('div',{style:`position:fixed;left:${ev.clientX}px;top:${ev.clientY}px;width:1px;height:1px`});document.body.append(a);
-  popMenu(a,items.filter(Boolean).filter((x,k,arr)=>!(x==='sep'&&(k===0||arr[k-1]==='sep'||k===arr.length-1))));a.remove()};
+/* 카드를 쓰는 중의 키: Esc 끝내기 · ⌘Enter 끝내고 아래에 새 카드 · ⌘⇧Enter 커서 자리에서 두 장으로 나누기 (opt: 타임라인 카드의 자리 · 없으면 끝내기만) */
+function frWriteKey(e,card,ta,opt){
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ta.blur();return}
+  if(e.key!=='Enter'||!modKey(e)||e.altKey)return;
+  e.preventDefault();e.stopPropagation();const box=opt&&frBox(opt);if(!box)return ta.blur();
+  if(!ta.value.trim())return;
+  const n=ta.selectionStart,at=box.cardIds.indexOf(card.id)+1;
+  if(!e.shiftKey){ta.blur();return frAddAt(box,at,card.kind)}
+  const a=ta.value.slice(0,n).replace(/\s+$/,''),b=ta.value.slice(n).replace(/^\s+/,'');if(!a||!b)return toast('나눌 자리에 커서를 두고 눌러 주세요');
+  ta.blur();act(()=>{stamp(card);card.text=a});frAddAt(box,at,card.kind,b);
+}
+/* 칸 맨 끝의 빈자리 · 카드 사이에 올리면 나오는 ＋ */
+const frSlot=box=>h('button',{class:'frslot','aria-label':'새 카드',title:'눌러서 새 카드 · 오른쪽 카드를 끌어다 놓아도 돼요',onclick:e=>{e.stopPropagation();frAddAt(box,box.cardIds.length)}},icon('plus'));
+let FRPLUS=null;
+function frPlusHide(){if(FRPLUS){FRPLUS.el.remove();FRPLUS=null}}
+document.addEventListener('mousemove',e=>{
+  if(FRPLUS&&FRPLUS.el.contains(e.target))return;
+  const body=e.target.closest&&!DRAG&&!e.buttons&&!POP&&e.target.closest('#mid .tlbody');if(!body||S.settings.readonly)return frPlusHide();
+  const L=[...body.querySelectorAll(':scope>.kcard')];let hit=null;
+  for(let i=0;i<L.length;i++){const r=L[i].getBoundingClientRect(),pr=i?L[i-1].getBoundingClientRect():null,y=pr?(pr.bottom+r.top)/2:r.top-5,half=pr?Math.max(6,(r.top-pr.bottom)/2+2):6;if(Math.abs(e.clientY-y)<=half){hit={id:L[i].dataset.id,y,r};break}}
+  if(!hit||L.some(x=>x.classList.contains('editing')))return frPlusHide();
+  if(FRPLUS&&FRPLUS.id===hit.id)return;frPlusHide();
+  const sh=body.closest('.shelf[data-sh]'),ep=body.closest('[data-ep]'),box=sh?(S.shelves||[]).find(x=>x.id===sh.dataset.sh):ep?S.episodes[+ep.dataset.ep]:null;if(!box)return;
+  const el=h('div',{class:'frplus',style:`left:${hit.r.left}px;top:${hit.y}px;width:${hit.r.width}px`},h('button',{'aria-label':'여기에 새 카드',title:'여기에 새 카드',onclick:()=>{const at=box.cardIds.indexOf(hit.id);frPlusHide();if(at>=0)frAddAt(box,at)}},icon('plus')));
+  document.body.append(el);FRPLUS={el,id:hit.id};
+},{passive:true});
+addEventListener('scroll',frPlusHide,true);document.addEventListener('dragstart',frPlusHide,true);
 function frCtx(ev,card,opt){
   const box=frBox(opt);if(!box)return;
   const isEp=!opt.shelfId,ids=box.cardIds.filter(cardById),i=ids.indexOf(card.id),up=ids[i],down=ids[i+1],has=id=>(box.seps||[]).includes(id);
-  const sepItem=(id,where)=>isEp&&id&&ids.indexOf(id)>0?(has(id)?{label:`${where} 장면 구분 지우기`,fn:()=>frSetSeps(box,a=>a.filter(x=>x!==id))}:{label:`${where}에 장면 구분 넣기`,fn:()=>frSetSeps(box,a=>[...a,id])}):null;
-  const cx=ev.clientX,cy=ev.clientY;
-  ctxAt(ev,[{label:'위에 새 카드',fn:()=>frAddAt(box,box.cardIds.indexOf(card.id),card.kind)},{label:'아래에 새 카드',fn:()=>frAddAt(box,box.cardIds.indexOf(card.id)+1,card.kind)},'sep',
-    sepItem(up,'위'),sepItem(down,'아래'),'sep',
-    {label:'다른 화로 옮기기…',fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,[card.id]);b.remove()},0)},todoItem('card',card.id)]);
+  const sepItem=(id,where,ic)=>isEp&&id&&ids.indexOf(id)>0?(has(id)?{ic,on:true,label:`${where} 장면 구분 지우기`,fn:()=>frSetSeps(box,a=>a.filter(x=>x!==id))}:{ic,label:`${where}에 장면 구분 넣기`,fn:()=>frSetSeps(box,a=>[...a,id])}):null;
+  const x=ev.clientX,y=ev.clientY,at=box.cardIds.indexOf(card.id);
+  popAt(x,y,[{title:isEp?`${S.episodes.indexOf(box)+1}화의 카드`:`보관 · ${box.name}`},{ic:'cardup',label:'위에 새 카드',fn:()=>frAddAt(box,at,card.kind)},{ic:'carddn',label:'아래에 새 카드',hint:'⌘Enter',fn:()=>frAddAt(box,at+1,card.kind)},
+    sepItem(up,'위','sepup'),sepItem(down,'아래','sepdn'),'sep',
+    {ic:'move',label:'다른 화로 옮기기',key:'M',fn:()=>setTimeout(()=>msMenuAt(x,y,[card.id]),0)},{...todoItem('card',card.id),ic:'todo'},
+    {ic:'star',on:!!card.star,label:card.star?'별 떼기':'꼭 쓸 것',key:'S',fn:()=>act(()=>{stamp(card);if(card.star)delete card.star;else card.star=true})},
+    {ic:'zen',label:'이 카드만 크게',key:'F',fn:()=>frFocus(card.id)},{ic:'undo',label:'오른쪽 목록으로 빼기',end:true,fn:()=>{unplaceCard(card.id);toast('오른쪽 목록으로 돌려놨어요',{undo:true})}}]);
 }
 /* 빈 곳 우클릭: 그 화 · 보관 칸 맨 끝에 새 카드 */
 document.addEventListener('contextmenu',e=>{
   const t=e.target;if(!t.closest||t.closest('.kcard,input,textarea,select,button'))return;
   const shEl=t.closest('#mid .shelf'),epEl=shEl?null:t.closest('#mid :is(.tlcol,.frch)[data-ep]');
   const box=shEl?(S.shelves||[]).find(x=>x.id===shEl.dataset.sh):epEl?S.episodes[+epEl.dataset.ep]:null;if(!box)return;
-  e.preventDefault();ctxAt(e,[{label:'새 카드',fn:()=>frAddAt(box,box.cardIds.length)}]);
+  e.preventDefault();popAt(e.clientX,e.clientY,[{label:'새 카드',fn:()=>frAddAt(box,box.cardIds.length)}]);
 });
 
 /* 원고 맨 아래: 보관 — 몇 화에 쓸지 아직 안 정한 장면 (보관 탭과 같은 칸) */
@@ -145,30 +173,29 @@ function frShelves(sheet,side){
   shs.forEach(sh=>{
     const cards=sh.cardIds.map(cardById).filter(Boolean).filter(kindOk);
     const body=h('div',{class:'tlbody'},...cards.map(c=>kcard(c,'tl',{shelfId:sh.id})));
-    if(!cards.length)body.append(h('div',{class:'tlhint'},'원고의 문단이나 오른쪽 카드를 끌어다 놓기'));
+    body.append(frSlot(sh));
     body.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();body.classList.add('over');ghostByY(body,e.clientY)}});
     body.addEventListener('dragleave',e=>{if(!body.contains(e.relatedTarget)){body.classList.remove('over');ghostClearSoon()}});
     body.addEventListener('drop',e=>{e.preventDefault();body.classList.remove('over');if(DRAG){const id=DRAG.id,nb=ghostBeforeId(body);DRAG=null;shelfPlace(id,sh.id,nb)}});
     const send=cards.length?(()=>{const b=h('button',{class:'quiet frsend','data-pop':'1',title:'이 칸의 카드를 순서 그대로 한 화로 보내기',onclick:()=>shelfSendMenu(b,sh)},'화로 보내기 ▾');return b})():null;
-    const head=h('div',{class:'tlhead'},h('b',{class:'frno'},'보관'),h('input',{value:sh.name,placeholder:'칸 이름',oninput:e=>edit(()=>sh.name=e.target.value)}),h('small',{class:'epcnt'},cntLabel(cards.map(c=>c.id),cards.length)),send);
+    const head=h('div',{class:'tlhead'},h('input',{value:sh.name,placeholder:'칸 이름',oninput:e=>edit(()=>sh.name=e.target.value)}),h('small',{class:'epcnt'},cntLabel(cards.map(c=>c.id),cards.length)),send);
     const sec=h('section',{class:'frch shelf','data-sh':sh.id},head,body);      // .shelf: 빈칸에 놓을 때 보관 칸으로 들어가게 (dragDrop.js)
     bindColDrop(sec,body,(id,nb)=>shelfPlace(id,sh.id,nb));sheet.append(sec)});
   sheet.append(h('button',{class:'fradd',onclick:newShelf},'＋ 보관 칸'));
 }
 
 /* ---------- 구상 보드 머리: 인물 소개 한 줄 (시트는 필요할 때만 펼침) ---------- */
-function frProfile(c,cntEl,key){      // 왼쪽은 누구인지(이름 · 역할), 오른쪽은 조작(보기 · 시트), 아래에 소개 · 목표 한 줄씩. 이름을 누르면 접히고 펴짐 (UIP.hdf 로 기억)
+function frProfile(c,cntEl,key){      // 왼쪽은 누구인지(이름 · 역할), 옆에 장수, 아래에 소개 · 목표 한 줄씩. 이름을 누르면 접히고 펴짐 (UIP.hdf 로 기억)
   const open=!UIP.cl.sheet,goal=(c.longGoal||'').trim(),sum=(c.summary||'').trim(),isSet=c.kind==='setting',fd=!!UIP.hdf,m=useMode();
   const fold=()=>{UIP.hdf=!fd;saveUIP();const auto=FITAUTO&&FITAUTO.key===key&&viewSig(getView(key))===FITAUTO.sig;renderMid();document.querySelector('.frname')?.focus({preventScroll:true});if(auto)requestAnimationFrame(()=>fitView(key))};      // 저절로 맞춘 모습이었으면 바뀐 높이에 다시 맞춤
-  const name=h('button',{class:'frname','aria-expanded':fd?'false':'true',title:fd?'눌러서 머리말 펴기 — 소개 · 목표 · 안 쓴/쓴 고르기 · 인물 시트':'눌러서 머리말 접기 — 이름만 남기고 보드를 넓게',onclick:fold},
-    h('b',{},c.name||'(이름 없음)'),fd&&m!=='unused'?h('small',{},m==='used'?'쓴 카드':'전체'):null,icon(fd?'chevD':'chevU'));
-  if(fd)return h('div',{class:'bhead frprof frfold'},h('div',{class:'frnm'},name));
-  const line=(lb,t)=>h('button',{class:'frln',title:t+'\n눌러서 시트에서 고치기',onclick:()=>slidePanel('sheet',false)},h('span',{class:'frlk'},lb),h('span',{class:'frlv'},t));
+  const name=h('button',{class:'frname','aria-expanded':fd?'false':'true',title:(cntEl&&cntEl.textContent?cntEl.textContent+' · ':'')+(fd?'눌러서 소개 펴기':'눌러서 이름만 남기기'),onclick:fold},
+    h('b',{},c.name||'(이름 없음)'),fd&&m!=='unused'?h('small',{},m==='used'?'쓴 카드':'전체'):null);
+  if(fd)return h('div',{class:'bhead frprof frfold'},h('div',{class:'frnm'},sheetIb(c),name));
+  const line=(lb,t)=>h('button',{class:'frln',title:t+'\n눌러서 시트에서 고치기',onclick:()=>slidePanel('sheet',false)},lb?h('span',{class:'frlk'},lb):null,h('span',{class:'frlv'},t));
+  const lines=open?[]:[sum?line('',sum):null,!isSet&&goal?line('목표',goal):null].filter(Boolean);
   return h('div',{class:'bhead frprof'},
-    h('div',{class:'frnm'},name,c.role?h('small',{class:'frrole'},c.role):null,h('span',{class:'sp'}),cntEl,
-      h('button',{class:'quiet frsht','aria-expanded':open?'true':'false',title:open?'인물 시트 접기':'인물 시트 펼치기 — 별칭 · 소개 · 목표 · 칸 묶음',onclick:()=>toggleCl('sheet')},icon('person'),h('span',{},open?'시트 접기':'시트 펼치기'))),
-    open||(isSet&&!sum)?null:h('div',{class:'frsum'},sum?line('소개',sum):null,
-      isSet?null:goal?line('목표',goal):h('button',{class:'frln fradd1',onclick:()=>slidePanel('sheet',false)},icon('plus'),'목표 적기')));
+    h('div',{class:'frnm'},sheetIb(c),name,c.role?h('small',{class:'frrole'},c.role):null),
+    lines.length?h('div',{class:'frsum'},...lines):null);
 }
 
 /* ---------- 집중: 원고에서 문단을 두 번 누르면 그 카드 한 장만 크게 ---------- */
@@ -274,7 +301,6 @@ function frAutoLeft(){      // 직접 접거나 편 적이 없으면: 좁은 창
    오른쪽 목록의 작은 아이콘도 같은 모양 (frIcon) */
 const frDefPx=()=>{const v=S.settings.defPx;return v===undefined||v===null?8:+v};      // 0 이면 끔 · 간단하게에서도 그대로 (줄였을 때 보드를 읽게 해 주는 기능이라 끄지 않음, 설정 줄만 숨김)
 const frBars=t=>Math.max(2,Math.min(4,Math.ceil(String(t||'').replace(/\s+/g,'').length/22)));
-const frRot=id=>{let x=0;for(const ch of String(id))x=(x*31+ch.charCodeAt(0))>>>0;return [-6,4,-2,7,-4,3][x%6]};
 function frDefLayer(card){      // 보드 포스트잇 안에 넣어 두는 모양 층 (작게 보기에서만 보임)
   return h('div',{class:'kdf','aria-hidden':'true'},...Array.from({length:frBars(card.text)},()=>h('i')),
     h('span',{class:'dd'},...eff(card).map(charById).filter(Boolean).map(c=>h('b',{style:`--c:${c.color}`}))),
@@ -311,7 +337,8 @@ function frOpen(id,prefer){
   const ta=h('textarea',{class:'frpt',spellcheck:false,placeholder:'쓰고 싶은 장면 · 대사','aria-label':'포스트잇 글',oninput:e=>{edit(()=>{card.text=e.target.value;stamp(card)});fitOne(e.target)}},card.text||'');
   const head=h('div',{class:'frph'}),foot=h('div',{class:'frpf'});
   const el=h('div',{class:'frpk open',role:'dialog','aria-label':'포스트잇'},head,ta,foot,
-    h('div',{class:'frpn'},h('span',{},'Esc로 닫기'),UI.mode==='story'&&frDefOn()?h('span',{},'두 번 누르면 확대'):h('span')));
+    UI.mode==='story'&&frDefOn()?h('div',{class:'frpn'},'두 번 누르면 확대'):null);
+  el.classList.toggle('flat',UI.mode!=='story');      // 포스트잇 모양은 구상 보드에서만
   el.style.setProperty('--bg',cardColor(card));
   FRFL={id,el,head,foot,prefer};frFloatFill();
   el.addEventListener('dblclick',e=>{if(e.target===ta)return;const c=cardById(id);if(c&&UI.mode==='story')frZoomTo(c)});
@@ -346,7 +373,7 @@ function frZoomTo(card){      // 두 번 누르면: 그 포스트잇이 화면 �
 const frIcons=()=>UIP.pico===true;      // 기본은 글이 보이는 목록 (한눈에 무슨 카드인지) · 작은 아이콘은 고른 사람만
 function frIcon(card){
   const used=episodeOf(card.id),dd=graveLeft(card);
-  const el=h('div',{class:'frico'+(used?' used':'')+(dd?' wilt':'')+(card.discarded?' gone':''),'data-id':card.id,'data-dd':dd?'D-'+dd:'',draggable:true,tabindex:0,style:`--kc0:${cardColor(card)};--r:${frRot(card.id)}deg`,'aria-label':(card.text||'빈 포스트잇').slice(0,60)+(used?` · ${used.i+1}화 사용`:''),title:used?`${used.i+1}화 사용`:dd?`${dd}일 뒤 무덤으로 — 화나 보관 칸에 넣거나 별을 붙이면 안 가요`:card.discarded?'무덤 — 눌러서 되살리기':''},
+  const el=h('div',{class:'frico'+(used?' used':'')+(dd?' wilt':'')+(card.discarded?' gone':''),'data-id':card.id,'data-dd':dd?'D-'+dd:'',draggable:true,tabindex:0,style:`--kc0:${cardColor(card)}`,'aria-label':(card.text||'빈 포스트잇').slice(0,60)+(used?` · ${used.i+1}화 사용`:''),title:used?`${used.i+1}화 사용`:dd?`${dd}일 뒤 무덤으로 — 화나 보관 칸에 넣거나 별을 붙이면 안 가요`:card.discarded?'무덤 — 눌러서 되살리기':''},
     ...Array.from({length:Math.min(3,frBars(card.text))},()=>h('i')),
     h('span',{class:'dd'},...eff(card).map(charById).filter(Boolean).slice(0,4).map(c=>h('b',{style:`--c:${c.color}`}))),
     nearOf(card)?h('em',{class:'frnear',title:`✎ ${nearOf(card)}화쯤`},'✎'):null);      // 연필 자리 (오른쪽 아래 · 오른쪽 위는 D-n 자리)
@@ -354,8 +381,8 @@ function frIcon(card){
   el.addEventListener('mouseleave',frPeekHide);
   el.addEventListener('click',()=>{selectCard(card.id);frPeekHide();if(!panToBoardCard(card.id))frOpen(card.id,'left')});      // 보드에 있는 카드면 보드에서 보여 줌 (따로 띄우지 않음)
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();frOpen(card.id,'left')}});
-  el.addEventListener('contextmenu',e=>{e.preventDefault();const a=h('div',{style:`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`});document.body.append(a);msMenu(a,MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id]);a.remove()});
-  el.addEventListener('dragstart',e=>{frPeekHide();if(tlWikiStop(e,card))return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';
+  el.addEventListener('contextmenu',e=>{e.preventDefault();msMenuAt(e.clientX,e.clientY,MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id])});
+  el.addEventListener('dragstart',e=>{frPeekHide();DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';
     const g=h('div',{class:'frdragimg',style:`background:${cardColor(card)}`},(card.text||'').slice(0,160));document.body.append(g);e.dataTransfer.setDragImage(g,40,24);setTimeout(()=>g.remove(),0);      // 끌면 원래 크기 포스트잇이 따라옴
     setTimeout(()=>el.classList.add('dragging'))});
   el.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.dragging,.drop-before,.drop-after,.over').forEach(x=>x.classList.remove('dragging','drop-before','drop-after','over'))});

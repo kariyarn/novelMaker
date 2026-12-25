@@ -13,11 +13,6 @@ function kindFilterItems(){
       const c2=kindsOn(),s2=new Set(c2.length?c2:S.kinds.map(x=>x.id));if(s2.has(k.id))s2.delete(k.id);else s2.add(k.id);setKindFilter([...s2])}})),
       'sep',{label:'모두 보기',on:!cur.length,fn:()=>setKindFilter([])}];
 }
-function kindFilterBtn(){      // 거르는 중일 때만 보임 (고르기는 ⋯ 안에서)
-  const on=kindsOn();if(!on.length)return null;
-  const b=h('button',{class:'menubtn on','data-pop':'1',title:'이 분류만 보는 중 — 눌러서 바꾸기',onclick:()=>popMenu(b,kindFilterItems)},`분류 ${on.length}/${S.kinds.length}`,icon('chevD'));
-  return b;
-}
 /* 보드마다 새 카드 기본 분류: 인물 · 설정 · 미분류 보드에서 더블클릭 · ⌘N · 집중 모드로 만들 때 (설정 → 글쓰기 · 이 작품에만) */
 const NEWKIND_DEF={char:'scene',setting:'memo',none:'memo'};
 const placeOf=key=>{const e=charById(key);return e?(e.kind==='setting'?'setting':'char'):'none'};

@@ -10,17 +10,16 @@ function sheetProps(head,c){      // 색 · 폴더 · 아이콘은 이름 옆 �
 function renderSheet0(){
   const p=$('sheet');p.innerHTML='';
   const c=charById(UI.sel),isSet=!!c&&c.kind==='setting';
-  p.classList.toggle('cl',!!UIP.cl.sheet&&UI.peek!=='sheet');
-  if(UIP.cl.sheet&&UI.peek!=='sheet'&&UI.mode==='story'&&(c||UI.sel!=='work'))return;      // 새단장: 보드 머리말의 '시트 펼치기'와 같은 일이라 접힌 시트 아이콘은 두지 않음 · 미분류 · 무덤 보드에는 펼칠 시트가 없음
-  if(UIP.cl.sheet&&UI.peek!=='sheet'){p.append(h('button',{class:'ctab ctab-s'+(UIP.cl.left?' low':''),onmouseenter:()=>peekSoon('sheet'),onfocus:()=>startPeek('sheet',true),title:(isSet?'설정 노트':'인물 시트')+' 펴기',onclick:()=>toggleCl('sheet')},icon('people')));return}
+  p.classList.toggle('cl',sheetHid());
+  if(sheetHid())return;      // 여닫기는 맨 위 줄의 아이콘 (views/tools.js)
   const allKeys=c&&!isSet?[...new Set(c.fields.map(f=>f.group)),'__goal'].map(g=>c.id+':'+g):[];
   const isCl=k=>UIP.gc[k]!==false;
   const allClosed=allKeys.length&&allKeys.every(isCl);
-  p.append(h('div',{class:'phead'},h('span',{class:'sp'}),
-    allKeys.length?h('button',{class:'quiet',style:'padding:0 8px;font-size:.84em',title:'목표 · 칸 묶음을 모두 접거나 펴요',onclick:()=>{allKeys.forEach(k=>{UIP.gc[k]=!allClosed});saveUIP();renderSheet();fitAll($('sheet'))}},allClosed?'모두 펴기':'모두 접기'):null,
-    ptog('sheet')));
+  p.append(h('div',{class:'phead'},h('b',{},isSet?'설정 노트':UI.sel==='work'?'작품 노트':'인물 시트'),h('span',{class:'sp'}),
+    allKeys.length?ib(allClosed?'spread2':'fold2',allClosed?'모두 펴기':'모두 접기',{desc:'목표 · 칸 묶음',fn:()=>{allKeys.forEach(k=>{UIP.gc[k]=!allClosed});saveUIP();renderSheet();fitAll($('sheet'))}}):null,drawerOn()?sheetIb(c):null
+    ));
   if(UI.sel==='work'&&S.work)return renderWorkSheet(p,S.work);
-  if(!c){p.append(h('div',{class:'empty'},UI.sel==='none'?'미분류 보드예요. 왼쪽에서 인물을 고르면 시트가 열려요.':UI.sel==='grave'?'무덤이에요. 화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 모여요.':'아직 인물이 없어요.',h('br'),h('button',{class:'on',style:'margin-top:12px',onclick:()=>addEntity('char')},'＋ 인물 만들기')));return}
+  if(!c)return;
   if(isSet)return renderSettingSheet(p,c);
   const head=h('div',{class:'shead'},
     h('input',{class:'nm',value:c.name,placeholder:'이름',maxlength:NAME_MAX,title:c.name,onchange:e=>{

@@ -19,7 +19,7 @@ function goalSection(c){
     h('button',{class:'quiet gback',title:'다시 진행 중으로',onclick:()=>act(()=>{g.state='active';delete g.at})},'되돌리기'),
     h('button',{class:'x gx',title:'삭제',onclick:()=>act(()=>{c.goals=c.goals.filter(x=>x!==g)})},'✕'));
   const gk=c.id+':__goal',gopen=UIP.gc[gk]===false;      // 처음에는 접혀 있음
-  const gh=h('div',{class:'gh sfold2',title:gopen?'접기':'펴기',onclick:()=>{UIP.gc[gk]=gopen;saveUIP();renderSheet();fitAll($('sheet'))}},icon(gopen?'chevD':'chevR'),h('span',{},'목표'),h('small',{},(c.longGoal?1:0)+live.length));
+  const gh=h('div',{class:'gh sfold2',title:gopen?'접기':'펴기',onclick:()=>{UIP.gc[gk]=gopen;saveUIP();renderSheet();fitAll($('sheet'))}},icon(gopen?'chevD':'chevR'),h('span',{},'목표'),h('small',{},(c.longGoal?1:0)+live.length||''));
   if(!gopen)return h('div',{class:'goalsec'},gh);
   return h('div',{class:'goalsec'},
     gh,

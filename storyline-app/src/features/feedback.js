@@ -114,7 +114,7 @@ function fbWriteTab(){
       fbCanShot()?h('button',{class:'quiet',onclick:async()=>{if(FB_BUSY)return;FB_BUSY=true;try{const p=await fbShot();if(p)await fbAddPic(p)}finally{FB_BUSY=false}}},'지금 화면 찍기'):null,
       h('button',{class:'quiet',onclick:()=>file.click()},'이미지 고르기'),file,
       h('span',{class:'muted fbhint'},PHONE?'':'캡처한 이미지는 ⌘V 로 붙여넣기'),h('span',{class:'sp'}),h('button',{class:'on fbsave',title:'담기 (⌘Enter)',onclick:fbSave},'담기')),
-    h('div',{class:'fblh'},seg([['open',`남은 것 ${n}`],['done',`끝난 것 ${all.length-n}`]],FB_SHOW,v=>{FB_SHOW=v;fbDraw()})),
+    h('div',{class:'fblh'},seg([['open','남은 것'+(n?' '+n:'')],['done','끝난 것'+(all.length-n?' '+(all.length-n):'')]],FB_SHOW,v=>{FB_SHOW=v;fbDraw()})),
     L.length?h('div',{class:'fblist'},...L.map(r=>h('div',{class:'fbit'},
       r.text?h('p',{class:'fbt'},r.text):null,
       (r.images||[]).length?h('div',{class:'fbpics'},...r.images.map(i=>{const o=fbGet('i-'+i);return o&&o.data?fbThumb(o.data):h('span',{class:'muted'},'이미지 받는 중')})):null,

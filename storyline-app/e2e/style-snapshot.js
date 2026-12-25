@@ -36,18 +36,18 @@ async function fixedHome(){
   await app.context().addInitScript(()=>{let s=1;Math.random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646}});
   await win.reload();await win.waitForFunction(()=>typeof S==='object'&&S&&document.querySelector('#top button'));
   const settle=async()=>{await win.waitForTimeout(700);await win.evaluate(()=>document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}}));await win.waitForTimeout(100)};
-  const tab=async t=>{await win.locator('#top .tabs button',{hasText:t}).first().click();await settle()};
+  const tab=async t=>{await win.locator('#top .itabs button',{hasText:t}).first().click();await settle()};
   const esc=async()=>{await win.keyboard.press('Escape');await win.keyboard.press('Escape');await settle()};
   const states=[
     ['전체',()=>tab('전체')],
     ['구상',()=>tab('구상')],
-    ['구상-시트',async()=>{const b=win.getByRole('button',{name:/시트 펼치기/});if(await b.count())await b.first().click();await settle()}],
+    ['구상-시트',async()=>{const b=win.getByRole('button',{name:/인물 시트/});if(await b.count())await b.first().click();await settle()}],
     ['타임라인',()=>tab('타임라인')],
     ['타임라인-한줄',async()=>{await win.evaluate(()=>{UIP.tlView='line';typeof renderAll==='function'&&renderAll()});await settle()}],
     ['관계망',async()=>{await tab('관계망');await win.waitForTimeout(2500)}],
     ['위키',()=>tab('위키')],
     ['위키-행',async()=>{const r=win.locator('#mid .wkrow').first();if(await r.count()){await r.click();await settle();const r2=win.locator('#mid .wkrow').nth(1);if(await r2.count()){await r2.click();await settle()}}}],
-    ['메뉴',async()=>{await tab('구상');await win.locator('#top button[title="메뉴"]').click();await settle()}],
+    ['메뉴',async()=>{await tab('구상');await win.locator('#top .tb-menu').click();await settle()}],
     ['설정',async()=>{await esc();await win.keyboard.press('Control+,');await settle()}],
     ['설정-탭들',async()=>{const tabs=win.locator('#modal .seg button, #modal .tabs button');const n=await tabs.count();if(n>1){await tabs.nth(1).click();await settle()}}],
     ['검색',async()=>{await esc();await win.keyboard.press('Control+F');await settle()}],
