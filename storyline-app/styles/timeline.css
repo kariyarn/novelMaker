@@ -56,22 +56,20 @@
 .tsw.sel i{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
 .tsw.sel span{color:var(--ink);font-weight:600}
 .tdots:has(.tsw){gap:0}
-.epset{display:flex;align-items:center;gap:8px;padding:0 24px 8px;flex-wrap:wrap;row-gap:4px}
-.epset .muted,.epset .quiet{white-space:nowrap}
-.epset .quiet{display:inline-flex;align-items:center;gap:4px;padding:0 8px;font-size:var(--td-xs)}
-.epset select{font-size:var(--td-xs);padding:2px 8px}
-.ep{display:flex;align-items:center;gap:8px;margin:1px 14px;padding:6px 10px;border-radius:9px;cursor:pointer}
+.ep{display:flex;align-items:center;gap:8px;margin:0 14px;padding:0 10px;height:28px;border-radius:var(--td-rs);cursor:pointer}
 .ep:hover{background:var(--fill)}
 .epkids{margin:0 0 4px}
-.epkids .ep{padding-left:26px}
+.epkids .ep{padding-left:22px}
 .ep.act{background:var(--n-on);color:var(--ink);font-weight:600}
-.ep.all{margin-top:2px}
-.ep .eno{font-variant-numeric:tabular-nums;font-weight:600;min-width:2.5em}
+.ep.all{margin-bottom:6px}
+.ep.all .en{color:inherit;font-weight:600}
+.ep .eno{font-variant-numeric:tabular-nums;color:var(--sub);font-size:var(--td-xs)}
+.ep:not(.empty) .eno{color:var(--ink);font-weight:600}
 .ep .en{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:var(--td-sm)}
 .ep.act .en{color:inherit}
 .ep small,.epg small{color:var(--sub);font-weight:400}
 .ep.over{box-shadow:inset 0 0 0 1.5px var(--acc);background:var(--acc-soft)}
-.epg{display:flex;align-items:center;gap:6px;position:relative;margin:12px 14px 1px;padding:5px 10px;border-radius:9px;cursor:pointer;color:var(--sub);font-size:var(--td-xs);user-select:none}
+.epg{display:flex;align-items:center;gap:6px;position:relative;margin:4px 14px 0;padding:0 10px;height:28px;border-radius:var(--td-rs);font-variant-numeric:tabular-nums;cursor:pointer;color:var(--sub);font-size:var(--td-xs);user-select:none}
 .epg:hover{background:var(--fill)}
 .epg.act{color:var(--ink);background:var(--n-on)}
 .epg .car{position:absolute;left:-7px;width:16px;text-align:center;cursor:pointer;border-radius:5px}
@@ -141,9 +139,6 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 
 /* 카드: 분류 칸 · 별(0개) · 핀 · ✕ · 끌기 손잡이 · “+ 인물”은 마우스를 올렸을 때만 */
 .kcard:is(.pool,.tl) .khead>*,.kcard .kfoot .kadd{transition:opacity .15s}
-.kcard:is(.pool,.tl):not(:hover):not(.editing):not(.selc) .khead .kpill{background:transparent}
-.kcard:is(.pool,.tl):not(:hover):not(.editing):not(.selc) .khead .kpill select{color:var(--sub);font-weight:500}
-#app.m-story:has(#sheet.cl) #mid>.tlhint{padding-left:58px}
 .glab,.psum{font-size:var(--t-small)}
 .mbar>b,.sl{font-size:var(--t-title)}
 .kcard.tl:hover{box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 24px -8px rgba(0,0,0,.18)}
@@ -161,7 +156,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .ep.empty .eno{font-weight:500}
 .ep small{font-size:var(--td-xs)}
 .frico.wilt{filter:saturate(.45);opacity:.6}
-.frico[data-dd]:not([data-dd=""])::after{content:attr(data-dd);position:absolute;right:-6px;top:-7px;font:600 var(--td-2xs)/14px inherit;padding:0 4px;border-radius:99px;background:var(--panel);color:var(--sub);box-shadow:0 0 0 1px var(--line);transform:rotate(calc(var(--r) * -1))}
+.frico[data-dd]:not([data-dd=""])::after{content:attr(data-dd);position:absolute;right:-6px;top:-7px;font:600 var(--td-2xs)/14px inherit;padding:0 4px;border-radius:99px;background:var(--panel);color:var(--sub);box-shadow:0 0 0 1px var(--line)}
 .frico.gone{filter:grayscale(.6);opacity:.7}
 .frico.wilt:is(:hover,:focus-visible),.frico.gone:is(:hover,:focus-visible){opacity:1;filter:none}
 
@@ -214,17 +209,17 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 
 /* 도구는 마우스를 올리거나 고를 때만, 카드 안쪽 오른쪽 위에 작게 (칸 밖으로 잘리지 않고 아래 줄의 ⑂ 표시도 가리지 않게) */
 .kcard.tl.fr .khead{
-  position:absolute;right:6px;top:-12px;z-index:5;padding:1px 3px 1px 6px;gap:4px;font-size:var(--td-2xs);flex-wrap:nowrap;background:var(--card);
+  position:absolute;right:8px;top:-15px;z-index:5;padding:1px 3px;gap:2px;font-size:var(--td-2xs);flex-wrap:nowrap;background:var(--panel);color:var(--ink);
   border-radius:8px;box-shadow:0 0 0 1px var(--line);opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap;max-width:none
 }
 .kcard.tl.fr:is(:hover,.selc,:focus-within) .khead{opacity:1;pointer-events:auto}
 .kcard.tl.fr .khead :is(.frbk,.frdc){color:var(--sub);padding:1px 6px;min-height:0;background:transparent;white-space:nowrap;flex:none}
+.kcard.tl.fr .khead :is(.frbk,.frdc) svg{width:14px;height:14px}
+/* 쓰는 카드가 있으면 도구 막대는 그 카드에만 */
+#mid:has(.kcard.tl.editing) .kcard.tl.fr:not(.editing) .khead{opacity:0;pointer-events:none}
 .kcard.tl.fr .khead .frbk:hover{color:var(--acc)}
 .kcard.tl.fr .khead .frdc:hover{color:var(--warn)}
-.tlcol .kcard.tl.fr .khead .frlb{display:none}      /* 칸반은 좁아서 ↩ 만 */
 
-/* 카드 도구 막대의 분류 이름이 잘리지 않게 */
-.kcard.tl.fr .khead .kpill select{padding-top:0;padding-bottom:0;max-width:9em}
 .kcard.tl.fr .khead .stars{letter-spacing:-1px}
 
 /* 아래 줄: 인물 첫 글자 동그라미 · 갈래 표시 */
@@ -272,15 +267,18 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 
 /* 작은 포스트잇 아이콘도 보드의 포스트잇처럼 테마 톤을 섞음 (어두운 테마에서 혼자 밝지 않게) */
 .frico{
-  position:relative;width:48px;height:48px;background:var(--bg);border-radius:2px 2px 10px 2px;transform:rotate(var(--r));
-  box-shadow:0 1px 0 rgba(120,95,0,.15),0 5px 8px -4px rgba(90,70,0,.35);padding:9px 8px;display:flex;flex-direction:column;gap:5px;cursor:grab;
-  transition:transform .15s;--bg:color-mix(in oklab,var(--kc0) var(--pm,100%),var(--pt,#fff))
+  position:relative;width:48px;height:48px;background:var(--bg);border-radius:6px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent);padding:9px 8px;display:flex;flex-direction:column;gap:5px;cursor:grab;
+  transition:transform .15s,background .15s;--bg:color-mix(in oklab,var(--kc0) var(--pm,100%),var(--pt,#fff))
 }
+/* 어두운 테마: 구상 보드의 카드와 같은 가라앉은 색 (분류만 알아볼 만큼) · 올리면 조금 밝게 */
+.dk .frico{--bg:color-mix(in oklab,oklch(from var(--kc0) .48 min(calc(c*.9),.07) h) 55%,var(--card))}
+.dk .frico:is(:hover,:focus-visible){--bg:color-mix(in oklab,oklch(from var(--kc0) .56 min(calc(c*.9),.08) h) 75%,var(--card))}
+.dk .frico i{background:rgba(255,255,255,.3)}
 .frico i{display:block;height:2.5px;border-radius:2px;background:rgba(0,0,0,.28)}
 .frico i:last-of-type{width:60%}
 .frico .dd{position:absolute;left:7px;bottom:6px;display:flex;gap:2px}
 .frico .dd b{width:5px;height:5px;border-radius:50%;background:var(--c)}
-.frico:is(:hover,:focus-visible){transform:rotate(0) scale(1.12);z-index:2}
+.frico:is(:hover,:focus-visible){transform:scale(1.12);z-index:2}
 .frico:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .frico.used{opacity:.45}
 .frico.dragging{opacity:.3}
@@ -290,7 +288,6 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .frnm>*{flex:none}
 .bhead .frnm b{font:700 var(--td-lg)/1.4 var(--fr-story);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .frnm small{color:var(--sub);white-space:nowrap;font-size:var(--td-sm)}
-.frnm .sp{flex:1}
 .frname{display:inline-flex;align-items:center;gap:6px;height:32px;min-height:0;min-width:4em;max-width:100%;padding:0 8px;margin-left:-8px;background:transparent;color:var(--ink);border-radius:var(--td-rm)}
 .frnm>.frname{flex:0 1 auto}
 .frname:hover{background:var(--n-hov)}
@@ -302,8 +299,6 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .frln:hover{background:var(--n-hov)}
 .frlk{flex:none;width:38px;font-size:var(--td-xs);font-weight:500;color:var(--sub)}
 .frlv{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fradd1{gap:5px;color:var(--sub);font-size:var(--td-sm)}
-.fradd1 .ic svg{width:13px;height:13px}
 .frsend{font-size:var(--td-xs);color:var(--acc)}
 
 /* 장면 나누기 */
@@ -335,7 +330,9 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .swhere.no{color:var(--sub)}
 
 /* 설정 화면 색: 자동을 라이트 줄 앞에 */
-.tlab.tlab2{margin-left:14px}
+.tdots:has(.tdl){flex-wrap:nowrap;align-items:flex-start}
+.tdots>.tlab{line-height:36px}
+.tdl{display:flex;flex-wrap:wrap;min-width:0}
 
 /* 빈 화의 '제목' 안내는 진짜 제목과 헷갈리지 않게 흐리고 가늘게 */
 .tlhead input::placeholder{opacity:.45;font-weight:400}
@@ -348,7 +345,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .tsdtip{position:absolute;top:34px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);font-size:var(--td-xs);font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
 
 /* 누르는 곳(탭 · 칩 · 목록 · 표 머리)을 끌 때 화면 글자가 파랗게 칠해지지 않게 (입력칸 · 쓰는 글은 그대로 고를 수 있음) */
-#pool :is(.phead,.ptabrow,.pkchips,.pdiv),#left,.mx,.mxbar,.bhead{user-select:none;-webkit-user-select:none}
+#pool :is(.phead,.pkchips,.pdiv),#left,.mx,.mxbar,.bhead{user-select:none;-webkit-user-select:none}
 
 /* 시트 칸: 검색에서 고르면 반짝 */
 .frow.flash{animation:cflash 1.7s ease-out;border-radius:8px}
@@ -363,3 +360,17 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 @keyframes frstk{0%{transform:translate(10px,10px) rotate(2deg)}60%{transform:translate(-2px,-2px)}100%{transform:none}}
 @keyframes frout{0%,40%{opacity:1;transform:none}100%{opacity:0;transform:scale(.86) rotate(-3deg)}}
 @keyframes frin{from{opacity:0}to{opacity:1}}
+
+/* 카드 바로 넣기: 사이에 올리면 ＋ 줄 · 칸 끝에 옅은 빈자리 */
+.frplus{position:fixed;z-index:6;height:0;pointer-events:none}
+.frplus::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;border-radius:1px;background:var(--acc);opacity:.55}
+.frplus button{position:absolute;left:10px;top:-10px;display:grid;place-items:center;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;background:var(--acc);color:var(--panel);pointer-events:auto}
+.frplus svg{width:13px;height:13px}
+.frslot{display:grid;place-items:center;width:100%;height:36px;min-height:0;padding:0;border-radius:var(--td-rm);background:transparent;color:var(--sub);box-shadow:inset 0 0 0 1px var(--n-line);opacity:.45;transition:opacity .15s,background .15s}
+.frslot:is(:hover,:focus-visible){opacity:1;background:var(--n-hov)}
+.frslot svg{width:15px;height:15px}
+.kcard~.frslot{opacity:0}
+:is(.tlcol,.frch):hover .kcard~.frslot{opacity:.45}
+:is(.tlcol,.frch) .kcard~.frslot:is(:hover,:focus-visible){opacity:1}
+.tlcol .tlbody:has(.editing){padding-bottom:40vh}      /* 맨 끝 카드도 화면 가운데에서 쓰게 */
+.frpk.flat{background:var(--panel);color:var(--ink);border-radius:var(--td-rm)}

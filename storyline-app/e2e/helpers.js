@@ -17,6 +17,7 @@ async function launch(home,extraEnv={}){
   const env={...process.env,STORYLINE_DATA_DIR:path.join(home,'data'),STORYLINE_USER_DATA:path.join(home,'user'),...extraEnv};
   delete env.ELECTRON_RUN_AS_NODE;
   const args=EXE?[]:[APP];
+  if(process.platform==='darwin'&&!EXE)args.unshift('--use-mock-keychain');      // 맥에서 개발용 앱으로 시험할 때: 진짜 키체인을 물어보는 창이 떠서 설정 창에서 멈추지 않게
   if(process.platform==='linux')args.push('--no-sandbox');      // CI(리눅스)의 Chromium 프로세스 샌드박스 제한 피하기 (화면 sandbox 옵션과는 별개)
   const app=await _electron.launch({executablePath:EXE||electronPath,args,env,timeout:60000});
   const win=await app.firstWindow();

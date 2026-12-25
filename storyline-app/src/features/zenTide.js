@@ -14,7 +14,7 @@ function zTideCount(){const t0=new Date().setHours(0,0,0,0);return S.cards.filte
 function zTideSet(o){UIP.zenTide={...(UIP.zenTide||{}),...o};saveUIP();zenTideUpdate();const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.focus()}
 const zTideTitle=()=>zDiveKind()?'잠수 — 오늘 쓴 글자가 목표에 가까워질수록 블루홀 깊이 들어가요':'밀물 — 오늘 쓴 카드가 목표 장수에 가까워질수록 바닥에서 물이 차올라요';
 function zenTideBtn(){
-  const b=h('button',{class:'ztm ztb','data-pop':'1',title:zTideTitle(),onclick:()=>zenTideMenu(b)},h('span',{class:'zti'},zDiveKind()?'잠수':'밀물'),h('span',{class:'tv'}));
+  const b=ib('wave',zDiveKind()?'잠수':'밀물',{pop:true,cls:'ztm ztb',desc:zTideTitle().replace(/^.*? — /,''),fn:()=>zenTideMenu(b)});b.append(h('span',{class:'zti'},zDiveKind()?'잠수':'밀물'),h('span',{class:'tv'}));
   return b;
 }
 function zenTideMenu(btn){
@@ -37,7 +37,7 @@ function zenTideMenu(btn){
 /* 물 높이 · 버튼 숫자를 지금 셈에 맞춤. 카드를 쓰거나 지울 때마다 부름 (features/divider.js) */
 function zenTideUpdate(){
   if(!ZEN||ZEN.phone||!ZEN.el)return;const el=ZEN.el,on=zTideOn();
-  const bt0=el.querySelector('.ztb');if(bt0){bt0.title=zTideTitle();bt0.querySelector('.zti').textContent=zDiveKind()?'잠수':'밀물'}
+  const bt0=el.querySelector('.ztb');if(bt0){const n=zDiveKind()?'잠수':'밀물';bt0.dataset.tip=n;bt0.setAttribute('aria-label',n);bt0.dataset.td=zTideTitle().replace(/^.*? — /,'');bt0.querySelector('.zti').textContent=n}
   if(on&&zDiveKind()){const w0=el.querySelector('.ztide');if(w0)w0.remove();bt0&&bt0.classList.remove('over');return zenDiveUpdate()}
   zenDiveOff();
   const tv=el.querySelector('.ztb .tv'),n=on?zTideCount():0,g=zTideGoal();
@@ -77,6 +77,7 @@ function zDiveProg(){
 }
 /* 물빛 (테마 강조색): 수심(m) → 색. 얕으면 흰색을 섞어 밝게, 깊으면 어둡게. [수심, 흰색 섞기(+) · 어둡게(−)] */
 const ZDIVE_STOPS=[[0,.62],[12,.38],[40,.08],[90,-.45],[200,-.8],[320,-.93]];
+const ZDIVE_DARK=[[0,-.62],[12,-.68],[40,-.75],[90,-.83],[200,-.92],[320,-.96]];      // 어두운 테마: 물낯부터 짙은 물빛 (눈부시지 않게)
 function zDiveColor(m){
   const S0=ZD.stops;if(m<=0)return S0[0][1];
   for(let k=1;k<S0.length;k++){const [m1,c1]=S0[k];if(m<=m1){const [m0,c0]=S0[k-1],u=(m-m0)/(m1-m0);return c0.map((v,j)=>v+(c1[j]-v)*u)}}
@@ -91,7 +92,8 @@ function zenDiveUpdate(){
   if(!ZD){const cs=getComputedStyle(el),bgc=document.createElement('canvas').getContext('2d');
     const rgb=(v,d)=>{bgc.fillStyle=d;bgc.fillStyle=v||d;const f=bgc.fillStyle,m=f.match(/[\d.]+/g);return f[0]==='#'?[1,3,5].map(i=>parseInt(f.slice(i,i+2),16)):(m||[0,0,0]).slice(0,3).map(Number)};
     const acc=rgb(cs.getPropertyValue('--acc').trim(),'#2f5b86');
-    ZD={zen:ZEN,f:0,v:0,n,acc,stops:ZDIVE_STOPS.map(([m,k])=>[m,acc.map(v=>k>=0?v+(255-v)*k:v*(1+k))]),glow:acc.map(v=>Math.round(v+(255-v)*.6)).join(','),
+    const dark=(([r,g,b])=>.2126*r+.7152*g+.0722*b)(rgb(cs.getPropertyValue('--bg').trim(),'#fff'))<110;
+    ZD={zen:ZEN,f:0,v:0,n,acc,stops:(dark?ZDIVE_DARK:ZDIVE_STOPS).map(([m,k])=>[m,acc.map(v=>k>=0?v+(255-v)*k:v*(1+k))]),glow:acc.map(v=>Math.round(v+(255-v)*.6)).join(','),
       parts:[],bubbles:[],raf:0,ink:'',still:matchMedia('(prefers-reduced-motion: reduce)').matches}}
   const add=n-ZD.n;ZD.n=n;ZD.g=g;
   if(add>0&&!ZD.still)for(let k=0;k<Math.min(3,Math.ceil(add/3));k++)if(Math.random()<.6)ZD.bubbles.push({a:Math.random()*Math.PI*2,rf:.1+Math.random()*.6,z:null,r:.05+Math.random()*.1,ph:Math.random()*6,sp:1.6+Math.random()*1.2});

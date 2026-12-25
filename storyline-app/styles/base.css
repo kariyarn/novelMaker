@@ -3,6 +3,7 @@
 /* 포스트잇 색: 같은 색 기조에 테마 톤을 섞음 (--pm 원래 색 비율 · --pt 섞을 색) — 라이트는 은은한 틴트, 다크는 한 단계 가라앉힘 */
 [style*="--kc0"]{--kc:color-mix(in oklab,var(--kc0) var(--pm,100%),var(--pt,#fff))}
 /* 어두운 테마의 보드 카드: 밝은 종이 대신 어두운 카드에 분류 색만 옅게 · 글은 밝게 */
+.dk{--shp:color-mix(in srgb,var(--ink) 22%,var(--card));--mk:color-mix(in oklab,#d9b84a 34%,var(--card));--mki:var(--ink)}
 .dk .kcard.board{--kc:color-mix(in oklab,var(--kc0) 14%,var(--card));--ci:var(--ink);--cs:color-mix(in srgb,var(--ink) 74%,transparent);--cw:color-mix(in srgb,var(--ink) 7%,var(--card));--cx:color-mix(in srgb,var(--ink) 45%,transparent);--cstr:rgba(255,255,255,.05)}
 @supports (color:oklch(from red l c h)){.dk .kcard.board{--kc:color-mix(in oklab,oklch(from var(--kc0) .48 min(calc(c*.9),.07) h) 55%,var(--card))}}
 .dk :is(.kcard.board .kstar,.ust){color:var(--n-star)}
@@ -78,7 +79,7 @@ button.quiet:hover{background:var(--n-hov)}
 .shelf{width:min(760px,100%);background:var(--panel);border-radius:16px;box-shadow:var(--shadow);border:.5px solid var(--line);padding:6px 14px 12px;flex:none}
 .shcopy{opacity:.6}
 .shelf:hover .shcopy{opacity:.9}
-.shbody{overflow:visible;padding:4px 0}
+.shbody{overflow:visible;padding:16px 0 4px}
 .shadd{width:min(760px,100%);flex:none}
 #msel{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;
@@ -113,12 +114,6 @@ button.on.danger{background:var(--warn)}
 body.full{min-width:0}
 .vsep{width:1px;height:18px;background:var(--line);margin:0 2px}
 .glab{font-weight:650;color:var(--sub);margin-right:2px;white-space:nowrap}
-.bfull{
-  position:absolute;top:7px;right:12px;z-index:7;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;
-  background:var(--blur);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow),0 0 0 .5px var(--line);color:var(--ink)
-}
-.bfull:hover{background:var(--panel);color:var(--acc)}
-.bfull .ic svg{width:17px;height:17px}
 kbd{font:inherit;opacity:.55;margin-left:7px;letter-spacing:0}
 .pi{display:flex;width:100%;align-items:center;gap:8px;text-align:left;background:transparent;border-radius:8px;padding:6px 10px}
 .pi:hover{background:var(--fill)}
@@ -127,6 +122,27 @@ kbd{font:inherit;opacity:.55;margin-left:7px;letter-spacing:0}
 .pi.on .ck{color:var(--acc)}
 .pi .ck{width:1em;color:var(--acc);font-weight:700}
 .pi .pl{flex:1}
+.pi[hidden],.ptitle[hidden]{display:none}
+/* 아이콘 메뉴: 하는 일은 아이콘 줄로, 이름은 올린 것 하나만 맨 아래에 */
+.pop.pan{min-width:0;padding:6px}
+.prow{display:flex;gap:2px}
+.prow+.prow{margin-top:2px}
+.pic{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:36px;padding:0;border-radius:var(--td-rm);background:transparent;color:var(--ink)}
+.pic:hover,.pic:focus-visible{background:var(--n-on)}
+.pic.on{color:var(--acc)}
+.pic.end{margin-left:auto;color:var(--sub)}
+.pic.end:hover{color:var(--warn)}
+.pic .ic svg{width:18px;height:18px}
+.pic>span:not(.ic){position:absolute;inset:0;opacity:0;overflow:hidden}
+.pcap{display:flex;align-items:center;gap:10px;width:0;min-width:100%;height:26px;box-sizing:border-box;padding:0 8px;margin-top:4px;color:var(--sub);font-size:var(--td-xs)}
+.pcap span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 고르기 상자 */
+.selb{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;padding:0 6px 0 9px;background:var(--fill);color:var(--ink);font-weight:500;text-align:left}
+.selb .selt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selb .ic{flex:none;color:var(--sub)}
+.selb .ic svg{width:13px;height:13px}
+.selb:is(.seg2,.kadd){background:transparent}
+.selb.kadd .ic{display:none}
 .psw{width:15px;height:15px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .ptitle{color:var(--sub);padding:7px 10px 2px;letter-spacing:.04em}
 .psep{height:.5px;background:var(--line);margin:5px 6px}
@@ -173,7 +189,6 @@ body.locked .pop{z-index:100001}
 .fsg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;height:auto;padding:10px 0;border-radius:0;background:transparent;border-top:1px solid var(--line);text-align:left}
 .fsg button:is(:hover,:focus-visible){background:transparent;border-top-color:var(--ink)}
 .fsg small{color:var(--sub);white-space:normal}
-.first .row .quiet{padding-left:0}
 .ic{display:inline-flex;align-items:center;justify-content:center;line-height:0}
 .ic svg{width:var(--ic);height:var(--ic)}
 button.hasic{display:inline-flex;align-items:center;justify-content:center}
@@ -256,9 +271,6 @@ select.seg2:hover,select.seg2:focus{background-color:var(--n-hov)}
 /* 글자 옆 선 아이콘 · 흐린 글자 버튼 */
 .ic.em{display:inline-flex;width:1.05em;height:1.05em;margin-right:6px;vertical-align:-.17em;color:var(--sub)}
 .ic.em svg{width:100%;height:100%}
-.menubtn{color:var(--ink);padding:4px 8px;border-radius:6px}
-.menubtn:hover{background:var(--n-on)}
-.menubtn.on{background:var(--n-on);color:var(--ink)}
 .shelf.folded{padding-bottom:6px}
 .shelf.folded .shbody{display:none}
 .shhint{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--sub);text-align:center;padding:16px 8px;line-height:1.6}
@@ -270,8 +282,6 @@ select.seg2:hover,select.seg2:focus{background-color:var(--n-hov)}
 button.quiet[style*="--warn"]{color:color-mix(in srgb,var(--warn) 78%,var(--ink))!important}
 
 /* 빈 인물 · 설정 판: 머리줄의 ＋ 아이콘은 마우스를 올려야 보여서, 안내 글 안에 바로 누르는 버튼 */
-.fhint .fadd{font-family:inherit;font-style:inherit;line-height:inherit;color:var(--acc);background:none;border:0;padding:1px 4px;margin:0;border-radius:5px;cursor:pointer;font-weight:600}
-.fhint .fadd:hover{background:var(--fill);text-decoration:underline}
 .gchk{display:inline-flex;align-items:center;gap:5px;font-size:var(--td-xs);color:var(--sub);white-space:nowrap;cursor:pointer}
 .gchk input{margin:0}
 
@@ -331,7 +341,7 @@ body.drawer{min-width:0}
 .sfwho{font-size:var(--td-xs);max-width:12em}
 .socc{flex:none;display:inline-flex;align-items:center;gap:2px;align-self:center}
 .socc button{font:inherit;font-size:var(--td-2xs);min-width:20px;min-height:0;padding:1px 5px;border-radius:5px;background:var(--fill);border:0;color:var(--ink);cursor:pointer}
-.socc button:hover{background:var(--acc);color:#fff}
+.socc button:hover{background:var(--acc);color:var(--onacc,#fff)}
 .socc small{font-size:var(--td-2xs);color:var(--sub)}
 
 /* 동기화 충돌: 두 글에서 다른 곳 */

@@ -9,7 +9,6 @@ function addEpisode(){      // 화 추가: 보고 있던 자리를 지키고, �
 
 const keepSep=(box,id)=>!!(box&&box.cardIds.includes(id)&&(box.seps||[]).includes(id));      // 같은 화 · 칸 안에서 자리만 옮기면 장면 구분은 카드를 따라감
 function placeCard(cardId,epId,beforeId){
-  if(!draftOnly([cardId]).length)return;
   {const c0=cardById(cardId);if(c0)ensureKindVisible(c0.kind)}
   if(!episodeOf(cardId))UI.landId=cardId;      // 새단장: 목록에서 처음 들어온 카드는 노란 종이가 하얀 카드로 바뀌며 자리를 잡음
   act(()=>{const ep=S.episodes.find(e=>e.id===epId),keep=keepSep(ep,cardId);detach([cardId]);
@@ -25,7 +24,6 @@ function tlRecount(opt){      // 글을 고치고 나왔을 때 화 · 보관 �
     document.querySelectorAll(`#mid [data-sh="${sh.id}"] .tlhead .epcnt`).forEach(x=>x.textContent=cntLabel(cs.map(c=>c.id),cs.length))}
 }
 function shelfPlace(cardId,shelfId,beforeId){      // 보관 칸에 넣기 (칸 안 순서도 지정)
-  if(!draftOnly([cardId]).length)return;
   act(()=>{const sh=S.shelves.find(x=>x.id===shelfId),keep=keepSep(sh,cardId);detach([cardId]);if(!sh)return;let i=beforeId?sh.cardIds.indexOf(beforeId):-1;if(i<0)i=sh.cardIds.length;sh.cardIds.splice(i,0,cardId);if(keep)sh.seps=[...(sh.seps||[]),cardId]});
 }
 let TLIO=null;
@@ -121,7 +119,7 @@ function renderShelf(m){
     const shEl=h('div',{class:'shelf'+(folded?' folded':''),'data-sh':sh.id},
       h('div',{class:'shhead'},
         cards.length?h('button',{class:'cbtn shfold',title:folded?'펴기':'접기',onclick:()=>{UIP.shf[sh.id]=!folded;saveUIP();renderMid()}},icon(folded?'chevR':'chevD')):null,
-        h('b',{class:'shno'},'보관'),h('input',{value:sh.name,placeholder:'칸 이름 (예: 25화쯤)',oninput:e=>edit(()=>sh.name=e.target.value)}),
+        h('input',{value:sh.name,placeholder:'칸 이름 (예: 25화쯤)',oninput:e=>edit(()=>sh.name=e.target.value)}),
         h('small',{class:'shcnt epcnt'},cntLabel(sh.cardIds,cards.length)),
         h('span',{class:'shselslot'}),
         send,
@@ -156,15 +154,13 @@ function mergeEpisode(a,b){      // b화를 a화 뒤에 이어 붙이고 b화는
 function epMenu(btn,idx){
   const E=S.episodes,ep=E[idx],n=ep.cardIds.filter(cardById).length;
   popMenu(btn,[{title:`${idx+1}화${ep.title?' · '+ep.title:''}`},
-    ...(n?[{label:`카드 ${n}장 모두 보내기…`,fn:()=>setTimeout(()=>msMenu(btn,ep.cardIds.filter(cardById)),0)},{label:'이 화 원고 .txt로 내보내기',fn:()=>exportManuscriptTxt(idx,idx+1)}]:[]),todoItem('ep',ep.id),
-    'sep',{title:'화 순서'},
-    ...(idx>0?[{label:`앞으로 한 칸 (${idx}화 자리)`,fn:()=>moveEpisode(idx,idx-1)}]:[]),
-    ...(idx<E.length-1?[{label:`뒤로 한 칸 (${idx+2}화 자리)`,fn:()=>moveEpisode(idx,idx+1)}]:[]),
-    {label:'몇 화 자리로…',fn:async()=>{const v=parseInt(await askText(`몇 화 자리로 옮길까요? (1~${E.length})`,String(idx+1)),10);if(v>=1)moveEpisode(idx,v-1)}},
-    'sep',{title:'합치기'},
-    ...(idx>0?[{label:`${idx}화 뒤에 이어 붙이기`,fn:()=>mergeEpisode(idx-1,idx)}]:[]),
-    ...(idx<E.length-1?[{label:`${idx+2}화를 이 화 뒤에 이어 붙이기`,fn:()=>mergeEpisode(idx,idx+1)}]:[]),
-    'sep',{label:'이 화 지우기',fn:()=>delEpisode(idx)}]);
+    n?{ic:'move',label:`카드 ${n}장 모두 보내기`,fn:()=>setTimeout(()=>msMenu(btn,ep.cardIds.filter(cardById)),0)}:null,n?{ic:'download',label:'이 화 원고 .txt로 내보내기',fn:()=>exportManuscriptTxt(idx,idx+1)}:null,todoItem('ep',ep.id),
+    'sep',idx>0?{ic:'goL',label:`앞으로 한 칸 (${idx}화 자리)`,fn:()=>moveEpisode(idx,idx-1)}:null,
+    idx<E.length-1?{ic:'goR',label:`뒤로 한 칸 (${idx+2}화 자리)`,fn:()=>moveEpisode(idx,idx+1)}:null,
+    {ic:'hash',label:'몇 화 자리로',fn:async()=>{const v=parseInt(await askText(`몇 화 자리로 옮길까요? (1~${E.length})`,String(idx+1)),10);if(v>=1)moveEpisode(idx,v-1)}},
+    idx>0?{ic:'joinL',label:`${idx}화 뒤에 이어 붙이기`,fn:()=>mergeEpisode(idx-1,idx)}:null,
+    idx<E.length-1?{ic:'joinR',label:`${idx+2}화를 이 화 뒤에 이어 붙이기`,fn:()=>mergeEpisode(idx,idx+1)}:null,
+    {ic:'trash',end:true,label:'이 화 지우기',fn:()=>delEpisode(idx)}]);
 }
 function delEpisode(idx){      // 묻지 않고 바로 지우고, 알림의 되돌리기로 살림 (카드는 오른쪽 목록으로)
   const ep=S.episodes[idx];if(!ep)return;const n=ep.cardIds.filter(cardById).length;
@@ -174,7 +170,6 @@ function delEpisode(idx){      // 묻지 않고 바로 지우고, 알림의 되�
 function renderTimeline(m){
   const E=S.episodes,[lo,hi]=tlRange(),sc=UI.tlScope;
   const noShelf=simpleOn()&&!shelfInUse(),mode=(simpleOn()&&UIP.tlMode==='matrix')||(noShelf&&UIP.tlMode==='shelf')?'kanban':(UIP.tlMode||'kanban');      // 간단하게: 등장표 없음 · 보관은 쓰고 있을 때만
-  const chip=(label,on,fn,col)=>h('span',{class:'chip'+(on?' on':''),onclick:fn},col&&!on?h('i',{style:`display:inline-block;width:7px;height:7px;border-radius:50%;background:${col};margin-right:5px`}):null,label);
   const tlRangeSel=()=>{      // 전체 / 묶음 / 한 화 범위를 드롭다운 하나로 (왼쪽 화 목록과 같은 동작)
     const gps=tlGroups(),useG=gps.length>1&&(UIP.gs===undefined?10:UIP.gs)>0;
     const opts=[['all',`전체 ${E.length}화`],...(useG?gps.map(([a,b],gi)=>['g'+gi,grpLab(a,b)]):[])];
@@ -183,19 +178,14 @@ function renderTimeline(m){
     const s=sel(opts,cur,v=>{if(v==='all')UI.tlScope=null;else if(v[0]==='g'){const gi=+v.slice(1);gps.forEach((_,k)=>{UIP.tg[k]=true});UIP.tg[gi]=false;UI.tlScope={g:gi}}saveUIP();renderAll()},'seg2');
     s.setAttribute('aria-label','보여 줄 화 범위');return s;
   };
-  const more=h('button',{class:'cbtn tlmore','data-pop':'1',title:'더 보기 — 분류 · 칸 폭 · 내보내기','aria-label':'더 보기',onclick:()=>popMenu(more,[
-    {label:'보이는 분류 고르기…',fn:()=>setTimeout(()=>popMenu(more,kindFilterItems),0)},
-    ...(mode==='kanban'?[{title:'칸 폭'},{node:h('div',{class:'frvrow'},h('input',{'aria-label':'칸 폭',type:'range',min:200,max:480,step:10,value:UIP.tlw||250,oninput:e=>{UIP.tlw=+e.target.value;applyLayout()},onchange:saveUIP}))}]:[]),
-    'sep',{label:'원고 내보내기…',fn:()=>showManuscriptExport()}])},icon('more'));
-  m.append(h('div',{class:'mbar'},...[
-    tabs([['kanban','칸반'],['line','한 줄'],simpleOn()?null:['matrix','등장표'],noShelf?null:['shelf','보관']].filter(Boolean),mode,k=>{UIP.tlMode=k;saveUIP();renderAll()}),
-    h('span',{class:'sp'}),
-    kindFilterBtn(),
-    ...(mode==='line'?frLineBar():[]),
-    ...(mode==='matrix'?[h('span',{class:'muted'},'표시'),seg([['c','인물만'],['cs','인물 + 설정']],UIP.mxSet?'cs':'c',k=>{UIP.mxSet=k==='cs';saveUIP();renderAll()})]:(()=>{const tc=UI.tlChar!=='all'&&charById(UI.tlChar);if(UI.tlChar!=='all'&&!tc)UI.tlChar='all';return tc?[chip('인물: '+tc.name+'  ✕',true,()=>{UI.tlChar='all';renderAll()},tc.color)]:[]})()),
-    tlRangeSel(),
-    more,
-    h('button',{class:'on',title:'새 화',onclick:()=>addEpisode()},icon('plus'),'화')].filter(Boolean)));
+  const wid=mode==='kanban'?ib('sliders','칸 폭',{pop:true,cls:'tlwid',fn:b=>popMenu(b,[{title:'칸 폭'},{node:h('div',{class:'frvrow'},h('input',{'aria-label':'칸 폭',type:'range',min:200,max:480,step:10,value:UIP.tlw||250,oninput:e=>{UIP.tlw=+e.target.value;applyLayout()},onchange:saveUIP}))}])}):null;
+  const mx=mode==='matrix',tc=!mx&&UI.tlChar!=='all'&&charById(UI.tlChar);if(!mx&&UI.tlChar!=='all'&&!tc)UI.tlChar='all';
+  const ks=kindsOn(),state=[tc?tc.name:'',ks.map(id=>kindOf(id).name).join(', ')].filter(Boolean).join(' · ');
+  const fItems=()=>[...(tc?[{label:`‘${tc.name}’ 카드만 보는 중 — 풀기`,on:true,fn:()=>{UI.tlChar='all';renderAll()}},'sep']:[]),
+    ...(mx?[{title:'표에 넣을 이름'},...[[false,'인물만'],[true,'인물 + 설정']].map(([v,n])=>({label:n,on:!!UIP.mxSet===v,fn:()=>{UIP.mxSet=v;saveUIP();renderAll()}})),'sep']:[]),...kindFilterItems()];
+  setTools([iconTabs([['kanban','칸반','mTl'],['line','한 줄','lines'],simpleOn()?null:['matrix','등장표','table'],noShelf?null:['shelf','보관','shelfbox']].filter(Boolean),mode,k=>{UIP.tlMode=k;saveUIP();renderAll()},'tlmodes')],
+    mode==='shelf'?[]:[ib('plus','새 화',{cls:'tl-new',fn:()=>addEpisode()}),tlRangeSel()],
+    [wid,...(mode==='line'?frLineBar():[]),filterIb(state,fItems,{desc:mx?'인물 · 설정 · 분류':'분류'}),ib('download','원고 내보내기',{cls:'tl-out',fn:()=>showManuscriptExport()}),poolTb()]);
   if(mode==='matrix')return renderMatrix(m,lo,hi);
   if(mode==='shelf')return renderShelf(m);
   const shown=()=>true;      // 전체 보기는 말 그대로 전체 (왼쪽 목록에서 접은 묶음과 상관없음)
@@ -209,10 +199,11 @@ function renderTimeline(m){
     const cards=ep.cardIds.map(cardById).filter(Boolean).filter(kindOk).filter(c=>UI.tlChar==='all'||eff(c).includes(UI.tlChar));
     if(LAZY&&cards.length){      // 카드가 많으면 화면에 보일 때 채움
       body.style.minHeight=Math.min(cards.length*74,1600)+'px';
-      body._fill=()=>{body.style.minHeight='';cards.forEach(c=>body.append(one(c)))};TLIO.observe(body);
+      body._fill=()=>{body.style.minHeight='';cards.forEach(c=>body.append(one(c)));body.append(frSlot(ep))};TLIO.observe(body);
     }else cards.forEach(c=>body.append(one(c)));
     if(cards.length>1)frScenes(body,ep);      // 새단장: 장면 나누기
-    if(!cards.length)body.append(h('div',{class:'tlhint'},UI.tlChar==='all'?'오른쪽 카드를 끌어다 놓기':'이 인물의 카드가 없어요'));
+    if(!cards.length&&UI.tlChar!=='all')body.append(h('div',{class:'tlhint'},'이 인물의 카드가 없어요'));
+    else if(!body._fill)body.append(frSlot(ep));
     body.addEventListener('dragover',e=>{if(DRAG){e.preventDefault();body.classList.add('over');ghostByY(body,e.clientY)}});
     body.addEventListener('dragleave',e=>{if(!body.contains(e.relatedTarget)){body.classList.remove('over');ghostClearSoon()}});
     body.addEventListener('drop',e=>{e.preventDefault();body.classList.remove('over');if(DRAG){const id=DRAG.id,nb=ghostBeforeId(body);DRAG=null;placeCard(id,ep.id,nb)}});
@@ -288,7 +279,7 @@ function tlStrip(cols,lo,hi){
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
   // 오른쪽 목록의 카드를 띠에 끌어 놓으면 '그 화쯤'에 연필로 (화에는 안 넣음)
   const tip=h('div',{class:'tsdtip'});
-  bar.addEventListener('dragover',e=>{if(!DRAG)return;const c=cardById(DRAG.id);if(!c||episodeOf(c.id)||isWikiKind(c.kind))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+  bar.addEventListener('dragover',e=>{if(!DRAG)return;const c=cardById(DRAG.id);if(!c||episodeOf(c.id))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
     const n=at(e.clientX),r=cells.getBoundingClientRect();bar.classList.add('ndrop');tip.textContent=`여기쯤 놓기 → ✎ ${n+1}화쯤`;tip.style.left=Math.max(0,Math.min(r.width,e.clientX-r.left))+'px';if(!tip.isConnected)bar.append(tip)});
   bar.addEventListener('dragleave',e=>{if(!bar.contains(e.relatedTarget)){bar.classList.remove('ndrop');tip.remove()}});
   bar.addEventListener('drop',e=>{bar.classList.remove('ndrop');tip.remove();if(!DRAG)return;e.preventDefault();e.stopPropagation();const id=DRAG.id,n=at(e.clientX)+1;DRAG=null;

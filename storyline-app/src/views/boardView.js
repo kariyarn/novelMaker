@@ -4,7 +4,7 @@ let BOARD_RO=null;
    BV.k: 이 값이 달라지면 판째 새로 · el._sig: 카드 한 장이 그려질 때 쓴 값 전부 (kcard 가 새 값을 쓰게 되면 boardSig 에도 넣을 것) */
 let BV=null;
 const boardKey=()=>{const s=S.settings;return [UI.mode,UI.sel,s.hlStyle,s.bubbleLv,s.bubbleShape,s.noteFull,s.font,s.family,LIB&&LIB.current].join('|')};
-const boardKeep=()=>BV&&BV.view.isConnected&&midView().id==='board'&&BV.k===boardKey()&&!(useMode()==='used'&&!UI.usedAsBoard&&UI.sel!=='grave')?BV.view:null;
+const boardKeep=()=>BV&&BV.view.isConnected&&midView().id==='board'&&BV.k===boardKey()&&!(useMode()==='used'&&!UI.usedAsBoard&&!plainBoard(UI.sel))?BV.view:null;
 function boardSigs(){      // 한 번 그릴 때 한 번만 셈하는 공통 값 → 카드마다 값
   const s=S.settings,N=(wkNameRe(),WKNSIG),all=S.characters.length,kd=new Map(S.kinds.map(k=>[k.id,`${k.name}|${k.color}|${k.shape}`])),pre=`${N}|${s.noteShape}|${s.pinColor}`;
   return {pre,of:c=>{const e=eff(c),pl=episodeOf(c.id);return `${JSON.stringify(c)}|${kd.get(c.kind)}|${pl?pl.i:''}|${e.map(id=>{const x=charById(id);return id+x.name+x.color}).join()}|${e.length<all}|${graveLeft(c)}|${nearOf(c)}`}};
@@ -56,6 +56,7 @@ function bindBoardView(view,world,key){
     e.preventDefault();view.classList.remove('over');if(!DRAG)return;
     const card=cardById(DRAG.id);DRAG=null;if(!card)return;
     const r=view.getBoundingClientRect(),v=getView(key),wx=(e.clientX-r.left-v.x)/v.k,wy=(e.clientY-r.top-v.y)/v.k;
+    if(key==='work')return toast('작품 노트에는 아이디어만 둘 수 있어요 — 새로 적거나 붙여넣어 주세요');
     if(key==='none'&&eff(card).length)return toast('이미 인물에 연결된 카드예요. 인물 보드로 옮겨 주세요');
     if(key==='grave'){if(!card.discarded){buryCards([card.id]);toast('무덤으로 보냈어요',{undo:true})}return}      // 무덤 보드에 놓으면 무덤으로
     act(()=>{if(key!=='none'&&key!=='all'&&!eff(card).includes(key)){card.chars.push(key);card.offChars=card.offChars.filter(x=>x!==key)}
@@ -63,27 +64,26 @@ function bindBoardView(view,world,key){
   });
 }
 function renderBoard(m){
-  if(UI.sel==='work'&&UI.mode==='story')return renderWorkBoard(m);
-  const key=UI.sel,c=charById(key),cards=boardCards(key),hidden=usedHidden(key);
-  const name=key==='all'?'전체 코르크보드':(key==='none'?'미분류':key==='grave'?'무덤':(c?c.name:''));
-  const full=document.body.classList.contains('full'),uf=useMode(),asList=uf==='used'&&!UI.usedAsBoard&&key!=='grave';      // 사용 카드는 정리 목록으로 (가볍고 한눈에)
+  const key=UI.sel,c=charById(key),cards=boardCards(key),hidden=usedHidden(key);if(key==='work')ideaPlace(cards);
+  const name=key==='all'?'전체 코르크보드':(key==='none'?'미분류':key==='grave'?'무덤':key==='work'?'작품 노트':(c?c.name:''));
+  const uf=useMode(),asList=uf==='used'&&!UI.usedAsBoard&&!plainBoard(key);      // 사용 카드는 정리 목록으로 (가볍고 한눈에)
   const kept=boardKeep(),view=kept||h('div',{class:'bview'+(asList?' ulistview':'')}),world=kept?view.firstChild:h('div',{class:'bworld'});
   view.classList.toggle('lite',cards.length>80);view.classList.toggle('bdef',!!UI.bdef&&!asList);view.classList.remove('over');
   if(kept)[...view.children].forEach(x=>{if(x!==world&&x!==BV.mm)x.remove()});else{view.append(world);m.append(view)}
   // 왼쪽 위: 보드 이름 · 장수 (목표 알약도 여기에)
-  const RO=UI.mode==='all',GR=key==='grave',on=kindsOn();      // GR: 무덤 보드 (새로 만들지 않음)
-  const bhead=UI.mode==='story'&&c?frProfile(c,boardCount(key,cards.length,hidden),key):h('div',{class:'bhead'},h('b',{},name),boardCount(key,cards.length,hidden),RO?h('span',{class:'robadge',title:'전체 보기는 모아 보기 전용이에요. 만들기 · 고치기는 인물 보드에서 해요 (포스트잇의 ‘보드’ 단추로 이동)'},'보기 전용'):null,
+  const RO=UI.mode==='all',GR=key==='grave',WK=key==='work',on=kindsOn();      // GR: 무덤 보드 (새로 만들지 않음)
+  const bhead=UI.mode==='story'&&c?frProfile(c,boardCount(key,cards.length,hidden),key):h('div',{class:'bhead'},WK?sheetIb(null):null,h('b',{},name),boardCount(key,cards.length,hidden),RO?h('span',{class:'robadge',title:'전체 보기는 모아 보기 전용이에요. 만들기 · 고치기는 인물 보드에서 해요 (포스트잇의 ‘보드’ 단추로 이동)'},'보기 전용'):null,
     GR&&cards.length?h('button',{class:'quiet gvall',title:'무덤 카드를 모두 오른쪽 목록으로 (타이머는 처음부터)',onclick:()=>reviveCards(cards.map(x=>x.id))},'모두 되살리기'):null);
   const mm=kept?BV.mm:h('div',{class:'minimap'}),put=x=>{if(mm.parentNode===view)view.insertBefore(x,mm);else view.append(x)};
   put(bhead);
-  // 아래 가운데: 도구 독 (새 카드 · 보기 · 배치 · 배율 · 꾸미기)
+  // 맨 위 줄의 도구 (새 카드 · 집중 · 배치 · 배율 · 더 보기 / 거르기 · 시트 · 목록)
   const pop=(b,items)=>popMenu(b,items);
-  const dbtn=(ic,label,title,fn,cls)=>{const b=h('button',{class:'dk-b'+(cls?' '+cls:''),'data-pop':'1',title,onclick:()=>fn(b)},icon(ic),label?h('span',{},label):null);return b};
   const ARR=[['fit','frame','맞춤','모두 한눈에','⌥F',()=>fitView(key,true)],['tidy','grid','정리','격자로 가지런히','⌥T',tidyBoard],['random','shuffle','랜덤','중앙 근처에 흩기','⌥R',()=>scatterBoard('random')],['spread','spread','스프레드','겹치지 않게 펼치기','⌥S',()=>scatterBoard('spread')]];
   const arr=ARR.find(a=>a[0]===UIP.arr)||ARR[0],runArr=a=>{const n=boardCards(key).filter(c=>!c.pin).length;a[5]();if(a[0]!=='fit'&&n&&!RO)toast(`${a[2]}: 카드 ${n}장을 옮겼어요`,{undo:true})};      // 처음 단추는 카드를 안 옮기는 '맞춤'
   // 늘 보이는 건 새 카드 · 집중 · 배치 하나 · 배율, 가끔 쓰는 건 ⋯ 안에
-  const later=fn=>()=>setTimeout(fn,0),step=k=>{const {W,H}=viewSize();zoomAt(W/2,H/2,k)};
-  const eyeItems=()=>[{label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
+  const step=k=>{const {W,H}=viewSize();zoomAt(W/2,H/2,k)};
+  const cut=!GR&&!RO&&!WK?useSplit(key):null,eyeItems=()=>[...(cut?[{title:'보드에 보일 카드'},...[['unused',`안 쓴 카드 ${cut.un}장`,'⌥2'],['used',`쓴 카드 ${cut.us}장`,'⌥3'],['all','전체','⌥1']].map(([k,n,hint])=>({label:n,hint,on:useMode()===k,fn:()=>setSetting('useFilter',k)})),'sep']:[]),
+      {label:GR?'무덤 닫기':'무덤 보기',hint:'⌥4',fn:()=>setSel(GR?firstEntity():'grave')},
       ...(GR?[]:['sep',{label:'핀 꽂은 카드는 썼어도 계속 보이기',on:!!S.settings.pinAlways,keep:true,fn:()=>setSetting('pinAlways',!S.settings.pinAlways)}]),
       'sep',{title:'분류 (여러 개 함께)'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,on:!kindsOn().length||kindsOn().includes(k.id),keep:true,fn:()=>toggleKind(k.id)}))];
   const lookItems=()=>[
@@ -94,25 +94,20 @@ function renderBoard(m){
       'sep',
       {label:'미니맵 항상 보기',on:!!UIP.mm,fn:()=>{UIP.mm=!UIP.mm;saveUIP();renderMid()}}];
   const newItems=()=>[{title:'새 카드'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)}))];
-  const moreB=h('button',{class:'dk-b dk-more','data-pop':'1',title:'더 보기 — 이름표 · 분류 · 배치 · 꾸미기','aria-label':'더 보기',onclick:()=>pop(moreB,[
-    ...(RO||GR?[]:[...(asList?[]:[{label:'이름표 넣기',hint:'⇧ 두 번 클릭',fn:()=>addLabelHere()}]),{label:'분류 골라 새 카드…',fn:later(()=>pop(moreB,newItems()))}]),
-    {label:'보이는 분류 고르기…',fn:later(()=>pop(moreB,eyeItems))},
-    ...(asList?[]:['sep',{title:'배치 (고른 것이 단추로 남아요)'},...ARR.map(a=>({label:`${a[2]} — ${a[3]}`,hint:a[4],on:a===arr,fn:()=>{UIP.arr=a[0];saveUIP();runArr(a);renderMid()}})),
-      'sep',{label:'확대',keep:true,fn:()=>step(1.28)},{label:'축소',keep:true,fn:()=>step(.78)},{label:'처음 자리로',hint:'Home',fn:()=>goOrigin(key)},
-      'sep',{label:'꾸미기…',fn:later(()=>pop(moreB,lookItems))}]),
-    {label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}])},icon('more'));
-  const dock=h('div',{class:'bdock'},
-    RO||GR?null:dbtn('plus','새 카드',`새 카드 — 누르면 바로 ${kindOf(defKindFor(key)).name} 한 장 (빈 곳 더블클릭 · ⌘N)`,()=>newNoteShortcut(),'dk-new'),
-    RO||GR?null:dbtn('zen','집중','집중 모드 — 포스트잇 한 장씩 크게 (⌥Z)',()=>zenOpen(),'dk-zen'),
-    on.length?dbtn('eye',on.map(id=>kindOf(id).name).join(', '),'이 분류만 보는 중 — 눌러서 바꾸기',b=>pop(b,eyeItems),'dk-on'):null,
-    asList?null:dbtn(arr[1],arr[2],`${arr[3]} — 누르면 바로 (${arr[4]}) · 다른 배치는 ⋯ 안에`,()=>runArr(arr)),
-    asList?null:h('span',{class:'dk-zoom'},h('button',{id:'zoomlbl',class:'zlbl',title:'눌러서 100%로',onclick:()=>step(1/getView(key).k)},'100%')),
-    asList?h('button',{class:'dk-b',title:'포스트잇을 보드에 펼쳐서 보기 (카드가 많으면 느려질 수 있어요)',onclick:()=>{UI.usedAsBoard=true;renderMid()}},icon('grid'),h('span',{},'보드로 보기')):null,
-    moreB);
-  // 사용 카드를 보드로 보고 있을 때: 목록으로 돌아가는 버튼 / 전체에서 사용 카드가 많을 때: 목록 안내
-  if(uf==='used'&&UI.usedAsBoard)moreB.before(h('button',{class:'dk-b',title:'화별 정리 목록으로 보기',onclick:()=>{UI.usedAsBoard=false;renderMid()}},icon('list'),h('span',{},'목록으로 보기')));
+  const arrB=asList?null:ib('chevD','다른 배치',{pop:true,cls:'dk-more',desc:'정리 · 랜덤 · 스프레드 · 확대',fn:()=>pop(arrB,[{title:'배치 (고른 것이 단추로 남아요)'},...ARR.map(a=>({label:`${a[2]} — ${a[3]}`,hint:a[4],on:a===arr,fn:()=>{UIP.arr=a[0];saveUIP();runArr(a);renderMid()}})),
+      'sep',{label:'확대',keep:true,fn:()=>step(1.28)},{label:'축소',keep:true,fn:()=>step(.78)},{label:'처음 자리로',hint:'Home',fn:()=>goOrigin(key)}])});
+  const kn=on.map(id=>kindOf(id).name).join(', '),state=[!cut||uf==='unused'?'':uf==='used'?'쓴 카드':'전체',kn].filter(Boolean).join(' · ');
+  setTools([
+    RO||GR?null:ib('plus',WK?'새 아이디어':'새 카드',{key:'⌘N',desc:`${kindOf(defKindFor(key)).name} 한 장 · 우클릭하면 분류를 골라서`,cls:'dk-new',fn:()=>newNoteShortcut(),at:{oncontextmenu:e=>{e.preventDefault();pop(e.currentTarget,newItems())}}}),
+    RO||GR||asList?null:ib('label','이름표 넣기',{key:'⇧ 두 번 클릭',desc:'보드 빈자리에 글자만',cls:'dk-label',fn:()=>addLabelHere()}),
+    RO||GR||WK?null:ib('zen','집중 모드',{key:'⌥Z',desc:'포스트잇 한 장씩 크게',cls:'dk-zen',fn:()=>zenOpen()})],
+    asList?[ib('grid','보드로 보기',{desc:'포스트잇을 보드에 펼쳐서 (카드가 많으면 느려질 수 있어요)',fn:()=>{UI.usedAsBoard=true;renderMid()}})]:[
+      ib(arr[1],arr[2],{key:arr[4],desc:arr[3],cls:'dk-arr',fn:()=>runArr(arr)}),arrB,
+      ib(null,'눌러서 100%로',{key:'⌘0',cls:'zlbl',text:'100%',at:{id:'zoomlbl'},fn:()=>step(1/getView(key).k)}),
+      uf==='used'&&UI.usedAsBoard?ib('list','목록으로 보기',{desc:'화별 정리 목록으로',fn:()=>{UI.usedAsBoard=false;renderMid()}}):null],
+    [asList?null:ib('brush','꾸미기',{pop:true,cls:'dk-look',desc:'배경 · 무늬 · 줄 · 말 표시',fn:b=>pop(b,lookItems())}),
+      WK?null:filterIb(state,eyeItems,{desc:'안 쓴 · 쓴 카드 · 분류'}),poolTb()]);
   if(uf==='all'&&cards.length>300){const nu=cards.filter(c=>episodeOf(c.id)).length;if(nu>150)bhead.append(h('button',{class:'quiet ulhint',title:'이미 쓴 카드는 화별 목록으로 보면 훨씬 빨라요',onclick:()=>setSetting('useFilter','used')},`쓴 카드 ${nu}장 · 목록으로 보기`))}
-  put(dock);
   if(asList){BV=null;if(BOARD_RO){BOARD_RO.disconnect();BOARD_RO=null}renderUsedList(view,cards,key,RO);return}
   const strings=kept?BV.strings:document.createElementNS('http://www.w3.org/2000/svg','svg');
   {const sg=boardSigs(),old=kept&&BV.pre===sg.pre?BV.els:new Map(),els=new Map(),fresh=[],B=boardMap(key);
@@ -137,16 +132,15 @@ function renderBoard(m){
     anchor.remove();
   })}
   world.append(strings);
-  if(!cards.length)put(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':UI.mode==='all'?'구상에서 인물 · 설정 보드에 붙인 포스트잇이 모두 여기 한눈에 모여요. (보기 전용)':'빈 곳을 더블클릭하거나 ⌘N, 또는 오른쪽 목록의 카드를 끌어다 놓으세요.',h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'새 카드')));
+  if(!cards.length)put(h('div',{class:'bempty'},key==='grave'?'무덤이 비었어요.':key==='none'?'미분류 카드가 없어요.':WK?'아직 아이디어가 없어요.':(key==='all'?'아직 포스트잇이 없어요.':'아직 카드가 없어요.'),h('br'),GR?'화나 보관 칸에 안 넣고 기한이 지난 카드 · 폐기한 카드가 여기 모여요.':UI.mode==='all'?'구상에서 인물 · 설정 보드에 붙인 포스트잇이 모두 여기 한눈에 모여요. (보기 전용)':'빈 곳을 더블클릭하거나 ⌘N'+(WK?'으로 새 아이디어를 적어요.':', 또는 오른쪽 목록의 카드를 끌어다 놓으세요.'),h('br'),UI.mode==='all'||GR?null:h('button',{class:'on',style:'pointer-events:auto;margin-top:12px',onclick:()=>newNoteShortcut()},'새 카드')));
   if(!kept){view.append(mm);bindMinimap(mm)}
   view.classList.toggle('ro',UI.mode==='all');
-  if(full)view.append(h('button',{class:'bfull','data-pop':'1',title:'전체 화면 끝내기 (Esc)',onclick:()=>setFull(false)},icon('shrink')));
   if(!kept)bindBoardView(view,world,key);
   requestAnimationFrame(()=>{
     if(!view.isConnected)return;
     if(!cards.length){const v=getView(key),{W,H}=viewSize();v.x=W/2;v.y=H/2;v.k=1;v.fit=false;applyView();return}      // 포스트잇이 하나도 없으면 화면 중앙(원점)에 맞춤
     if(UI.mode==='all'){const sig=cards.map(c=>c.id).sort().join(',');if(!UIP.allArr&&UIP.allSig!==sig){reflowAll();getView(key).fit=true}}      // 직접 배치해 둔 게 아니면, 카드가 바뀐 때만 자동 정렬
-    if(getView(key).fit)fitView(key);else{if(FITAUTO&&FITAUTO.key!==key)FITAUTO=null;applyView()}applyPinFocus()});
+    const v=getView(key),{W,H}=viewSize();if(v.fit||v.fsig===viewSig(v)&&(Math.abs(v.fw-W)>2||Math.abs(v.fh-H)>2))fitView(key);else{if(FITAUTO&&FITAUTO.key!==key)FITAUTO=null;applyView()}applyPinFocus()});
   if(kept)return;
   if(BOARD_RO){BOARD_RO.disconnect();BOARD_RO=null}      // 앞 보드의 감시는 끊음 (보드를 다시 그릴 때마다 쌓이지 않게)
   if(window.ResizeObserver&&!asList){let t=0;BOARD_RO=new ResizeObserver(es=>{const r=es[es.length-1].contentRect;if(!view._rs){view._rs={w:r.width,h:r.height};return}clearTimeout(t);t=setTimeout(()=>refitOnResize(key,view,r.width,r.height),60)}).observe(view)}      // 처음 크기는 바로 기억 (그 뒤 바뀌면 다시 맞춤)
@@ -166,12 +160,16 @@ function reflowAll(){
     B[it.id]=Object.assign(B[it.id]||{},{x:Math.round(x),y:Math.round(yy),w,h:it.h,r:0});it.e.style.left=Math.round(x)+'px';it.e.style.top=Math.round(yy)+'px';it.e.style.width=w+'px';it.e.style.setProperty('--rot','0deg')});
   UIP.allSig=items.map(i=>i.id).sort().join(',');UIP.allArr=false;saveUIP();
 }
-/* ⑦ 보드 머리의 장수 겸 보기: [안 쓴 6 · 쓴 3 · 전체] — 쓴 카드 숨기기 · 보기를 고르는 곳은 여기 하나 (예전의 독 '보기' · 설정 줄은 뺌, ⌥1 · 2 · 3 은 그대로) */
+/* 이 보드의 안 쓴 · 쓴 카드 수 (쓴 것 = 화 · 보관 칸에 넣은 것) */
+function useSplit(key){const all=cardsOf(key).filter(c=>kindOk(c)&&!c.discarded&&!c.filed),us=all.filter(c=>episodeOf(c.id)||shelfOf(c.id)).length;return {us,un:all.length-us}}
+/* 보드 머리의 장수: 글자로만 알림. 무엇을 볼지는 맨 위 줄의 거르기에서 (⌥1 · 2 · 3) */
 function boardCount(key,shown,hidden){
-  if(key==='grave'||UI.mode==='all')return h('span',{class:'cnt muted'},`${shown}장${hidden?` · 화에 쓴 ${hidden}장 숨김`:''}`);      // 무덤 · 전체 보기는 그대로
-  const all=cardsOf(key).filter(c=>kindOk(c)&&!c.discarded&&!c.filed),us=all.filter(c=>episodeOf(c.id)||shelfOf(c.id)).length,un=all.length-us,m=useMode();
-  return h('span',{class:'cnt bcnt'},h('span',{class:'useg',title:'보드에 보일 카드 — 안 쓴 것 (화 · 보관 칸에 아직 안 넣은 것) · 쓴 것 · 전체 (⌥2 · ⌥3 · ⌥1)'},segOld([['unused',`안 쓴 ${un}`],['used',`쓴 ${us}`],['all','전체']],m,k=>setSetting('useFilter',k))));
+  if(key==='work')return h('span',{class:'cnt muted'},shown?`아이디어 ${shown}장`:'');
+  if(key==='grave'||UI.mode==='all')return h('span',{class:'cnt muted'},`${shown}장${hidden?` · 화에 쓴 ${hidden}장 숨김`:''}`);      // 무덤 · 전체 보기
+  const {us,un}=useSplit(key),m=useMode();
+  return h('span',{class:'cnt muted'},m==='used'?`쓴 카드 ${us}장`:m==='all'?`${us+un}장`:`안 쓴 카드 ${un}장`);
 }
+const sheetIb=c=>paneIb('sheet',c&&c.kind!=='setting'?'person':'note',c&&c.kind==='setting'?'설정 노트':c?'인물 시트':'작품 노트');
 /* 네모 끌기로 여러 장 고르기: 네모에 걸친 포스트잇을 고른 카드(MSEL)에 더함 → 아래 막대에서 한꺼번에 · 고른 카드 중 하나를 끌면 같이 움직임 */
 function marquee(view,e){
   e.preventDefault();document.querySelectorAll('.kcard.editing .ktext').forEach(t=>t.blur());selectCard(null);
@@ -190,14 +188,21 @@ function marquee(view,e){
     document.querySelectorAll('.kcard[data-id]').forEach(x=>x.classList.toggle('msel',MSEL.has(x.dataset.id)));msRender()};
   view.addEventListener('pointermove',mv);view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 }
+/* 예전 아이디어(자리 정보가 없는 것)는 처음 열 때 세 줄로 가지런히 · 그 뒤로는 놓은 자리 그대로 */
+function ideaPlace(cs){
+  const B=boardMap('work');if(cs.length<2||cs.some(c=>B[c.id]))return;
+  const w=noteW(),n=Math.min(3,cs.length),y=Array(n).fill(0);
+  cs.forEach(c=>{const k=y.indexOf(Math.min(...y)),ht=52+30*(c.text||'').split('\n').reduce((a,l)=>a+Math.floor(l.length/19),0);
+    B[c.id]={x:Math.round((k-n/2)*(w+28)),y:y[k],w,h:ht,mh:noteMinH(),r:0,z:++S.z};y[k]+=Math.max(ht,noteMinH())+28});
+}
 function addBoardCard(kindId,wx,wy){
   if(UI.mode==='all')return toast('전체 보기에서는 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');
   if(UI.sel==='grave')return toast('무덤에는 새로 만들 수 없어요 — 인물 보드나 오른쪽 목록에서 만들어 주세요');
-  ensureKindVisible(kindId);
-  if(S.settings.useFilter==='used'){S.settings.useFilter='all';toast('새 카드가 보이게 보기를 “전체”로 바꿨어요')}      // 새 카드는 아직 화에 안 쓴 것이라 '사용'만 보면 만들자마자 사라짐
+  if(UI.sel!=='work')ensureKindVisible(kindId);
+  if(S.settings.useFilter==='used'&&UI.sel!=='work'){S.settings.useFilter='all';toast('새 카드가 보이게 보기를 “전체”로 바꿨어요')}      // 새 카드는 아직 화에 안 쓴 것이라 '사용'만 보면 만들자마자 사라짐
   const key=UI.sel,v=getView(key),{W,H}=viewSize(),w=noteW();
   let moveTo=null;
-  act(()=>{const card=newCard(kindId,'');if(key!=='none'&&key!=='all')card.chars.push(key);S.cards.unshift(card);poolJust(card.id);
+  act(()=>{const card=newCard(kindId,'');if(key==='work'){card.idea=true;delete card.clock;S.work.ideas.unshift(card)}else{if(key!=='none'&&key!=='all')card.chars.push(key);S.cards.unshift(card);poolJust(card.id)}
     let x,y;
     if(wx!=null){x=wx-w/2;y=wy-20}        // 더블클릭한 자리
     else{      // 지금 보고 있는 화면 안의 빈자리(중앙에 가장 가까운 곳)에 만들고, 빈자리가 없으면 화면 밖 가까운 빈자리에 만든 뒤 화면을 그쪽으로 옮김

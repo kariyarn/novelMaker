@@ -1,7 +1,7 @@
 /* ---------- 가운데: 코르크보드 (무한 패닝 · 확대/축소 · 미니맵) ---------- */
-const boardMap=key=>key==='none'?S.noneBoard:(key==='all'?S.allBoard:(key==='grave'?S.graveBoard:(key==='work'?{}:charById(key).board)));
+const boardMap=key=>key==='none'?S.noneBoard:(key==='all'?S.allBoard:(key==='grave'?S.graveBoard:(key==='work'?S.work.board:charById(key).board)));
 const onBoard=()=>UI.mode==='story'||UI.mode==='all';
-const validSel=()=>UI.sel==='none'||UI.sel==='all'||UI.sel==='grave'||!!charById(UI.sel);
+const validSel=()=>UI.sel==='none'||UI.sel==='all'||UI.sel==='grave'||UI.sel==='work'||!!charById(UI.sel);
 const CH=130;      // 높이 추정값 (실제 높이는 내용에 따라 측정)
 const noteW=()=>NOTE_W[(S.settings&&S.settings.noteWk)||'m']||340;      // 포스트잇 기본 너비
 const noteMinH=()=>NOTE_MINH[(S.settings&&S.settings.noteHk)||'s']||0;      // 포스트잇 기본 최소 높이
@@ -71,7 +71,7 @@ function applyView(){
 }
 const boardTop=()=>{const b=document.querySelector('.bview>.bhead:not(.frfold)');return b?Math.min(200,b.offsetTop+b.offsetHeight):0};      // 보드 머리말이 차지한 높이
 function fitView(key,anim){
-  const v=getView(key),{W,H}=viewSize(),R=rectsOf(key),top=boardTop(),bot=64,mid=top+(H-top-bot)/2,ah=Math.max(120,H-top-bot-30);v.fit=false;      // 머리말과 도구줄 사이에 맞춤
+  const v=getView(key),{W,H}=viewSize(),R=rectsOf(key),top=boardTop(),bot=document.body.classList.contains('full')?64:16,mid=top+(H-top-bot)/2,ah=Math.max(120,H-top-bot-30);v.fit=false;      // 머리말과 도구줄 사이에 맞춤
   if(anim){let tx=W/2,ty=H/2,tk=1;if(R.length){const x0=Math.min(...R.map(r=>r.x)),x1=Math.max(...R.map(r=>r.x+r.w)),y0=Math.min(...R.map(r=>r.y)),y1=Math.max(...R.map(r=>r.y+r.h));tk=Math.max(.15,Math.min(1,(W-90)/(x1-x0),ah/(y1-y0)));tx=W/2-(x0+x1)/2*tk;ty=mid-(y0+y1)/2*tk}return animateView(v,tx,ty,tk)}
   if(!R.length){v.x=W/2;v.y=H/2;v.k=1}
   else{
@@ -79,7 +79,7 @@ function fitView(key,anim){
     const k=Math.max(.15,Math.min(1,(W-90)/(x1-x0),ah/(y1-y0)));
     v.k=k;v.x=W/2-(x0+x1)/2*k;v.y=mid-(y0+y1)/2*k;
   }
-  FITAUTO={key,sig:viewSig(v)};      // 저절로 맞춘 모습: 사용자가 움직이기 전에 보드 크기가 바뀌면 다시 맞춤 (refitOnResize)
+  v.fsig=viewSig(v);v.fw=W;v.fh=H;FITAUTO={key,sig:v.fsig};      // 저절로 맞춘 모습: 사용자가 움직이기 전에 보드 크기가 바뀌면 다시 맞춤 (refitOnResize)
   saveUIP();applyView();
 }
 /* 탭을 바꾸면 옆 패널 폭이 스르르 바뀌는 중에 맞춤을 계산해서, 좁은 순간의 폭으로 아주 작게(15%) 맞춰지던 것:
@@ -179,7 +179,7 @@ function syncBoard(){
   applyPinFocus();
 }
 function enterEdit(el){
-  if(el.classList.contains('board')&&frDefOn()){const id=el.dataset.id;setTimeout(()=>{if(frDefOn()&&Date.now()-(el._dbl||0)>400)frOpen(id)},230);return}      // 작게 보기에서는 글이 안 보이므로 원본을 띄워서 고침 (두 번 누르기 확대와 겹치지 않게 잠깐 기다림)
+  if(el.classList.contains('board')&&frDefNow()){const id=el.dataset.id;setTimeout(()=>{if(Date.now()-(el._dbl||0)<=400)return;if(frDefNow())return frOpen(id);const x=document.querySelector(`.bview .kcard[data-id="${id}"]`);if(x)enterEdit(x)},230);return}      // 작게 보기에서는 글이 안 보이므로 원본을 띄워서 고침 (두 번 누르기 확대와 겹치지 않게 잠깐 기다림)
   const ta=el.querySelector('.ktext');if(!ta)return;
   el.classList.add('editing');ta.readOnly=false;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
@@ -267,6 +267,7 @@ function boardInteract(el,card,ta,key){
 document.addEventListener('keydown',e=>{
   if(!(e.metaKey||e.ctrlKey)||(e.key!=='Enter'&&e.code!=='Enter'&&e.code!=='NumpadEnter'))return;
   const t=e.target;if(!t||!t.matches||!t.matches('textarea,input:not([type=checkbox]):not([type=radio]),[contenteditable=true]'))return;
+  if(t.matches('.kcard.tl.editing .ktext')&&!e.isComposing&&e.keyCode!==229)return;      // 타임라인 카드: 끝내고 아래에 새 카드 (features/fresh.js)
   if(t.dataset&&t.dataset.cmdenter)return;      // ⌘Enter 를 스스로 쓰는 입력칸 (Claude 에게 보내기)
   e.preventDefault();e.stopPropagation();
   if(e.isComposing||e.keyCode===229)setTimeout(()=>t.blur(),0);else t.blur();

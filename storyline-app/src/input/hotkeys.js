@@ -58,12 +58,13 @@ document.addEventListener('keydown',e=>{
     if(SPOT){closeSearch();return}      // 찾기 창을 열자마자 눌러 아직 입력칸에 가기 전이어도
     const a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable);
     if(!typing&&!POP&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg'))drawerCloseAll();      // 태블릿 · 좁은 창: 열린 서랍 닫기
+    if(POP||$('modal').classList.contains('on')){closePop();closeModal();return}      // 한 번에 한 겹씩: 메뉴 · 창만 닫고 고른 카드는 그대로
     closePop();closeModal();clearPinFocus();if(!typing)selectCard(null);if(a&&a.blur)a.blur();
     if(!typing&&document.body.classList.contains('full'))setFull(false);
     else if(!typing&&UI.mode==='graph'&&!$('modal').classList.contains('on'))goMode(UI.prevMode&&UI.prevMode!=='graph'?UI.prevMode:'story');      // 관계망에서 Esc: 하던 화면으로
   }
 });
-addEventListener('resize',()=>{if(drawerSync()|autoFitSheet()|frAutoLeft()){saveUIP();renderAll()}if(onBoard()){scheduleMM();setTimeout(fitDock,0)}if(lineMode()||UI.mode==='story')applyLayout()});      // 구상: 창 폭에 맞춰 인물 시트 폭을 다시 제한
+addEventListener('resize',()=>{if(drawerSync()|autoFitSheet()|frAutoLeft()){saveUIP();renderAll()}if(onBoard()){scheduleMM()}if(lineMode()||UI.mode==='story')applyLayout()});      // 구상: 창 폭에 맞춰 인물 시트 폭을 다시 제한
 // ⌘N: 새 카드 (구상 화면은 마우스가 보드 위에 있으면 그 자리, 아니면 화면 중앙 / 타임라인 화면은 목록에 새 카드)
 let PTR={x:-1,y:-1};document.addEventListener('mousemove',e=>{PTR={x:e.clientX,y:e.clientY}},{passive:true});
 function newNoteShortcut(kindId){
@@ -71,8 +72,7 @@ function newNoteShortcut(kindId){
   if(UI.mode==='graph')return;
   if(UI.mode==='wiki'){      // 위키: ⌘N 은 새 행, 분류 단축키는 오른쪽 '정리할 메모' 입력칸으로
     if(!kindId)return wkNewRow();
-    if(isWikiKind(kindId))UI.wqkind=kindId;if(poolClosed())setPoolClosed(false);renderPool();applyLayout();setTimeout(()=>{const i=document.querySelector('#pool .wkpq input');if(i)i.focus()},30);return}
-  if(UI.sel==='work'&&UI.mode==='story')return addWorkIdea();
+    UI.wqkind=kindId;if(poolClosed())setPoolClosed(false);renderPool();applyLayout();setTimeout(()=>{const i=document.querySelector('#pool .wkpq textarea');if(i)i.focus()},30);return}
   if(UI.mode==='story'&&UI.folderView){const i=document.querySelector('.tadd input');if(i)i.focus();return}      // 표 보기에서는 새 항목 입력칸으로
   let kid;
   if(kindId)kid=kindOf(kindId).id;

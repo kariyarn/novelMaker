@@ -75,7 +75,7 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
   let {app,win,problems}=await launch(home),card,ep;
   try{
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
-    ({card,ep}=await win.evaluate(()=>{      // 아직 화에 없는 원고 분류 카드 하나 → 첫 화 (끌어다 놓기와 같은 함수)
+    ({card,ep}=await win.evaluate(()=>{      // 아직 화에 없는 장면 카드 하나 → 첫 화 (끌어다 놓기와 같은 함수)
       const c=S.cards.find(c=>!episodeOf(c.id)&&!isWikiKind(c.kind)&&(c.text||'').trim());const e=S.episodes[0];
       placeCard(c.id,e.id);return {card:{id:c.id,text:c.text},ep:e.id};
     }));
@@ -87,6 +87,27 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
   ({app,win}=await launch(home));
   try{
     assert.ok(await win.evaluate(({card,ep})=>S.episodes.find(e=>e.id===ep).cardIds.includes(card.id),{card,ep}),'다시 켜도 그 화에 있어야 함');
+  }finally{await close(app)}
+});
+
+test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 위키에', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
+    const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
+    const [memo,memo2,scene]=ids;
+    await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
+    await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
+    await win.evaluate(id=>msShelve([id],'__new'),memo2);
+    assert.ok(await win.evaluate(id=>!!shelfOf(id),memo2),'메모를 보관 칸에');
+    await win.getByRole('button',{name:'위키',exact:true}).first().click();
+    const card=win.locator(`#pool .wkm[data-id="${scene}"]`);
+    assert.equal(await card.count(),0,'처음엔 메모만');
+    await win.locator('#pool .wkscope').getByText(/^전체/).click();
+    await card.dragTo(win.locator('#mid .wkcol[data-col="0"] .wkrow').first());      // 장면을 끌어서 위키 행에
+    await win.waitForFunction(id=>!!cardById(id).filed,scene);
+    await waitSaved(win);
+    assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
 
@@ -181,7 +202,7 @@ test('두 가지 창 크기에서 모든 탭: 오류 없음 · 창 밖으로 나
       for(const [k,n] of [['all','전체'],['story','구상'],['tl','타임라인'],['graph','관계망'],['wiki','위키']]){
         await win.getByRole('button',{name:n,exact:true}).first().click();await win.waitForTimeout(500);
         assert.equal(await win.evaluate(()=>UI.mode),k);
-        const out=await win.evaluate(()=>[...document.querySelectorAll('#top button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.left<-1||r.right>innerWidth+1)}).map(b=>b.title||b.textContent));
+        const out=await win.evaluate(()=>[...document.querySelectorAll('#top button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.left<-1||r.right>innerWidth+1)}).map(b=>b.getAttribute('aria-label')||b.textContent));
         assert.deepEqual(out,[],`${w}px ${n}: 창 밖으로 나간 단추`);
         await shot(`${w}-${k}`);
       }
@@ -220,20 +241,32 @@ test('뒤로 · 앞으로: 인물 → 화 → 위키로 건너간 뒤 두 번이
   }finally{await close(app)}
 });
 
-test('좁은 창에서 인물을 눌러도 이름 띠가 남고 · 띠에서 바로 옮겨 다님 · 단추로 다시 폄', async()=>{
+test('좁은 창에서 인물을 누르면 목록이 비켜 주고 · 단추로 다시 폄 · 화 번호 띠에서 바로 옮겨 다님', async()=>{
   const {app,win,problems}=await launch(newHome()),shots=process.env.E2E_SHOTS;
   try{
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(x=>x.isVisible()).setContentSize(1200,760));await win.waitForTimeout(400);
     const [a,b]=await win.evaluate(()=>{goMode('story');UIP.chCl=false;UIP.cl.left=false;UIP.noAutoL=false;UI.sel='none';UIP.cl.sheet=true;setPoolClosed(false);renderAll();const c=S.characters.filter(c=>c.kind!=='setting');return [c[0],c[1]].map(x=>({id:x.id,name:x.name}))});
+    // 미분류 · 무덤: 시트를 편 채로 두었어도 빈 시트가 자리를 차지하지 않음 · 기억은 그대로
+    for(const sel of ['none','grave']){
+      const r=await win.evaluate(k=>{UI.sel=k;UIP.cl.sheet=false;renderAll();return {w:document.getElementById('sheet').getBoundingClientRect().width,keep:UIP.cl.sheet,ic:document.querySelectorAll('.tb-sheet').length}},sel);
+      assert.ok(r.w<=1,sel+' 시트 폭 '+r.w);assert.equal(r.keep,false);assert.equal(r.ic,0)}
+    // 작품 노트 · 오른쪽 목록: 아이콘을 눌러 접으면 마우스가 그 위에 있어도 접힌 채로 · 뗐다 다시 올리면 살짝 보기
+    await win.evaluate(()=>setSel('work'));await win.waitForTimeout(400);
+    for(const k of ['sheet','pool']){const wd=()=>win.evaluate(k=>document.getElementById(k).getBoundingClientRect().width,k),tap=async()=>win.locator((k==='pool'&&await wd()>200?'#pool':'#mid')+' .tb-'+k).click();      // 펴져 있으면 그 칸 머리에, 접혀 있으면 가운데 판에
+     
+      assert.ok(await wd()>200,k+' 펴짐');await tap();await win.waitForTimeout(1100);assert.ok(await wd()<=1,k+' 접힘 '+await wd());
+      if(k==='sheet'){      // 신호를 직접 보냄: 창이 떠 있는 컴퓨터에서 진짜 마우스가 끼어들지 않게
+        await win.evaluate(()=>{const b=document.querySelector('#mid .tb-sheet'),f=(e,t)=>e.dispatchEvent(new PointerEvent(t,{bubbles:t==='pointerover',pointerType:'mouse'}));f(document.getElementById('mid'),'pointerover');f(b,'pointerover');f(b,'mouseenter')});
+        await win.waitForFunction(()=>UI.peek==='sheet',null,{timeout:3000})}
+      await tap();await win.waitForTimeout(500);assert.ok(await wd()>200,k+' 다시 펴짐')}
+    await win.evaluate(()=>{UI.sel='none';UIP.cl.sheet=true;UIP.cl.left=false;UIP.autoL=false;setPoolClosed(false);renderAll()});
     await win.locator(`#left [data-eid="${a.id}"]`).click();await win.waitForTimeout(500);
     const w=()=>win.evaluate(()=>[document.getElementById('left').getBoundingClientRect().width,document.getElementById('mid').getBoundingClientRect().width]);
-    const [lw,mw]=await w();assert.equal(Math.round(lw),88);assert.ok(mw>=460,'보드 폭 '+mw);
-    assert.equal(await win.locator('.lsr.on').textContent(),a.name);
-    await win.locator('.lsr',{hasText:b.name}).first().click();assert.equal(await win.evaluate(()=>UI.sel),b.id);
-    if(shots)await win.screenshot({path:path.join(shots,'strip-story.png')});
-    await win.locator('#left .ctab').click();await win.waitForTimeout(600);assert.equal(Math.round((await w())[0]),300);
+    const [lw,mw]=await w();assert.ok(lw<=1,'목록 폭 '+lw);assert.ok(mw>=460,'보드 폭 '+mw);
+    await win.locator('[title="인물 · 설정 목록 펴기"]:visible').first().click();await win.waitForTimeout(600);assert.equal(Math.round((await w())[0]),300);
+    await win.locator(`#left [data-eid="${b.id}"]`).click();assert.equal(await win.evaluate(()=>UI.sel),b.id);
     await win.evaluate(()=>{goMode('tl');UIP.cl.left=true;renderAll()});await win.waitForTimeout(500);
-    await win.locator('.lsr',{hasText:/^2화$/}).click();assert.deepEqual(await win.evaluate(()=>UI.tlScope),{e:1});
+    await win.locator('.lsr',{hasText:/^0*2$/}).click();assert.deepEqual(await win.evaluate(()=>UI.tlScope),{e:1});
     if(shots)await win.screenshot({path:path.join(shots,'strip-tl.png')});
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
@@ -299,7 +332,7 @@ test('단축키 바꾸기 · 바로가기판: 바꾼 키만 되고 화면 표시
     await win.keyboard.press('Escape');assert.equal(await win.locator('#modal.on').count(),0);
     await win.keyboard.press(M+'+f');await win.waitForTimeout(200);assert.equal(await win.locator('.spot').count(),0,'예전 키는 안 됨');
     await win.keyboard.press(M+'+Shift+e');await win.locator('.spot').waitFor();await win.keyboard.press('Escape');
-    assert.match(await win.locator('#top button[title^="전체 검색"]').getAttribute('title'),/⌘⇧E|Ctrl\+Shift\+E/);
+    assert.match(await win.locator('#top button[aria-label="전체 검색"]').getAttribute('data-tk'),/⌘⇧E|Ctrl\+Shift\+E/);
     await win.mouse.move(500,400);await win.keyboard.press('Alt+q');await win.locator('.dialb').first().waitFor();assert.equal(await win.locator('.dialb').count(),6);if(shots){await win.waitForTimeout(200);await win.screenshot({path:path.join(shots,'dial.png')})}
     await win.keyboard.press('2');await win.locator('.spot').waitFor();await win.keyboard.press('Escape');
     await win.evaluate(()=>{UIP.dial=['tl','wiki'];saveUIP()});await win.mouse.move(3,3);await win.keyboard.press('Alt+q');
@@ -314,7 +347,7 @@ test('퇴고할 일 · 집필 기록: 카드에 적고 모아 보고 그 자리�
   const home=newHome(),shots=process.env.E2E_SHOTS;let {app,win,problems}=await launch(home);
   try{
     const id=await win.evaluate(()=>{goMode('story');const c=S.cards.find(c=>!c.discarded&&episodeOf(c.id));goMode('tl');return c.id});
-    await win.locator(`#mid .kcard[data-id="${id}"]`).first().click({button:'right'});await win.locator('.pop .pi',{hasText:'퇴고할 일'}).waitFor();await win.keyboard.press('t');
+    await win.locator(`#mid .kcard[data-id="${id}"]`).first().click({button:'right'});await win.locator('.pop [aria-label^="퇴고할 일"]').waitFor();await win.keyboard.press('t');
     await win.locator('.dlg input').fill('대사 고치기');await win.keyboard.press('Enter');
     await win.evaluate(()=>{goMode('wiki');showTodos()});await win.locator('.todoin').fill('제목 정하기');await win.keyboard.press('Enter');
     assert.equal(await win.locator('.todor').count(),2);if(shots)await win.screenshot({path:path.join(shots,'todo.png')});
@@ -363,4 +396,51 @@ test('위키 표 · 사진 · 가지 그림: 넣고 다시 켜도 그대로 · �
   }finally{await close(app)}
   ({app,win}=await launch(home));
   try{await win.evaluate(()=>goWikiRow(S.wiki.find(r=>r.title==='세력 표').id));await win.locator('.wkbody table').waitFor();await win.locator('.wkbody img[src^="data:image/jpeg"]').waitFor()}finally{await close(app)}
+});
+
+test('키보드로 다니기: 찾아가면 고른 카드 · 화살표로 옆 카드 · Enter 로 쓰기 · Esc 는 한 겹씩 · 화면 이름으로도 감', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    const go=async q=>{await win.keyboard.press('ControlOrMeta+f');await win.locator('.spot input').first().fill(q);await win.locator('.spot').getByText(q).first().waitFor();await win.keyboard.press('Enter');await win.waitForFunction(()=>!document.querySelector('.spot'))};
+    const word=await win.evaluate(()=>{act(()=>{const c=S.cards.find(c=>eff(c).length&&!c.discarded&&!c.filed);c.text='은하수옆우체통 '+c.text});renderAll();return '은하수옆우체통'});
+    await go(word);
+    await win.waitForFunction(w=>SELCARD&&cardById(SELCARD).text.includes(w),word);
+    const id=await win.evaluate(()=>SELCARD);
+    await win.keyboard.press('Space');await win.waitForFunction(()=>!!POP);
+    await win.keyboard.press('Escape');assert.deepEqual(await win.evaluate(()=>[!!POP,SELCARD]),[false,id]);      // 메뉴만 닫힘
+    await win.keyboard.press('Enter');await win.waitForFunction(()=>document.activeElement.tagName==='TEXTAREA'&&!document.activeElement.readOnly);
+    await win.keyboard.press('ControlOrMeta+Enter');await win.waitForFunction(()=>document.activeElement.tagName!=='TEXTAREA'||document.activeElement.readOnly);
+    await go('타임라인');await win.waitForFunction(()=>UI.mode==='tl');
+    await win.keyboard.press('Escape');await win.evaluate(()=>{clearPinFocus();SELCARD=null});
+    await win.keyboard.press('ArrowRight');const a=await win.evaluate(()=>SELCARD);assert.ok(a,'고른 카드가 없으면 맨 앞 카드부터');
+    await win.keyboard.press('ArrowRight');assert.notEqual(await win.evaluate(()=>SELCARD),a);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('작품 노트: 예전 아이디어가 글 · 차례 그대로 보드에 놓이고 · 새 아이디어도 다시 켠 뒤 남음 · 카드 목록에는 안 섞임', async()=>{
+  const home=newHome();let {app,win}=await launch(home);
+  try{
+    await win.evaluate(()=>{act(()=>{S.work.ideas=[{id:'i1',text:'첫 생각',at:1},{id:'i2',text:'둘째 생각',at:2}]});flushWork()});await waitSaved(win);await close(app);
+    ({app,win}=await launch(home));
+    await win.evaluate(()=>{UI.mode='story';setSel('work')});
+    await win.locator('.bview .kcard.board').nth(1).waitFor();
+    assert.deepEqual(await win.evaluate(()=>S.work.ideas.map(i=>i.text)),['첫 생각','둘째 생각']);
+    await win.keyboard.press('ControlOrMeta+n');await win.waitForFunction(()=>document.activeElement.tagName==='TEXTAREA');await win.keyboard.type('셋째 생각');await win.keyboard.press('ControlOrMeta+Enter');
+    await win.evaluate(()=>flushWork());await waitSaved(win);await close(app);
+    ({app,win}=await launch(home));
+    assert.deepEqual(await win.evaluate(()=>[S.work.ideas.map(i=>i.text),S.cards.some(c=>/생각$/.test(c.text)&&c.idea),Object.keys(S.work.board).length]),[['셋째 생각','첫 생각','둘째 생각'],false,3]);
+  }finally{await close(app)}
+});
+
+test('작게 보던 보드에서 다른 보드로 옮기자마자 새 카드: 카드 안에서 바로 써짐', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.evaluate(()=>{goMode('story');setSel(S.characters.find(c=>c.kind!=='setting').id);const v=getView(UI.sel);v.k=.3;v.fit=false;renderAll()});
+    await win.waitForFunction(()=>UI.bdef===true);
+    await win.evaluate(()=>{const v=getView('none');v.k=1;v.fit=false;setSel('none');newNoteShortcut()});
+    await win.locator('.kcard.editing .ktext').first().waitFor({timeout:5000});
+    await win.keyboard.type('옮기자마자 쓴 글');assert.ok(await win.evaluate(()=>S.cards.some(c=>c.text==='옮기자마자 쓴 글')));
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
 });

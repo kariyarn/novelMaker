@@ -8,7 +8,7 @@ async function discardCard(id){
 function trashCard(id){
   const c=cardById(id);if(!c)return;
   const empty=!(c.text||'').trim();
-  act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});S.cards=S.cards.filter(x=>x!==c);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))});
+  act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});cutCards([id]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))});
   if(SELCARD===id)SELCARD=null;toast(empty?'빈 포스트잇을 지웠어요':'휴지통으로 보냈어요',{undo:true});
 }
 async function deleteCardKey(id){      // ⌘⌫: 내용이 없으면 바로, 있으면 확인 후 삭제
@@ -25,7 +25,7 @@ async function deleteCardsKey(ids){      // 여러 장 고른 채 ⌘⌫: 한 �
   const full=cs.filter(c=>(c.text||'').trim()),used=cs.filter(c=>episodeOf(c.id)).length;
   if(full.length&&!await askConfirm(`고른 ${cs.length}장을 삭제할까요?${used?`\n(${used}장은 화에 사용 중이라 타임라인에서도 빠져요)`:''}\n휴지통에서 되살릴 수 있어요.`,{ok:'삭제',danger:true}))return;
   const del=new Set(cs.map(c=>c.id));
-  act(()=>{full.forEach(c=>S.trash.push({id:uid(),type:'card',data:c,at:Date.now()}));S.cards=S.cards.filter(x=>!del.has(x.id));S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>!del.has(x)))});
+  act(()=>{full.forEach(c=>S.trash.push({id:uid(),type:'card',data:c,at:Date.now()}));cutCards([...del]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>!del.has(x)))});
   if(del.has(SELCARD))SELCARD=null;msClear();toast(`${cs.length}장을 휴지통으로 보냈어요`,{undo:true});
 }
 /* 포스트잇 모양: 분류마다 따로 (전체 설정 따름 / 모양 하나 / 랜덤 — 랜덤은 카드마다 고정된 모양) */
@@ -37,14 +37,14 @@ function kcard(card,mode,opt={}){
   const pl=episodeOf(card.id),isB=mode==='board';
   const el=h('div',{class:'kcard '+mode+(card.claude?' byai':'')+(pl&&mode!=='tl'?' used':'')+(SELCARD===card.id?' selc':''),'data-id':card.id,'data-stars':card.star?1:0,style:`--kc0:${cardColor(card)}`});
   if(MSEL.has(card.id))el.classList.add('msel');
-  const bar=h('div',{class:isB?'kbar':'khead'},isB?null:h('span',{class:'grip',title:'카드 어디든 잡고 끌어서 옮길 수 있어요'},'⠿'),kindSelect(card),starsEl(card),card.claude?h('span',{class:'kai',title:`Claude 가 제안한 카드${card.claude.at?` · ${new Date(card.claude.at).getMonth()+1}월 ${new Date(card.claude.at).getDate()}일`:''} · 고르지 않으면 카드 무덤 규칙대로 사라져요`},'✦ Claude'):null,isB?null:brBadge(card,opt),h('span',{class:'sp'}),
+  const bar=h('div',{class:isB?'kbar':'khead'},isB?null:h('span',{class:'grip',title:'카드 어디든 잡고 끌어서 옮길 수 있어요'},'⠿'),kindSelect(card),card.idea?null:starsEl(card),card.claude?h('span',{class:'kai',title:`Claude 가 제안한 카드${card.claude.at?` · ${new Date(card.claude.at).getMonth()+1}월 ${new Date(card.claude.at).getDate()}일`:''} · 고르지 않으면 카드 무덤 규칙대로 사라져요`},'✦ Claude'):null,isB?null:brBadge(card,opt),h('span',{class:'sp'}),
     pl&&mode==='pool'?h('span',{class:'placed use',title:'타임라인에 배치됨 (이미 쓴 카드)'},`${pl.i+1}화에 씀`):null,
     !pl&&mode==='pool'?ddayEl(card):null,
     mode==='tl'&&opt.epId&&!simpleOn()?h('button',{class:'cbtn brmk',title:'갈래 만들기 — 지금 글을 복사해서 다르게 써 보기',onclick:()=>brMake(card.id)},'⑂'):null,
     h('button',{class:'x',title:'삭제 (휴지통)',onclick:()=>delCard(card.id)},'✕'));
-  const ta=h('textarea',{class:'ktext autofit',rows:1,readonly:true,placeholder:'더블클릭해서 쓰기',
+  const ta=h('textarea',{class:'ktext autofit',rows:1,readonly:true,placeholder:mode==='tl'?'':'더블클릭해서 쓰기',
     oninput:e=>{edit(()=>{card.text=e.target.value;stamp(card)});fitOne(e.target);if(isB)syncOne(el)},
-    onchange:()=>{if(autoLinkCard(card)){save();refreshFoot(card.id);toast('인물 자동 연결을 갱신했어요')}}},card.text);
+    onchange:()=>{if(!card.idea&&autoLinkCard(card)){save();refreshFoot(card.id);toast('인물 자동 연결을 갱신했어요')}}},card.text);
   const mir=h('div',{class:'kmir','aria-hidden':'true'});hlFill(mir,card.text||'');
   const blk=h('div',{class:'kblk'},h('div',{class:'kbi'}));
   const wrap=h('div',{class:'kwrap'},blk,mir,ta);
@@ -53,7 +53,7 @@ function kcard(card,mode,opt={}){
   if(card.pin)el.classList.add('pinned');
   if(isB){
     {const sh=cardShape(card);if(sh)el.setAttribute('data-shp',sh)}
-    el.append(bar,wrap,footEl(card));
+    el.append(bar,wrap);if(!card.idea)el.append(footEl(card));
     el.append(frDefLayer(card));      // 작게 보기에서만 보이는 모양 층
     if(card.discarded){el.classList.add('disc');el.prepend(h('i',{class:'kx','aria-hidden':'true'}))}      // 무덤 카드: 바탕에 붉은 X (글자 아래)
     else{const d=ddayEl(card);if(d){el.classList.add('wilt');el.append(d)}}      // 무덤 3일 전부터 흐려지며 모서리에 D-3 · D-2 · D-1
@@ -73,37 +73,44 @@ function kcard(card,mode,opt={}){
     longPress(el);      // 터치: 꾹 누르면 아래 메뉴
     if(UI.mode!=='all')el.addEventListener('contextmenu',e=>{      // 오른쪽 클릭: 무덤으로 / 되살리기
       if(e.target.closest('.pin'))return;e.preventDefault();e.stopPropagation();selectCard(card.id);
-      const a=h('div',{style:`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`});document.body.append(a);
-      const cx=e.clientX,cy=e.clientY,ids=MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id];
-      const wk=ids.filter(id=>{const c=cardById(id);return c&&isWikiKind(c.kind)&&!c.filed});
-      popMenu(a,[...(wk.length?[{label:wk.length>1?`메모 ${wk.length}장을 위키에 넣기…`:'위키에 넣기…',fn:()=>setTimeout(()=>wkPlaceMenu({x:cx,y:cy},wk),0)},'sep']:[]),
+      const x=e.clientX,y=e.clientY,ids=MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id],n=ids.length,used=ids.some(episodeOf);
+      const wk=ids.filter(id=>{const c=cardById(id);return c&&!c.filed});
+      if(card.idea)return popAt(x,y,[{title:n>1?`아이디어 ${n}장`:'아이디어'},
+        {ic:'note',label:'구상 카드로 꺼내기',key:'K',fn:()=>{act(()=>ideaOut(ids));msClear();toast(`${n>1?n+'장을 ':''}카드로 꺼냈어요 · 오른쪽 목록에 있어요`,{undo:true})}},
+        {ic:'move',label:'화에 넣기',key:'M',fn:()=>setTimeout(()=>msMenuAt(x,y,ids),0)},
+        {ic:'book',label:'위키에 넣기',key:'W',fn:()=>setTimeout(()=>wkPlaceMenu({x,y},ids),0)},
+        {ic:'pin',on:!!card.pin,label:card.pin?'핀 빼기':'핀 꽂기',key:'P',fn:()=>act(()=>setPin(card,!card.pin))},
+        {ic:'trash',end:true,label:'지우기',fn:()=>n>1?deleteCardsKey(ids):delCard(card.id)}]);
+      popAt(x,y,[{title:n>1?`카드 ${n}장`:`${kindOf(card.kind).name} 카드`},
+        {ic:'move',label:used?'다른 화로 옮기기':'화에 넣기',key:'M',fn:()=>setTimeout(()=>msMenuAt(x,y,ids),0)},
         ...(card.discarded?[]:nearMenuItems(ids)),
-        ...(ids.length===1&&!card.discarded?[card.star?{label:'별 떼기',fn:()=>act(()=>{stamp(card);delete card.star})}:{label:'별 붙이기 (무덤에 안 가요)',fn:()=>act(()=>{stamp(card);card.star=true})}]:[]),
-        {label:ids.some(episodeOf)?(ids.length>1?`${ids.length}장을 다른 화로…`:'다른 화로 옮기기…'):(ids.length>1?`${ids.length}장을 화에 넣기…`:'화에 넣기…'),fn:()=>setTimeout(()=>{const b=h('div',{style:`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`});document.body.append(b);msMenu(b,ids);b.remove()},0)},
-        'sep',...claudeMenuItems(null,ids),
-        ...(simpleOn()&&!card.discarded?[]:['sep']),card.discarded?{label:ids.length>1?`${ids.length}장 되살리기`:'되살리기',fn:()=>reviveCards(ids)}:simpleOn()?null:{label:'무덤으로 보내기',fn:()=>ids.length>1?(buryCards(ids),toast(`${ids.length}장을 무덤으로 보냈어요`,{undo:true})):discardCard(card.id)}]);a.remove();
+        wk.length?{ic:'book',label:n>1?`${wk.length}장을 위키에 넣기`:'위키에 넣기',key:'W',fn:()=>setTimeout(()=>wkPlaceMenu({x,y},wk),0)}:null,
+        ...(n===1&&!card.discarded?[{ic:'star',on:!!card.star,label:card.star?'별 떼기':'꼭 쓸 것 (무덤에 안 가요)',key:'S',fn:()=>act(()=>{stamp(card);if(card.star)delete card.star;else card.star=true})},{...todoItem('card',card.id),ic:'todo'}]:[]),
+        {ic:'sparkle',label:'Claude에게',key:'C',fn:popNext(x,y,claudeMenuItems(null,ids))},
+        card.discarded?{ic:'undo',label:n>1?`${n}장 되살리기`:'되살리기',fn:()=>reviveCards(ids)}:simpleOn()?null:{ic:'grave',end:true,label:'무덤으로 보내기',fn:()=>n>1?(buryCards(ids),toast(`${n}장을 무덤으로 보냈어요`,{undo:true})):discardCard(card.id)}]);
     });
   }else{
     el.append(bar,wrap,footEl(card));
     if(mode==='pool'&&graveLeft(card))el.classList.add('wilt');
+    if(mode==='pool')el.prepend(h('i',{class:'kdot',title:kindOf(card.kind).name,style:`--kd:${kdark(cardColor(card))}`}));
     if(mode==='tl')frCard(el,card,bar);      // 새단장: 색인 카드 · 원고 문단 (features/fresh.js)
     {const le=mode==='pool'?linksEl(card):null;if(le)el.append(le)}
     bar.insertBefore(h('button',{class:'pinx'+(card.pin?' isp':''),title:'핀 · 꽂으면 코르크보드의 자동 배치에서 안 움직여요 (직접 끌어서는 옮길 수 있어요)',onclick:()=>act(()=>setPin(card,!card.pin))},'📌'),bar.querySelector('.sp'));
     // 편집 중이 아닐 때는 카드의 어느 부분을 잡아도 끌 수 있고, 더블클릭하면 편집
     el.addEventListener('pointerdown',e=>{if(e.button===0&&!e.target.closest('select,button,label,.stars'))selectCard(card.id)});
     el.draggable=true;
-    el.addEventListener('dragstart',e=>{if(e.target!==el)return;if(mode==='pool'&&tlWikiStop(e,card))return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);setTimeout(()=>el.classList.add('dragging'))});
+    el.addEventListener('dragstart',e=>{if(e.target!==el)return;DRAG={id:card.id};e.dataTransfer.setData('text/plain',card.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(el,12,12);setTimeout(()=>el.classList.add('dragging'))});
     el.addEventListener('dragend',()=>{DRAG=null;document.querySelectorAll('.dragging,.drop-before,.drop-after,.over').forEach(x=>x.classList.remove('dragging','drop-before','drop-after','over'))});
-    // 타임라인(칸반 · 한 줄 · 보관): 한 번 누르면 포스트잇 보기 창에서 고치기, 두 번 누르면 집중 (두 번 누르기와 겹치지 않게 잠깐 기다림)
+    // 타임라인(칸반 · 한 줄 · 보관): 누르면 그 카드 안에서, 누른 자리에 커서를 두고 바로 씀. 글 밖을 두 번 누르면 집중 모드
     if(mode==='tl')el.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||el.classList.contains('editing')||e.target.closest('select,button,label,.stars,input,a'))return;
-      clearTimeout(el._ck);el._ck=setTimeout(()=>{if(document.contains(el))frOpen(card.id)},230)});
-    el.addEventListener('dblclick',e=>{if(e.target.closest('select,button,label,.stars'))return;if(mode==='tl'){clearTimeout(el._ck);frClose(true);return frFocus(card.id)}enterEditList(el)});
+      selectCard(card.id);enterEditList(el);const p=document.caretPositionFromPoint&&document.caretPositionFromPoint(e.clientX,e.clientY);if(p&&p.offsetNode===ta)ta.setSelectionRange(p.offset,p.offset)});
+    el.addEventListener('dblclick',e=>{if(e.target.closest('select,button,label,.stars'))return;if(mode!=='tl')return enterEditList(el);if(e.target!==ta){ta.blur();frFocus(card.id)}});
     ta.addEventListener('blur',()=>{el.classList.remove('editing');el.draggable=true;ta.readOnly=true;dropIfEmpty(card.id);if(mode==='tl')tlRecount(opt)});
-    ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();if(mode==='tl')frOpen(card.id);else enterEditList(el)}});      // 키보드: Tab 으로 와서 Enter (목록은 쓰기 · 타임라인은 포스트잇 보기 창)
+    ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();enterEditList(el);return}      // 키보드: Tab 으로 와서 Enter
+      if(!ta.readOnly)frWriteKey(e,card,ta,mode==='tl'?opt:null)});
     el.addEventListener('contextmenu',ev=>{if(ev.target.closest('input,select'))return;ev.preventDefault();ev.stopPropagation();      // 우클릭: 이 카드(또는 선택한 카드들)를 다른 화로
       if(mode==='tl'&&(opt.epId||opt.shelfId)&&!(MSEL.has(card.id)&&MSEL.size>1))return frCtx(ev,card,opt);      // 위 · 아래에 새 카드 · 장면 구분 · 다른 화로
-      const a=h('div',{style:`position:fixed;left:${ev.clientX}px;top:${ev.clientY}px;width:1px;height:1px`});document.body.append(a);
-      msMenu(a,MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id]);a.remove()});
+      msMenuAt(ev.clientX,ev.clientY,MSEL.has(card.id)&&MSEL.size>1?[...MSEL]:[card.id])});
     if(mode==='tl'){
       const row=()=>el.closest('.brfork')||el;      // 갈래를 펼친 카드는 본선 · 갈래 묶음 전체가 한 줄
       el.addEventListener('dragover',e=>{if(brDragOver(e,el,card,opt))return;if(!DRAG||DRAG.id===card.id)return;e.preventDefault();e.stopPropagation();const rw=row(),r=rw.getBoundingClientRect();

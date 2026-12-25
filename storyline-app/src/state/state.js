@@ -30,6 +30,7 @@ function migrate(st){
   const W0=st.work&&typeof st.work==='object'?st.work:{};
   st.work=Object.assign({fields:[],goals:[],longGoal:'',total:0,ideas:[]},W0,{id:'work',name:'작품 노트'});
   if(!Array.isArray(st.work.ideas))st.work.ideas=[];
+  if(!st.work.board||typeof st.work.board!=='object')st.work.board={};      // 아이디어를 둔 자리 (구상 보드와 같은 모양)
   st.work.fields=(Array.isArray(st.work.fields)?st.work.fields:[]).filter(f=>f&&typeof f==='object');
   st.folders=st.folders.filter(f=>f&&typeof f==='object');
   WORK_FIELDS.forEach(l=>{if(!st.work.fields.some(f=>f.label===l))st.work.fields.push({label:l,value:''})});
@@ -56,6 +57,8 @@ function migrate(st){
   {const ks=new Set((st.kinds||[]).map(k=>k.id)),to=ks.has('scene')?'scene':((st.kinds||[])[0]||{}).id;      // 없는 분류의 카드(예: 예전 예시 작품의 '대사')는 장면 · 대사로 — 안 그러면 오른쪽 목록 · 필터에서 영영 안 보임
     if(to){const fix=c=>{if(c&&!ks.has(c.kind))c.kind=to};(st.cards||[]).forEach(fix);(st.trash||[]).forEach(t=>{if(t.type==='card')fix(t.data)})}}
   st.characters=st.characters||[];st.cards=st.cards||[];st.episodes=st.episodes&&st.episodes.length?st.episodes:Array.from({length:10},newEp);
+  {const kd=(st.kinds.find(k=>k.id==='memo')||st.kinds[0]).id;      // 아이디어도 카드와 같은 모양으로 (글 · 순서는 그대로)
+    st.work.ideas=st.work.ideas.filter(i=>i&&typeof i==='object'&&i.id).map(i=>Object.assign(i,{idea:true,text:i.text||'',created:i.created||i.at||0,chars:i.chars||[],autoChars:i.autoChars||[],offChars:i.offChars||[],kind:st.kinds.some(k=>k.id===i.kind)?i.kind:kd}))}
   st.noneBoard=st.noneBoard||{};st.trash=st.trash||[];st.z=st.z||1;
   st.labels=Array.isArray(st.labels)?st.labels.filter(l=>l&&l.id&&String(l.t||'').trim()&&(l.key==='none'||st.characters.some(c=>c.id===l.key))):[];      // 보드 이름표 글자 (features/labels.js) · 지운 인물의 것은 정리
   st.shelves=Array.isArray(st.shelves)?st.shelves:[];      // 보관 칸: 아직 몇 화인지 모르는 장면을 화 번호 없이 모아 두는 곳

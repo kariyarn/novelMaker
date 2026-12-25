@@ -99,7 +99,7 @@ function showShelf(tab){
   const el=h('div',{class:'wshelf',onmousedown:e=>{if(e.target===el)closeShelf()}},box);
   function drawHead(){
     refreshLib();const arch=LIB.novels.filter(n=>n.archived).length,act=LIB.novels.length-arch;
-    tabs.replaceChildren(...[['works','작품',act],['archive','보관함',arch]].map(([k,l,c])=>h('button',{class:st.tab===k?'on':'','aria-pressed':String(st.tab===k),onclick:()=>{st.tab=k;SHELF.draw()}},l,' ',h('small',{},c))));
+    tabs.replaceChildren(...[['works','작품',act],['archive','보관함',arch]].map(([k,l,c])=>h('button',{class:st.tab===k?'on':'','aria-pressed':String(st.tab===k),onclick:()=>{st.tab=k;SHELF.draw()}},l,c?' ':'',c?h('small',{},c):null)));
     sortB.replaceChildren((SHELF_SORTS.find(x=>x[0]===(UIP.shSort||'recent'))||SHELF_SORTS[0])[1],icon('chevD'));
     const v=UIP.shView||'grid';
     viewB.replaceChildren(...[['grid','grid','격자로 보기'],['list','list','목록으로 보기']].map(([k,ic,t])=>h('button',{class:v===k?'on':'',title:t,'aria-label':t,'aria-pressed':String(v===k),onclick:()=>{UIP.shView=k;saveUIP();drawBody()}},icon(ic))));

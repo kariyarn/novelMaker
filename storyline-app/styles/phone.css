@@ -15,7 +15,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phwork,.phent{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:12px;font-size:16px}
 .phwork{min-width:0}
 #phone .phwork:active,#phone .phent:active{background:var(--fill)}
-#phone .phwork{flex:0 4 auto;max-width:34%;min-width:58px;color:var(--sub)}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 (그래도 누를 자리는 남김) */
+#phone .phwork{flex:0 4 auto;max-width:46%;min-width:58px;color:var(--sub)}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 (그래도 누를 자리는 남김) */
 .phwork span,.phent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phent{flex:0 1 auto;min-width:72px}
 .phsep{color:var(--sub);flex:none}
@@ -62,7 +62,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 #phone .phsym button{flex:none;min-width:44px;height:44px;padding:0 6px;border-radius:10px;background:var(--fill);font-size:18px;white-space:nowrap}
 #phone .phsym button:active{background:var(--fill2)}
 #phone .phsyms button:last-child{padding:0 12px;font-size:14px}
-#phone .phsym .phsnew{background:var(--acc);color:#fff;font-size:24px}
+#phone .phsym .phsnew{background:var(--acc);color:var(--onacc,#fff);font-size:24px}
 #phone .phsym .phsdone{font-size:20px}
 
 /* 목록: 카드를 큼직하게 */
@@ -114,7 +114,7 @@ html.phone #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 /* PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 버튼 (화면 배율만큼 키움 · features/phone.js) */
 #tophone{
   position:fixed;right:16px;bottom:16px;z-index:90;transform-origin:100% 100%;height:48px;padding:0 20px;border:0;border-radius:99px;
-  background:var(--acc);color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);cursor:pointer
+  background:var(--acc);color:var(--onacc,#fff);font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);cursor:pointer
 }
 @media (min-width:600px){
   /* 가로로 든 폰 · 넓은 폰 화면: 한 줄이 너무 길면 읽기 힘들어서 글 · 목록은 가운데 알맞은 폭으로 */

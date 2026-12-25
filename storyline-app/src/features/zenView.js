@@ -13,18 +13,19 @@
      Enter · ⌘N(새 카드)은 셔터: 조리개가 끝까지 닫혔다가 활짝 열리며 새로 시작 (소리 없음)
    - 모스: 쓰는 글이 종이 테이프 위에 점과 선으로 찍힘. 집중 모드를 닫으면 글 그대로 (features/zenMorse.js)
    - 별자리: 다 쓴 문장이 하늘로 올라가 별이 되고, 한 카드의 별들이 이어져 별자리 하나. 별을 누르면 그 문장으로 (features/zenStar.js)
-   지우개 부스러기: 캔버스 보기(증발 빼고)에서 글자를 지우면 그 자리에서 글자가 부서져 바닥으로 떨어짐 (움직임 줄이기면 없음)
+   - 고침: 검은 바탕에 줄 번호. 새로 쓴 줄은 초록, 고치거나 지운 문장은 위에 빨갛게 남음 (features/zenDiff.js)
+   - 교정: 원고지. 틀린 맞춤법 · 띄어쓰기에 붉은 교정 부호 (features/zenProof.js)
    (예전의 '윤슬' · '한 단어'는 빼고, 잠깐 있던 '먹 번짐' 보기는 빗줄기 · 타자기의 옵션으로 옮김: 골라 두었던 사람은 그 보기 + 먹 번짐 켬) */
-const ZVIEWS=[['note','포스트잇','한 장만 크게'],['rain','빗줄기','세로로 흘러내려요'],['type','타자기','쓰는 줄이 늘 가운데'],['evap','증발','쓴 글이 말라 사라져요'],['spiral','소용돌이','글이 가운데로 빨려 들어요'],['iris','조리개','빨리 쓸수록 시야가 좁아져요'],['morse','모스','글이 점과 선으로 찍혀요'],['star','별자리','다 쓴 문장이 별이 돼요']];      // [이름, 보기 이름, 메뉴의 한 줄 설명]
+const ZVIEWS=[['note','포스트잇','한 장만 크게'],['rain','빗줄기','세로로 흘러내려요'],['type','타자기','쓰는 줄이 늘 가운데'],['evap','증발','쓴 글이 말라 사라져요'],['spiral','소용돌이','글이 가운데로 빨려 들어요'],['iris','조리개','빨리 쓸수록 시야가 좁아져요'],['morse','모스','글이 점과 선으로 찍혀요'],['star','별자리','다 쓴 문장이 별이 돼요'],['diff','고침','고치고 지운 글이 빨갛게 남아요'],['proof','교정','원고지에 틀린 곳을 빨간 펜으로']];      // [이름, 보기 이름, 메뉴의 한 줄 설명]
 const ZLIFE=[[4,'빨리'],[9,'보통'],[18,'천천히']];
 const ZGRID=[['line','줄'],['grid','원고지'],['none','없음']];
 const ZTBG=[['line','줄'],['grid','모눈'],['dot','점'],['ms','원고지'],['none','없음']];
-const ZSPAN={rain:[6,40,18],type:[10,60,30],evap:[10,60,24]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
+const ZSPAN={rain:[6,40,18],type:[10,60,30],evap:[10,60,24],diff:[16,70,40],proof:[10,30,20]};      // 한 줄에 들어가는 글자 수: [가장 짧게, 가장 길게, 처음]
 const ZIRIS_SHAPE=[['blade','조리개날'],['round','동그라미']],ZIRIS_DEPTH=[[.45,'살짝'],[.75,'보통'],[1,'깊게']];      // 조리개 모양 · 빨리 쓸 때 얼마나 좁아질지
 const ZSWIRL=[['in','빨려 들기 (바깥 → 안)'],['out','퍼지기 (안 → 바깥)']];
 const ZINK_BLEED=[[0,'끄기'],[2,'옅게'],[5,'보통'],[8,'진하게']],ZINK_DRY=[[3,'빨리'],[6,'보통'],[12,'천천히']];      // 빗줄기 · 타자기의 먹 번짐: 번지는 정도(0 끄기) · 마르는 시간(초)
-const ZFS_DEF={note:26,rain:34,type:26,spiral:28,evap:28,iris:30,morse:28,star:26};      // 보기마다 어울리는 글자 크기가 달라서 따로 기억
-const ZFREE=new Set(['rain','type','evap']);      // 커서를 움직여 고칠 수 있는 보기
+const ZFS_DEF={note:26,rain:34,type:26,spiral:28,evap:28,iris:30,morse:28,star:26,diff:19,proof:24};      // 보기마다 어울리는 글자 크기가 달라서 따로 기억
+const ZFREE=new Set(['rain','type','evap','diff','proof']);      // 커서를 움직여 고칠 수 있는 보기
 const ZPAN=new Set(['rain','type']);      // 끌어서(손가락 · 마우스 · 휠) 앞뒤 글을 둘러볼 수 있는 보기 — 커서는 그대로
 let ZV=null;
 function zvView(){
@@ -114,6 +115,13 @@ function zvMount(ta,rid){
   if(v==='evap'){      // 누른 글자 앞 · 뒤에 커서 · 포스트잇 없이 화면 가운데에 글씨만. 쓰는 줄은 화면 가운데 높이에 고정
     const lay=h('div',{class:'zviz',onmousedown:grab,onclick:e=>{const s=e.target;if(s._i===undefined)return;const r=s.getBoundingClientRect();zvSetSel(s._i+(e.clientX>r.left+r.width/2?1:0))}},h('div',{class:'zevap'},h('div',{class:'zevt'})),h('div',{class:'zvhint'},'⌘N 새 카드 · ⌥ 누르고 있으면 사라진 글이 다시 보여요 · ⌥←→ 카드 넘기기 · ⌘+ ⌘− 글자 크기 · ⌥V 보기 · Esc 닫기'));
     el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.zevt');
+  }else if(v==='diff'){
+    const lay=h('div',{class:'zviz',onmousedown:grab,onclick:e=>{const i=zdAt(e.clientX,e.clientY);if(i>=0)zvSetSel(i)}},h('div',{class:'zdbox'}),h('div',{class:'zdhd'}),h('div',{class:'zvhint'},'⌘N 새 카드 · 빨간 글은 여기서만 보이고 저장되지 않아요 · ⌥←→ 카드 넘기기 · ⌘+ ⌘− 글자 크기 · ⌥V 보기 · Esc 닫기'));
+    el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.zdbox');
+  }else if(v==='proof'){
+    const lay=h('div',{class:'zviz',onmousedown:grab,onclick:e=>zvSetSel(pfAt(e.clientX,e.clientY))},h('div',{class:'pfbox'}),h('button',{class:'pfn',hidden:true,title:'다음 고칠 곳 (⌥Enter)',onmousedown:e=>{e.preventDefault();e.stopPropagation()},onclick:e=>{e.stopPropagation();pfNext()}}),
+      h('div',{class:'zvhint'},'빨간 부호를 누르면 고치거나 그대로 둘 수 있어요 · ⌥Enter 다음 고칠 곳 · 글은 이 기기 밖으로 나가지 않아요 · ⌥V 보기 · Esc 닫기'));
+    el.querySelector('.zrow').after(lay);ZV.lay=lay;ZV.box=lay.querySelector('.pfbox');
   }else{
     const nav=v==='star'?'마침표를 찍으면 별이 돼요 · 별을 누르면 그 문장으로 · 빈 하늘을 누르면 글 끝으로 · ⌥←→ 다른 별자리로':v==='iris'?'Enter · ⌘N 셔터(새로 시작) · 빨리 쓸수록 조리개가 좁아져요 · ⌥←→ 카드 넘기기':v==='rain'?'⌥→ 앞 카드 · ⌥← 다음 카드':'⌥←→ 카드 넘기기',move=ZFREE.has(v)?' · 화살표로 고치기':v==='morse'?' · 닫으면 글 그대로 보여요':'',pan=ZPAN.has(v)?' · 끌어서 둘러보기 · 누른 자리에 커서':'';
     const lay=h('div',{class:'zviz',onmousedown:grab},h('div',{class:'zvhint'},`⌘N 새 카드 · ${nav}${move}${pan} · ⌘+ ⌘− 글자 크기 · ⌥V 보기 · Esc 닫기`));
@@ -123,7 +131,7 @@ function zvMount(ta,rid){
     el.querySelector('.zrow').after(lay);ZV.lay=lay;
   }
   zvColors();zvRender();
-  if(ZV.cv||v==='evap')ZV.raf=requestAnimationFrame(zvLoop);
+  if(ZV.cv||ZV.box)ZV.raf=requestAnimationFrame(zvLoop);
   setTimeout(()=>{if(!ZV)return;ZV.ta.focus()},30);
 }
 function zvColors(){
@@ -141,7 +149,6 @@ function zvInput(e){
   if(!ZV)return;const nv=ZV.ta.value,ov=ZV.text,now=performance.now();
   let p=0;while(p<ov.length&&p<nv.length&&ov[p]===nv[p])p++;
   let s=0;while(s<ov.length-p&&s<nv.length-p&&ov[ov.length-1-s]===nv[nv.length-1-s])s++;
-  if(e&&!e.isComposing&&/^delete/.test(e.inputType||'')&&nv.length<ov.length)zvCrumble(ov.slice(p,ov.length-s),e.inputType==='deleteContentForward',now);      // 한글 조합 중 자모 지우기는 빼고
   ZV.times=ZV.times.slice(0,p).concat(Array(nv.length-p-s).fill(now),ZV.times.slice(ov.length-s));
   if(ZV.v==='iris'&&nv.length>ov.length&&nv.slice(p,nv.length-s).includes('\n'))zvShutter(now,zvIrisLine(ov,p),false);      // Enter: 셔터
   ZV.text=nv;ZV.last=now;ZV.pan=0;zenQuiet();zvRender();
@@ -149,10 +156,13 @@ function zvInput(e){
 
 /* 화살표: 세로쓰기는 ↑↓ 한 글자 · ← 다음 줄 · → 앞 줄. 타자기는 ↑↓ 줄. 흐르듯 쓰기 보기는 막음 */
 function zvKey(e){
+  if(ZV&&ZV.v==='proof'&&e.altKey&&e.key==='Enter'){e.preventDefault();e.stopPropagation();return pfNext()}
   if(!ZV||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
   const k=e.key;if(!/^(Arrow|Home|End|Page)/.test(k))return;
   ZV.pan=0;      // 둘러보던 화면은 쓰는 자리로
-  if(ZV.v==='evap')return;      // 가로 글이라 편집창 그대로
+  if(ZV.v==='diff'&&!e.shiftKey&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return zdMove(k==='ArrowUp'?-1:1)}
+  if(ZV.v==='proof'&&!e.shiftKey&&(k==='ArrowUp'||k==='ArrowDown')){e.preventDefault();return pfMove(k==='ArrowUp'?-1:1)}
+  if(ZV.v==='evap'||ZV.v==='diff'||ZV.v==='proof')return;      // 가로 글이라 편집창 그대로
   if(!ZFREE.has(ZV.v)||e.shiftKey||/^Page/.test(k)){e.preventDefault();return}
   const s=zvSel();
   if(ZV.v==='type'){if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();zvMoveLine(k==='ArrowUp'?-1:1)}return}      // ←→ · Home · End 는 편집창 그대로
@@ -236,7 +246,7 @@ function zvRender(){
   if(ZV.v==='spiral'&&ZV.mw&&zvSwirl()==='in'){      // 새로 쓴 만큼 나선을 따라 밀어 넣는 움직임 (한 번에 휙 넘어가지 않게)
     const tot=zvVortexLen(ZV.text);if(ZV.total!==null)ZV.shift=Math.max(-6,Math.min(6,ZV.shift+tot-ZV.total));ZV.total=tot;
   }
-  if(ZV.v==='evap')zvBuildEvap();
+  if(ZV.v==='evap')zvBuildEvap();else if(ZV.v==='diff')zvBuildDiff();else if(ZV.v==='proof')zvBuildProof();
 }
 
 /* --- 증발 --- */
@@ -561,35 +571,6 @@ function zvIris(now,W,H){
 
 const zvSp=c=>c===' '||c==='\n'||c==='\t'||c==='\u3000';
 
-/* --- 지우개 부스러기: 지운 글자가 제자리에서 부서져 떨어짐. 커서 자리(지난 화면)에서 지운 방향으로 한 글자씩 --- */
-function zvCrumble(str,fwd,now){
-  const cp=ZV.cp;if(!ZV.cv||!cp||!str||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const C=ZV.crumbs||(ZV.crumbs=[]),dx=Math.cos(cp.a),dy=Math.sin(cp.a),sg=fwd?1:-1;
-  const chs=[...str];if(!fwd)chs.reverse();      // 커서에 가까운 글자부터
-  let off=0;
-  for(const ch of chs.slice(0,12)){
-    if(ch==='\n')break;
-    const w=cp.cell||zvMeasure(ch,cp.fs),cx=cp.x+sg*dx*(off+w/2),cy=cp.y+sg*dy*(off+w/2);off+=w;
-    if(zvSp(ch))continue;
-    if(ZV.v!=='morse')C.push({g:ch,x:cx,y:cy,a:cp.up?0:cp.a,fs:cp.fs,t0:now});
-    const n=4+Math.floor(Math.random()*3);
-    for(let k=0;k<n;k++)C.push({x:cx+(Math.random()-.5)*w*.7,y:cy+(Math.random()-.5)*cp.fs*.5,vx:(Math.random()-.5)*140,vy:-40-Math.random()*90,s:2+Math.random(),t0:now});
-  }
-  const parts=C.filter(c=>!c.g);if(parts.length>60){const drop=new Set(parts.slice(0,parts.length-60));ZV.crumbs=C.filter(c=>!drop.has(c))}
-}
-function zvCrumbs(now){
-  const c2=ZV.ctx,D=ZV.dpr,dt=Math.min(50,now-(ZV.crT||now))/1000;ZV.crT=now;
-  ZV.crumbs=ZV.crumbs.filter(c=>now-c.t0<(c.g?220:800));if(!ZV.crumbs.length){ZV.crumbs=null;return}
-  c2.fillStyle=ZV.ink;
-  for(const c of ZV.crumbs){const u=(now-c.t0)/1000;
-    if(c.g){      // 글자 자체: 살짝 흔들리며 내려앉다 사라짐
-      const k=u/.22,j=(Math.random()-.5)*2*k;zvText(c.fs);zvPut(c.g,c.x+j,c.y+k*k*c.fs*.25,c.a,1-k*.15,(1-k)*.7);continue}
-    c.vy+=600*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
-    c2.globalAlpha=Math.max(0,Math.min(.75,(.8-u)/.4*.75));c2.setTransform(D,0,0,D,0,0);c2.fillRect(c.x,c.y,c.s,c.s);
-  }
-  c2.globalAlpha=1;
-}
-
 /* 화면 키보드 (아이패드 · 태블릿): 키보드가 가리는 아래쪽을 빼고, 보이는 영역 안에 보기를 맞춤 → 쓰는 줄이 보이는 곳 한가운데로.
    물리 키보드면 보이는 영역이 거의 그대로라(단축키 막대 정도) 그대로 둠. 핀치로 확대한 동안도 그대로 */
 const ZKB_MIN=120;      // 이만큼 넘게 가려져야 화면 키보드로 봄
@@ -604,6 +585,7 @@ function zvLoop(now){
   ZV.raf=requestAnimationFrame(zvLoop);
   if(ZV.lay)zvFitKeyboard();
   if(ZV.v==='evap')return zvEvapStep(now);
+  if(ZV.v==='diff'||ZV.v==='proof')return;
   const cv=ZV.cv,W=cv.clientWidth,H=cv.clientHeight,D=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){cv.width=Math.round(W*D);cv.height=Math.round(H*D)}
   ZV.dpr=D;ZV.ctx.setTransform(1,0,0,1,0,0);ZV.ctx.clearRect(0,0,cv.width,cv.height);
@@ -613,5 +595,4 @@ function zvLoop(now){
   else if(ZV.v==='iris')zvIris(now,W,H);
   else if(ZV.v==='morse')zvMorse(now,W,H);
   else if(ZV.v==='star')zvStar(now,W,H);
-  if(ZV.crumbs)zvCrumbs(now);
 }

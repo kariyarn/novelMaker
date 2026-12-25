@@ -55,7 +55,6 @@
 .shhead .shcnt{color:var(--sub);white-space:nowrap}
 .shhead .shfold .ic svg{width:15px;height:15px}
 .shhead .shsel{padding:2px 10px;font-size:var(--td-xs);white-space:nowrap}
-#app.m-story:has(#sheet.cl) .wbhead{padding-left:38px}      /* 접힌 시트 · 왼쪽 목록 아이콘 자리 비키기 (보드 머리와 같은 규칙) */
 body.drawer #sheet{left:var(--lw);width:var(--sw)}
 body.drawer #sheet:not(.cl){z-index:29}
 

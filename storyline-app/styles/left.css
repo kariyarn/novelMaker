@@ -35,7 +35,6 @@
 .kcard.mpre{outline:2.5px dashed var(--acc);outline-offset:1px}
 .kcard:focus-visible,.ep:focus-visible,.epg:focus-visible,.fold:focus-visible,.chip:focus-visible,.ent:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .placed.use{background:#e5484d;color:#fff}
-.kcard.board .placed.use{color:#fff}
 .pinx{background:transparent;padding:0 5px;font-size:var(--td-xs);opacity:.3;filter:grayscale(1)}
 .pinx:hover{opacity:.9;background:transparent}
 
@@ -105,18 +104,8 @@ textarea.autofit{field-sizing:content}
 .wbar{height:5px;border-radius:3px;background:rgba(128,128,128,.18);margin-top:8px;overflow:hidden}
 .wbar i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .wprog{padding:10px 20px}
-.wboard{position:relative;height:100%;box-sizing:border-box;overflow:auto;padding:18px 22px 40px}
 
 /* 인물 점 안의 한 글자도 조금 키움 (점 크기는 그대로) */
-/* 작품 노트의 아이디어 머리: 좁아지면 버튼이 잘리지 않고 아랫줄로 내려감 */
-.wbhead{display:flex;align-items:center;gap:10px;margin-bottom:14px;white-space:nowrap;flex-wrap:wrap;row-gap:8px}
-.wbhead .sp{flex:1}
-.wgrid .mrow{display:flex;gap:14px;align-items:flex-start}
-.wgrid .mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
-.widea{position:relative;background:#fff6c4;border-radius:3px 3px 14px 3px;box-shadow:0 1px 1px rgba(0,0,0,.06),0 8px 14px -9px rgba(0,0,0,.3);padding:12px 12px 10px}
-.widea textarea{width:100%;box-sizing:border-box;border:0;background:transparent;resize:none;overflow:hidden;font:inherit;color:#1d1d1f;outline:none;min-height:60px}
-.widea .x{position:absolute;top:4px;right:6px;opacity:0;transition:opacity .15s}
-.widea:hover .x{opacity:.6}
 .lnone:hover{background:var(--fill2)}
 .lnone.act{background:var(--n-on)}
 .ltree .fhint{color:var(--sub);padding:2px 0 2px 16px}
@@ -151,7 +140,7 @@ textarea.autofit{field-sizing:content}
 .crow .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fic{width:1.5em;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:var(--td-md);border-radius:6px}
 .fic:hover{background:var(--fill2)}
-.lfwrap{padding:0 24px 16px}
+.lfwrap{padding:0 24px 12px}
 .lfind{width:100%;padding:5px 10px}
 .icgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:4px;width:300px}
 .icb{background:transparent;font-size:var(--td-lg);padding:4px 0;border-radius:8px;line-height:1.2}
@@ -201,6 +190,7 @@ textarea.autofit{field-sizing:content}
 .tlhead :is(.tlcopy,.epmenu,.x){flex:none;align-self:center;padding:0 4px;color:var(--sub);opacity:.75;background:transparent}
 .tlhead :is(.tlcopy,.epmenu,.x):hover{opacity:1;color:var(--ink);background:var(--n-hov)}
 .tlhead .tlcopy+.epmenu{margin-left:-6px}
+@media (hover:hover){.tlhead:not(:hover,:focus-within) .tlcopy{opacity:0}}      /* 복사는 화 머리에 올렸을 때만 · ⋯ 는 늘 보임 */
 .fold.tview{background:var(--acc-soft);color:var(--acc)}
 .ftabwrap{flex:1;overflow:auto;padding:10px 18px 40px}
 table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--td-sm)}
@@ -235,20 +225,15 @@ table.ftab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
 .ftab tr.tadd td{border-bottom:0;padding-top:8px}
 .ftab tr.tadd input{width:100%;background:var(--fill);padding:7px 12px;border-radius:10px}
 .ftab .sempty{text-align:center;color:var(--sub);padding:24px 8px;border-bottom:0}
-#sheet .ptog{left:10px}
 #left .ptog{right:12px}
-#left>.phead{padding-left:24px;padding-right:50px}
-#sheet>.phead{padding-left:54px}
-#app:has(#left.cl) #sheet .ptog{left:52px}
-#app:has(#left.cl) #sheet>.phead{padding-left:96px}
-#app:has(#left.cl) .ctab-s,#app:has(#left.cl) .peekic.pl.low,#app:has(#left.cl) #sheet .peekic{left:52px}
-#app:has(#left.cl) .ctab-s,#app:has(#left.cl) #sheet .peekic{top:12px}
+#left>.phead{padding-left:24px;padding-right:48px;gap:4px}
+#sheet>.phead{padding-left:24px}
+#app:has(#left.cl) #sheet>.phead{padding-left:54px}
 #app:has(#left.cl) #sheet .peekbox>.phead{padding-left:96px}
 
 /* 접힌 패널 아이콘과 옆 화면의 글자가 겹치지 않게 비켜 줌 */
 #app.m-story:has(#left.cl) .bhead:not(.frprof){left:62px}
-#app:has(#left.cl):not(.m-story) #mid .mbar,#app.m-story:has(#sheet.cl) #mid .mbar{padding-left:58px}
-#app.m-story:has(#left.cl):has(#sheet.cl) .wbhead{padding-left:80px}
+#app:has(#left.cl) #mid .mbar{padding-left:58px}
 .lsh small,.lchip small,.crow small,.fold small{font-size:var(--td-xs)}
 .lbh small{order:1;margin-left:auto;padding-left:6px}
 .lbh small,.lsh small{color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums}
@@ -286,14 +271,12 @@ body.drawer #left{left:0;width:var(--lw)}
 #left .lboard>.lbh>b{order:-3}
 #left .lboard>.lbh .cbtn:not(.add){order:-1}
 #left .lboard>.lbh .sp{order:-2}
+#left .lboard>.lbh .cbtn.add{order:2;opacity:.7;margin-right:-6px}
+#left .lboard>.lbh .cbtn.add .ic svg{width:15px;height:15px}
 #left :is(.lbh,.lsh):hover .cbtn,#left :is(.lbh,.lsh) .cbtn:focus-visible{opacity:.8}
 #left .lsh .fn{font-size:var(--td-2xs);color:var(--sub)}
-.bcnt .useg{margin-left:8px}
 #left :is(input,textarea,[contenteditable]),.bhead :is(input,textarea){user-select:text;-webkit-user-select:text}
 
-/* 왼쪽 목록: 인물이 생겨도 '＋ 새 인물'이 늘 보이게 */
-.lboard .fadd.lmore{display:flex;align-items:center;gap:5px;font:inherit;color:var(--sub);background:none;border:0;padding:4px 8px;margin:2px 0 0 8px;border-radius:var(--td-rs);cursor:pointer}
-.lboard .fadd.lmore:hover{color:var(--ink);background:var(--n-hov)}
 
 /* 옆 목록이 접혀 있으면 창 가장자리와도 같은 틈 */
 body:not(.full) #app:is(.m-graph,.m-wiki,.m-tl) #mid,
@@ -312,7 +295,6 @@ body:not(.full) #app.m-story:has(#left.cl) #sheet:not(.cl){margin-left:8px}
 #left .ltext .lchip.act .cn{font-weight:700;color:var(--ink)}
 #left .ltext .lchip.act .cn::after{content:none}
 input.lfind{background:transparent;border-color:var(--n-line)}
-#left:not(:hover) .lmenu:not(:focus-visible){opacity:0}
 .lboard:is(.lwork,.lnone):hover{border-radius:8px}
 
 /* 접은 목록의 좁은 띠: 이름만 */
@@ -322,6 +304,5 @@ input.lfind{background:transparent;border-color:var(--n-line)}
 .lsr.grp,.lsr.emp{color:var(--sub)}
 .lsr.on{background:var(--n-on);color:var(--ink);font-weight:650}
 .lsr.over{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
-.lsl{flex:none;height:1px;margin:6px 8px;background:var(--n-line)}
 #left.strip{scrollbar-gutter:auto;scrollbar-width:none}
 #left.strip>.phead{padding:0}

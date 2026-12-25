@@ -7,7 +7,7 @@ const wkPlansOpen=()=>(S.wkPlans||[]).filter(p=>p&&!p.done&&Array.isArray(p.move
 const wkPlanNorm=t=>String(t||'').replace(/\s+/g,'').toLowerCase();
 function wkPlanWhat(m){      // 옮길 것: {kind:'memo'|'row', label} · 없어졌거나 이미 정리했으면 null
   const r=rowById(m.item);if(r)return {kind:'row',row:r,label:rowChain(r).map(rowTitle).join(' › ')};
-  const c=cardById(m.item);if(c&&wkLive(c))return {kind:'memo',card:c,label:String(c.text||'').replace(/\s+/g,' ').trim().slice(0,80)||'(빈 메모)'};
+  const c=cardById(m.item);if(c&&wkFree(c))return {kind:'memo',card:c,label:String(c.text||'').replace(/\s+/g,' ').trim().slice(0,80)||'(빈 메모)'};
   return null;
 }
 const wkPlanSpot=id=>id?(rowById(id)?rowChain(rowById(id)).map(rowTitle).join(' › '):null):`${wkWorkName()} 바로 아래`;

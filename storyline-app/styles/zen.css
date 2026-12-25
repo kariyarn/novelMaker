@@ -6,9 +6,9 @@
 .zlink{font-size:.92em;color:var(--acc);background:rgba(255,255,255,.55);border-radius:99px;padding:1px 9px;white-space:nowrap}
 .zlink[hidden]{display:none}
 .zmade:empty{display:none}
-.ztm{display:inline-flex;align-items:center;gap:6px;background:transparent;padding:2px 8px;color:var(--ink)}
-.ztm .tv{font-variant-numeric:tabular-nums;min-width:2.7em;color:var(--acc);font-weight:600}
+.ztm .tv{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:600}
 .ztm .tv:empty{display:none}
+.ztb .zti{position:absolute;opacity:0;pointer-events:none}      /* 이름은 화면 읽기에만 (보이는 건 아이콘과 숫자) */
 .ztimeup{
   position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 14px 10px 20px;
   border-radius:99px;background:var(--panel);box-shadow:0 12px 40px rgba(0,0,0,.28),0 0 0 .5px var(--line);z-index:4;animation:zin .25s ease-out
@@ -18,46 +18,50 @@
 .zinfo i{width:10px;height:10px;border-radius:50%}
 .zinfo b{color:var(--ink)}
 .zinfo .zfl{color:var(--acc)}
-.zuse{font-size:.92em;border-radius:99px;padding:1px 9px;background:rgba(0,0,0,.07);color:rgba(0,0,0,.6)}
+.zuse{font-size:.92em;border-radius:99px;padding:1px 9px;background:var(--zp,rgba(0,0,0,.07));color:var(--zs,rgba(0,0,0,.6))}
 .zuse.used{background:#e5484d;color:#fff}
-.zctl{position:absolute;top:16px;right:20px;display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:.84em;color:var(--sub);z-index:3}
+.zctl{position:absolute;top:16px;right:20px;display:flex;align-items:center;gap:2px;padding:3px;font-size:.84em;color:var(--sub);z-index:3}
 .zctl input[type=range]{width:96px;padding:0;background:transparent;border:0}
-.zctl button{background:transparent;padding:2px 8px;min-width:0;color:var(--ink)}
+.zctl button:not(.tb){background:transparent;padding:2px 8px;min-width:0;color:var(--ink)}
+.zctl>.tb{position:relative;color:var(--sub)}
+.zctl>.tb:hover{color:var(--ink)}
 .zctl .zfsv{min-width:1.6em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 #zen.zstack .zctl{top:62px;max-width:calc(100% - 40px);flex-wrap:wrap;justify-content:flex-end;border-radius:18px}      /* 좁은 화면: 조절 막대를 인물 막대 아랫줄로 (겹치지 않게) */
-.zctl .zx{font-size:1.05em;padding:2px 6px}
 @media (pointer: coarse){
   .zctl button,.zinfo{min-height:36px}
-  .zctl .zx{min-width:36px}      /* 손가락으로 누르기 쉽게 */
+  .zctl>.tb{min-width:36px}      /* 손가락으로 누르기 쉽게 */
 }
 .zrow{position:relative;display:flex;align-items:center;justify-content:center;gap:26px;width:min(1400px,96vw);padding:0 14px}
 .zmain{
-  flex:0 1 660px;min-width:0;display:flex;flex-direction:column;background:var(--kc);color:#1d1d1f;border-radius:6px 6px 26px 6px;padding:18px 26px 14px;
+  flex:0 1 660px;min-width:0;display:flex;flex-direction:column;background:var(--kc);color:var(--zi,#1d1d1f);border-radius:6px 6px 26px 6px;padding:18px 26px 14px;
   box-shadow:0 2px 3px rgba(0,0,0,.08),0 30px 70px -20px rgba(0,0,0,.45);animation:zpop .26s cubic-bezier(.2,.8,.2,1)
 }
 .zmain.fromr{animation:zfromr .26s cubic-bezier(.2,.8,.2,1)}
 .zmain.froml{animation:zfroml .26s cubic-bezier(.2,.8,.2,1)}
-.zhead{display:flex;align-items:center;gap:10px;font-size:.84em;color:rgba(0,0,0,.6);min-height:30px}
-.zkind{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.55);border-radius:99px;padding:2px 11px;color:#1d1d1f;font-weight:600}
+.zhead{display:flex;align-items:center;gap:10px;font-size:.84em;color:var(--zs,rgba(0,0,0,.6));min-height:30px}
+.zkind{display:inline-flex;align-items:center;gap:6px;background:var(--zp,rgba(255,255,255,.55));border-radius:99px;padding:2px 11px;color:var(--zi,#1d1d1f);font-weight:600}
 .zkind i{width:9px;height:9px;border-radius:50%}
 .zch{display:flex;gap:6px;flex-wrap:wrap}
-.zch .uchip{background:rgba(255,255,255,.55);color:#1d1d1f}
-.zstars{color:#c98100;cursor:pointer;letter-spacing:1px;font-size:1.25em;user-select:none}
-#zen .zta{background:transparent;font-family:var(--story);border:0;box-shadow:none;color:#1d1d1f;font-size:var(--zfs,26px);line-height:1.7;padding:10px 0;min-height:210px;max-height:55vh;resize:none;overflow:auto}
-.zta::placeholder{color:rgba(0,0,0,.35)}
+.zch .uchip{background:var(--zp,rgba(255,255,255,.55));color:var(--zi,#1d1d1f)}
+.zstars{color:var(--n-star,#c98100);cursor:pointer;letter-spacing:1px;font-size:1.25em;user-select:none}
+#zen .zta{background:transparent;font-family:var(--story);border:0;box-shadow:none;color:var(--zi,#1d1d1f);font-size:var(--zfs,26px);line-height:1.7;padding:10px 0;min-height:210px;max-height:55vh;resize:none;overflow:auto}
+.zta::placeholder{color:var(--zs,rgba(0,0,0,.35))}
 .zwrap .kblk{left:-14px;right:-14px}
 .zwrap .kbi{left:14px;width:calc(100% - 28px)}      /* 글 영역 바깥으로 살짝 나가는 말풍선 가장자리가 잘리지 않게 */
-.zwrap .kmir{padding:10px 0;font-family:var(--story);font-size:var(--zfs,26px);line-height:1.7;color:#1d1d1f}
-.hl-on #zen .zta{position:relative;z-index:1;color:transparent;caret-color:#1d1d1f;scrollbar-width:none}
+.zwrap .kmir{padding:10px 0;font-family:var(--story);font-size:var(--zfs,26px);line-height:1.7;color:var(--zi,#1d1d1f)}
+.hl-on #zen .zta{position:relative;z-index:1;color:transparent;caret-color:var(--zi,#1d1d1f);scrollbar-width:none}
 .hl-on .zwrap .zta::selection{background:rgba(0,113,227,.28);color:transparent}
-.zfoot{display:flex;align-items:center;font-size:.9em;color:rgba(0,0,0,.62);padding-top:8px;border-top:1px solid rgba(0,0,0,.08);gap:10px}
-.zhint{opacity:1;letter-spacing:.01em}
+.zfoot{display:flex;align-items:center;font-size:.9em;color:var(--zs,rgba(0,0,0,.62));padding-top:8px;border-top:1px solid var(--zp,rgba(0,0,0,.08));gap:10px}
+.zhint{background:transparent;color:inherit;padding:0 4px;min-height:0;height:auto;font:inherit;opacity:.8;cursor:default}
 .zside{flex:0 1 250px;min-width:0;opacity:.5;transform:scale(.9);cursor:pointer;transition:opacity .18s,transform .18s}
 .zside:hover{opacity:.78;transform:scale(.93)}
 .zside .zst{
-  background:var(--kc);color:#1d1d1f;border-radius:6px 6px 20px 6px;padding:18px 18px;min-height:150px;max-height:260px;overflow:hidden;line-height:1.55;
+  background:var(--kc);color:var(--zi,#1d1d1f);border-radius:6px 6px 20px 6px;padding:18px 18px;min-height:150px;max-height:260px;overflow:hidden;line-height:1.55;
   white-space:pre-line;font-family:var(--story);font-size:.98em;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;box-shadow:0 20px 40px -22px rgba(0,0,0,.4)
 }
+.dk #zen .zrow{--zi:var(--ink);--zs:var(--sub);--zp:color-mix(in srgb,var(--ink) 11%,transparent)}      /* 어두운 테마: 보드의 카드와 같은 가라앉은 색 */
+.dk #zen .zrow [style*="--kc0"]{--kc:color-mix(in oklab,oklch(from var(--kc0) .48 min(calc(c*.9),.07) h) 55%,var(--card))}
+.dk #zen .kbub{--bf:rgba(255,255,255,.09);--bc:#cfcfd4}
 .zside.zghost{cursor:default;opacity:1;transform:none}
 .zgh{border:2px dashed var(--fill2);border-radius:20px;padding:22px 16px;text-align:center;color:var(--sub);cursor:pointer;font-weight:600;display:flex;flex-direction:column;gap:4px;opacity:.7}
 .zgh:hover{opacity:1;color:var(--acc);border-color:var(--acc)}
@@ -74,7 +78,7 @@
 .zviz canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #zen:is([data-zv=rain],[data-zv=type]) .zviz{touch-action:none}      /* 손가락으로 끌면 글을 둘러봄 (브라우저가 화면을 밀지 않게) */
 #zen.zlight :is(.zctl,.zinfo){--ink:#1b1e24;--sub:rgba(27,30,36,.65);--acc:#2f5f8f;--blur:rgba(255,255,255,.6);color:var(--ink)}
-#zen:is([data-zv=star],.zdeep) :is(.zctl,.zinfo){--ink:#e4edf4;--sub:rgba(220,232,242,.7);--acc:#a9c8e6;--blur:rgba(12,14,20,.55);color:var(--ink)}      /* 어두운 바탕 위의 위쪽 단추도 밝은 글자로 (밝은 테마에서 안 보이던 것) */
+#zen:is([data-zv=star],[data-zv=diff],.zdeep) :is(.zctl,.zinfo){--ink:#e4edf4;--sub:rgba(220,232,242,.7);--acc:#a9c8e6;--blur:rgba(12,14,20,.55);color:var(--ink)}      /* 어두운 바탕 위의 위쪽 단추도 밝은 글자로 (밝은 테마에서 안 보이던 것) */
 #zen[data-zv=star] .zviz{--ink:#f3f6fc;--sub:rgba(200,214,240,.6);--zs-star:#f4c96b;--acc:#f4c96b;cursor:default}      /* 별자리: 테마와 상관없이 밤하늘 (글자 · 안내는 밝게) */
 .zviz.zvpan{cursor:grabbing}
 .zvhint{position:absolute;left:20px;bottom:14px;font:.84em/1.4 inherit;font-family:var(--fr-ui,inherit);color:var(--sub);pointer-events:none;transition:opacity .4s}
@@ -86,6 +90,40 @@
 .zevap{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 8%,#000 42%,#000 62%,transparent 92%);mask-image:linear-gradient(to bottom,transparent 8%,#000 42%,#000 62%,transparent 92%)}
 .zevt{position:absolute;left:50%;top:50%;font-family:var(--story);line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);text-align:center;transition:transform .25s ease-out}
 
+/* 고침 (features/zenDiff.js): 테마와 상관없이 코드 편집기처럼 거의 검은 바탕 · 너비가 고른 글꼴. 새로 쓴 줄 초록 · 지운 글 빨강, 바뀐 낱말만 더 밝게 */
+#zen[data-zv=diff] .zbk{--bg:#121317}
+#zen[data-zv=diff] .zviz{--ink:#e8e8e2;--sub:#6f7480;--acc:#f8f8f0;font-family:"D2Coding","Sarasa Mono K","SF Mono",Menlo,Consolas,"Noto Sans Mono CJK KR","Apple SD Gothic Neo","Malgun Gothic",monospace}
+.zdbox{position:absolute;left:50%;top:50%;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere;transition:transform .2s ease-out}
+.zdhd{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;align-items:baseline;gap:12px;padding:68px 4px 10px;background:#121317;border-bottom:1px solid #2a2d35;color:var(--sub);font-size:var(--td-sm);white-space:nowrap}
+.zdhd b{color:#e8e8e2;font-weight:600}
+.zdhd span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.zdhd i{font-style:normal}
+.zdhp{color:#9fdc6a}
+.zdhm{color:#ff7a8a}
+.zdr{display:flex}
+.zdr>:is(i,b){flex:none;font-style:normal;font-weight:400;color:var(--sub);user-select:none;white-space:pre}
+.zdr>i{width:2.6em;padding-right:.7em;text-align:right;font-size:.8em;line-height:2.125;border-right:1px solid #24272e}
+.zdr>b{width:1.7em;text-align:center}
+.zdt{flex:1;min-width:0;min-height:1.7em;padding-right:.6em;white-space:pre-wrap}
+.zdcur:not(.zdadd){background:#1b1d23}
+.zdcur>i{color:#c9ccd3}
+.zdadd{background:#13291c}
+.zdadd>b{color:#7fd88f}
+.zddel{background:#341a20}
+.zddel>b{color:#ff7a8a}
+.zddel .zdt{opacity:.82}
+.zdadd .zdhot{background:#23603a}
+.zddel .zdhot{background:#7a2937}
+.zdq{color:#e6db74}
+.zdw{color:#a6e22e}
+.zds{color:#66d9ef}
+.zdd{color:#b494ff}
+.zdk{color:#ff6b9d}
+.zdm{color:#ffa94d}
+.zdg{color:#8c919c}
+.zdsel{background:rgba(120,170,255,.32)}
+.zdt .zvc{display:inline;border-left:2px solid var(--acc);margin:0 -2px 0 0;width:auto;height:auto;background:none;vertical-align:baseline}
+
 /* 쓰는 동안은 위쪽 막대(인물 · 조절)가 사라짐 — 마우스를 움직이거나 화면을 누르면 다시 (zenQuiet) */
 #zen :is(.zctl,.zinfo){transition:opacity .3s}
 #zen.zvtyping :is(.zctl,.zinfo){opacity:0;pointer-events:none;transition:opacity .9s .2s}
@@ -93,8 +131,6 @@
 /* 보기 고르기: 지금 보기 이름 하나 → 누르면 목록 (이름 · 한 줄 설명) */
 .zctl .zvpick{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
 .zctl .zvpick .ic{width:12px;height:12px}
-.zctl .zmore{font-size:1.15em;letter-spacing:.05em;border-radius:99px}
-.zctl .zmore.on{background:var(--fill)}
 
 /* ⋯ 설정: 막대 바로 아래 오른쪽에 붙는 작은 판 */
 .zset{
@@ -135,7 +171,6 @@
 .ztide .zspill{position:absolute;left:0;right:0;top:0;height:36px;opacity:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--acc) 22%,transparent),transparent)}
 .ztide.spill .zspill{animation:zspill 1.8s ease-out}
 .ztb.over .tv{color:var(--acc);font-weight:700}
-.ztb .tv{min-width:0}
 
 /* 잠수 (features/zenTide.js): 배경(.zbk) 안의 캔버스 한 장 + 오른쪽 아래 수심 숫자 */
 .zdive{position:absolute;inset:0;pointer-events:none}
@@ -225,12 +260,11 @@ button.zinfo:hover{color:var(--ink)}
 :is(.pkchip,.sfc,.zpchips button,.modebtn).on{font-weight:600}
 
 /* 집중 모드 */
-:is(button.zinfo,.zctl){background:transparent;box-shadow:none;border-radius:8px;backdrop-filter:none;-webkit-backdrop-filter:none}
+:is(button.zinfo,.zctl){background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:none;border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none}
 #zen .zmain{border-radius:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 24px 60px -28px rgba(0,0,0,.3)}
 #zen .zside .zst{border-radius:12px;box-shadow:none}
 #zen .zgh{border-radius:12px}
 #zen .zmain :is(.zkind,.zuse,.uchip){background:transparent;box-shadow:none}
-#zen .ztm{filter:grayscale(1)}      /* 막대의 그림 글자(타이머 · 밀물)도 다른 표시처럼 한 색으로 */
 @keyframes zin{from{opacity:0}to{opacity:1}}
 @keyframes zout{to{opacity:0}}
 @keyframes zpop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -241,3 +275,18 @@ button.zinfo:hover{color:var(--ink)}
 @keyframes ztw{to{-webkit-mask-position:360px 0,0 calc(var(--wv) - 1px);mask-position:360px 0,0 calc(var(--wv) - 1px)}}
 @keyframes zswell{30%{filter:brightness(1.25) saturate(1.4);transform:translateY(-10px)}100%{filter:none;transform:none}}
 @keyframes zspill{20%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translateY(-2px)}}
+
+/* 교정 (features/zenProof.js): 테마 바탕의 원고지. 칸은 옅은 먹색, 부호는 빨간 펜 */
+#zen[data-zv=proof]{--pen:#d23c33}
+:where(.dk) #zen[data-zv=proof]{--pen:#ff7d70}
+.pfbox{position:absolute;left:50%;top:50%;--gl:color-mix(in srgb,var(--ink) 16%,transparent);transition:transform .2s ease-out}
+.pfrow{position:absolute;left:0;width:100%;height:var(--c);box-shadow:0 0 0 1px var(--gl);background:repeating-linear-gradient(90deg,transparent 0 calc(var(--c) - 1px),var(--gl) calc(var(--c) - 1px) var(--c))}
+.pfc{position:absolute;width:var(--c);height:var(--c);display:grid;place-items:center;line-height:1}
+.pfc.pu{place-items:end start;padding:0 0 .22em .26em}
+.pfc.tail{place-items:end;padding:0 .08em .1em 0;font-size:.8em}
+.pfcar{position:absolute;height:var(--c);margin:0}
+.pfm{position:absolute;padding:0;min-height:0;border:0;border-radius:4px;background:transparent;color:var(--pen);cursor:pointer;z-index:1}
+.pfm:is(:hover,:focus-visible){background:color-mix(in srgb,var(--pen) 12%,transparent);outline:none}
+.pfm svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pft{position:absolute;top:0;transform:translateX(-50%);font-size:.56em;font-weight:600;line-height:1.1;white-space:nowrap}
+.pfn{position:absolute;right:20px;bottom:12px;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--pen) 12%,var(--bg));color:var(--pen);font-size:var(--td-xs)}

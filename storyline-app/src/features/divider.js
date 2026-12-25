@@ -43,7 +43,7 @@ function zenDraw(){
   requestAnimationFrame(()=>hlBlocks(zwrap));
   const main=h('div',{class:'zmain'+(ZEN.dir>0?' fromr':ZEN.dir<0?' froml':''),style:`--kc0:${cardColor(c)}`},
     h('div',{class:'zhead'},kb,zch(),h('span',{class:'zlink',title:'구분선으로 이어 쓴 카드 — 핀이 꽂히고 줄로 이어져요',hidden:U0.length<2},`${U0.length}장 이어짐`),h('span',{class:'sp'}),h('span',{class:'zuse'+(episodeOf(c.id)?' used':''),title:episodeOf(c.id)?'타임라인에 배치된 카드':'아직 화에 쓰지 않은 카드'},episodeOf(c.id)?`${episodeOf(c.id).i+1}화에 씀`:'안 씀'),stars),zwrap,
-    h('div',{class:'zfoot'},zpos,h('span',{class:'sp'}),h('span',{class:'zhint'},'⌘N 새 카드 · --- 이어 쓰기 · ⌥M 옆 메모 · ⌥I 인물 · ⌥J 찾기 · ⌥V 보기 · ⌥←→ · ⌥↑↓ 보드 · Esc')));
+    h('div',{class:'zfoot'},zpos,h('span',{class:'sp'}),h('button',{class:'zhint',tabindex:-1,'data-tip':'집중 모드 단축키','data-td':keyText('⌘N  새 카드\n---  한 카드에서 이어 쓰기\n⌥← ⌥→  앞 · 뒤 카드\n⌥↑ ⌥↓  보드 바꾸기\n⌥M  옆 메모\n⌥I  인물 슬쩍 보기\n⌥J  카드 찾기\n⌥V  보기 바꾸기\nEsc  닫기'),onmousedown:e=>e.preventDefault()},'단축키')));
   el.textContent='';
   el.append(h('div',{class:'zbk',onclick:()=>zenClose()}),h('div',{class:'zrow'},side(list[i-1],-1),main,side(list[i+1],1)),zenCtl(),zenInfo(list));zenVars();if(ZEN.timer&&ZEN.timer.done&&!el.querySelector('.ztimeup'))zenShowUp();
   ZEN.dir=0;zenFit(ta);const at=ZEN.selAt??ta.value.length,v0=ta.value;delete ZEN.selAt;setTimeout(()=>{if(document.activeElement?.closest('.zjump,.zmemo'))return;ta.focus();if(ta.value!==v0)return;const p=Math.min(at,ta.value.length);ta.setSelectionRange(p,p)},20);      // selAt: 집중 모드 보기에서 앞 · 뒤 카드 글을 눌러 넘어왔을 때 그 자리
@@ -111,11 +111,11 @@ function zenSetToggle(force){
   if(!on){const t=ZEN.el.querySelector('.zta');if(t)t.focus()}
 }
 function zenCtl(){
-  const tb=h('button',{class:'ztm','data-pop':'1',title:'타이머 — 정해 둔 시간 동안 쓰기',onclick:()=>zenTimerMenu(tb)},'타이머',h('span',{class:'tv'},zenTimerLabel()));
+  const tb=ib('clock','타이머',{pop:true,cls:'ztm',desc:'정해 둔 시간 동안 쓰기',fn:()=>zenTimerMenu(tb)});tb.append(h('span',{class:'tv'},zenTimerLabel()));
   const c=h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
     zvPick(),tb,zenTideBtn(),
-    h('button',{class:'zmore','aria-label':'글자 · 보기 설정','aria-expanded':'false',title:'글자 크기 · 한 줄 길이 · 보기 설정',onclick:()=>zenSetToggle()},'⋯'),
-    h('button',{class:'zx',title:'닫기 (Esc)','aria-label':'집중 모드 닫기',onclick:()=>zenClose()},'✕'));      // 키보드 없는 태블릿에서도 나갈 수 있게
+    ib('sliders','글자 · 보기 설정',{cls:'zmore',at:{'aria-expanded':'false'},fn:()=>zenSetToggle()}),
+    ib('close','집중 모드 닫기',{key:'Esc',cls:'zx',fn:()=>zenClose()}));      // 키보드 없는 태블릿에서도 나갈 수 있게
   if(ZEN.setOpen){c.append(zenSetPanel());c.querySelector('.zmore').classList.add('on')}
   return c;
 }

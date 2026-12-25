@@ -1,5 +1,5 @@
 /* ============ 타임라인 한 줄 보기: 원고 한 장 ============ */
-.frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;border-radius:4px;padding:56px 72px 60px;background:transparent;box-shadow:none}
+.frsheet{position:relative;max-width:var(--frw,720px);margin:0 auto;border-radius:4px;padding:28px 72px 45vh;background:transparent;box-shadow:none}
 .frch{position:relative;margin:0 0 44px}
 .frch+.frch::before,.frrun+.frch::before{content:"· · ·";display:block;text-align:center;letter-spacing:.6em;color:var(--sub);opacity:.5;font-size:var(--td-xs);margin:-4px 0 40px}
 .frch .tlhead{flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:0;border:0;margin-bottom:10px}
@@ -55,10 +55,8 @@
 .frpn{display:flex;justify-content:space-between;margin-top:8px;font-size:var(--td-2xs);opacity:.55}
 
 /* 구상: 보드 머리의 인물 소개 · 포스트잇 · 인물 시트 · 왼쪽 목록 */
-.bhead.frprof{display:block;height:auto;left:0;right:0;top:0;max-width:none;padding:0 54px 8px 32px;background:var(--board,var(--bg));border-bottom:1px solid var(--n-line);container:frp/inline-size}
-#app:has(#pool.cl) .bhead.frprof{padding-right:100px}      /* 오른쪽 위 단추(전체 화면 · 접힌 목록) 자리 비우기 */
-.frnm .frsht{display:inline-flex;align-items:center;gap:6px;height:var(--td-hm);min-height:0;padding:0 10px;border-radius:var(--td-rm)}
-@container frp (max-width:640px){.frnm .frsht>span:not(.ic),.frrole{display:none}}
+.bhead.frprof{display:block;height:auto;left:0;right:0;top:0;max-width:none;padding:0 32px 8px;background:var(--board,var(--bg));border-bottom:1px solid var(--n-line);container:frp/inline-size}
+@container frp (max-width:480px){.frrole{display:none}}
 /* 접은 머리말: 같은 자리에 이름만 */
 #app .bhead.frfold{right:auto;padding-right:0;padding-bottom:0;background:none;border:0;container:none;pointer-events:none}
 .frfold .frnm>.frname{flex:none;max-width:320px;pointer-events:auto;background:var(--panel);box-shadow:0 0 0 1px var(--n-line)}
@@ -75,11 +73,6 @@
 .frch.shelf .tlbody{background:var(--fill);border-radius:10px;padding:6px 0}
 .frch.shelf .tlhint{padding:10px 16px}
 .frshadd{margin-top:28px}
-.frsheet.scbox .frhassc>.kcard.tl.fr:is(.scfirst,.scst){padding-top:10px}
-.frsheet.scbox .frhassc>.kcard.tl.fr.sclast{padding-bottom:10px}
-.frsheet.scbox .kcard.tl.fr.scst{margin-top:22px}
-.frsheet.scbox .frsep{top:-22px;height:22px}
-.frsheet.scbox .frsep i{display:none}
 
 /* 한 화 · 한 묶음씩 볼 때 원고 끝 이전 · 다음 */
 .frpager{display:flex;justify-content:space-between;gap:16px;margin:8px 0 28px;padding-top:18px;border-top:1px solid var(--line)}
@@ -104,7 +97,7 @@ body #app.m-story:has(#left.cl):has(#sheet.cl) .bhead.frprof{padding-left:62px}
 .frsheet.sccard .frch .kcard.tl.fr:hover{background:var(--card)}
 .frsheet.sccard .frch .kcard.tl.fr .ktext,.frsheet.sccard .frch .kcard.tl.fr .kmir{text-indent:0;line-height:1.8;padding:12px 16px 4px}
 .frsheet.sccard .frch .kcard.tl.fr .frrow{position:static;padding:4px 16px 10px;min-height:20px}
-.frsheet.sccard .frch .kcard.tl.fr .frrow .frcast{display:flex}
+.frsheet.sccard .frch .kcard.tl.fr:not(.editing,.selc) .frrow .frcast{display:flex}
 
 /* 자잘한 마감 */
 /* 한글 꼬리표의 넓은 자간을 좁힘 */
@@ -112,7 +105,6 @@ body #app.m-story:has(#left.cl):has(#sheet.cl) .bhead.frprof{padding-left:62px}
 
 /* 남은 작은 글자 (12 아래로 안 내려가게) · 좁은 창 */
 :is(.frch .tlhead b.frno,.stag,.ssub){font-size:var(--td-xs)}
-.frshtg.on{background:var(--n-on);color:var(--ink)}
 
 /* 한 줄 보기: 카드 상자 없이 이어지는 원고 (카드로 보기 .sccard 는 그대로) */
 .frsheet:not(.sccard) .frch .kcard.tl.fr{box-shadow:none!important}

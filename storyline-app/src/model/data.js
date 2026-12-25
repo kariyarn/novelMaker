@@ -10,7 +10,7 @@ const BOARDS=[['','테마 기본',null,false],['paper','미색','#efede8',false]
 const HOTKEYS=['','1','2','3','4','5','6','7','8','9','0','B','D','E','G','J','K','L','O','P','T','U'];      // ⌘+키 (⌘A/C/V/X/Z/S/N/F/R/W/Q/M/H 등 기본 단축키와 겹치는 글자는 뺌)
 const NOTE_W={s:230,m:340,l:420},NOTE_MINH={s:0,m:190,l:290};
 const defKinds=()=>[{id:'scene',name:'장면 · 대사',color:'#fff1a6',icon:'▣',key:'1'},{id:'memo',name:'메모',color:'#b9ecd2',icon:'✎',key:'2',dest:'wiki'}];
-/* 분류마다 가는 곳: 'draft'(원고 — 타임라인 · 원고 내보내기) · 'wiki'(위키 — features/wiki.js). 정하지 않은 예전 분류는 '메모'만 위키 */
+/* 분류마다 주로 가는 곳: 'draft'(원고) · 'wiki'(위키 탭의 '정리할 메모'에 먼저 보임 — features/wiki.js). 막는 규칙은 아님: 어느 분류든 화 · 위키 어디에나 넣을 수 있음 */
 const kindDest=k=>k?(k.dest==='wiki'||k.dest==='draft'?k.dest:(k.id==='memo'?'wiki':'draft')):'draft';
 function defFields(){
   const f=(group,label,hint)=>({id:uid(),group,label,hint,value:''});
@@ -71,11 +71,11 @@ function seed(){
   b.relations=[{id:uid(),to:a.id,note:'사과 없는 사람이 처음이라 궁금하다',stage:'충돌'}];
   const T=[
     ['scene','새벽 배달 중 이도윤이 서하린의 차를 긁는다. 사과보다 먼저 보험부터 묻는 그를 서하린이 흥미롭게 바라본다.',3],
-    ['scene','"저는 사과를 드릴 수 있고, 돈은 없습니다. 둘 중 하나만 고르세요." — 도윤',3],
-    ['scene','"왜 죄송하다고 안 하죠? 다들 그러던데." — 하린',2],
+    ['scene','“저는 사과를 드릴 수 있고, 돈은 없습니다. 둘 중 하나만 고르세요.” — 도윤',3],
+    ['scene','“왜 죄송하다고 안 하죠? 다들 그러던데.” — 하린',2],
     ['scene','서하린이 이도윤의 반지하 방문 앞에 서 있다. 비가 새는 천장 아래 양동이 소리.',2],
     ['memo','도윤은 식당에서 포크 순서를 몰라 당황하지만 끝까지 태연한 척한다.',1],
-    ['scene','"배고픈 사람한테 코스요리는 고문이에요." — 도윤',2],
+    ['scene','“배고픈 사람한테 코스요리는 고문이에요.” — 도윤',2],
     ['scene','하린의 아버지가 도윤에게 봉투를 내민다. 도윤은 받지 않고 봉투의 두께만 본다.',3],
     ['memo','하린은 사람들이 돈이 아닌 자신을 봐 주길 바라지만 정작 먼저 돈 얘기를 한다.',1],
     ['scene','도윤이 처음으로 하린 앞에서 웃는다. 하린은 그 웃음에 계산이 없다는 걸 알아차린다.',3],

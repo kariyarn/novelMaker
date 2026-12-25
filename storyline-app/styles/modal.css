@@ -29,6 +29,13 @@
 .ssec{margin:22px 0 2px;color:var(--acc)}
 .srow{padding:13px 0;border-bottom:.5px solid var(--line);padding-top:16px;padding-bottom:16px;border-bottom-color:var(--n-line)}
 .srow:last-of-type{border-bottom:0}
+@media (min-width:760px){      /* 왼쪽은 이름과 설명, 오른쪽은 고르는 칸 한 줄로 맞춤 */
+  #modal .box:has(.stabs){width:min(780px,94vw)}
+  #modal .srow{display:grid;grid-template-columns:230px minmax(0,1fr);gap:4px 28px;align-items:center;padding-top:14px;padding-bottom:14px}
+  #modal .srow>.sl{flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:0;align-self:start;padding-top:4px}
+  #modal .srow:has(.klist){grid-template-columns:minmax(0,1fr)}
+  #modal .srow>.sc{min-height:30px}
+}
 .sc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sc .val{min-width:3.4em;text-align:center}
 
@@ -91,13 +98,26 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 
 /* 바로가기판 */
 .dial{position:fixed;z-index:80;width:0;height:0}
-.dialb,.dialc{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;border-radius:50%;background:var(--panel);box-shadow:var(--n-float);color:var(--ink)}
-.dialb{width:68px;height:68px;font-size:var(--td-sm);line-height:1.2}
-.dialb small{color:var(--sub);font-size:var(--td-xs)}
-.dialb:is(:hover,:focus-visible){background:var(--ink);color:var(--panel)}
-.dialb:is(:hover,:focus-visible) small{color:inherit}
-.dialc{width:52px;height:52px;color:var(--sub);font-size:var(--td-xs)}
-.dialed{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dialbk,.dialln,.dialc,.dialb{position:absolute;transform:translate(-50%,-50%);border-radius:50%}
+.dialbk{width:calc(var(--dr)*2 + 150px);height:calc(var(--dr)*2 + 150px);background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 82%,transparent) 62%,transparent);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);mask-image:radial-gradient(closest-side,#000 70%,transparent);-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent)}
+.dialln{width:calc(var(--dr)*2);height:calc(var(--dr)*2);box-shadow:0 0 0 1px var(--n-line2),inset 0 0 0 1px transparent}
+.dialb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:60px;height:60px;padding:0;background:var(--panel);box-shadow:0 0 0 1px var(--n-line2),0 4px 14px -6px rgba(0,0,0,.25);color:var(--sub);font-size:var(--td-2xs);line-height:1.2;white-space:nowrap;transition:transform .14s,background .14s,color .14s;outline:none}
+.dialb .ic{color:var(--acc)}
+.dialb .ic svg{width:19px;height:19px}
+.dialb.on{background:var(--acc);color:var(--onacc,#fff);transform:translate(-50%,-50%) scale(1.18);box-shadow:0 0 0 1px var(--acc),0 0 26px -2px color-mix(in srgb,var(--acc) 60%,transparent);z-index:1}
+.dialb.on .ic{color:inherit}
+.dialc{width:88px;height:88px;display:grid;place-items:center;background:var(--panel);box-shadow:0 0 0 1px var(--n-line2);color:var(--ink);text-align:center;font-size:var(--td-sm)}
+.dialc i{position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(from calc(var(--da,0deg) - 24deg),var(--acc) 0 48deg,transparent 48deg);mask-image:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));-webkit-mask-image:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
+[data-theme=contrast] .dialb{box-shadow:0 0 0 1.5px #000}
+.dialed{display:flex;align-items:center;gap:32px;margin:8px 0 4px;flex-wrap:wrap}
+.dialring{position:relative;flex:none;width:0;height:0;margin:150px}
+.dialring .dialb{cursor:grab}
+.dialmid{position:absolute;transform:translate(-50%,-50%);color:var(--sub)}
+.dialpick{flex:1;min-width:220px;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.dialo{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;background:transparent;color:var(--sub);text-align:left}
+.dialo:hover{background:var(--n-hov)}
+.dialo.on{background:var(--n-on);color:var(--ink);font-weight:600}
+.dialo .ic svg{width:16px;height:16px}
 
 /* 퇴고할 일 */
 .todoin{width:100%;margin:4px 0 8px}

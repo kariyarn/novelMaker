@@ -1,16 +1,16 @@
 /* ---------- 카드 (보드 / 목록 / 타임라인 공통) ---------- */
 let DRAG=null;
 const kdark=col=>`color-mix(in srgb,${col} 62%,#555)`;      // 흰 배경에서도 보이는 분류 점 색
+/* 카드 분류: 두 가지면 누를 때마다 서로 바뀌고, 셋부터는 그 자리에서 옆으로 펼쳐짐 (분류 만들기는 설정 → 글쓰기에서만) */
+function cardKindTo(card,id){ensureKindVisible(id);act(()=>{stamp(card);card.kind=id;delete card.color;if(kindOf(id).colorMode==='random')card.color=randomCardColor()})}
 function kindSelect(card){
-  const s=lazySel(()=>[...S.kinds.map(k=>[k.id,k.name]),['__new','＋ 분류 추가…']],card.kind,async v=>{
-    if(v==='__new'){
-      const name=((await askName('새 카드 분류 이름'))||'').trim();if(!name)return renderAll();
-      if(S.kinds.some(k=>nameKey(k.name)===nameKey(name))){toast('이미 있는 분류예요');return renderAll()}
-      act(()=>{const kk={id:uid(),name,color:KIND_PAL[S.kinds.length%KIND_PAL.length],icon:'●',key:HOTKEYS.find(x=>x&&!S.kinds.some(k=>k.key===x))||''};S.kinds.push(kk);card.kind=kk.id});
-    }else{ensureKindVisible(v);act(()=>{stamp(card);card.kind=v;delete card.color;if(kindOf(v).colorMode==='random')card.color=randomCardColor()})}
-  });
-  s.setAttribute('aria-label','카드 분류');      // 화면 읽기 프로그램이 '콤보 상자'로만 읽지 않게
-  return h('label',{class:'kpill',style:`--kd:${kdark(cardColor(card))}`},h('i',{}),s);
+  const ks=S.kinds,k=kindOf(card.kind),two=ks.length===2,nx=two&&ks.find(x=>x.id!==k.id),dot=c=>h('i',{style:`--kd:${kdark(c)}`});
+  const b=h('button',{type:'button',class:'kpill','aria-label':`카드 분류: ${k.name}`,title:two?`눌러서 ‘${nx.name}’ 분류로`:ks.length>2?'눌러서 분류 고르기':null,onclick:e=>{e.preventDefault();e.stopPropagation();
+    if(two)return cardKindTo(card,nx.id);if(ks.length<2)return;
+    const bar=b.parentNode,row=h('span',{class:'kpick',role:'group','aria-label':'카드 분류'},...ks.map(x=>h('button',{type:'button',class:'kpill'+(x.id===k.id?' on':''),'aria-pressed':String(x.id===k.id),onclick:ev=>{ev.preventDefault();ev.stopPropagation();if(x.id===k.id)shut();else cardKindTo(card,x.id)}},dot(x.color),h('span',{},x.name))));
+    const shut=()=>{document.removeEventListener('pointerdown',off,true);if(!row.isConnected)return;row.replaceWith(b);bar.classList.remove('kopen')},off=ev=>{if(!row.contains(ev.target))shut()};
+    b.replaceWith(row);bar.classList.add('kopen');document.addEventListener('pointerdown',off,true)}},dot(cardColor(card)),h('span',{},k.name));
+  return b;
 }
 /* 별(꼭 쓸 것): 붙인 카드는 무덤에 안 감 (features/grave.js) · set 을 주면 누를 때 그걸 부름 (갈래 · 집중 모드) */
 function starsEl(card,set){
@@ -41,7 +41,7 @@ async function delCard(id){
   const why=u&&pn?`${u}이고, ${pn}예요`:(u?`${u}이에요`:`${pn}예요`);
   if((u||pn)&&!await askConfirm(`이 카드는 ${why}.\n삭제하면 ${used?'타임라인에서도 빠지고 ':''}휴지통으로 가요. 삭제할까요?`,{ok:'삭제',danger:true}))return;
   const empty=!(c.text||'').trim();      // 빈 포스트잇은 휴지통을 거치지 않고 바로 지움 (되돌리기는 돼요)
-  act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});S.cards=S.cards.filter(x=>x!==c);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))});
+  act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});cutCards([id]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))});
   toast(empty?'빈 포스트잇을 지웠어요':'휴지통으로 보냈어요',{undo:true});
 }
 function dropIfEmpty(id){      // 글을 다 쓰고 나왔는데 비어 있으면 저장하지 않고 지움 (휴지통 · 되돌리기 기록 없이)
@@ -49,8 +49,9 @@ function dropIfEmpty(id){      // 글을 다 쓰고 나왔는데 비어 있으�
     if(!document.hasFocus())return;      // 다른 앱으로 잠깐 넘어간 것뿐
     const c=cardById(id),a=document.activeElement;if(!c||(c.text||'').trim())return;
     if(a&&a.closest&&a.closest(`.kcard[data-id="${id}"]`))return;      // 같은 카드 안에서 다시 쓰는 중
-    S.cards=S.cards.filter(x=>x!==c);detach([id]);
-    if(SELCARD===id)SELCARD=null;idxClear();commit();
+    const ep=episodeOf(id),up=ep&&ep.ep.cardIds[ep.ep.cardIds.indexOf(id)-1];cutCards([id]);detach([id]);
+    if(SELCARD===id)SELCARD=up||null;      // 화에서 새 카드를 만들었다 그만두면 바로 앞 카드로 (키보드로 이어서 다니게)
+   idxClear();commit();
   },0);
 }
 /* 따옴표·대괄호 강조: 글자 모양은 그대로 두고 배경 표시만 겹쳐서 보여줌 */

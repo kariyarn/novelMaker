@@ -80,10 +80,4 @@ function renderUsedList(view,cards,key,RO){
   if(USED_RO)USED_RO.disconnect();USED_RO=new ResizeObserver(()=>{lastKey='';draw()});USED_RO.observe(box);      // 앞 목록의 감시는 끊음 (다시 그릴 때마다 쌓이지 않게)
   draw();
 }
-function fitDock(){      // 도구줄이 보드보다 넓으면 글자를 빼고 아이콘만
-  document.querySelectorAll('.bview').forEach(v=>{const d=v.querySelector('.bdock');if(!d)return;
-    v.classList.remove('compact','tiny');
-    if(d.offsetWidth>v.clientWidth-24){v.classList.add('compact');if(d.offsetWidth>v.clientWidth-24)v.classList.add('tiny')}})
-}
-if(window.ResizeObserver)new ResizeObserver(()=>fitDock()).observe($('mid'));      // 패널을 펴고 접는 동안(폭이 스르르 바뀜)에도 도구줄을 보드 폭에 맞춤
 

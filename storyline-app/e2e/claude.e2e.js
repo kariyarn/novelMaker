@@ -13,12 +13,15 @@ function runServer(entry,msgs){return new Promise((res,rej)=>{
 })}
 
 test('Claude 연결: 연결하기 · 제안 받기 · 되돌리기 · 설정대로 켠 서버', async()=>{
-  const home=newHome(),cfgHome=path.join(home,'cfg');
+  const home=newHome(),cfgHome=path.join(home,'cfg');fs.mkdirSync(cfgHome,{recursive:true});
   const {app,win,problems}=await launch(home,{XDG_CONFIG_HOME:cfgHome});      // 리눅스: appData = XDG_CONFIG_HOME → Claude 설정도 임시 폴더에
+  // 맥 · 윈도우는 XDG_CONFIG_HOME 을 안 보므로 직접 바꿈: 쓰는 사람의 진짜 Claude 설정을 건드리지 않게
+  await app.evaluate(({app:a},d)=>a.setPath('appData',d),cfgHome);
   try{
+    assert.ok((await win.evaluate(()=>appShell.claude.status().config)).startsWith(cfgHome),'Claude 설정은 임시 폴더에');
     // 설정 → Claude 탭
     await win.evaluate(()=>{UI.setTab='claude';showSettings()});
-    await win.getByRole('button',{name:'연결하기'}).click();
+    await win.getByRole('button',{name:'연결하기',exact:true}).click();
     await win.waitForFunction(()=>appShell.claude.status().connected);
     const cfgFile=await win.evaluate(()=>appShell.claude.status().config);
     const entry=JSON.parse(fs.readFileSync(cfgFile,'utf8')).mcpServers.novelmaker;

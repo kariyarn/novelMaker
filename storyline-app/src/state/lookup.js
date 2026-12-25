@@ -3,9 +3,9 @@
 let IDX=null;
 const idxClear=()=>{IDX=null};
 function idx(){
-  if(IDX&&IDX.S===S&&IDX.nc===S.characters.length&&IDX.nk===S.cards.length&&IDX.ne===S.episodes.length)return IDX;
-  const X={S,nc:S.characters.length,nk:S.cards.length,ne:S.episodes.length,ch:new Map(),cd:new Map(),ep:new Map(),sh:new Map(),ef:new WeakMap(),by:null};
-  S.characters.forEach(c=>X.ch.set(c.id,c));S.cards.forEach(c=>X.cd.set(c.id,c));
+  if(IDX&&IDX.S===S&&IDX.nc===S.characters.length&&IDX.nk===S.cards.length+S.work.ideas.length&&IDX.ne===S.episodes.length)return IDX;
+  const X={S,nc:S.characters.length,nk:S.cards.length+S.work.ideas.length,ne:S.episodes.length,ch:new Map(),cd:new Map(),ep:new Map(),sh:new Map(),ef:new WeakMap(),by:null};
+  S.characters.forEach(c=>X.ch.set(c.id,c));S.cards.forEach(c=>X.cd.set(c.id,c));S.work.ideas.forEach(c=>X.cd.set(c.id,c));
   S.episodes.forEach((e,i)=>e.cardIds.forEach(id=>{if(!X.ep.has(id))X.ep.set(id,{ep:e,i})}));
   (S.shelves||[]).forEach(sh=>sh.cardIds.forEach(id=>{if(!X.sh.has(id))X.sh.set(id,sh)}));
   IDX=X;Promise.resolve().then(()=>{if(IDX===X)IDX=null});      // 다음 틱에는 새로
@@ -14,17 +14,7 @@ function idx(){
 const charById=id=>idx().ch.get(id);
 const cardById=id=>idx().cd.get(id);
 const kindOf=id=>S.kinds.find(k=>k.id===id)||S.kinds[0];
-const isWikiKind=id=>kindDest(kindOf(id))==='wiki';      // 위키로 가는 분류 (기본: 메모)
-/* 위키로 가는 분류는 화 · 보관 칸에 새로 넣지 않음 (이미 들어 있던 카드는 그대로 옮길 수 있음) */
-function draftOnly(ids){
-  const no=ids.map(cardById).filter(c=>c&&isWikiKind(c.kind)&&!episodeOf(c.id)&&!shelfOf(c.id));
-  if(no.length)toast(`‘${kindOf(no[0].kind).name}’ 분류는 위키로 가요 · 위쪽 ‘위키’ 탭에서 정리해요 (설정 → 글쓰기에서 바꿀 수 있어요)`);
-  return ids.filter(id=>!no.some(c=>c.id===id));
-}
-/* 타임라인에서 화 · 보관 칸에 못 넣는 카드(위키로 가는 분류): 끌기 전부터 흐리게 보이고, 끌면 바로 알려 줌 */
-const tlWikiOnly=c=>UI.mode==='tl'&&!!c&&isWikiKind(c.kind)&&!episodeOf(c.id)&&!shelfOf(c.id);
-function tlWikiMark(el,c){if(tlWikiOnly(c)){el.classList.add('towiki');el.title=`‘${kindOf(c.kind).name}’ 분류는 화에 넣지 않고 위키에서 정리해요`}return el}
-function tlWikiStop(e,c){if(!tlWikiOnly(c))return false;e.preventDefault();draftOnly([c.id]);return true}
+const isWikiKind=id=>kindDest(kindOf(id))==='wiki';      // 주로 위키로 가는 분류 (기본: 메모) — 위키 탭의 '정리할 메모'에 먼저 보일 뿐, 어느 분류든 화 · 보관 칸 · 위키에 넣을 수 있음
 /* 위키 행 찾기 (features/wiki.js) */
 const wikiRows=()=>S.wiki||(S.wiki=[]);
 const rowById=id=>id?wikiRows().find(r=>r.id===id):null;
@@ -38,15 +28,21 @@ const eff=c=>{const X=idx(),k=c.chars.join()+'|'+c.autoChars.join(),o=X.ef.get(c
 const dupName=(name,exceptId)=>S.characters.find(c=>c.id!==exceptId&&nameKey(c.name)===nameKey(name));
 function episodeOf(cardId){return idx().ep.get(cardId)||null}
 const shelfOf=id=>idx().sh.get(id)||null;
-const detach=ids=>{const set=new Set(ids);[...S.episodes,...(S.shelves||[])].forEach(b=>{b.cardIds=b.cardIds.filter(x=>!set.has(x));if(b.seps){b.seps=b.seps.filter(x=>!set.has(x));if(!b.seps.length)delete b.seps}})};      // 화와 보관 칸 어디에서든 빼기 (그 카드의 장면 구분도: 남겨 두면 다시 넣을 때 옛 구분이 되살아남)
-const cardsOf=key=>{if(key==='all')return S.cards.slice();if(key==='grave')return S.cards.filter(c=>c.discarded);const X=idx();
+/* 작품 노트의 아이디어(idea:true)는 카드와 같은 모양이지만 S.work.ideas 에 따로 둠 (목록 · 전체 보기 · 타임라인에 안 나옴).
+   화 · 보관 칸 · 위키 · 무덤으로 보내면 그때 보통 카드가 됨 */
+const ideaOut=ids=>{const set=new Set(ids),out=S.work.ideas.filter(c=>set.has(c.id));if(!out.length)return;
+  S.work.ideas=S.work.ideas.filter(c=>!set.has(c.id));out.forEach(c=>{delete c.idea;delete S.work.board[c.id];c.clock=Date.now();autoLinkCard(c);S.cards.unshift(c)});idxClear()};
+const cutCards=ids=>{const set=new Set(ids),keep=c=>!set.has(c.id);S.cards=S.cards.filter(keep);S.work.ideas=S.work.ideas.filter(keep);ids.forEach(id=>delete S.work.board[id])};      // 카드 · 아이디어 지우기
+const detach=ids=>{ideaOut(ids);const set=new Set(ids);[...S.episodes,...(S.shelves||[])].forEach(b=>{b.cardIds=b.cardIds.filter(x=>!set.has(x));if(b.seps){b.seps=b.seps.filter(x=>!set.has(x));if(!b.seps.length)delete b.seps}})};      // 화와 보관 칸 어디에서든 빼기 (그 카드의 장면 구분도: 남겨 두면 다시 넣을 때 옛 구분이 되살아남)
+const cardsOf=key=>{if(key==='all')return S.cards.slice();if(key==='grave')return S.cards.filter(c=>c.discarded);if(key==='work')return S.work.ideas.slice();const X=idx();
   if(!X.by){X.by=new Map();X.by.set('none',[]);S.cards.forEach(c=>{const e=eff(c);if(!e.length)X.by.get('none').push(c);e.forEach(id=>{let a=X.by.get(id);if(!a)X.by.set(id,a=[]);a.push(c)})})}
   return (X.by.get(key)||[]).slice()};
 // 타임라인에 이미 쓴 카드는 보드에서 기본으로 숨김 (설정/보드 위 버튼으로 보이기)
 const useMode=()=>S.settings.useFilter||'unused';
+const plainBoard=key=>key==='grave'||key==='work';      // 안 쓴 · 쓴 카드를 안 나누는 보드
 const boardCards=key=>cardsOf(key).filter(c=>{
-  if(!kindOk(c))return false;      // 분류 필터 · 사용 여부 모두 핀 꽂힌 카드도 똑같이 따름
-  if(key==='grave')return true;      // 무덤 보드: 무덤 카드 전부
+  if(!kindOk(c)&&key!=='work')return false;      // 분류 필터 · 사용 여부 모두 핀 꽂힌 카드도 똑같이 따름
+  if(key==='grave'||key==='work')return true;      // 무덤 보드: 무덤 카드 전부 · 작품 노트: 아이디어 전부
   if(c.discarded)return false;      // 무덤 카드는 다른 보드에는 안 나옴 (features/grave.js)
   if(c.filed)return false;      // 위키에 넣은 메모는 위키에서만 (features/wiki.js)
   const m=useMode();

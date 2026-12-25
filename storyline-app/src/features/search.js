@@ -43,25 +43,34 @@ function runSearch(q,f={}){
     if(has(c.text)){const n=hitCount(c.text,toks);out.push({kind:kindOf(c.kind).name,title:snippet(c.text,toks,60),sub:eff(c).map(id=>charById(id).name).join(', ')||'미분류',color:kindOf(c.kind).color,card:c,where:cardWhere(c),hits:n,occ:occOf(c.text,toks),full:()=>c.text,go:()=>goToCard(c.id)})}
     else{const b=(c.branches||[]).find(x=>has(x.text||''));      // 갈래에만 쓴 글도 찾음 → 그 카드의 갈래 지도로
       if(b)out.push({kind:'갈래',title:snippet(b.text,toks,60),sub:'본선: '+snippet(c.text,[],40),color:kindOf(c.kind).color,where:cardWhere(c),full:()=>b.text,go:()=>{goToCard(c.id);if(episodeOf(c.id))setTimeout(()=>brShow(c.id),50)}})}});
+  if(want('card')&&!who)S.work.ideas.forEach(c=>{if(has(c.text))out.push({kind:'아이디어',title:snippet(c.text,toks,60),sub:'작품 노트',color:kindOf(c.kind).color,occ:occOf(c.text,toks),card:c,full:()=>c.text,go:()=>goToCard(c.id)})});
+  if(!f.grp&&!who)[...DIAL_ALL.filter(d=>d[0]!=='find'&&(!d[3]||modeOn(d[3]))),['note','작품 노트',()=>{UI.mode='story';UI.folderView=null;setSel('work')}],['set','설정',()=>showSettings()],['help','도움말',()=>showShortcuts()],['trash','휴지통',()=>showTrash()]].forEach(([,n,fn])=>{      // 화면 · 기능 이름으로도: 마우스 없이 바로 가기
+    if(has(n))out.push({kind:'바로가기',title:n,sub:'',color:'var(--acc)',go:fn})});
   if(want('ep')&&!who)S.episodes.forEach((e,i)=>{if(has((e.title||'')+' '+(e.memo||'')))out.push({kind:'화',title:`${i+1}화${e.title?' · '+e.title:''}`,sub:snippet(e.memo,toks),color:'var(--acc)',full:()=>epFull(e),go:()=>{UI.mode='tl';UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';renderAll();setTimeout(()=>{const col=document.querySelector(`[data-ep="${i}"]`);if(col){col.scrollIntoView({inline:'center',block:'start',behavior:'smooth'});flashEl(col)}},60)}})});
   if(want('wiki')&&!who)wikiRows().forEach(r=>{const t=wkText(r.body),tt=rowTitle(r);if(has(tt+' '+t))out.push({kind:'위키',title:tt,sub:rowChain(r).slice(0,-1).map(rowTitle).join(' › ')+(t?' · '+snippet(t,toks):''),color:'var(--acc)',full:()=>wkPlain(r.body),go:()=>goWikiRow(r.id)})});
-  const order={'인물':0,'설정':0,'위키':1,'화':1};
+  const order={'바로가기':-1,'인물':0,'설정':0,'위키':1,'화':1};
   out.sort((a,b)=>((order[a.kind]??2)-(order[b.kind]??2)));
   return {out:out.slice(0,60),toks,all:out.length};
+}
+function goTlCard(id,i,at){
+  UI.tlScope=null;if(['matrix','shelf'].includes(UIP.tlMode))UIP.tlMode='kanban';renderAll();
+  setTimeout(()=>{const col=document.querySelector(`#mid [data-ep="${i}"]`);if(col)tlFillCol(col,true);const el=document.querySelector(`#mid .kcard[data-id="${id}"]`),ta=el&&el.querySelector('.ktext');if(!el)return;
+    el.scrollIntoView({block:'center',inline:'center'});selectCard(id);flashEl(el);if(at&&ta){enterEditList(el);ta.setSelectionRange(at[0],at[0]+at[1])}},60);
 }
 function goToCard(id,at){      // 카드가 있는 보드로 가서 보여줌 (필터에 가려져 있으면 보기를 '전체'로) · at=[위치, 길이]면 카드 글에서 그 자리를 골라 둠
   const c=cardById(id);if(!c)return;
   if(c.filed&&rowById(c.filed))return goWikiRow(c.filed);      // 위키에 넣은 메모는 그 행으로
   UI.folderView=null;
+  const E=UI.mode==='tl'&&episodeOf(id);if(E)return goTlCard(id,E.i,at);      // 타임라인에서 찾은, 화에 쓴 카드: 화면을 바꾸지 않고 그 화의 그 카드로
   if(!(onBoard()&&validSel()&&cardsOf(UI.sel).some(x=>x.id===id))){
     if(!onBoard())UI.mode='story';      // 타임라인 · 위키 · 관계망에서 부르면 구상으로
-    const ids=eff(c);UI.sel=c.discarded?'grave':(ids[0]||'none');      // 무덤 카드는 무덤 보드에서
+    const ids=eff(c);UI.sel=c.discarded?'grave':c.idea?'work':(ids[0]||'none');      // 무덤 카드는 무덤 보드에서
    sheetFor(UI.sel);saveUIP();
   }
   if(onBoard()&&!boardCards(UI.sel).some(x=>x.id===id)){S.settings.useFilter='all';S.settings.kindFilter=[];toast('보기를 “전체”로 바꿨어요')}
-  UI.pused='all';renderAll();setTimeout(()=>revealCard(id),60);
-  if(at)setTimeout(()=>{const el=document.querySelector(`#pool .kcard[data-id="${id}"]`),ta=el&&el.querySelector('.ktext');if(!ta)return;
-    enterEditList(el);ta.setSelectionRange(at[0],at[0]+at[1]);      // 그 자리를 칠해 둠 (textarea 는 칠한 곳까지 스크롤)
+  UI.pused='all';renderAll();setTimeout(()=>{if(!panToBoardCard(id))revealCard(id);selectCard(id)},60);      // 보드에 있으면 보드에서만 (오른쪽 목록을 일부러 펴지 않음)
+  if(at)setTimeout(()=>{const el=document.querySelector(`.bview .kcard[data-id="${id}"]`)||document.querySelector(`#pool .kcard[data-id="${id}"]`),ta=el&&el.querySelector('.ktext');if(!ta)return;
+    if(el.classList.contains('board'))enterEdit(el);else enterEditList(el);ta.setSelectionRange(at[0],at[0]+at[1]);      // 그 자리를 칠해 둠 (textarea 는 칠한 곳까지 스크롤)
     const lh=parseFloat(getComputedStyle(ta).lineHeight)||20,ln=ta.value.slice(0,at[0]).split('\n').length-1;ta.scrollTop=Math.max(0,ln*lh-ta.clientHeight/2)},420);
 }
 function openSearch(){
@@ -72,13 +81,13 @@ function openSearch(){
   const chipsBox=h('div',{class:'sfilt'});
   const drawChips=()=>{chipsBox.replaceChildren(...SGRP.map(([k,l])=>h('button',{class:'sfc'+(F.grp===k?' on':''),onmousedown:e=>e.preventDefault(),onclick:()=>{F.grp=UI.sgrp=k;drawChips();cur=0;draw();inp.focus()}},l)),
     h('span',{class:'sp'}),(()=>{const people=S.characters.filter(c=>c.kind!=='setting');if(!people.length)return null;
-      const sl=h('select',{class:'sfwho',title:'이 인물이 나오는 카드만',onchange:e=>{F.who=UI.swho=e.target.value;cur=0;draw();inp.focus()}},h('option',{value:''},'모든 인물'),...people.map(c=>h('option',{value:c.id},c.name)));sl.value=charById(F.who)?F.who:'';return sl})())};
+const sl=sel([['','모든 인물'],...people.map(c=>[c.id,c.name,c.color])],charById(F.who)?F.who:'',v=>{F.who=UI.swho=v;cur=0;draw();inp.focus()},'sfwho');sl.title='이 인물이 나오는 카드만';return sl})())};
   drawChips();box.insertBefore(chipsBox,box.lastChild);
   const rows=()=>[...list.querySelectorAll('.sr')];
   const show=()=>{      // 고른 줄 표시 + 오른쪽 미리 보기 (좁은 창에서는 CSS 가 숨김)
     rows().forEach((x,j)=>x.classList.toggle('on',j===cur));const r=res[cur];prev.replaceChildren();prev.scrollTop=0;if(!r)return;
     const t=r.full?String(r.full()||''):'',toks=normQ(inp.value).split(/\s+/).filter(Boolean);
-    prev.append(h('div',{class:'spvh'},[r.kind,r.where].filter(Boolean).join(' · ')),h('div',{class:'spvt'},t?markNodes(t.slice(0,6000),toks):'아직 쓴 글이 없어요'));
+    prev.append(h('div',{class:'spvh'},[r.kind,r.where].filter(Boolean).join(' · ')),h('div',{class:'spvt'},t?markNodes(t.slice(0,6000),toks):r.kind==='바로가기'?'Enter 를 누르면 바로 가요':'아직 쓴 글이 없어요'));
     const m=prev.querySelector('mark');if(m)prev.scrollTop=Math.max(0,m.offsetTop-90)};
   const draw=()=>{
     list.textContent='';
