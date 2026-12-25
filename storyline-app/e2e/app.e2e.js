@@ -430,8 +430,10 @@ test('작품 노트: 예전 아이디어가 글 · 차례 그대로 가지런히
     await win.evaluate(()=>flushWork());await waitSaved(win);await close(app);
     ({app,win}=await launch(home));
     assert.deepEqual(await win.evaluate(()=>[S.work.ideas.map(i=>i.text),S.cards.some(c=>/생각$/.test(c.text)&&c.idea)]),[['셋째 생각','첫 생각','둘째 생각'],false]);
-    await win.evaluate(()=>{UI.mode='story';setSel('work')});await win.locator('.wboard .kcard.board').nth(2).waitFor();await win.waitForTimeout(200);
-    const bx=i=>win.locator('.wboard .kcard.board').nth(i).boundingBox(),A=await bx(0),B=await bx(1),C=await bx(2);
+    await win.evaluate(()=>{UI.mode='story';setSel('work')});await win.locator('.wboard .kcard.board').nth(2).waitFor();
+    const bxs=()=>win.evaluate(()=>[...document.querySelectorAll('.wboard .kcard.board')].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}));
+    let L=[],was='',same=0;for(let i=0;i<60&&same<3;i++){await win.waitForTimeout(100);L=await bxs();const k=JSON.stringify(L);same=k===was?same+1:0;was=k}      // 옆 칸이 펴지는 움직임이 멈춘 뒤에 한꺼번에 잼 (느린 컴퓨터에서도)
+    const [A,B,C]=L;
     const tidy=(p,q)=>(Math.abs(p.y-q.y)<1&&p.x+p.width<=q.x)||(Math.abs(p.x-q.x)<1&&p.y+p.height<=q.y);assert.ok(tidy(A,B),'겹치지 않고 가지런히: '+JSON.stringify([A,B]));      // 넓으면 옆으로 · 좁은 창이면 한 줄로 아래로
     await win.mouse.move(C.x+C.width/2,C.y+C.height/2);await win.mouse.down();await win.mouse.move(A.x+60,A.y+30,{steps:6});await win.mouse.move(A.x+40,A.y+6);await win.mouse.up();      // 셋째 칸을 맨 앞으로
     assert.deepEqual(await win.evaluate(()=>S.work.ideas.map(i=>i.text)),['둘째 생각','셋째 생각','첫 생각']);
