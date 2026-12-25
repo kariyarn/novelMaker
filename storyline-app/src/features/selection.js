@@ -3,7 +3,7 @@ let SELCARD=null;
 /* 편집 중인 포스트잇 위에서 휠: 그 노트 안에서만 스크롤. 끝에 닿아도 바깥(보드 · 칸반 · 목록)으로 넘어가지 않음 — 편집을 마치거나 바깥을 누르면 풀림 */
 document.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey)return;
-  const ed=e.target.closest&&e.target.closest('.kcard.editing');if(!ed)return;
+  const ed=e.target.closest&&e.target.closest('.kcard.editing');if(!ed||ed.closest('.wboard'))return;
   const ta=ed.querySelector('textarea.ktext,textarea.fval');
   e.stopPropagation();e.preventDefault();
   if(!ta)return;const max=ta.scrollHeight-ta.clientHeight;
@@ -138,7 +138,7 @@ function selEl(){const id=SELCARD||[...MSEL].pop();return {id,el:id?[...document
 function firstCard(){const r=$('mid').getBoundingClientRect();return [...document.querySelectorAll('#mid .kcard[data-id]')].map(el=>({el,q:el.getBoundingClientRect()})).filter(({q})=>q.width&&q.right>r.left+20&&q.left<r.right-20&&q.bottom>r.top+60&&q.top<r.bottom-20).sort((a,b)=>(a.q.left+a.q.top*1.5)-(b.q.left+b.q.top*1.5)).map(x=>x.el)[0]||null}
 function selShow(el){
   selectCard(el.dataset.id);
-  if(!el.classList.contains('board'))return el.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(!el.closest('.bview'))return el.scrollIntoView({block:'nearest',inline:'nearest'});
   const r=$('mid').getBoundingClientRect(),q=el.getBoundingClientRect();if(q.left<r.left||q.right>r.right||q.top<r.top+48||q.bottom>r.bottom){const p=boardMap(UI.sel)[el.dataset.id],v=getView(UI.sel),{W,H}=viewSize();animateView(v,W/2-(p.x+p.w/2)*v.k,H/2-(p.y+(p.h||CH)/2)*v.k,v.k)}      // 보드 밖이면 화면이 따라감
 }
 /* 고른 카드에서 Enter: 글쓰기 · Space: 우클릭 판 (화살표로 고르고 Enter, 또는 판에 적힌 글자 키) */

@@ -69,13 +69,13 @@ function goToCard(id,at){      // 카드가 있는 보드로 가서 보여줌 (�
   }
   if(onBoard()&&!boardCards(UI.sel).some(x=>x.id===id)){S.settings.useFilter='all';S.settings.kindFilter=[];toast('보기를 “전체”로 바꿨어요')}
   UI.pused='all';renderAll();setTimeout(()=>{if(!panToBoardCard(id))revealCard(id);selectCard(id)},60);      // 보드에 있으면 보드에서만 (오른쪽 목록을 일부러 펴지 않음)
-  if(at)setTimeout(()=>{const el=document.querySelector(`.bview .kcard[data-id="${id}"]`)||document.querySelector(`#pool .kcard[data-id="${id}"]`),ta=el&&el.querySelector('.ktext');if(!ta)return;
+  if(at)setTimeout(()=>{const el=document.querySelector(`#mid .kcard.board[data-id="${id}"]`)||document.querySelector(`#pool .kcard[data-id="${id}"]`),ta=el&&el.querySelector('.ktext');if(!ta)return;
     if(el.classList.contains('board'))enterEdit(el);else enterEditList(el);ta.setSelectionRange(at[0],at[0]+at[1]);      // 그 자리를 칠해 둠 (textarea 는 칠한 곳까지 스크롤)
     const lh=parseFloat(getComputedStyle(ta).lineHeight)||20,ln=ta.value.slice(0,at[0]).split('\n').length-1;ta.scrollTop=Math.max(0,ln*lh-ta.clientHeight/2)},420);
 }
 function openSearch(){
   closeSearch();closePop();
-  const inp=h('input',{class:'spotin',placeholder:'카드 · 인물 · 설정 · 위키 · 화 검색   (↑↓ 이동 · Enter 열기 · Esc 닫기)',autofocus:true});
+  const inp=h('input',{class:'spotin',placeholder:'카드 · 인물 · 설정 · 위키 · 화 검색   (↑↓ 이동 · ←→ 분류 · Enter 열기 · Esc 닫기)',autofocus:true});
   const list=h('div',{class:'sres'}),prev=h('div',{class:'spv'}),box=h('div',{class:'spotbox find'},inp,h('div',{class:'spgrid'},list,prev)),ov=h('div',{class:'spot',onmousedown:e=>{if(e.target===ov)closeSearch()}},box);
   let res=[],cur=0;const F={grp:UI.sgrp||'',who:UI.swho||''};      // 검색 범위는 창을 다시 열어도 이어감 (앱을 다시 켜면 처음부터)
   const chipsBox=h('div',{class:'sfilt'});
@@ -105,10 +105,15 @@ const sl=sel([['','모든 인물'],...people.map(c=>[c.id,c.name,c.color])],char
     show();
     if(all>res.length)list.append(h('div',{class:'sempty'},`${all}개 중 ${res.length}개만 보여요 — 위에서 범위를 좁히거나 말을 더 넣어 보세요`));
   };
-  inp.addEventListener('input',()=>{cur=0;draw()});
+  let cat=false;      // 분류를 오가는 중: 글을 다시 쓰기 전까지 ← → 는 분류만 옮김
+  const goCat=d=>{cat=true;const i=SGRP.findIndex(x=>x[0]===F.grp);F.grp=UI.sgrp=SGRP[(i+d+SGRP.length)%SGRP.length][0];drawChips();chipsBox.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});cur=0;draw()};
+  inp.addEventListener('input',()=>{cat=false;cur=0;draw()});inp.addEventListener('pointerdown',()=>{cat=false});
   inp.addEventListener('keydown',e=>{
     if(e.isComposing)return;
-    if(e.key==='ArrowDown'){e.preventDefault();cur=Math.min(res.length-1,cur+1);show();rows()[cur]&&rows()[cur].scrollIntoView({block:'nearest'})}
+    const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0,plain=!e.metaKey&&!e.ctrlKey&&!e.altKey;
+    if(e.key==='Tab'&&plain){e.preventDefault();goCat(e.shiftKey?-1:1)}
+    else if(d&&plain&&!e.shiftKey){if(cat||(inp.selectionStart===inp.selectionEnd&&inp.selectionStart===(d>0?inp.value.length:0))){e.preventDefault();goCat(d)}}      // 글 끝에서 → · 글 앞에서 ← (글 가운데서는 커서만)
+    else if(e.key==='ArrowDown'){e.preventDefault();cur=Math.min(res.length-1,cur+1);show();rows()[cur]&&rows()[cur].scrollIntoView({block:'nearest'})}
     else if(e.key==='ArrowUp'){e.preventDefault();cur=Math.max(0,cur-1);show();rows()[cur]&&rows()[cur].scrollIntoView({block:'nearest'})}
     else if(e.key==='Enter'){e.preventDefault();const r=res[cur];if(r){closeSearch();r.go()}}
     else if(e.key==='Escape'){e.preventDefault();closeSearch()}

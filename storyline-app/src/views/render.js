@@ -58,7 +58,7 @@ const midView=()=>MID_VIEWS.find(v=>v.match());
 let RMKEEP={};
 function renderMid(){
   const m=$('mid');
-  const SC='.tlcols,.tlline,.tlmx,.ftabwrap,.shelfwrap',keep={},kb={};      // 다시 그려도 보던 스크롤 위치 그대로 (화 · 보관 칸 안의 스크롤 포함)
+  const SC='.wboard,.tlcols,.tlline,.tlmx,.ftabwrap,.shelfwrap',keep={},kb={};      // 다시 그려도 보던 스크롤 위치 그대로 (화 · 보관 칸 안의 스크롤 포함)
   m.querySelectorAll(SC).forEach(el=>{keep[el.className.split(' ')[0]]=[el.scrollLeft,el.scrollTop]});
   const bkey=el=>{const p=el.closest('[data-ep],[data-sh]');return p?(p.dataset.ep!==undefined?'e'+p.dataset.ep:'s'+p.dataset.sh):null};
   m.querySelectorAll('.tlbody').forEach(el=>{const k=bkey(el);if(k&&el.scrollTop)kb[k]=el.scrollTop});
@@ -115,7 +115,7 @@ function renderTop2(t){      // 맨 위 줄: 왼쪽 작품 이름 · 가운데 �
     h('div',{class:'topr'},
       h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
       h('span',{class:'tgrp tapp'},...[
-        Shell&&Shell.note?ib('sticky','포스트잇 모드',{key:'⌘⌥N',desc:'작은 포스트잇 창만 띄우기',fn:()=>Shell.note.show()}):null,
+        Shell&&Shell.note?ib('notewin','포스트잇 모드',{key:'⌘⌥N',desc:'작은 포스트잇 창만 띄우기',fn:()=>Shell.note.show()}):null,
         ib('sparkle','Claude에게 물어보기',{key:'⌘J',cls:'claude-top',fn:()=>showClaudeAsk()}),
         ib('search','전체 검색',{key:'⌘F',cls:'tb-search',fn:openSearch}),
         ib('more','메뉴',{pop:true,cls:'tb-menu',fn:b=>popMenu(b,topMenuItems())})].filter(Boolean)),

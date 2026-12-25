@@ -193,7 +193,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .tlhead b.frno small{font-family:inherit;color:var(--sub);margin-left:2px;font-weight:500}
 .tlcol .tlhead input{width:0;font:700 var(--td-md)/1.35 var(--fr-story);padding:2px 4px}      /* 입력칸 기본 폭 때문에 열이 넓어지지 않게 */
 .tlcol .tlhead .epcnt{order:1;flex-basis:100%;color:var(--sub)}      /* 장 수 · 글자 수는 제목 아래 줄로 (제목 옆은 단추 자리) */
-.tlcol .tlmemo{margin:4px 2px 8px;padding:2px 4px;min-height:0}
+.tlcol .tlmemo{margin:4px 0 8px;padding:2px 0;min-height:0}
 .tlcol .tlmemo:placeholder-shown:not(:focus){opacity:0;min-height:0;max-height:20px;margin:0 2px;padding-top:0;padding-bottom:0}      /* 메모가 없으면 빈 자리를 크게 차지하지 않게 */
 .tlcol:hover .tlmemo:placeholder-shown{opacity:.6}
 .tlcol .tlbody{padding:14px 2px 8px}      /* 첫 카드 위로 뜨는 도구 막대(.khead top:-12px)가 잘리지 않게 */
@@ -203,6 +203,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .kcard.tl.fr{position:relative;background:var(--card);border:0;margin:0 0 10px;border-radius:var(--td-rm);box-shadow:var(--td-s1),0 0 0 1px var(--line)!important}
 .kcard.tl.fr .ktext,.kcard.tl.fr .kmir{font-family:var(--story);font-size:15px;line-height:1.75;padding:12px 16px 4px;word-break:keep-all}
 .kcard.tl.fr .kfoot{display:none}
+.kcard.tl.fr.frbare :is(.ktext,.kmir){padding-bottom:12px}
 .kcard.tl.fr .kblk{display:none}      /* 대사 말풍선 테두리는 원고 · 색인 카드에선 빼고 글만 */
 .kcard.tl.fr:is(.editing,.selc) .kfoot{display:flex;padding:0 14px 8px}
 .kcard.tl.fr:is(.editing,.selc) .frcast{display:none}

@@ -5,7 +5,7 @@ document.addEventListener('keydown',e=>{
     const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'&&!a.readOnly))){e.preventDefault();if(e.code==='Digit4'){if(UI.mode!=='story')UI.mode='story';setSel(UI.sel==='grave'?firstEntity():'grave');return}
       const k=['all','unused','used'][+e.code.slice(5)-1];setSetting('useFilter',k);toast('보기: '+{all:'전체',unused:'안 쓴 카드',used:'쓴 카드'}[k]);return}
   }
-  if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Key[FTRS]$/.test(e.code||'')&&onBoard()&&!$('modal').classList.contains('on')){      // ⌥F 맞춤 · ⌥T 정리 · ⌥R 랜덤 · ⌥S 스프레드
+  if(e.altKey&&!e.metaKey&&!e.ctrlKey&&/^Key[FTRS]$/.test(e.code||'')&&onBoard()&&document.querySelector('.bview')&&!$('modal').classList.contains('on')){      // ⌥F 맞춤 · ⌥T 정리 · ⌥R 랜덤 · ⌥S 스프레드
     const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'&&!a.readOnly))){e.preventDefault();const k=e.code.slice(3);
       if(k==='F')fitView(UI.sel,true);else if(k==='T')tidyBoard();else if(k==='R')scatterBoard('random');else scatterBoard('spread');return}
   }
@@ -32,7 +32,7 @@ document.addEventListener('keydown',e=>{
     }
     const typingNow=(()=>{const a=document.activeElement;return !!a&&((a.tagName==='TEXTAREA'&&!a.readOnly)||(a.tagName==='INPUT'&&/^(text|search|)$/.test(a.type||''))||a.isContentEditable)})();      // 위키 본문(contenteditable)도 글 쓰는 중
     if((e.key==='a'||e.key==='A')&&!e.shiftKey&&!typingNow&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg,.spot')){      // ⌘A: 보드에서는 보이는 포스트잇 모두 고르기 · 그 밖에서는 화면 글자(메뉴 · 버튼)가 통째로 칠해지지 않게
-      e.preventDefault();const v=onBoard()&&UI.mode!=='all'?document.querySelector('.bview'):null;if(!v)return;
+      e.preventDefault();const v=onBoard()&&UI.mode!=='all'?document.querySelector('.bview,.wboard'):null;if(!v)return;
       const ids=[...v.querySelectorAll('.kcard.board[data-id]')].map(x=>x.dataset.id);if(!ids.length)return;
       ids.forEach(id=>MSEL.add(id));document.querySelectorAll('.kcard[data-id]').forEach(x=>x.classList.toggle('msel',MSEL.has(x.dataset.id)));msRender();return}
     if(/^(Equal|Minus|Digit0|NumpadAdd|NumpadSubtract|Numpad0)$/.test(e.code||'')&&!typingNow&&onBoard()&&document.querySelector('.bview')&&!$('modal').classList.contains('on')&&!document.querySelector('.dlg,.spot')){      // ⌘+ · ⌘− · ⌘0: 보드 확대 · 축소 · 100% (도구 막대의 − 100% + 와 같음)
@@ -77,6 +77,6 @@ function newNoteShortcut(kindId){
   let kid;
   if(kindId)kid=kindOf(kindId).id;
   else kid=defKindFor(onBoard()?UI.sel:'none');      // 보드마다 정한 기본 분류 (설정 → 글쓰기 · 처음엔 인물 = 장면 · 대사, 설정 · 미분류 = 메모) · 전체 · 타임라인은 미분류 기준
-  if(onBoard()){if(document.querySelector('.bview'))addBoardCard(kid)}      // 화면 중앙 근처 임의 위치에 생성
+  if(onBoard()){if(document.querySelector('.bview,.wboard'))addBoardCard(kid)}      // 화면 중앙 근처 임의 위치에 생성
   else act(()=>{const c=newCard(kid,'');S.cards.unshift(c);UI.focusCard=c.id;(UI.pnew=UI.pnew||new Set()).add(c.id);ensureKindVisible(kid);});
 }

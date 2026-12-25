@@ -418,18 +418,23 @@ test('키보드로 다니기: 찾아가면 고른 카드 · 화살표로 옆 카
   }finally{await close(app)}
 });
 
-test('작품 노트: 예전 아이디어가 글 · 차례 그대로 보드에 놓이고 · 새 아이디어도 다시 켠 뒤 남음 · 카드 목록에는 안 섞임', async()=>{
+test('작품 노트: 예전 아이디어가 글 · 차례 그대로 가지런히 놓이고 · 끌면 차례만 바뀌고 · 새 아이디어도 다시 켠 뒤 남음 · 카드 목록에는 안 섞임', async()=>{
   const home=newHome();let {app,win}=await launch(home);
   try{
     await win.evaluate(()=>{act(()=>{S.work.ideas=[{id:'i1',text:'첫 생각',at:1},{id:'i2',text:'둘째 생각',at:2}]});flushWork()});await waitSaved(win);await close(app);
     ({app,win}=await launch(home));
     await win.evaluate(()=>{UI.mode='story';setSel('work')});
-    await win.locator('.bview .kcard.board').nth(1).waitFor();
+    await win.locator('.wboard .kcard.board').nth(1).waitFor();assert.equal(await win.locator('.bview').count(),0);
     assert.deepEqual(await win.evaluate(()=>S.work.ideas.map(i=>i.text)),['첫 생각','둘째 생각']);
     await win.keyboard.press('ControlOrMeta+n');await win.waitForFunction(()=>document.activeElement.tagName==='TEXTAREA');await win.keyboard.type('셋째 생각');await win.keyboard.press('ControlOrMeta+Enter');
     await win.evaluate(()=>flushWork());await waitSaved(win);await close(app);
     ({app,win}=await launch(home));
-    assert.deepEqual(await win.evaluate(()=>[S.work.ideas.map(i=>i.text),S.cards.some(c=>/생각$/.test(c.text)&&c.idea),Object.keys(S.work.board).length]),[['셋째 생각','첫 생각','둘째 생각'],false,3]);
+    assert.deepEqual(await win.evaluate(()=>[S.work.ideas.map(i=>i.text),S.cards.some(c=>/생각$/.test(c.text)&&c.idea)]),[['셋째 생각','첫 생각','둘째 생각'],false]);
+    await win.evaluate(()=>{UI.mode='story';setSel('work')});await win.locator('.wboard .kcard.board').nth(2).waitFor();await win.waitForTimeout(200);
+    const bx=i=>win.locator('.wboard .kcard.board').nth(i).boundingBox(),A=await bx(0),B=await bx(1),C=await bx(2);
+    const tidy=(p,q)=>(Math.abs(p.y-q.y)<1&&p.x+p.width<=q.x)||(Math.abs(p.x-q.x)<1&&p.y+p.height<=q.y);assert.ok(tidy(A,B),'겹치지 않고 가지런히: '+JSON.stringify([A,B]));      // 넓으면 옆으로 · 좁은 창이면 한 줄로 아래로
+    await win.mouse.move(C.x+C.width/2,C.y+C.height/2);await win.mouse.down();await win.mouse.move(A.x+60,A.y+30,{steps:6});await win.mouse.move(A.x+40,A.y+6);await win.mouse.up();      // 셋째 칸을 맨 앞으로
+    assert.deepEqual(await win.evaluate(()=>S.work.ideas.map(i=>i.text)),['둘째 생각','셋째 생각','첫 생각']);
   }finally{await close(app)}
 });
 
@@ -441,6 +446,24 @@ test('작게 보던 보드에서 다른 보드로 옮기자마자 새 카드: �
     await win.evaluate(()=>{const v=getView('none');v.k=1;v.fit=false;setSel('none');newNoteShortcut()});
     await win.locator('.kcard.editing .ktext').first().waitFor({timeout:5000});
     await win.keyboard.type('옮기자마자 쓴 글');assert.ok(await win.evaluate(()=>S.cards.some(c=>c.text==='옮기자마자 쓴 글')));
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('찾기: ← → · Tab 으로 분류를 오가고 글 가운데서는 커서만 · 작품 암호 칸은 비밀번호 칸이 아니고 한글 상태로도 열림', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.evaluate(()=>{UI.sgrp='';openSearch()});await win.keyboard.type('비');
+    const g=()=>win.evaluate(()=>[document.querySelector('.sfc.on').textContent,document.querySelector('.spotin').value]),names=await win.evaluate(()=>SGRP.map(x=>x[1]));
+    await win.keyboard.press('ArrowRight');assert.deepEqual(await g(),[names[1],'비']);
+    await win.keyboard.press('ArrowRight');await win.keyboard.press('ArrowLeft');assert.deepEqual(await g(),[names[1],'비'],'오가기 시작하면 ← 도 분류');
+    await win.keyboard.press('Shift+Tab');assert.deepEqual(await g(),[names[0],'비']);
+    await win.keyboard.type('밀');await win.keyboard.press('ArrowLeft');assert.deepEqual(await g(),[names[0],'비밀'],'글 끝에서 ← 는 커서만');
+    await win.keyboard.press('Escape');
+    await win.evaluate(async()=>{await pwSet('qlalf');lockNow()});const inp=win.locator('#lock .lkin');await inp.waitFor();
+    assert.deepEqual(await inp.evaluate(e=>[e.type,e.autocomplete,getComputedStyle(e).webkitTextSecurity]),['text','off','disc']);
+    await inp.fill('틀림');await inp.press('Enter');await win.waitForFunction(()=>document.querySelector('.lkmsg').textContent);
+    await inp.fill('비밀');await inp.press('Enter');await win.locator('#lock').waitFor({state:'detached'});
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });

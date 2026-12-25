@@ -7,9 +7,8 @@
 .bview.ro .kcard .pin,.bview.ro .kcard .x,.bview.ro .kcard .kbar,.bview.ro .kcard .kfoot,.bview.ro .strings{pointer-events:none}
 .bview.ro .kcard .x,.bview.ro .rz,.bview.ro .rzb,.bview.ro .rzc{display:none}
 .bview.ro .kcard{cursor:default}
-.kgo{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;height:22px;min-height:0;margin-left:auto;padding:0 5px 0 8px;font-size:var(--td-xs);color:var(--ci);background:color-mix(in srgb,var(--ci) 8%,transparent);border-radius:var(--td-rs)}
-.kgo:hover{background:color-mix(in srgb,var(--ci) 15%,transparent)}
-.kstar~.kgo{margin-left:0}
+.kgo{pointer-events:auto;position:absolute;right:16px;bottom:-11px;z-index:3;display:inline-flex;align-items:center;gap:2px;height:24px;min-height:0;padding:0 5px 0 9px;font-size:var(--td-xs);color:var(--sub);background:var(--card);border-radius:8px;box-shadow:0 0 0 1px var(--n-line2)}      /* ‘＋ 인물’처럼 카드 아래 가장자리에 뜸 */
+.kgo:hover{color:var(--ink)}
 .kgo .ic svg{width:12px;height:12px}
 
 /* 코르크보드 카드: 포스트잇 */
@@ -121,3 +120,13 @@
 .kcard.board:not(.editing,.selc,.lift,.pf-on,.flash):hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 8px 20px -8px rgba(0,0,0,.24)}
 .kcard.board :is(.kpill,.stars,.kchip,.placed,.x){background:transparent;box-shadow:none}
 .kcard.board :is(.kpill,.stars,.x):hover{background:var(--n-hov);border-radius:6px}
+
+/* 작품 노트: 생김새는 포스트잇, 자리는 폭에 맞춘 칸 (views/ideaMemo.js) */
+.wview{flex:1;min-height:0;position:relative;background:var(--board)}
+.wboard{position:absolute;inset:48px 0 0;overflow:auto;padding:20px 32px 80px}
+.wgrid{position:relative;max-width:1500px}
+.wgrid .kcard.board{transform:none;transition:box-shadow .18s,opacity .15s}
+.wgrid .kcard.board .ktext{max-height:none}      /* 화면이 아래로 이어지니 글을 자르지 않음 */
+.wgrid .kcard.board .kwrap{padding-bottom:10px}
+.wgrid .kcard.board.lift{opacity:.85;z-index:9;pointer-events:none}
+.wmark{position:absolute;height:3px;border-radius:2px;background:var(--acc);pointer-events:none}

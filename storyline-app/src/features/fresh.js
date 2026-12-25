@@ -18,9 +18,9 @@ function frCard(el,card,bar){
   if(UI.landId===card.id){el.classList.add('land');setTimeout(()=>{if(UI.landId===card.id)UI.landId=null},1200)}
   if(UI.stkId===card.id){el.classList.add('stkin');setTimeout(()=>{if(UI.stkId===card.id)UI.stkId=null},900)}
   // 아래 줄: 인물 동그라미 + 갈래 표시 (원래 이름표 줄은 고르거나 고칠 때만 보임)
-  const row=h('div',{class:'frrow'},frCast(eff(card)));
-  const bb=bar.querySelector('.brbadge');if(bb)row.append(bb);
-  el.insertBefore(row,el.querySelector('.kfoot'));
+  const cast=eff(card),bb=bar.querySelector('.brbadge');
+  if(cast.length||bb){const row=h('div',{class:'frrow'},frCast(cast));if(bb)row.append(bb);el.insertBefore(row,el.querySelector('.kfoot'))}
+  else el.classList.add('frbare');      // 보여 줄 것이 없으면 빈 줄도 없게
   // 도구: 휴지통 대신 ↩ 빼기 · 폐기(무덤으로)
   const x=bar.querySelector(':scope>.x');
   const tools=[h('button',{class:'frbk',title:'오른쪽 목록으로 돌려놓기',onclick:e=>{e.stopPropagation();unplaceCard(card.id);toast(card.filed?'화에서 뺐어요 · 위키에는 그대로 있어요':'오른쪽 목록으로 돌려놨어요',{undo:true})}},icon('undo')),
@@ -190,9 +190,10 @@ function frProfile(c,cntEl,key){      // 왼쪽은 누구인지(이름 · 역할
   const fold=()=>{UIP.hdf=!fd;saveUIP();const auto=FITAUTO&&FITAUTO.key===key&&viewSig(getView(key))===FITAUTO.sig;renderMid();document.querySelector('.frname')?.focus({preventScroll:true});if(auto)requestAnimationFrame(()=>fitView(key))};      // 저절로 맞춘 모습이었으면 바뀐 높이에 다시 맞춤
   const name=h('button',{class:'frname','aria-expanded':fd?'false':'true',title:(cntEl&&cntEl.textContent?cntEl.textContent+' · ':'')+(fd?'눌러서 소개 펴기':'눌러서 이름만 남기기'),onclick:fold},
     h('b',{},c.name||'(이름 없음)'),fd&&m!=='unused'?h('small',{},m==='used'?'쓴 카드':'전체'):null);
+  if(open)return h('div',{class:'bhead frprof'},h('div',{class:'frnm'},sheetIb(c),cntEl));      // 시트에 이름 · 역할이 있으니 장수만
   if(fd)return h('div',{class:'bhead frprof frfold'},h('div',{class:'frnm'},sheetIb(c),name));
   const line=(lb,t)=>h('button',{class:'frln',title:t+'\n눌러서 시트에서 고치기',onclick:()=>slidePanel('sheet',false)},lb?h('span',{class:'frlk'},lb):null,h('span',{class:'frlv'},t));
-  const lines=open?[]:[sum?line('',sum):null,!isSet&&goal?line('목표',goal):null].filter(Boolean);
+  const lines=[sum?line('',sum):null,!isSet&&goal?line('목표',goal):null].filter(Boolean);
   return h('div',{class:'bhead frprof'},
     h('div',{class:'frnm'},sheetIb(c),name,c.role?h('small',{class:'frrole'},c.role):null),
     lines.length?h('div',{class:'frsum'},...lines):null);
