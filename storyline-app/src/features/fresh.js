@@ -307,6 +307,7 @@ function frDefLayer(card){      // 보드 포스트잇 안에 넣어 두는 모�
     h('span',{class:'ds'},card.star?h('b'):null));
 }
 const frDefOn=()=>onBoard()&&!!UI.bdef&&!!document.querySelector('.bview');      // 보드를 다시 그려도 상태를 기억 (UI.bdef)
+const frDefNow=()=>frDefOn()&&(S.settings.font||DEF_FONT)*1.04*getView(UI.sel).k<frDefPx()*1.12;      // 보드를 막 옮겨 UI.bdef 가 앞 보드 것일 때: 지금 보드의 실제 크기로
 function frBoardDef(view,k){      // applyView 에서 부름: 줄일 땐 기준에서, 키울 땐 12% 더 커져야 돌아옴 (경계에서 깜빡이지 않게)
   const T=frDefPx(),was=!!UI.bdef;
   const px=(S.settings.font||DEF_FONT)*1.04*k,on=!!T&&(was?px<T*1.12:px<T);

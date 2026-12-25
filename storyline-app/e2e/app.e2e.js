@@ -432,3 +432,15 @@ test('작품 노트: 예전 아이디어가 글 · 차례 그대로 보드에 �
     assert.deepEqual(await win.evaluate(()=>[S.work.ideas.map(i=>i.text),S.cards.some(c=>/생각$/.test(c.text)&&c.idea),Object.keys(S.work.board).length]),[['셋째 생각','첫 생각','둘째 생각'],false,3]);
   }finally{await close(app)}
 });
+
+test('작게 보던 보드에서 다른 보드로 옮기자마자 새 카드: 카드 안에서 바로 써짐', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.evaluate(()=>{goMode('story');setSel(S.characters.find(c=>c.kind!=='setting').id);const v=getView(UI.sel);v.k=.3;v.fit=false;renderAll()});
+    await win.waitForFunction(()=>UI.bdef===true);
+    await win.evaluate(()=>{const v=getView('none');v.k=1;v.fit=false;setSel('none');newNoteShortcut()});
+    await win.locator('.kcard.editing .ktext').first().waitFor({timeout:5000});
+    await win.keyboard.type('옮기자마자 쓴 글');assert.ok(await win.evaluate(()=>S.cards.some(c=>c.text==='옮기자마자 쓴 글')));
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});

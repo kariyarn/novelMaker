@@ -179,7 +179,7 @@ function syncBoard(){
   applyPinFocus();
 }
 function enterEdit(el){
-  if(el.classList.contains('board')&&frDefOn()){const id=el.dataset.id;setTimeout(()=>{if(frDefOn()&&Date.now()-(el._dbl||0)>400)frOpen(id)},230);return}      // 작게 보기에서는 글이 안 보이므로 원본을 띄워서 고침 (두 번 누르기 확대와 겹치지 않게 잠깐 기다림)
+  if(el.classList.contains('board')&&frDefNow()){const id=el.dataset.id;setTimeout(()=>{if(Date.now()-(el._dbl||0)<=400)return;if(frDefNow())return frOpen(id);const x=document.querySelector(`.bview .kcard[data-id="${id}"]`);if(x)enterEdit(x)},230);return}      // 작게 보기에서는 글이 안 보이므로 원본을 띄워서 고침 (두 번 누르기 확대와 겹치지 않게 잠깐 기다림)
   const ta=el.querySelector('.ktext');if(!ta)return;
   el.classList.add('editing');ta.readOnly=false;ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
 }
