@@ -1,4 +1,4 @@
-const {app,BrowserWindow,shell,Menu,Tray,nativeImage,ipcMain,globalShortcut,safeStorage,screen,net,nativeTheme}=require('electron');
+const {app,BrowserWindow,shell,Menu,Tray,nativeImage,ipcMain,globalShortcut,safeStorage,screen,net,nativeTheme,dialog}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os');
 const {create}=require('./store');
 const {createSyncEngine,SyncError}=require('./storage/syncCore');
@@ -9,6 +9,7 @@ const {tooNewData}=require('./storage/dataVersion');
 const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
 const {createClaudeLink}=require('./claudeLink');
+const {createFreewriteLink}=require('./freewriteLink');
 const {setLogDir,logDir,logError}=require('./storage/log');
 const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
@@ -264,6 +265,20 @@ app.whenReady().then(()=>{
   ipcMain.handle('claude:disconnect',()=>claude.disconnect());
   ipcMain.handle('claude:codeCommand',()=>{try{return {ok:true,value:claude.codeCommand()}}catch(e){return {ok:false,error:e.message}}});
   ipcMain.handle('claude:openClaude',()=>shell.openExternal('claude://').then(()=>true,()=>false));      // Claude 데스크톱 앱 열기 (없으면 false)
+  /* 프리라이트 연결: 구글 드라이브 Postbox 폴더의 글 → 카드 (freewriteLink.js) */
+  const freewrite=createFreewriteLink({file:userFile('freewrite.json'),store,callMain,logError,isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
+  freewrite.start(+process.env.STORYLINE_FREEWRITE_MS||20000);      // 환경 변수는 시험용 (확인 간격)
+  ipcMain.on('freewrite:status',e=>{e.returnValue=freewrite.status()});
+  ipcMain.handle('freewrite:connect',()=>freewrite.connect());
+  ipcMain.handle('freewrite:disconnect',()=>freewrite.disconnect());
+  ipcMain.handle('freewrite:setFolder',(e,f,to)=>freewrite.setFolder(String(f),to));
+  ipcMain.handle('freewrite:inbox',()=>freewrite.inbox());
+  ipcMain.handle('freewrite:decide',(e,what,L)=>freewrite.decide(what,L));
+  ipcMain.on('freewrite:kinds',(e,id)=>{let k=[];try{const o=JSON.parse(store.syncRead('works/'+String(id)+'/storyline.json')||'{}');k=(o.kinds||[]).map(x=>({id:x.id,name:x.name}))}catch(err){logError('프리라이트: 분류 읽기',err)}e.returnValue=k});      // 열지 않은 작품의 카드 분류
+  ipcMain.handle('freewrite:choose',async()=>{
+    const r=await dialog.showOpenDialog(win,{title:'Postbox 폴더 고르기',message:'A · B · C 폴더가 들어 있는 Postbox 폴더를 골라 주세요',buttonLabel:'이 폴더로',properties:['openDirectory']});
+    return r.canceled||!r.filePaths[0]?{ok:false}:freewrite.setDir(r.filePaths[0]);
+  });
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});

@@ -56,6 +56,16 @@ contextBridge.exposeInMainWorld('appShell',{
     codeCommand:()=>ipcRenderer.invoke('claude:codeCommand'),      // Claude Code 용 명령 → {ok, value}
     openClaude:()=>ipcRenderer.invoke('claude:openClaude'),
   },
+  freewrite:{      // 프리라이트 연결 (freewriteLink.js)
+    status:()=>ipcRenderer.sendSync('freewrite:status'),      // {dir, folders:{A:{work,kind,auto}}, waiting, error}
+    connect:()=>ipcRenderer.invoke('freewrite:connect'),
+    disconnect:()=>ipcRenderer.invoke('freewrite:disconnect'),
+    choose:()=>ipcRenderer.invoke('freewrite:choose'),
+    kinds:id=>ipcRenderer.sendSync('freewrite:kinds',id),
+    setFolder:(f,to)=>ipcRenderer.invoke('freewrite:setFolder',f,to),
+    inbox:()=>ipcRenderer.invoke('freewrite:inbox'),
+    decide:(what,L)=>ipcRenderer.invoke('freewrite:decide',what,L),
+  },
   log:(where,msg)=>ipcRenderer.send('app:log',where,msg),      // 오류 기록 (logs/app.log)
   update:{
     info:()=>ipcRenderer.sendSync('update:info'),      // {bundled, running, latest, ready, needInstaller, error, ...}

@@ -182,6 +182,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     data:[
       row('백업',canKeepNow()?'큰 수정 전에 ‘지금 시점 백업’을 눌러 두면 그 시점으로 언제든 돌아갈 수 있어요':null,canKeepNow()?h('button',{onclick:keepNow},'지금 시점 백업'):null,h('button',{onclick:exportJson},'백업 파일 만들기'),Repo.backups?h('button',{onclick:showRestore},'자동 백업에서 복구'):null,cloudBk()?h('button',{onclick:showCloudRestore},'서버 백업에서 복구'):null,h('button',{title:'백업 파일(.json)을 골라 불러오기',onclick:()=>$('imp').click()},'불러오기 (.json)')),
       ...syncRows(row),
+      ...freewriteRows(row),
       ...appUpdRows(row),
       row('내보내기',null,h('button',{onclick:()=>showManuscriptExport([0,S.episodes.length])},'원고 .txt'),h('button',{onclick:exportTimelineMd},'타임라인 .md'),h('button',{onclick:()=>exportWikiMd()},'위키 .md'),h('button',{onclick:exportSheetsMd},'인물 · 설정 .md'),h('button',{onclick:exportBoardPng},'코르크보드 .png')),
       row('작품 암호',lockOn()?'걸려 있어요 · 이 작품을 열 때 · 앱을 다시 켤 때 · 최소화했다 돌아올 때 물어요':'이 작품에만 · 다른 기기에서도 같은 암호',

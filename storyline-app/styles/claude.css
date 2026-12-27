@@ -3,3 +3,12 @@
 .claude-ask{display:flex;align-items:baseline;gap:6px;text-align:left}
 .claude-ask small{opacity:.55;font-size:var(--td-2xs)}
 .claude-q{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}
+/* 프리라이트 받은 글 (features/freewrite.js) */
+.fwitem{padding:12px 0;border-bottom:.5px solid var(--line);display:grid;gap:8px}
+.fwhead{display:flex;gap:8px;align-items:baseline}
+.fwhead .muted{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fwgone{flex:none;font-size:var(--td-2xs);opacity:.7}
+.fwtext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:8.5em;overflow:auto;line-height:1.6}
+.fwact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fwact .sp{flex:1}
+.fwitem~.dlgrow{margin-top:14px}

@@ -5,7 +5,7 @@
 const fs=require('fs'),path=require('path');
 const APP=path.join(__dirname,'..');
 const JS=/<script\s+src="([^"]+)"><\/script>\n?/g,CSS=/<link rel="stylesheet" href="([^"]+)">\n?/g;
-const FILES=['main.js','updater.js','claudeLink.js','mcp','store.js','preload.js','package.json','storage','note','build/icon.png','styles/fonts','src/input/smartInput.js'];      // smartInput.js 는 포스트잇 창(note.html)도 따로 씀
+const FILES=['main.js','updater.js','claudeLink.js','freewriteLink.js','mcp','store.js','preload.js','package.json','storage','note','build/icon.png','styles/fonts','src/input/smartInput.js'];      // smartInput.js 는 포스트잇 창(note.html)도 따로 씀
 
 let es;
 function esbuild(must){
