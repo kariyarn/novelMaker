@@ -8,7 +8,8 @@ const FR_NARROW=1500;
 /* 인물 첫 글자: 세 글자 이름은 성을 빼고 (이도윤 → 도) */
 const frInitial=n=>{n=String(n||'').trim();return /^[가-힣]{3}$/.test(n)?n[1]:(n[0]||'?')};
 function frCast(ids){
-  return h('span',{class:'frcast'},...ids.map(charById).filter(Boolean).map(c=>h('i',{style:`--c:${c.color}`,title:c.name,'data-ent':c.id},h('span',{class:'frci'},frInitial(c.name)),h('span',{class:'frcn'},c.name))));      // data-ent: 올리면 위키 엿보기 · 덜어낸 모양에서는 첫 글자 동그라미 대신 이름 + 인물 색 밑줄 (.frcn)
+  const cs=ids.map(charById).filter(Boolean);
+  return h('span',{class:'frcast'},...cs.slice(0,castShown(cs.length)).map(c=>h('i',{style:`--c:${c.color}`,title:c.name,'data-ent':c.id},h('span',{class:'frci'},frInitial(c.name)),h('span',{class:'frcn'},c.name))),castMore(cs));      // data-ent: 올리면 위키 엿보기 · 덜어낸 모양에서는 첫 글자 동그라미 대신 이름 + 인물 색 밑줄 (.frcn)
 }
 /* 타임라인 카드를 새단장 모양으로: kcard(…,'tl') 를 만든 뒤 덧붙임 */
 function frCard(el,card,bar){

@@ -116,7 +116,7 @@ body:is(:has(#modal.on),:has(.dlg),:has(.spot)) #msel{display:none}
 .dialpick{flex:1;min-width:220px;display:grid;grid-template-columns:1fr 1fr;gap:2px}
 .dialo{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;background:transparent;color:var(--sub);text-align:left}
 .dialo:hover{background:var(--n-hov)}
-.dialo.on{background:var(--n-on);color:var(--ink);font-weight:600}
+.dialo.on{background:var(--sel);color:var(--sel-ink);font-weight:600}
 .dialo .ic svg{width:16px;height:16px}
 
 /* 퇴고할 일 */

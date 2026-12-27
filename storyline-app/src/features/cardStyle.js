@@ -43,7 +43,7 @@ function kcard(card,mode,opt={}){
     mode==='tl'&&opt.epId&&!simpleOn()?h('button',{class:'cbtn brmk',title:'갈래 만들기 — 지금 글을 복사해서 다르게 써 보기',onclick:()=>brMake(card.id)},'⑂'):null,
     h('button',{class:'x',title:'삭제 (휴지통)',onclick:()=>delCard(card.id)},'✕'));
   const ta=h('textarea',{class:'ktext autofit',rows:1,readonly:true,placeholder:mode==='tl'?'':'더블클릭해서 쓰기',
-    oninput:e=>{edit(()=>{card.text=e.target.value;stamp(card)});fitOne(e.target);if(isB)syncOne(el)},
+    oninput:e=>{edit(()=>{card.text=e.target.value;stamp(card)});fitOne(e.target);if(isB)syncOne(el);feelType(card,el,opt)},
     onchange:()=>{if(!card.idea&&autoLinkCard(card)){save();refreshFoot(card.id);toast('인물 자동 연결을 갱신했어요')}}},card.text);
   const mir=h('div',{class:'kmir','aria-hidden':'true'});hlFill(mir,card.text||'');
   const blk=h('div',{class:'kblk'},h('div',{class:'kbi'}));

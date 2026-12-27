@@ -52,7 +52,7 @@
 .hl-on #zen .zta{position:relative;z-index:1;color:transparent;caret-color:var(--zi,#1d1d1f);scrollbar-width:none}
 .hl-on .zwrap .zta::selection{background:rgba(0,113,227,.28);color:transparent}
 .zfoot{display:flex;align-items:center;font-size:.9em;color:var(--zs,rgba(0,0,0,.62));padding-top:8px;border-top:1px solid var(--zp,rgba(0,0,0,.08));gap:10px}
-.zhint{background:transparent;color:inherit;padding:0 4px;min-height:0;height:auto;font:inherit;opacity:.8;cursor:default}
+.zhint{background:transparent;color:inherit;padding:0 4px;min-height:0;height:auto;font:inherit;cursor:default}
 .zside{flex:0 1 250px;min-width:0;opacity:.5;transform:scale(.9);cursor:pointer;transition:opacity .18s,transform .18s}
 .zside:hover{opacity:.78;transform:scale(.93)}
 .zside .zst{
@@ -60,12 +60,11 @@
   white-space:pre-line;font-family:var(--story);font-size:.98em;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;box-shadow:0 20px 40px -22px rgba(0,0,0,.4)
 }
 .dk #zen .zrow{--zi:var(--ink);--zs:var(--sub);--zp:color-mix(in srgb,var(--ink) 11%,transparent)}      /* 어두운 테마: 보드의 카드와 같은 가라앉은 색 */
-.dk #zen .zrow [style*="--kc0"]{--kc:color-mix(in oklab,oklch(from var(--kc0) .48 min(calc(c*.9),.07) h) 55%,var(--card))}
 .dk #zen .kbub{--bf:rgba(255,255,255,.09);--bc:#cfcfd4}
 .zside.zghost{cursor:default;opacity:1;transform:none}
-.zgh{border:2px dashed var(--fill2);border-radius:20px;padding:22px 16px;text-align:center;color:var(--sub);cursor:pointer;font-weight:600;display:flex;flex-direction:column;gap:4px;opacity:.7}
+.zgh{border:2px dashed var(--fill2);border-radius:20px;padding:22px 16px;text-align:center;color:var(--sub);cursor:pointer;font-weight:600;display:flex;flex-direction:column;gap:4px}
 .zgh:hover{opacity:1;color:var(--acc);border-color:var(--acc)}
-.zgh small{font-weight:400;opacity:.8}
+.zgh small{font-weight:400}
 @media (max-width:1000px){
   .zside{display:none}
 }
@@ -186,7 +185,7 @@
 /* 집중 모드 편의 도구 (features/zenTools.js) */
 button.zinfo{font:inherit;font-size:.9em;cursor:pointer;min-width:0}
 button.zinfo:hover{color:var(--ink)}
-.zinfo .zbsw{font-size:.85em;opacity:.55;margin-left:-3px}
+.zinfo .zbsw{font-size:.85em;opacity:.85;margin-left:-3px}
 .zmemo{
   position:absolute;left:0;right:0;margin:0 auto;bottom:64px;z-index:6;display:flex;align-items:center;gap:10px;width:min(620px,calc(100vw - 40px));
   padding:8px 10px 8px 16px;border-radius:14px;background:var(--panel);box-shadow:0 16px 44px rgba(0,0,0,.22),0 0 0 .5px var(--line);
@@ -256,13 +255,13 @@ button.zinfo:hover{color:var(--ink)}
 .kwrap .ktext,.zwrap .zta{display:block}
 :is(.pkchip,.sfc,.wkmb,.zpchips button,.modebtn){border:0;border-radius:6px;background:transparent;color:var(--sub);box-shadow:none}
 :is(.pkchip,.sfc,.zpchips button,.modebtn):hover{background:var(--n-hov);color:var(--ink)}
-:is(.pkchip,.sfc,.wkmb,.zpchips button,.modebtn).on{background:var(--n-on);color:var(--ink)}
+:is(.pkchip,.sfc,.wkmb,.zpchips button,.modebtn).on{background:var(--sel);color:var(--sel-ink)}
 :is(.pkchip,.sfc,.zpchips button,.modebtn).on{font-weight:600}
 
 /* 집중 모드 */
 :is(button.zinfo,.zctl){background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:none;border-radius:18px;backdrop-filter:none;-webkit-backdrop-filter:none}
-#zen .zmain{border-radius:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 24px 60px -28px rgba(0,0,0,.3)}
-#zen .zside .zst{border-radius:12px;box-shadow:none}
+#zen .zmain{border-radius:14px;box-shadow:0 0 0 1px var(--k-ring),0 24px 60px -28px rgba(0,0,0,.3)}
+#zen .zside .zst{border-radius:12px;box-shadow:0 0 0 1px var(--k-ring)}
 #zen .zgh{border-radius:12px}
 #zen .zmain :is(.zkind,.zuse,.uchip){background:transparent;box-shadow:none}
 @keyframes zin{from{opacity:0}to{opacity:1}}

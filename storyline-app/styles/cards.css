@@ -24,7 +24,7 @@
 /* ＋ 인물: 글자가 큰 글꼴(명조 등)에서도 위아래가 잘리지 않게 여백 · 줄 높이 · 폭 여유 */
 .kadd{background:transparent;border:1px dashed var(--fill2);border-radius:99px;color:var(--sub);font-size:var(--td-xs);line-height:1.4;height:auto;min-height:0;padding:2px 6px 2px 8px;max-width:8em;box-sizing:border-box}
 .kcard.dragging{opacity:.4}
-.kcard.selc:not(.pool){box-shadow:0 0 0 2.5px var(--acc),var(--shadow)!important}
+.kcard.selc:not(.pool){box-shadow:var(--k-sel)!important}
 .kcard.drop-before,.kcard.drop-after{box-shadow:none}
 .kcard.pool.xclip:not(.xo) .kwrap{overflow:hidden;position:relative;cursor:zoom-in}
 .kcard.pool.xclip:not(.xo) .kwrap{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent)}      /* 3줄 넘는 글: 끝이 흐려지게만 */
@@ -45,6 +45,9 @@
 
 /* 따옴표 · 대괄호 강조 (글자 모양은 그대로, 배경 표시만) */
 .kwrap{position:relative;flex:none}
+/* 인물 이름에 마우스를 올리면: 그 인물이 나오는 카드만 또렷하게 (features/feel.js) */
+.kcard{transition:opacity .22s}
+.pfocus .kcard:not(.pfon,.editing,.dragging){opacity:.24}
 .kmir{display:none;position:absolute;left:0;top:0;right:0;bottom:0;margin:0;border:0;padding:6px 12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;overflow:hidden;pointer-events:none;color:var(--ink)}
 .hl-on .kmir{display:block}
 .hl-on .kwrap .ktext{position:relative;z-index:1;color:transparent;caret-color:var(--ink);scrollbar-width:none}
@@ -203,10 +206,10 @@
 /* 인물이 많을 때: 카드 아래 '+N' · 찾아서 고르기 */
 .kmore{font-size:var(--td-2xs);padding:0 6px;min-height:0;line-height:1.5;border-radius:99px;background:transparent;color:var(--sub);box-shadow:none;border:1px solid var(--line)}
 .kmore:hover{color:var(--ink)}
-/* 오른쪽 목록의 카드: 테두리 없이 아주 옅은 바탕으로 한 장씩 나눔 · 분류는 왼쪽 위 작은 색 점 */
-.kcard.pool{padding:12px 14px 12px 24px;border-radius:var(--td-rm);background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.kcard.pool:hover{background:color-mix(in srgb,var(--ink) 7.5%,transparent)}
-.kcard.pool:is(.editing,.selc){z-index:1;background:var(--card);box-shadow:0 0 0 1.5px var(--acc)}
+/* 오른쪽 목록의 카드: 타임라인 카드와 같은 옅은 분류 색 · 분류는 왼쪽 위 작은 색 점 */
+.kcard.pool{padding:12px 14px 12px 24px;border-radius:var(--td-rm);background:var(--k-quiet);box-shadow:0 0 0 1px var(--k-ring)}
+.kcard.pool:hover{box-shadow:0 0 0 1px var(--k-ring),0 8px 18px -8px rgba(20,28,60,.26)}
+.kcard.pool:is(.editing,.selc){z-index:1;box-shadow:var(--k-sel)}
 .kdot{position:absolute;left:10px;top:20px;width:7px;height:7px;border-radius:50%;background:var(--kd)}
 .kcard.pool:is(:hover,:focus-within) .khead{opacity:1;pointer-events:auto}
 .kcard.pool .stars{color:var(--n-star)}

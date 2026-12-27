@@ -93,8 +93,8 @@
 body #app.m-story:has(#left.cl):has(#sheet.cl) .bhead.frprof{padding-left:62px}
 
 /* 한 줄 보기 · 카드 모양: 원고 위에서도 카드가 한 장씩 구분되게 (보관과 같은 색인 카드) */
-.frsheet.sccard .frch .kcard.tl.fr{background:var(--card);margin:0 0 10px}
-.frsheet.sccard .frch .kcard.tl.fr:hover{background:var(--card)}
+.frsheet.sccard .frch .kcard.tl.fr{background:var(--k-quiet);margin:0 0 10px}
+.frsheet.sccard .frch .kcard.tl.fr:hover{background:var(--k-quiet)}
 .frsheet.sccard .frch .kcard.tl.fr .ktext,.frsheet.sccard .frch .kcard.tl.fr .kmir{text-indent:0;line-height:1.8;padding:12px 16px 4px}
 .frsheet.sccard .frch .kcard.tl.fr .frrow{position:static;padding:4px 16px 10px;min-height:20px}
 .frsheet.sccard .frch .kcard.tl.fr:not(.editing,.selc) .frrow .frcast{display:flex}
