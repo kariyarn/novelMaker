@@ -198,9 +198,9 @@ function boardInteract(el,card,ta,key){
       const dx=(ev.clientX-sx)/k(),dy=(ev.clientY-sy)/k();
       if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<3)return;
       if(!moved){moved=true;snap();if(lift)el.classList.add('lift')}
-      onMove(o,dx,dy);
+      onMove(o,dx,dy);if(lift)feelDrag(el,ev.clientX);
     };
-    const up=()=>{removeEventListener('pointermove',mv);el.classList.remove('lift');if(moved){pos.x=Math.round(pos.x);pos.y=Math.round(pos.y);save();scheduleMM()}};
+    const up=()=>{removeEventListener('pointermove',mv);el.classList.remove('lift');feelDrop(el);if(moved){pos.x=Math.round(pos.x);pos.y=Math.round(pos.y);save();scheduleMM()}};
     addEventListener('pointermove',mv);addEventListener('pointerup',up,{once:true});
   };
   // 편집 중이 아닐 때는 카드의 어느 부분을 잡아도 끌어서 옮길 수 있음

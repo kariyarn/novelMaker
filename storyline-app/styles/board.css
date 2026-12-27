@@ -24,7 +24,7 @@
 :where(.dk) .kcard.board:where(:hover){box-shadow:0 2px 4px rgba(0,0,0,.4),8px 14px 20px -9px rgba(0,0,0,.7)}
 :where([data-theme=contrast]) .kcard.board{box-shadow:0 0 0 1.5px #000}
 .kcard.board.lift{cursor:grabbing;transform:rotate(calc(var(--rot,0deg) - .7deg)) scale(1.025);box-shadow:0 24px 34px -12px rgba(0,0,0,.45);transition:box-shadow .18s,transform .18s}
-.kcard.board.editing{cursor:default;transform:none;box-shadow:0 0 0 2px var(--acc),0 14px 24px -10px rgba(0,0,0,.4)}
+.kcard.board.editing{cursor:default;transform:none;box-shadow:var(--k-sel),0 14px 24px -10px rgba(0,0,0,.3)}
 .kcard.board .kbar{position:absolute;right:8px;top:-16px;display:flex;align-items:center;gap:2px;height:28px;padding:0 4px;border-radius:8px;background:var(--panel);box-shadow:0 0 0 1px var(--n-line2);opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}      /* 도구는 글을 가리지 않게 카드 위쪽 테두리에 걸침 (목록 · 타임라인 카드와 같게) */
 .kcard.board:is(:hover,.editing) .kbar{opacity:1;pointer-events:auto}
 .kcard.board .stars{border-radius:99px;padding:0 6px}
@@ -116,8 +116,8 @@
 /* 긴 포스트잇: 설정 → '글 길이에 맞추기'면 보드에서 잘리지 않음 */
 .notefull .kcard.board .ktext{max-height:none}
 
-.kcard.board:not(.editing,.selc,.lift,.pf-on,.flash){box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.05)}
-.kcard.board:not(.editing,.selc,.lift,.pf-on,.flash):hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 8px 20px -8px rgba(0,0,0,.24)}
+.kcard.board:not(.editing,.selc,.lift,.pf-on,.flash){box-shadow:0 0 0 1px var(--k-ring),0 1px 2px rgba(20,28,60,.05),0 5px 12px -6px rgba(20,28,60,.12)}
+.kcard.board:not(.editing,.selc,.lift,.pf-on,.flash):hover{box-shadow:0 0 0 1px var(--k-ring),0 2px 4px rgba(20,28,60,.06),0 14px 26px -10px rgba(20,28,60,.28)}
 .kcard.board :is(.kpill,.stars,.kchip,.placed,.x){background:transparent;box-shadow:none}
 .kcard.board :is(.kpill,.stars,.x):hover{background:var(--n-hov);border-radius:6px}
 

@@ -97,7 +97,9 @@ const ICONS={sparkle:'<path d="M12 3.5l1.9 5.2 5.1 1.8-5.1 1.8L12 17.5l-1.9-5.2L
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',chevD:'<path d="M6 9l6 6 6-6"/>',chevU:'<path d="M6 15l6-6 6 6"/>',
   sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',origin:'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>'};
 const GLYPH={'‹':'chevL','›':'chevR','＋':'plus','−':'minus','⋯':'more','▦':'table','⛓':'graph','✕':'close','⤢':'expand','⤡':'shrink','📌':'pin','⌖':'origin'};
-function icon(n){const s=document.createElement('span');s.className='ic';s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';return s}
+function icon(n){const s=document.createElement('span'),p=PH[n];s.className='ic';s.innerHTML=p
+  ?'<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">'+(p[1]?'<g class="icl">'+p[0]+'</g><g class="icf">'+p[1]+'</g>':p[0])+'</svg>'
+  :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';return s}
 function h(t,a={},...c){
   const e=document.createElement(t);
   for(const k in a){const v=a[k];

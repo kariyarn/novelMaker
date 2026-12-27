@@ -77,8 +77,8 @@ async function delFont(id){      // 그만두면 false
   const i=FONTS.findIndex(f=>f.id===id);if(i>=0){document.fonts.delete(FONTS[i].ff);FONTS.splice(i,1)}
   if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();      // 폰 화면에서 지울 때는 설정 창을 열지 않음
 }
-const MAIN_THEMES=new Set(['auto','light','paper','sepia','contrast','dark','ink','midnight','nord']);
-const DARK_THEMES=new Set(['dark','ink','midnight','nord','mocha','forest','graphite','ocean','emerald','moss','plum','terminal','cyber','hitel']);      // 어두운 테마
+const MAIN_THEMES=new Set(['auto','light','paper','sepia','contrast','dark','ink','midnight','nord','dracula']);
+const DARK_THEMES=new Set(['dark','ink','midnight','nord','dracula','mocha','forest','graphite','ocean','emerald','moss','plum','terminal','cyber','hitel']);      // 어두운 테마
 const AUTO_NIGHT='nord',AUTO_DARK=matchMedia('(prefers-color-scheme:dark)');
 AUTO_DARK.addEventListener('change',()=>{if(typeof S==='object'&&S&&(!S.settings.theme||S.settings.theme==='auto'))applySettings()});      // 앱을 켜 둔 채 기기가 밤 모드로 바뀌어도 따라감
 const FONT_BASE='"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
@@ -108,7 +108,7 @@ function applySettings(){
 function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor'||k==='noteFull')renderAll()}
 const THEMES=[['auto','자동','linear-gradient(90deg,#f3f3f2 50%,#2e3440 50%)'],['light','밝게','#f3f3f2'],['paper','종이','linear-gradient(135deg,#fffcf0 55%,#205ea6 55%)'],['cotori','베이지','#efe3cf'],['lavender','라벤더','#ddd6f3'],['rose','로즈','#ecd3d9'],['contrast','고대비','linear-gradient(90deg,#fff 50%,#000 50%)'],
     ['snow','눈','#f7f9fb'],['sky','하늘','linear-gradient(135deg,#eef5fb 55%,#165a96 55%)'],['mint','민트','#d6efe3'],['peach','복숭아','#f8d9c8'],['sepia','세피아','#e7d8bb'],['solarized','솔라','linear-gradient(135deg,#fdf6e3 55%,#185a89 55%)'],['olive','올리브','linear-gradient(135deg,#f2f2e6 55%,#505b1b 55%)'],
-    ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)'],
+    ['dark','어둡게','#1c1c1e'],['ink','먹','linear-gradient(135deg,#1c1b1a 55%,#4385be 55%)'],['midnight','밤하늘','#12162a'],['nord','노드','linear-gradient(135deg,#3b4252 55%,#88c0d0 55%)'],['dracula','드라큘라','linear-gradient(135deg,#1b111c 55%,#c9283a 55%)'],['mocha','모카','linear-gradient(135deg,#2b231f 55%,#e0a96d 55%)'],['forest','숲','linear-gradient(135deg,#343f44 55%,#a7c080 55%)'],
     ['graphite','흑연','#2e3034'],['ocean','바다','linear-gradient(135deg,#16293a 55%,#4fb3d9 55%)'],['emerald','에메랄드','linear-gradient(135deg,#162c25 55%,#3ecf98 55%)'],['moss','이끼','linear-gradient(135deg,#262c21 55%,#a9c46c 55%)'],['plum','자두','linear-gradient(135deg,#2b1f31 55%,#c98bdc 55%)'],['terminal','터미널','linear-gradient(135deg,#0b0f0b 55%,#39d353 55%)'],['cyber','사이버','linear-gradient(135deg,#1b1630 55%,#ff4fd8 55%)'],['hitel','하이텔','linear-gradient(135deg,#0a1a8c 55%,#ffd84a 55%)']];      // [키, 이름, 견본 색] (설정 · 폰 화면이 같이 씀)
 function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — 자주 쓰는 것만 보이고 나머지는 “더 보기”
   const s=S.settings,size=s.font||DEF_FONT,tab=UI.setTab||'look';
@@ -151,6 +151,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
           sel([['global','기본 모양'],...SHAPES,['random','랜덤']],k.shape===undefined||k.shape===null?'global':k.shape,v=>{act(()=>{if(v==='global')delete k.shape;else k.shape=v});showSettings()}))))),
       row('글자',null,h('button',{onclick:()=>setSetting('font',Math.max(11,size-1))},'A−'),h('b',{class:'val'},size+'px'),h('button',{onclick:()=>setSetting('font',Math.min(22,size+1))},'A＋'),h('span',{class:'vsep'}),seg([['','기본'],['sans','고딕'],['serif','명조'],...fontLabels().map(([id,n])=>['u:'+id,n])],s.family||'',k=>setSetting('family',k))),
+      row('집중 모드 글자',`다른 화면과 따로 · 지금 보기: ${zvName(zvView())}`,...[[-2,'A−'],[0],[2,'A＋']].map(([d,n])=>d?h('button',{onclick:()=>{zvFsSet(Math.max(16,Math.min(56,zvFsGet(zvView())+d)),zvView());showSettings()}},n):h('b',{class:'val'},zvFsGet(zvView())+'px'))),
       ...(SIMPLE?[]:more('look',
         row('보드 배경',null,h('div',{class:'swgrid'},...BOARDS.map(([k,n,col])=>h('button',{class:'swb'+((s.boardBg||'')===k?' on':''),onclick:()=>setSetting('boardBg',k)},h('span',{class:'tprev',style:`background:${col||'linear-gradient(90deg,#efede8 50%,#19191b 50%)'}`}),n))),seg(PATS,s.boardPat||'dot',k=>setSetting('boardPat',k))),
         row('핀',null,...PIN_COLORS.map(pc=>h('button',{class:'sw'+((s.pinColor||'black')===pc[0]?' on':''),style:`background:${pc[2]}`,title:pc[1],onclick:()=>setSetting('pinColor',pc[0])}))),
@@ -159,6 +160,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         row('내 글꼴',Repo.fonts?'ttf · otf · woff · 올리면 다른 기기(앱 · 웹 · 폰)에도 같이 보여요':'ttf · otf · woff',h('button',{onclick:()=>$('fontfile').click()},'＋ 글꼴 올리기'),...fontLabels().map(([id,n])=>h('button',{onclick:()=>delFont(id)},n+' ✕')),
           h('input',{id:'fontfile',type:'file',accept:'.ttf,.otf,.woff,.woff2,font/*',style:'display:none',onchange:e=>{const f=e.target.files[0];e.target.value='';addFontFile(f)}}))))].filter(Boolean),
     write:[
+      row('쓰는 손맛','쓰고 끌고 별을 붙일 때 카드가 가볍게 반응해요',seg([['1','켜기'],['0','끄기']],UIP.feel===false?'0':'1',k=>{UIP.feel=k==='1';saveUIP();showSettings()})),
       row('말 표시','따옴표 · 괄호 속 대사',seg([['off','끄기'],['inset','음각'],['raised','양각'],['bubble','말풍선']],s.hlStyle||DEF_HL,k=>setSetting('hlStyle',k))),
       (s.hlStyle||DEF_HL)==='bubble'?row('말풍선 세기','기본은 은은하게',seg([['1','은은하게'],['2','보통'],['3','뚜렷하게']],s.bubbleLv||'1',k=>setSetting('bubbleLv',k))):null,
       SIMPLE?null:row('카드 무덤','화나 보관 칸에 안 넣은 카드는 이 기간이 지나면 무덤으로 가요 · 3일 전부터 D-3 표시 · 별 붙인 카드는 안 가요',seg([['3','3일'],['7','7일'],['14','14일'],['30','30일'],['0','끄기']],String(graveDays()),k=>{setSetting('graveDays',+k);if(graveTick())save();renderAll()})),

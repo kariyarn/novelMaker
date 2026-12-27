@@ -39,6 +39,7 @@ function flipPlay(rec){
   });
 }
 function renderAll(){
+  feelFocus(null);
   if(document.documentElement.classList.contains('phone')){phoneAfterChange();return}      // 폰 화면: 큰 화면은 그리지 않음 (features/phone.js 가 따로 그림)
   const _fl=flipRecord();FLIPON=true;try{renderAll0()}finally{FLIPON=false}flipPlay(_fl);
 }

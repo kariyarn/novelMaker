@@ -17,7 +17,7 @@ function ghostByY(body,y){
   const gs=gh?gh.offsetHeight+(parseFloat(getComputedStyle(gh).marginBottom)||0):0;
   let before=null;
   for(const c of body.children){if(c===GHOST||!(c.classList.contains('kcard')||c.classList.contains('brfork'))||c.classList.contains('dragging')||(DRAG&&c.dataset.id===DRAG.id))continue;
-    const r=c.getBoundingClientRect(),shift=(gh&&(gh.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING))?gs:0;
+    const r=feelRest(c),shift=(gh&&(gh.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING))?gs:0;
     if(y<r.top-shift+r.height/2){before=c;break}}
   ghostPlace(body,before);
 }
@@ -34,7 +34,7 @@ function ghostClear(){clearTimeout(GHOST_T);if(!GHOST)return;const g=GHOST;GHOST
 function ghostPlace(body,before){
   clearTimeout(GHOST_T);
   if(GHOST&&GHOST.parentNode===body&&GHOST.nextElementSibling===(before||null)&&!GHOST.classList.contains('off'))return;
-  if(GHOST&&GHOST.isConnected&&!GHOST.classList.contains('off')&&before!==GHOST){body.insertBefore(GHOST,before||null);return}      // 열린 빈칸은 닫지 않고 새 자리로 그대로 옮김 (열렸다 닫혔다 떨림 방지)
+  if(GHOST&&GHOST.isConnected&&!GHOST.classList.contains('off')&&before!==GHOST){feelPart(body,()=>body.insertBefore(GHOST,before||null));return}      // 열린 빈칸은 닫지 않고 새 자리로 그대로 옮김 (열렸다 닫혔다 떨림 방지)
   ghostClear();
   const c=DRAG&&cardById(DRAG.id),t=c?(c.text||'').replace(/\s+/g,' ').trim().slice(0,40):'';
   const g=h('div',{class:'dghost'},h('span',{},'여기에 들어가요'),t?h('em',{},' · '+t):null);

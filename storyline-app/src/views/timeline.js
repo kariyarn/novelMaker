@@ -64,12 +64,32 @@ async function copyCardsText(ids,label){
   try{await navigator.clipboard.writeText(txt)}catch(e){const ta=h('textarea',{style:'position:fixed;left:-999px;top:0'},txt);document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}
   toast(`${label} 원고를 복사했어요 · 카드 ${parts.length}장 · 공백 빼고 ${txt.replace(/\s/g,'').length}자`);
 }
+/* 휠 · 트랙패드를 한 방향으로만 (칸반 · 등장표): 밀기 시작할 때 더 큰 쪽으로 정하고, 그 밀기가 끝날 때까지 다른 쪽은 무시
+   세로 → 가리킨 화 칸(없으면 전체)만 위아래로, 끝에 닿아도 좌우로 넘어가지 않음 · 가로 → 전체만 좌우로 · 마우스 휠은 ⇧ 나 ⌥ 를 누르면 좌우로
+   손을 떼지 않고 방향을 꺾으면(다른 쪽이 뚜렷하게 큰 움직임이 이어지면) 바꿔 줌. 첫 움직임부터 직접 옮겨야 브라우저가 두 방향을 함께 움직이지 않음 */
+function axisWheel(box){
+  let axis='',last=0,turn=0,tw=null;
+  const glide=()=>{if(!tw)return;const d=tw.to-tw.el[tw.k];if(Math.abs(d)<1){tw.el[tw.k]=tw.to;tw=null;return}tw.el[tw.k]+=Math.abs(d*.28)<1?Math.sign(d):d*.28;requestAnimationFrame(glide)};
+  const vScroll=t=>{for(let x=t;x&&x!==box;x=x.parentElement)if(x.classList.contains('tlcol')){const b=x.querySelector('.tlbody');return b&&b.scrollHeight>b.clientHeight+1?b:box}return box};
+  box.addEventListener('wheel',e=>{
+    if(e.ctrlKey||e.metaKey||e.defaultPrevented)return;e.preventDefault();      // defaultPrevented: 카드를 끄는 중의 휠 (features/dragDrop.js)
+    const u=e.deltaMode===1?40:1,side=(e.shiftKey||e.altKey)&&!e.deltaX,dx=(side?e.deltaY:e.deltaX)*u,dy=side?0:e.deltaY*u,ax=Math.abs(dx),ay=Math.abs(dy);if(!ax&&!ay)return;
+    if(!axis||e.timeStamp-last>150){axis=ax>ay?'x':'y';turn=0}
+    else{const on=axis==='x'?ax:ay,off=axis==='x'?ay:ax;turn=off>4&&off>on*2?turn+1:0;if(turn>3){axis=axis==='x'?'y':'x';turn=0}}
+    last=e.timeStamp;const d=axis==='x'?dx:dy;if(!d)return;
+    const el=axis==='x'?box:vScroll(e.target),k=axis==='x'?'scrollLeft':'scrollTop',max=axis==='x'?el.scrollWidth-el.clientWidth:el.scrollHeight-el.clientHeight;
+    const clamp=v=>Math.max(0,Math.min(max,v)),notch=e.deltaMode===1||(Math.abs(d)>=80&&e.wheelDelta%120===0&&(side||!ax||!ay));      // 딸깍거리는 마우스 휠만 부드럽게 미끄러지게
+    if(notch){const go=!tw,same=tw&&tw.el===el&&tw.k===k;tw={el,k,to:clamp((same?tw.to:el[k])+d)};if(go)requestAnimationFrame(glide)}
+    else{tw=null;el[k]=clamp(el[k]+d)}
+  },{passive:false});
+  box.addEventListener('pointerdown',()=>{tw=null});
+}
 /* 카드 몇 장 · 글자 수 (공백 빼고) 요약 */
 const textLen=ids=>ids.map(cardById).filter(Boolean).reduce((n,c)=>n+(c.text||'').replace(/\s/g,'').length,0);
-const cntLabel=(ids,n)=>{if(!n)return '비어 있음';const t=textLen(ids);return t?`${n}장 · ${t.toLocaleString()}자`:`${n}장`};
+const cntText=(n,t)=>!n?'비어 있음':t?`${n}장 · ${t.toLocaleString()}자`:`${n}장`,cntLabel=(ids,n)=>cntText(n,textLen(ids));
 const epGoal=()=>+S.settings.epGoal||0;      // 화마다 분량 목표 (공백 빼고 글자 수 · 0 이면 끔 · 작품마다 따로)
 function epCntSet(el,ids,n){      // 화 머리의 '3장 · 4,210자' + 목표가 있으면 머리 아래 얇은 막대 (모자람 · 알맞음 · 넘침)
-  el.textContent=cntLabel(ids,n);const hd=el.closest('.tlhead'),g=epGoal();if(!hd)return;
+  el.textContent=cntLabel(ids,n);feelCount(el,textLen(ids));const hd=el.closest('.tlhead'),g=epGoal();if(!hd)return;
   if(!g||!n){hd.classList.remove('goal','gshort','gok','gover');hd.style.removeProperty('--gp');el.title='카드 수 · 공백 빼고 글자 수';return}
   const t=textLen(ids),r=t/g,st=r<.9?'gshort':r>1.3?'gover':'gok';
   hd.classList.add('goal');hd.classList.remove('gshort','gok','gover');hd.classList.add(st);hd.style.setProperty('--gp',Math.min(r,1)*100+'%');
@@ -211,27 +231,13 @@ function renderTimeline(m){
     const head=h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,placeholder:'제목',oninput:e=>edit(()=>ep.title=e.target.value)}),cnt,
         ep.cardIds.length?h('button',{class:'cbtn tlcopy',title:'이 화의 글을 원고로 이어 붙여서 복사',onclick:()=>copyEpisodeText(idx)},icon('copy')):null,
         (()=>{const b=h('button',{class:'cbtn epmenu','data-pop':'1',title:'화 순서 옮기기 · 합치기 · 카드 모두 보내기 · 원고 내보내기 · 화 지우기',onclick:()=>epMenu(b,idx)},icon('more'));return b})());
-    epCntSet(cnt,cards.map(c=>c.id),cards.length);
+    epCntSet(cnt,cards.map(c=>c.id),cards.length);feelRoll(cnt,ep.id,cards.length);
     return [head,
       h('textarea',{class:'tlmemo autofit',rows:1,placeholder:'한 줄 메모',oninput:e=>{edit(()=>ep.memo=e.target.value);fitOne(e.target)}},ep.memo),body];
   };
   if(mode==='line')return frRenderLine(m,E,lo,hi,build);      // 원고 한 장 (features/fresh.js)
   const cols=h('div',{class:'tlcols'});
-  // 칸반 휠: 세로로만 도는 휠은 빈 곳에서 좌우 이동 (부드럽게) · 길어서 스크롤되는 화 칸 위에서는 그 칸이 위아래로 (⌥ / ⇧ 휠은 어디서든 좌우) · 좌우 성분이 있는 스크롤(트랙패드)은 그대로
-  {let tgt=null,raf=0;
-   const step=()=>{raf=0;const d=tgt-cols.scrollLeft;if(Math.abs(d)<.6){cols.scrollLeft=tgt;tgt=null;return}cols.scrollLeft+=d*.28;raf=requestAnimationFrame(step)};
-   cols.addEventListener('wheel',e=>{
-     if(e.ctrlKey||e.metaKey)return;
-     const ax=Math.abs(e.deltaX),ay=Math.abs(e.deltaY);if(ax>ay*.5&&ax>0)return;      // 좌우 성분이 있으면 브라우저 기본 이동
-     if(!ay)return;
-     const body=e.target.closest&&e.target.closest('.tlbody');
-     if(body&&body.scrollHeight>body.clientHeight+1&&!e.altKey&&!e.shiftKey){const down=e.deltaY>0;if(down?body.scrollTop<body.scrollHeight-body.clientHeight-1:body.scrollTop>0)return}      // 길어서 스크롤되는 화 칸 위에서는 그 칸이 위아래로
-     e.preventDefault();
-     const d=e.deltaMode===1?e.deltaY*40:e.deltaY,max=cols.scrollWidth-cols.clientWidth;
-     if(!tgt)tgt=cols.scrollLeft;tgt=Math.max(0,Math.min(max,tgt+d));
-     if(!raf)raf=requestAnimationFrame(step);
-   },{passive:false});
-   cols.addEventListener('pointerdown',()=>{tgt=null});}
+  axisWheel(cols);      // 세로로 밀면 그 화만 위아래로 · 가로로 밀면 화 사이만 좌우로
   // 화가 많으면 화면 가까운 칸만 채우고 나머지는 같은 폭의 빈 틀 (밀어서 가까워지면 채움) — 큰 작품에서 무엇을 바꿔도 300칸을 다 그리고 재느라 느리던 것
   const VIRT=hi-lo>24,cw=(UIP.tlw||250)+26,x0=((RMKEEP.tlcols||[0])[0])||0;
   const a=lo+Math.floor(x0/cw)-3,b=a+Math.ceil(innerWidth/cw)+6;

@@ -13,7 +13,7 @@
 .kcard:is(.pool,.tl) .khead .placed{margin-left:auto}
 .kcard.pool .ktext,.kcard.tl .ktext{overflow:hidden}
 .kcard.pool.editing,.kcard.tl.editing{cursor:default}
-.kcard.tl.editing{box-shadow:0 0 0 2px var(--acc)}
+.kcard.tl.editing{box-shadow:var(--k-sel)}
 .kcard.pool:not(.editing) .ktext,.kcard.tl:not(.editing) .ktext{pointer-events:none}
 .kcard.pool.editing .ktext,.kcard.tl.editing .ktext{cursor:text}
 
@@ -60,7 +60,7 @@
 .ep:hover{background:var(--fill)}
 .epkids{margin:0 0 4px}
 .epkids .ep{padding-left:22px}
-.ep.act{background:var(--n-on);color:var(--ink);font-weight:600}
+.ep.act{background:var(--sel);color:var(--sel-ink);font-weight:600}
 .ep.all{margin-bottom:6px}
 .ep.all .en{color:inherit;font-weight:600}
 .ep .eno{font-variant-numeric:tabular-nums;color:var(--sub);font-size:var(--td-xs)}
@@ -71,7 +71,7 @@
 .ep.over{box-shadow:inset 0 0 0 1.5px var(--acc);background:var(--acc-soft)}
 .epg{display:flex;align-items:center;gap:6px;position:relative;margin:4px 14px 0;padding:0 10px;height:28px;border-radius:var(--td-rs);font-variant-numeric:tabular-nums;cursor:pointer;color:var(--sub);font-size:var(--td-xs);user-select:none}
 .epg:hover{background:var(--fill)}
-.epg.act{color:var(--ink);background:var(--n-on)}
+.epg.act{color:var(--sel-ink);background:var(--sel)}
 .epg .car{position:absolute;left:-7px;width:16px;text-align:center;cursor:pointer;border-radius:5px}
 .epg .car:hover{background:var(--fill2)}
 .epg .gn{flex:1}
@@ -119,13 +119,13 @@
 .tlmx{flex:1;overflow:auto;padding:14px 18px 40px}
 table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .mx th,.mx td{padding:0;height:32px}
-.mx thead th{position:sticky;top:0;z-index:3;background:var(--bg);font-weight:600;color:var(--sub);min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.mx thead th{position:sticky;top:0;z-index:3;background:var(--bg);font-weight:500;color:var(--sub);min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
 .mx thead tr.gh th{top:0}
 .mx thead tr:not(.gh):not(:first-child) th{top:32px}
 .mx thead th.ghc{cursor:pointer;text-align:left;padding-left:8px;color:var(--ink);background:var(--bg);user-select:none}
 .mx thead th.ghc:hover{color:var(--acc)}
 .mx thead th.corner{left:0;z-index:4;text-align:left;min-width:220px;padding-left:2px}
-.mx tbody th.rh{position:sticky;left:0;z-index:2;background:var(--bg);text-align:left;padding:0 14px 0 2px;white-space:nowrap;font-weight:600}
+.mx tbody th.rh{position:sticky;left:0;z-index:2;background:var(--bg);text-align:left;padding:0 14px 0 2px;white-space:nowrap;font-weight:500}
 .mx .meta{font-weight:400;color:var(--sub);margin-left:8px}
 .mx .mrd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
 .mx td.c{text-align:center;border-left:.5px solid var(--line)}
@@ -200,7 +200,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
 .tlcols .addcol{flex-basis:110px;border-color:var(--line)}
 
 /* 색인 카드 */
-.kcard.tl.fr{position:relative;background:var(--card);border:0;margin:0 0 10px;border-radius:var(--td-rm);box-shadow:var(--td-s1),0 0 0 1px var(--line)!important}
+.kcard.tl.fr{position:relative;background:var(--k-quiet);border:0;margin:0 0 10px;border-radius:var(--td-rm);box-shadow:var(--td-s1),0 0 0 1px var(--k-edge,var(--k-ring))!important}
 .kcard.tl.fr .ktext,.kcard.tl.fr .kmir{font-family:var(--story);font-size:15px;line-height:1.75;padding:12px 16px 4px;word-break:keep-all}
 .kcard.tl.fr .kfoot{display:none}
 .kcard.tl.fr.frbare :is(.ktext,.kmir){padding-bottom:12px}
@@ -272,8 +272,8 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:var(--td-sm)}
   transition:transform .15s,background .15s;--bg:color-mix(in oklab,var(--kc0) var(--pm,100%),var(--pt,#fff))
 }
 /* 어두운 테마: 구상 보드의 카드와 같은 가라앉은 색 (분류만 알아볼 만큼) · 올리면 조금 밝게 */
-.dk .frico{--bg:color-mix(in oklab,oklch(from var(--kc0) .48 min(calc(c*.9),.07) h) 55%,var(--card))}
-.dk .frico:is(:hover,:focus-visible){--bg:color-mix(in oklab,oklch(from var(--kc0) .56 min(calc(c*.9),.08) h) 75%,var(--card))}
+.dk .frico{--bg:color-mix(in oklab,var(--kc0) 24%,var(--card))}
+.dk .frico:is(:hover,:focus-visible){--bg:color-mix(in oklab,var(--kc0) 38%,var(--card))}
 .dk .frico i{background:rgba(255,255,255,.3)}
 .frico i{display:block;height:2.5px;border-radius:2px;background:rgba(0,0,0,.28)}
 .frico i:last-of-type{width:60%}

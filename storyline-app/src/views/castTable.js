@@ -32,7 +32,7 @@ function renderMatrix(m,lo,hi){
     trs.push(h('tr',{class:'gh'},h('th',{class:'corner'},''),...spans.map(sp=>{const [a,b]=groups[sp.g],col=!!UIP.tg[sp.g];return h('th',{class:'ghc gb',colspan:sp.n,title:col?'눌러서 펴기':'눌러서 접기',onclick:()=>toggleG(sp.g)},(col?'▸ ':'▾ ')+grpLab(a,b))})))}
   trs.push(h('tr',{},h('th',{class:'corner'},'인물 · 화'),...cols.map(c=>c.ep?h('th',{class:'eh'+gb(c),title:`${c.idx+1}화${c.ep.title?' · '+c.ep.title:''}`},c.idx+1):h('th',{class:'eh gb',title:'접힌 묶음 (합계)',onclick:()=>toggleG(c.g)},c.b-c.a===1?`${c.a+1}`:`${c.a+1}–${c.b}`))));
   const body=rows.map(r=>h('tr',{},h('th',{class:'rh'},h('span',{class:'mrd'+(r.sq?' sq':''),style:`background:${r.color}`}),r.icon?r.icon+' ':'',r.name,h('span',{class:'meta'},`${r.total}장 · 마지막 ${r.last+1}화`)),
-    ...cols.map(c=>{const n=colN(c,r.id);return h('td',{class:'c'+(n?' on':'')+gb(c)+(c.ep?'':' gb'),title:n?`${c.ep?c.idx+1+'화':grpLab(c.a,c.b)} · ${r.name} ${n}장`:'',onclick:n&&c.ep?()=>go(r.id,c.idx):(n?()=>toggleG(c.g):null)},n?h('span',{class:'mdot',style:`background:${r.color};opacity:${.5+Math.min(n,3)*.16}`},n>1?n:''):null)})));
+    ...cols.map(c=>{const n=colN(c,r.id);return h('td',{class:'c'+(n?' on':'')+gb(c)+(c.ep?'':' gb'),title:n?`${c.ep?c.idx+1+'화':grpLab(c.a,c.b)} · ${r.name} ${n}장`:'',onclick:n&&c.ep?()=>go(r.id,c.idx):(n?()=>toggleG(c.g):null)},n?h('span',{class:'mdot',style:`--mc:color-mix(in srgb,${r.color} ${50+Math.min(n,3)*16}%,var(--panel))`},n>1?n:''):null)})));
   const foot=h('tr',{class:'tot'},h('th',{class:'rh'},'카드 수'),...cols.map(c=>h('td',{class:'c'+gb(c)+(c.ep?'':' gb')},(c.ep?cardsIn(c.ep).length:E.slice(c.a,c.b).reduce((x,ep)=>x+cardsIn(ep).length,0))||'')));
   const nOpts=[['5','5명'],['10','10명'],['15','15명'],['30','30명'],['0','전체']];
   m.append(h('div',{class:'tlmx'},
@@ -40,4 +40,5 @@ function renderMatrix(m,lo,hi){
       cut?h('span',{class:'muted'},`등장한 ${named.length}명 중 ${cut}명은 숨겨져 있어요`):h('span',{class:'muted'},`이 범위에 등장한 ${named.length}명`),
       cut?h('button',{class:'quiet',onclick:()=>{UIP.mxN=0;saveUIP();renderMid()}},'모두 보기'):null),
     rows.length?h('table',{class:'mx'},h('thead',{},...trs),h('tbody',{},...body,foot)):h('div',{class:'empty'},'이 범위에는 등장한 인물이 없어요.')));
+  axisWheel(m.querySelector('.tlmx'));
 }

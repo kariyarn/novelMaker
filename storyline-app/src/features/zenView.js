@@ -45,9 +45,9 @@ const zvIrisDepth=()=>{const d=UIP.zenIris&&UIP.zenIris.depth;return ZIRIS_DEPTH
 const zvCurView=()=>ZEN&&!ZEN.phone?zvView():'note';
 const zvVertical=()=>!!ZV&&ZV.v==='rain';      // 세로쓰기: 앞 카드가 오른쪽 → ⌥→ 가 앞 카드
 const zvFsDef=()=>{const v=zvCurView();return v==='note'?26:ZFS_DEF[v]};      // 보기마다 처음 글자 크기
-function zvFsGet(){const v=zvCurView();if(v==='note')return UIP.zenFs||26;return (UIP.zenFsV&&UIP.zenFsV[v])||ZFS_DEF[v]}
-function zvFsSet(n){
-  const v=zvCurView();if(v==='note')UIP.zenFs=n;else UIP.zenFsV={...(UIP.zenFsV||{}),[v]:n};saveUIP();
+function zvFsGet(v=zvCurView()){if(v==='note')return UIP.zenFs||26;return (UIP.zenFsV&&UIP.zenFsV[v])||ZFS_DEF[v]}
+function zvFsSet(n,v=zvCurView()){
+  if(v==='note')UIP.zenFs=n;else UIP.zenFsV={...(UIP.zenFsV||{}),[v]:n};saveUIP();
   if(ZV){if(ZV.mw)ZV.mw.clear();ZV.total=null;ZV.lays=new Map();zvRender()}      // 크기를 바꾸면 바로 다시 그림
 }
 

@@ -159,7 +159,7 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 #pool .kcard.wkm .wkto{font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:99px;padding-left:10px;padding-right:10px}
 #pool .kcard.wkm .dday{position:absolute;right:12px;top:7px;font:700 var(--td-2xs) var(--ff,inherit);color:#c4492f}
 #pool .kcard.wkm:has(.dday) .tx{padding-right:28px}
-#pool .kcard.wkm .wkst{position:absolute;right:14px;bottom:30px;color:#e3a008;font-size:var(--td-2xs)}
+#pool .kcard.wkm .wkst{position:absolute;right:14px;bottom:30px;color:var(--n-star);font-size:var(--td-2xs)}
 #pool .kcard.wkm.wilt{opacity:.82}
 #pool .kcard.wkm.msel{box-shadow:0 0 0 2px var(--acc),0 4px 10px -4px rgba(0,0,0,.14)}
 #pool .kcard.wkm.dragging{opacity:.35}
@@ -311,11 +311,11 @@ input[type=range]{accent-color:var(--ink)}
 /* 한글 설명 글: 낱말 가운데서 꺾이지 않게 (‘인/물’처럼) */
 :is(.muted,small,.srow .sl,.pnote,.empty,.bempty,.pdiv){word-break:keep-all;overflow-wrap:anywhere}
 /* 메모도 구상의 오른쪽 목록처럼 상자 없이 가는 선으로 */
-#pool .kcard.wkm{position:relative;display:block;margin:0;cursor:grab;outline:none;padding:12px 14px 10px;color:var(--ink);border-radius:var(--td-rm);background:color-mix(in srgb,var(--ink) 5%,transparent)}
-#pool .kcard.wkm:is(.selc,:focus-visible){z-index:1;background:var(--card);box-shadow:0 0 0 1.5px var(--acc)}
+#pool .kcard.wkm{position:relative;display:block;margin:0;cursor:grab;outline:none;padding:12px 14px 10px;color:var(--ink);border-radius:var(--td-rm);background:var(--k-quiet);box-shadow:0 0 0 1px var(--k-ring)}
+#pool .kcard.wkm:is(.selc,:focus-visible){z-index:1;box-shadow:var(--k-sel)}
 #pool .kcard.wkm .who i::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
 .wkrow:is(:hover,.path){background:var(--n-hov)}
-.wkrow.sel,.wkcols:not(:focus-within) .wkrow.sel{background:var(--n-on);color:var(--ink);font-weight:600}
+.wkrow.sel,.wkcols:not(:focus-within) .wkrow.sel{background:var(--sel);color:var(--sel-ink);font-weight:600}
 .wkcard:hover{background:var(--n-hov);transform:none}
 
 /* 아직 안 쓴 문서 · 안 본 문서 · 최근 바뀐 문서 · 지난 글 (features/wikiHist.js) */
@@ -333,7 +333,7 @@ input[type=range]{accent-color:var(--ink)}
 .whl{overflow:auto;display:flex;flex-direction:column;gap:1px}
 .whi{flex:none;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--ink);font-size:var(--td-xs);text-align:left}
 .whi:hover{background:var(--n-hov)}
-.whi.on{background:var(--n-on);color:var(--ink);font-weight:600}
+.whi.on{background:var(--sel);color:var(--sel-ink);font-weight:600}
 .whi small{color:var(--sub);font-weight:400}
 .whv{overflow:auto;padding-left:16px;border-left:1px solid var(--n-line);line-height:1.7}
 @media (max-width:760px){.whg{grid-template-columns:minmax(0,1fr);grid-template-rows:30% 1fr}}

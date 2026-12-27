@@ -17,6 +17,10 @@ function starsEl(card,set){
   return h('span',{class:'stars',title:card.star?'꼭 쓸 것 — 다시 누르면 해제':'꼭 쓸 것 표시 — 붙이면 무덤에 안 가요'},
     h('span',{onclick:()=>set?set():act(()=>{stamp(card);if(card.star)delete card.star;else card.star=true})},card.star?'★':'☆'));
 }
+/* 인물이 많이 붙은 카드: CH_MAX 명을 넘으면 두 명만 보이고 나머지는 '+N' (구상 · 타임라인 · 갈래 · 위키 메모가 같은 규칙) */
+const CH_MAX=3,castShown=n=>n>CH_MAX?2:n;
+/* 보기만 하는 자리의 '+N': 올리면 이름이 보임 · 카드를 고르면 footEl 의 누를 수 있는 '+N' 이 나옴 */
+const castMore=cs=>{const hid=cs.slice(castShown(cs.length));return hid.length?h('span',{class:'kmore',title:hid.map(c=>c.name).join(' · ')},'+'+hid.length):null};
 function footEl(card){
   const ids=eff(card);
   const chips=ids.map(id=>{const c=charById(id),auto=!card.chars.includes(id);
@@ -26,9 +30,8 @@ function footEl(card){
   const restOpts=Object.assign(()=>[['','＋ 인물'],...S.characters.filter(c=>!eff(card).includes(c.id)).map(c=>[c.id,c.name])],{first:['','＋ 인물']});
   const add=rest.length?lazySel(restOpts,'',v=>{if(v)act(()=>{stamp(card);if(!card.chars.includes(v))card.chars.push(v);card.offChars=card.offChars.filter(x=>x!==v)})},'kadd'):null;
   if(add)add.setAttribute('aria-label','인물 연결하기');
-  const CH_MAX=3;      // 인물이 많이 붙은 카드: 두 명만 보이고 나머지는 '+N' (눌러서 보기 · 해제)
-  let more=null;
-  if(chips.length>CH_MAX){const hid=ids.slice(2);chips.length=2;
+  let more=null;      // '+N': 눌러서 보기 · 해제
+  if(chips.length>CH_MAX){const hid=ids.slice(castShown(ids.length));chips.length=castShown(ids.length);
     more=h('button',{class:'kmore','data-pop':'1',title:hid.map(id=>charById(id).name).join(' · '),
       onclick:e=>{e.stopPropagation();popMenu(more,()=>[{title:`연결된 인물 ${ids.length}명`},...eff(card).map(id=>{const c=charById(id);return {label:c.name+' — 연결 해제',sw:c.color,fn:()=>act(()=>{stamp(card);card.chars=card.chars.filter(x=>x!==id);card.autoChars=card.autoChars.filter(x=>x!==id);if(!card.offChars.includes(id))card.offChars.push(id)})}})])}},`+${hid.length}`);
     more.addEventListener('pointerdown',e=>e.stopPropagation())}
@@ -41,6 +44,7 @@ async function delCard(id){
   const why=u&&pn?`${u}이고, ${pn}예요`:(u?`${u}이에요`:`${pn}예요`);
   if((u||pn)&&!await askConfirm(`이 카드는 ${why}.\n삭제하면 ${used?'타임라인에서도 빠지고 ':''}휴지통으로 가요. 삭제할까요?`,{ok:'삭제',danger:true}))return;
   const empty=!(c.text||'').trim();      // 빈 포스트잇은 휴지통을 거치지 않고 바로 지움 (되돌리기는 돼요)
+  if(!empty)feelGone(id);
   act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});cutCards([id]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))});
   toast(empty?'빈 포스트잇을 지웠어요':'휴지통으로 보냈어요',{undo:true});
 }

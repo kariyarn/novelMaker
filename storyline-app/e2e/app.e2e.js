@@ -469,3 +469,40 @@ test('찾기: ← → · Tab 으로 분류를 오가고 글 가운데서는 커�
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
+
+test('쓰는 손맛: 쓰는 중 이름이 인물로 붙음 · 끌면 기울었다 똑바로 · 이름에 올리면 그 인물 카드만 · 끄면 조용함', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    const id=await win.evaluate(()=>[...document.querySelectorAll('.kcard.board')].map(e=>cardById(e.dataset.id)).find(c=>eff(c).length===1).id),card=win.locator(`.kcard.board[data-id="${id}"]`);
+    await card.dblclick({position:{x:60,y:20}});await win.waitForFunction(()=>document.activeElement.matches('.ktext:not([readonly])'));
+    await win.keyboard.press('End');await win.keyboard.type(' 하린이 웃었다.');
+    await win.waitForFunction(i=>eff(cardById(i)).length===2,id);assert.ok(await card.evaluate(e=>e.contains(document.activeElement)),'이름이 붙어도 쓰던 칸 그대로');
+    await win.keyboard.press('Escape');await win.waitForTimeout(500);
+    const b=await card.boundingBox();await win.mouse.move(b.x+40,b.y+30);await win.mouse.down();
+    for(let i=1;i<=14;i++){await win.mouse.move(b.x+40+i*16,b.y+30+i*3);await win.waitForTimeout(12)}
+    assert.ok(Math.abs(await card.evaluate(e=>parseFloat(e.style.rotate)))>0);await win.mouse.up();assert.equal(await card.evaluate(e=>e.style.rotate),'');
+    const sha=win.locator('#left [data-eid]').nth(1);await sha.hover();await win.waitForFunction(()=>document.body.classList.contains('pfocus')&&document.querySelector('.kcard.pfon'));
+    await win.mouse.move(700,780);await win.waitForFunction(()=>!document.body.classList.contains('pfocus'));
+    await win.evaluate(()=>{UIP.feel=false});await sha.hover();await win.waitForTimeout(500);assert.equal(await win.evaluate(()=>document.body.classList.contains('pfocus')),false);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('타임라인: 스크롤은 한 방향으로만 · 인물이 많은 카드는 두 명과 +N', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(1300,800));
+    await win.evaluate(()=>act(()=>{const T=S.characters[0];for(let i=0;i<3;i++)S.characters.push({...structuredClone(T),id:'p'+i,name:'시험인물'+i,aliases:[]});
+      S.episodes.slice(0,2).forEach((ep,e)=>{for(let i=0;i<14;i++){const c={...structuredClone(S.cards[0]),id:`t${e}_${i}`,text:'스크롤 시험 '+i,chars:S.characters.map(x=>x.id),autoChars:[],offChars:[]};S.cards.push(c);ep.cardIds.push(c.id)}})}));
+    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();await win.locator('.tlcols .kcard[data-id="t1_0"]').waitFor();
+    assert.deepEqual(await win.evaluate(()=>{const f=document.querySelector('.tlcols .kcard[data-id="t1_0"] .frcast');return [f.querySelectorAll('i').length,f.querySelector('.kmore').textContent]}),[2,'+3']);
+    const st=()=>win.evaluate(()=>[document.querySelector('.tlcols').scrollLeft,document.querySelectorAll('.tlcol .tlbody')[1].scrollTop].map(Math.round));
+    const start=async()=>{await win.evaluate(()=>{document.querySelector('.tlcols').scrollLeft=100;document.querySelectorAll('.tlcol .tlbody')[1].scrollTop=60});await win.waitForTimeout(250);return st()};
+    await start();const b=await win.locator('.tlcol .tlbody').nth(1).boundingBox();await win.mouse.move(b.x+b.width/2,b.y+120);
+    const push=async(n,f)=>{for(let i=0;i<n;i++)await win.mouse.wheel(...f(i));await win.waitForTimeout(400);return st()};
+    let a=await start(),z=await push(8,i=>[i%2?9:-3,14]);assert.equal(z[0],a[0],'세로로 밀면 좌우는 그대로');assert.ok(z[1]>a[1]);
+    a=await start();z=await push(8,i=>[14,i%2?10:-4]);assert.equal(z[1],a[1],'가로로 밀면 위아래는 그대로');assert.ok(z[0]>a[0]);
+    a=await start();z=await push(60,()=>[1,60]);assert.equal(z[0],a[0],'끝까지 내려도 옆 화로 넘어가지 않음');
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});

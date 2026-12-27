@@ -1,8 +1,8 @@
 /* ============ 테마: 테마마다 바뀌는 색 값 ============ */
 :root[data-theme=dark]{
-  --bg:#1c1c1e;--panel:#2c2c2e;--side:#242426;--ink:#f5f5f7;--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.12);--acc:#8fb4dc;
-  --acc-soft:rgba(143,180,220,.18);--onacc:#0f2238;--seg:rgba(255,255,255,.1);--segon:#636366;--board:#19191b;--dot:rgba(255,255,255,.13);--card:#2c2c2e;
-  --blur:rgba(28,28,30,.78);--pm:84%;--pt:#37373d;--sub:#aeaeb3;--line:rgba(255,255,255,.13)
+  --bg:#111216;--panel:#1a1c21;--side:#111216;--ink:#edeef0;--fill:rgba(200,212,255,.06);--fill2:rgba(200,212,255,.11);--acc:#8da4ef;
+  --acc-soft:rgba(125,149,245,.18);--onacc:#0f1530;--seg:rgba(200,212,255,.09);--segon:#43484e;--board:#141519;--dot:rgba(200,212,255,.12);--card:#22242a;
+  --blur:rgba(17,18,22,.8);--pm:84%;--pt:#2b2e35;--sub:#a9adb6;--line:rgba(200,212,255,.12)
 }
 
 /* 추가 테마 */
@@ -24,7 +24,7 @@
   --blur:rgba(245,239,228,.82);--pm:90%;--pt:#e6d4b0;--sub:#655a4b
 }
 :root[data-theme=nord]{
-  --onacc:#1b2330;--pm:85%;--pt:#434c5e;--bg:#2e3440;--panel:#3b4252;--side:#343b49;--ink:#eceff4;--sub:#a9b4c6;--line:rgba(216,222,233,.15);
+  --onacc:#1b2330;--pm:85%;--pt:#434c5e;--bg:#2e3440;--panel:#3b4252;--side:#343b49;--ink:#eceff4;--sub:#c3ccda;--line:rgba(216,222,233,.15);
   --fill:rgba(216,222,233,.07);--fill2:rgba(216,222,233,.13);--acc:#88c0d0;--acc-soft:rgba(136,192,208,.2);--seg:rgba(216,222,233,.1);--segon:#4c566a;
   --board:#2a303b;--dot:rgba(216,222,233,.15);--card:#3b4252;--blur:rgba(46,52,64,.84)
 }
@@ -122,6 +122,11 @@
   --fill2:rgba(230,200,240,0.13);--acc:#c98bdc;--onacc:#2a1033;--acc-soft:rgba(201,139,220,0.2);--seg:rgba(230,200,240,0.1);--segon:#47344f;
   --board:#1a1220;--dot:rgba(230,200,240,0.14);--card:#2f2236;--blur:#1f1623d6;--pm:84%;--pt:#42304b
 }
+:root[data-theme=dracula]{      /* 드라큘라: 밤의 성 — 보랏빛 어둠 · 핏빛 강조 · 뼈색 글자 · 금빛 가는 선 */
+  --bg:#110b14;--panel:#1b111c;--side:#140d17;--ink:#f3e9df;--sub:#c2acab;--line:rgba(226,184,120,.17);--fill:rgba(236,190,180,.07);
+  --fill2:rgba(236,190,180,.13);--acc:#f0626b;--onacc:#22060a;--acc-soft:rgba(214,44,62,.26);--seg:rgba(236,190,180,.09);--segon:#4a2632;
+  --board:#150c17;--dot:rgba(226,184,120,.14);--card:#2a1824;--blur:rgba(17,11,20,.82);--pm:84%;--pt:#3c2230;--tabon:#b01e30;--tabink:#fff1e8
+}
 :root[data-theme=terminal]{
   --bg:#0b0f0b;--panel:#121812;--side:#0f140f;--ink:#c8f5c8;--sub:#7fbf86;--line:rgba(120,240,140,0.15);--fill:rgba(120,240,140,0.07);
   --fill2:rgba(120,240,140,0.13);--acc:#39d353;--onacc:#04200a;--acc-soft:rgba(57,211,83,0.2);--seg:rgba(120,240,140,0.1);--segon:#22301f;
@@ -137,4 +142,5 @@
   --fill2:rgba(220,228,255,0.13);--acc:#ffd84a;--onacc:#1a1400;--acc-soft:rgba(255,216,74,0.2);--seg:rgba(220,228,255,0.1);--segon:#2a3cb4;
   --board:#081577;--dot:rgba(220,228,255,0.14);--card:#11249f;--blur:#0a1a8cd6;--pm:84%;--pt:#22348f
 }
-:root:is(:not([data-theme]),[data-theme=light]){--bg:#f3f3f2;--side:#f3f3f2;--ink:#1b1b1a;--sub:#61615e;--line:rgba(27,27,26,.1);--fill:rgba(27,27,26,.045);--fill2:rgba(27,27,26,.08);--board:#fcfcfb;--dot:rgba(27,27,26,.13);--blur:rgba(243,243,242,.86)}
+/* 기본 밝게 · 어둡게의 회색과 강조색: Radix Colors (MIT) 의 slate · indigo 를 바탕으로 */
+:root:is(:not([data-theme]),[data-theme=light]){--bg:#f2f3f7;--side:#f2f3f7;--ink:#1c2024;--sub:#565a63;--acc:#3a5bc7;--acc-soft:rgba(62,99,221,.12);--line:rgba(28,40,80,.11);--fill:rgba(28,40,80,.045);--fill2:rgba(28,40,80,.085);--board:#fbfbfd;--dot:rgba(28,40,80,.13);--blur:rgba(242,243,247,.86);--pm:62%}

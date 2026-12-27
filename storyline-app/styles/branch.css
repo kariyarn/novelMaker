@@ -48,7 +48,7 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .brbadge.frbr{font-size:var(--td-2xs);padding:1px 8px}
 
 /* 메모: 이야기와 다르게 점선 · 작은 글씨 */
-.kcard.tl.fr.frmemo{background:var(--fill);outline:1px dashed var(--line)}
+.kcard.tl.fr.frmemo{--k-edge:transparent;outline:1px dashed var(--k-ring)}      /* 메모는 점선 테두리만 */
 
 /* 키보드(Tab)로 카드에 왔을 때: 글 칸은 테두리를 안 그리므로 카드 둘레에 표시 (Enter 로 고치기 시작) */
 .kcard:not(.editing):has(.ktext:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
@@ -114,7 +114,7 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 .frch .kcard.tl.fr:not(.frmemo) .kwrap .ktext:not([readonly]){color:var(--ink);caret-color:var(--ink)}
 
 /* 묶음 모양: 장면마다 종이 한 묶음 */
-.frsheet.sccard .frch .kcard.tl.fr.frmemo{background:var(--fill);outline:1px dashed var(--line);margin:0 0 10px}
+.frsheet.sccard .frch .kcard.tl.fr.frmemo{background:var(--k-quiet);outline:1px dashed var(--k-ring);margin:0 0 10px}
 .frsheet.sccard .frch .kcard.tl.fr.scst{margin-top:22px}
 .frsheet.sccard .frch .kcard.tl.fr.frmemo .ktext,.frsheet.sccard .frch .kcard.tl.fr.frmemo .kmir{text-indent:2.8em}
 #top :is(.brand,.cbtn):hover{background:var(--n-hov)}
@@ -122,6 +122,6 @@ body.brdragging .plist.over{box-shadow:inset 0 0 0 3px var(--br)}
 /* 도구 줄은 올렸을 때만 카드 위쪽 테두리에 걸쳐서 (타임라인과 같게 · 글을 가리지 않음) (평소에 빈 줄을 차지하지 않게). 늘 보여야 하는 표시가 있으면 그대로 */
 .kcard.pool:not(:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{position:absolute;right:0;top:-13px;z-index:5;padding:1px 5px;gap:4px;border-radius:8px;flex-wrap:nowrap;background:var(--card);box-shadow:0 0 0 1px var(--n-line2);transition:opacity .15s}
 .kcard.pool:not(:hover,:focus-within,.editing,.selc,:has(.khead :is(.placed,.kjust,.knear,.kai,.brbadge))) .khead{opacity:0;pointer-events:none}
-.kcard.tl.fr:not(.editing,.selc,.stk1,.stk2,.frmemo):hover{box-shadow:0 0 0 1px var(--n-line2),0 6px 16px -8px rgba(0,0,0,.18)!important}
+.kcard.tl.fr:not(.editing,.selc,.stk1,.stk2,.frmemo):hover{box-shadow:0 0 0 1px var(--k-ring),0 8px 18px -8px rgba(20,28,60,.28)!important}
 .frsheet:not(.sccard) .tlbody>.kcard.tl.fr:not(.frmemo){margin-bottom:12px}
 .frsheet:not(.sccard) .frch .kcard.tl.fr:not(.frmemo,.editing,.selc):hover{background:var(--n-hov)}

@@ -100,14 +100,14 @@ textarea.autofit{field-sizing:content}
 .lchip.emp .cn{opacity:.55}
 .lnone,.lwork{cursor:pointer}
 .lwork:hover{background:var(--fill2)}
-.lwork.act{background:var(--n-on)}
+.lwork.act{background:var(--sel);color:var(--sel-ink)}
 .wbar{height:5px;border-radius:3px;background:rgba(128,128,128,.18);margin-top:8px;overflow:hidden}
 .wbar i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .wprog{padding:10px 20px}
 
 /* 인물 점 안의 한 글자도 조금 키움 (점 크기는 그대로) */
 .lnone:hover{background:var(--fill2)}
-.lnone.act{background:var(--n-on)}
+.lnone.act{background:var(--sel);color:var(--sel-ink)}
 .ltree .fhint{color:var(--sub);padding:2px 0 2px 16px}
 .crow .dot.sq{border-radius:3px}
 .fold{display:flex;align-items:center;margin:8px 10px 1px;padding:5px 8px;border-radius:9px;cursor:pointer;font-weight:600;user-select:none;gap:4px;font-size:var(--td-sm);color:var(--ink);opacity:.9}
@@ -154,7 +154,7 @@ textarea.autofit{field-sizing:content}
 .rbadge:hover{filter:brightness(1.1)}
 .mxbar{display:flex;align-items:center;gap:10px;padding:0 2px 10px;flex-wrap:wrap}
 .mxbar select{font-size:var(--td-xs);padding:2px 8px}
-.mdot{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:var(--td-2xs);font-weight:700;color:#fff;transition:transform .12s;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.mdot{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:var(--td-2xs);font-weight:600;color:oklch(from var(--mc) clamp(0,(.62 - l)*1000,1) 0 h);background:var(--mc);transition:transform .12s}      /* 숫자는 점이 밝으면 검게, 어두우면 희게 */
 .goalsec{padding:6px 20px 12px;border-bottom:.5px solid var(--line);margin-bottom:6px}
 .goalsec .gh{font-size:var(--td-xs);font-weight:700;letter-spacing:.05em;color:var(--acc);padding:6px 0 2px}
 .gh.sfold2{color:var(--ink);font-weight:500;padding:10px 0;font-size:1em}
@@ -291,7 +291,7 @@ body:not(.full) #app.m-story:has(#left.cl) #sheet:not(.cl){margin-left:8px}
 #left .ltext .lchip::before{content:none}      /* 이름 사이 세로줄 대신 여백으로 나눔 */
 #left .ltext .lchip:hover .cn{transform:none;color:inherit}
 #left .ltext .lchips{gap:2px 8px}
-#left .ltext .lchip.act{background:var(--n-on)}
+#left .ltext .lchip.act{background:var(--sel);color:var(--sel-ink)}
 #left .ltext .lchip.act .cn{font-weight:700;color:var(--ink)}
 #left .ltext .lchip.act .cn::after{content:none}
 input.lfind{background:transparent;border-color:var(--n-line)}
@@ -302,7 +302,7 @@ input.lfind{background:transparent;border-color:var(--n-line)}
 .lsr{flex:none;padding:5px 8px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--ink);font:500 var(--td-xs)/1.45 var(--fr-story);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lsr:hover{background:var(--n-hov)}
 .lsr.grp,.lsr.emp{color:var(--sub)}
-.lsr.on{background:var(--n-on);color:var(--ink);font-weight:650}
+.lsr.on{background:var(--sel);color:var(--sel-ink);font-weight:650}
 .lsr.over{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 #left.strip{scrollbar-gutter:auto;scrollbar-width:none}
 #left.strip>.phead{padding:0}
