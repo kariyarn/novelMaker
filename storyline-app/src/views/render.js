@@ -103,11 +103,11 @@ function goMode(k){
   frLeftSwap(UI.mode,k);      // 새단장: 타임라인의 화 목록은 구상의 인물 목록과 따로 접고 폄
   UI.mode=k;renderAll();
 }
-function topMenuItems(){      // 자주 하는 일은 아이콘 줄, 이름이 필요한 것은 아래 목록 (백업 · 불러오기는 설정 → 데이터)
+function topMenuItems(){      // 모두 아이콘 + 이름 목록 (백업 · 불러오기는 설정 → 데이터)
   const full=document.body.classList.contains('full'),td=todoLeft().length;
   return [{title:'메뉴'},{ic:'undo',label:'되돌리기',hint:'⌘Z',fn:undo},{ic:'redo',label:'다시 하기',hint:'⌘⇧Z',fn:redo},{ic:'trash',label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},{ic:'gear',label:'설정',hint:'⌘,',fn:showSettings},{ic:'help',label:'도움말',hint:'?',fn:showShortcuts},
-    'sep',{label:'퇴고할 일',hint:td?String(td):'',fn:()=>showTodos()},Repo.feedback?{label:'집필 기록',fn:()=>showWriteLog()}:null,{label:'내보내기',fn:()=>{UI.setTab='data';showSettings()}},Repo.feedback?{label:'고칠 점 적기',hint:'⌘⇧B',fn:()=>showReports()}:null,
-    'sep',Shell&&Shell.note?{label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}:null,Shell&&Shell.web?{label:'폰 화면으로 보기',fn:phoneStart}:null,{label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}];
+    'sep',{ic:'todo',label:'퇴고할 일',hint:td?String(td):'',fn:()=>showTodos()},Repo.feedback?{ic:'clock',label:'집필 기록',fn:()=>showWriteLog()}:null,{ic:'download',label:'내보내기',fn:()=>{UI.setTab='data';showSettings()}},Repo.feedback?{ic:'flag',label:'고칠 점 적기',hint:'⌘⇧B',fn:()=>showReports()}:null,
+    'sep',Shell&&Shell.note?{ic:'notewin',label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}:null,Shell&&Shell.web?{ic:'phone',label:'폰 화면으로 보기',fn:phoneStart}:null,{ic:full?'shrink':'expand',label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}];
 }
 function renderTop2(t){      // 맨 위 줄: 왼쪽 작품 이름 · 가운데 화면 탭 · 오른쪽 그 화면의 도구(views/tools.js)와 앱 단추
   const m=modesShown();

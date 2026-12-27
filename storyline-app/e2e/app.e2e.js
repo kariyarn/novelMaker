@@ -506,3 +506,27 @@ test('타임라인: 스크롤은 한 방향으로만 · 인물이 많은 카드�
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
+
+test('구상: 도구줄의 전체 화면 아이콘 → 보드만 크게 · 끝내기 단추와 Esc 로 돌아옴', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    const full=()=>win.evaluate(()=>document.body.classList.contains('full')),on=win.locator('#tools [aria-label="전체 화면"]'),off=win.locator('[aria-label="전체 화면 끝내기"]');
+    await on.click();await off.waitFor();assert.equal(await full(),true);assert.equal(await on.count(),0,'켜져 있으면 끝내기 단추만');
+    await off.click();await on.waitFor();assert.equal(await full(),false);
+    await on.click();await off.waitFor();await win.keyboard.press('Escape');await on.waitFor();assert.equal(await full(),false);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('⋯ 메뉴: 모두 아이콘 + 이름 목록 · 우클릭은 아이콘 줄 그대로', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    const look=()=>win.evaluate(()=>{const L=[...document.querySelectorAll('.pop button')];return {n:L.length,named:L.filter(b=>b.matches('.pi')&&b.querySelector('.ck svg')&&b.querySelector('.pl').offsetWidth>0).length,row:document.querySelectorAll('.pop .prow').length}});
+    await win.locator('#top .tb-menu').click();let r=await look();assert.ok(r.n>=9);assert.equal(r.named,r.n);assert.equal(r.row,0);
+    await win.locator('.pop').getByText('설정',{exact:true}).click();await win.locator('#modal.on').waitFor();await win.keyboard.press('Escape');
+    await win.locator('.kcard.board').first().click({button:'right',position:{x:40,y:20}});assert.ok((await look()).row>0);await win.keyboard.press('Escape');
+    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();await win.locator('.tlcol .tlhead').first().hover();await win.locator('.epmenu').first().click();
+    r=await look();assert.ok(r.n>=4);assert.equal(r.named,r.n);assert.equal(r.row,0);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
