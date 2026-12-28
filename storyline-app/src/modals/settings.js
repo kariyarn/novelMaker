@@ -170,6 +170,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
         sel(S.kinds.map(k=>[k.id,k.name]),defKindPick(p),v=>{setNewKind(p,v);showSettings()})))),
       row('새 카드 크기',null,h('span',{class:'muted'},'가로'),seg([['s','소'],['m','중'],['l','대']],s.noteWk||'m',k=>setSetting('noteWk',k)),h('span',{class:'muted'},'세로'),seg([['s','소'],['m','중'],['l','대']],s.noteHk||'s',k=>setSetting('noteHk',k))),
       row('긴 포스트잇','글이 길어 잘린 포스트잇(⋯)을 보드에서 어떻게 보일지',seg([['','잘라 보이기'],['full','글 길이에 맞추기']],s.noteFull||'',k=>setSetting('noteFull',k))),
+      ...terminalRows(row),
       ...more('write',
         h('div',{class:'srow'},h('div',{class:'sl'},'카드 분류 · 색 · 단축키',h('span',{class:'muted'},'⌘ + 키로 그 분류의 포스트잇을 바로 만들어요')),
 

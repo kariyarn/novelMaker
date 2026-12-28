@@ -1,0 +1,64 @@
+// 터미널 모드 (앱 쪽, Electron 메인): 터미널 프로그램을 앱 데이터 폴더에 풀어 두고, 터미널에서 쓴 메모를 대기함에서 가져옴
+//   <앱 데이터>/terminal/     terminal/memo.js · mcp/(작품 목록 읽기) · 켜는 파일(윈도우 novel.cmd · 맥 novel.command)
+//     앱 안(asar)이나 업데이트 폴더는 버전마다 자리가 바뀌니까 복사해서 씀 (claudeLink.js 와 같은 까닭)
+//   <앱 데이터>/memo-inbox/   <작품 id>.jsonl (terminal/memo.js 가 쓰고 inbox.js 가 화면의 terminalBridge 로 넘김)
+//   'novel' 명령 등록 (설정에서 눌렀을 때만): 윈도우는 원래 PATH 에 있는 WindowsApps 폴더에 novel.cmd · 맥은 셸 설정(~/.zshrc)에 alias 한 줄
+const fs=require('fs'),path=require('path'),os=require('os');
+const {createInbox}=require('./inbox');
+const FILES=['terminal/memo.js','mcp/local.js','mcp/server.js','mcp/digest.js','mcp/feedback.js'];
+
+const MARK='노벨메이커 터미널 모드';      // 우리가 만든 파일 · 줄이라는 표시: 남의 novel 명령은 건드리지 않게
+const shq=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";
+const cmdq=s=>'"'+String(s).replace(/%/g,'%%')+'"';
+/* 켜는 파일의 내용 */
+function launcherText(win,exe,args){
+  if(win)return ['@echo off','setlocal','for /f "tokens=2 delims=:." %%a in (\'chcp\') do set "NM_CP=%%a"','chcp 65001 >nul','rem '+MARK,'set ELECTRON_RUN_AS_NODE=1',      // chcp: 아래 한글 경로를 읽게 (끝나면 쓰던 값으로)
+    [exe,...args].map(cmdq).join(' ')+' %*','set "NM_ERR=%errorlevel%"','if not "%NM_ERR%"=="0" pause','chcp %NM_CP% >nul & exit /b %NM_ERR%',''].join('\r\n');
+  return ['#!/bin/sh',`ELECTRON_RUN_AS_NODE=1 exec ${[exe,...args].map(shq).join(' ')} "$@"`,''].join('\n');
+}
+
+function createTerminalLink({userData,store,callMain,logError,openPath,isReady=()=>true,platform=process.platform,exe=process.execPath,env=process.env,home=os.homedir()}){
+  const dir=path.join(userData,'terminal'),inboxDir=path.join(userData,'memo-inbox'),win=platform==='win32';
+  const launcher=path.join(dir,win?'novel.cmd':'novel.command');
+  const box=createInbox({dir:inboxDir,bridge:'terminalBridge',what:'터미널 메모 가져오기',store,callMain,logError,isReady});
+  const put=(p,data)=>{let old=null;try{old=fs.readFileSync(p)}catch(e){}      // 같으면 그대로: 윈도우는 켜져 있는 .cmd 를 바꾸면 그 창이 엉킴
+    if(old&&old.equals(data))return;fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)};
+  const launcherData=()=>Buffer.from(launcherText(win,exe,[path.join(dir,'terminal','memo.js'),'--data',store.dirs.main,'--mirror',store.dirs.mirror,'--inbox',inboxDir]));
+  function install(){
+    for(const f of FILES)put(path.join(dir,f),fs.readFileSync(path.join(__dirname,f)));      // asar 안에서도 읽힘
+    put(path.join(dir,'package.json'),Buffer.from(JSON.stringify({name:'novelmaker-terminal',private:true,type:'commonjs'})));
+    put(launcher,launcherData());
+    if(!win)fs.chmodSync(launcher,0o755);
+    return launcher;
+  }
+  const safe=fn=>async()=>{try{return await fn()}catch(e){logError('터미널 모드',e);return {ok:false,error:e.message||String(e)}}};
+  const open=safe(async()=>{const err=await openPath(install());return err?{ok:false,error:err}:{ok:true}});      // .cmd · .command 는 열면 터미널 창으로 켜짐
+  const command=safe(async()=>{const p=install();return {ok:true,value:win?`cmd /c "${p}"`:shq(p)}});      // 윈도우: 명령 프롬프트 · PowerShell 둘 다에서 되는 모양
+
+  /* ---------- novel 명령 ---------- */
+  const readOr=(p,none)=>{try{return fs.readFileSync(p,'utf8')}catch(e){if(e.code==='ENOENT')return none;throw e}};      // 없는 것만 '없음': 못 읽은 설정 파일을 덮어쓰지 않게
+  const appsDir=path.join(env.LOCALAPPDATA||path.join(home,'AppData','Local'),'Microsoft','WindowsApps'),shim=path.join(appsDir,'novel.cmd');
+  const rc=path.join(home,/bash$/.test(env.SHELL||'')?'.bash_profile':'.zshrc');
+  const aliasLine=()=>`alias novel=${shq(shq(launcher))}  # ${MARK}`;
+  const others=t=>t.split('\n').filter(l=>!(l.startsWith('alias novel=')&&l.endsWith('# '+MARK)));
+  function registered(){try{const t=readOr(win?shim:rc,'');return win?t.includes('rem '+MARK):others(t).length!==t.split('\n').length}catch(e){return false}}
+  const onPath=()=>String(env.PATH||env.Path||'').split(';').some(p=>p.trim().replace(/[\\/]+$/,'').toLowerCase()===appsDir.toLowerCase());
+  const register=safe(async()=>{
+    install();
+    if(win){
+      if(!onPath())return {ok:false,error:'이 컴퓨터에서는 등록할 수 없어요 · ‘명령 복사’를 써 주세요'};
+      const t=readOr(shim,null);if(t!==null&&!t.includes('rem '+MARK))return {ok:false,error:'novel 이라는 다른 명령이 이미 있어요 · ‘명령 복사’를 써 주세요'};
+      put(shim,launcherData());return {ok:true,fresh:false};
+    }
+    const L=others(readOr(rc,''));while(L.length&&!L[L.length-1])L.pop();
+    fs.writeFileSync(rc,[...L,aliasLine(),''].join('\n'));return {ok:true,fresh:true};      // fresh: 새로 연 터미널부터
+  });
+  const unregister=safe(async()=>{
+    if(!registered())return {ok:true};
+    if(win)fs.rmSync(shim,{force:true});else fs.writeFileSync(rc,others(readOr(rc,'')).join('\n'));
+    return {ok:true};
+  });
+  function start(){box.start();try{install();if(win&&registered())put(shim,launcherData())}catch(e){logError('터미널 모드 준비',e)}}
+  return {start,install,open,command,registered,register,unregister,pump:box.pump,inboxDir,launcher};
+}
+module.exports={createTerminalLink,launcherText};

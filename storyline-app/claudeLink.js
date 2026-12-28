@@ -3,6 +3,7 @@
 //   서버는 앱 실행 파일을 ELECTRON_RUN_AS_NODE=1 로 켜서 Node 처럼 돌림 (Node 를 따로 깔지 않아도 됨)
 //   제안함: <앱 데이터>/claude-inbox/<작품 id>.jsonl  (mcp/local.js 가 한 줄씩 쓰고, 지금 연 작품 것만 여기서 화면에 넘김)
 const fs=require('fs'),path=require('path');
+const {createInbox}=require('./inbox');
 const KEY='novelmaker';
 const MCP_FILES=['server.js','digest.js','local.js','feedback.js'];
 
@@ -46,21 +47,7 @@ function createClaudeLink({app,store,callMain,logError,isReady=()=>true}){
   function codeCommand(){installServer();return `claude mcp add ${KEY} --scope user -e ELECTRON_RUN_AS_NODE=1 -- ${[process.execPath,...args()].map(q).join(' ')}`}
 
   /* ---------- 제안함: 지금 연 작품의 제안을 화면에 넘김 ---------- */
-  let busy=false;
-  const readLines=p=>fs.readFileSync(p,'utf8').split('\n').map(l=>{try{return l.trim()?JSON.parse(l):null}catch(e){return null}}).filter(Boolean);
-  async function pump(){
-    if(busy||!isReady())return;busy=true;
-    try{
-      const cur=store.library().current;if(!cur)return;
-      const file=path.join(inboxDir,cur+'.jsonl'),taking=file+'.taking';
-      if(!fs.existsSync(taking)){if(!fs.existsSync(file))return;fs.renameSync(file,taking);await new Promise(r=>setTimeout(r,150))}      // 이름을 바꿔 두면 그사이 새 제안은 새 파일로
-      const recs=readLines(taking);
-      if(!recs.length){fs.rmSync(taking,{force:true});return}
-      const r=await callMain(`typeof claudeBridge==='object'?claudeBridge.ingest(${JSON.stringify(cur)},${JSON.stringify(recs)}):null`);
-      if(r&&r.ok)fs.rmSync(taking,{force:true});      // 못 넣었으면(읽기 전용 · 작품이 바뀜) 남겨 두고 다음에
-    }catch(e){logError('Claude 제안 가져오기',e)}
-    finally{busy=false}
-  }
+  const {pump,start:startInbox}=createInbox({dir:inboxDir,bridge:'claudeBridge',what:'Claude 제안 가져오기',store,callMain,logError,isReady});
   // 원격(claude.ai 커넥터)으로 들어온 제안을 이 기기 제안함으로 (storage/cloud.js 의 inbox.take)
   function addRemote(rows){
     if(!Array.isArray(rows)||!rows.length)return 0;fs.mkdirSync(inboxDir,{recursive:true});let n=0;
@@ -68,9 +55,7 @@ function createClaudeLink({app,store,callMain,logError,isReady=()=>true}){
     if(n)setTimeout(pump,50);return n;
   }
   function start(){
-    fs.mkdirSync(inboxDir,{recursive:true});
-    try{const w=fs.watch(inboxDir,()=>{clearTimeout(start.t);start.t=setTimeout(pump,300)});w.on('error',()=>{});w.unref()}catch(e){}      // 바로 · 못 지켜보는 곳이면 아래 3초마다로
-    setInterval(pump,3000).unref();
+    startInbox();
     // 연결해 둔 게 이 앱인데(같은 실행 파일) 폴더가 바뀌었거나, 적어 둔 실행 파일이 없어졌으면(앱을 옮김) 맞춰 둠
     //   다른 실행 파일(개발용 electron · 다른 설치본)이 연결해 둔 거면 건드리지 않음: 켤 때마다 서로 덮어쓰지 않게
     const c=readCfg(),e=c&&c.mcpServers&&c.mcpServers[KEY];

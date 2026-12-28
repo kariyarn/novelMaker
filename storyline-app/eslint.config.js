@@ -65,7 +65,7 @@ module.exports=[
     languageOptions:{...ES,globals:{...globals.browser,...topNames(noteFiles),noteApi:'readonly'}},
   },
   {      // Electron 메인 · 저장소 · 도구 · 테스트 (Node)
-    files:['*.js','storage/**/*.js','tools/**/*.js','test/**/*.js','note/preload.js','mcp/**/*.js','api/**/*.js'],
+    files:['*.js','storage/**/*.js','tools/**/*.js','test/**/*.js','note/preload.js','mcp/**/*.js','terminal/**/*.js','api/**/*.js'],
     ignores:[...mainFiles,...sharedStorage],
     languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node}},
   },
