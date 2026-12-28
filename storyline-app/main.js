@@ -10,6 +10,7 @@ const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
 const {createClaudeLink}=require('./claudeLink');
 const {createFreewriteLink}=require('./freewriteLink');
+const {createTerminalLink}=require('./terminalLink');
 const {setLogDir,logDir,logError}=require('./storage/log');
 const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
@@ -279,6 +280,11 @@ app.whenReady().then(()=>{
     const r=await dialog.showOpenDialog(win,{title:'Postbox 폴더 고르기',message:'A · B · C 폴더가 들어 있는 Postbox 폴더를 골라 주세요',buttonLabel:'이 폴더로',properties:['openDirectory']});
     return r.canceled||!r.filePaths[0]?{ok:false}:freewrite.setDir(r.filePaths[0]);
   });
+  /* 터미널 모드: 터미널에서 쓴 메모 → 카드 (terminalLink.js · terminal/memo.js) */
+  const terminal=createTerminalLink({userData:app.getPath('userData'),store,callMain,logError,openPath:p=>shell.openPath(p),isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
+  terminal.start();
+  ipcMain.handle('terminal:open',()=>terminal.open());
+  ipcMain.handle('terminal:command',()=>terminal.command());
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});

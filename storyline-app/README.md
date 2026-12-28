@@ -50,6 +50,8 @@
 | `tools/build-web.js` · `vercel.json` | 웹 버전 만들기 (`web-dist/`) · Vercel 설정. 웹 아이콘(`web/icon-180.png` · `web/icon-maskable.png`)은 아이콘을 바꿨을 때만 `node tools/make-web-icons.js` 로 다시 |
 | `tools/bundle.js` | 화면 코드 · CSS 를 하나씩으로 묶고 줄여 배포할 앱 폴더(`app-dist/`)를 만듦. 맥 · 윈도우 · 업데이트 묶음 · 웹이 모두 같이 씀 (개발 중 `npm start` 는 원래 파일 그대로) |
 | `freewriteLink.js` · `src/features/freewrite.js` | 프리라이트 연결: 구글 드라이브 Postbox(A · B · C)의 글을 폴더마다 고른 작품의 카드로 (한 방향 · 파일은 읽기만) |
+| `terminalLink.js` · `terminal/memo.js` · `src/features/terminal.js` | 터미널 모드: 앱 창 없이 터미널에서 새 메모 쓰기 (쓰기만 · 메모는 대기함에 두고 앱이 카드로) |
+| `inbox.js` | 대기함: 앱 바깥(Claude · 터미널)이 남긴 줄을 지금 연 작품 화면에 넘김 |
 | `mcp/` · `claudeLink.js` · `api/` | Claude 연결: `mcp/digest.js`(작품 → Claude 가 읽을 글) · `mcp/server.js`(MCP 도구) · `mcp/local.js`(내 컴퓨터 서버) · `claudeLink.js`(Claude 데스크톱 등록 · 제안함) · `api/`(claude.ai 원격 커넥터 · 로그인). [../docs/Claude-연결.md](../docs/Claude-연결.md) |
 | `note/` | 포스트잇 창 (작은 창 화면 · 다리) |
 | `build/icon.png` | Windows · 맥 앱 아이콘 (electron-builder) |
