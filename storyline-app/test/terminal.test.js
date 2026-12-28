@@ -21,6 +21,7 @@ test('작품 고르기: 최근 작품이 먼저 · 보관한 작품은 빼고 ·
   type('3');assert.match(last(),/번호를 적어/);type('0');assert.match(last(),/번호를 적어/);
   type('2');assert.match(last(),/^\[여름 원고\]/);
   assert.equal(open(d).type('/끝'),true);
+  const e=open(d);e.type('');assert.match(e.last(),/^\[반지하\]/);      // Enter 만: 1번
 });
 test('여러 줄 저장 · 이어서 새 메모 · 빈 메모는 안 남김 · 한글 자판 명령 · 다른 작품으로', t=>{
   const d=tmp(t),{type,last}=open(d);
@@ -72,9 +73,9 @@ function screen(kinds=[{id:'scene'},{id:'memo'}]){
   vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','src','features','terminal.js'),'utf8')+';this.terminalBridge=terminalBridge',ctx);
   return ctx;
 }
-function link(d,scr){
+function link(d,scr,o={}){
   const lib={current:'w2'};
-  return {lib,L:createTerminalLink({userData:d,store:{library:()=>lib,dirs:{main:path.join(d,'작품들'),mirror:path.join(d,'data')}},logError:(w,e)=>{throw e},openPath:async()=>'',callMain:async js=>vm.runInContext(js,scr)})};
+  return {lib,L:createTerminalLink({userData:d,store:{library:()=>lib,dirs:{main:path.join(d,'작품들'),mirror:path.join(d,'data')}},logError:(w,e)=>{throw e},openPath:async()=>'',callMain:async js=>vm.runInContext(js,scr),...o})};
 }
 test('터미널 → 대기함 → 카드: 분류 · 만든 때 · 잠긴 동안 기다림 · 다른 작품은 그대로 · 두 번 안 넣음', async t=>{
   const d=tmp(t),scr=screen(),{L,lib}=link(d,scr),{type}=open(L.inboxDir,{now:()=>777});
@@ -100,6 +101,22 @@ test('켜는 파일: 풀어 둔 프로그램이 혼자서 돌아감 · 같으면
   if(process.platform!=='win32'){const s=spawnSync(p,['--pipe'],{input:'/끝\n',encoding:'utf8'});assert.equal(s.status,0,s.stderr);assert.match(s.stdout,/터미널 메모/)}
 });
 test('켜는 파일 글: 경로의 % 와 따옴표', ()=>{
-  assert.match(launcherText(true,'C:\\앱 100%\\a.exe',['x']),/"C:\\앱 100%%\\a\.exe" "x"\r\n/);
+  assert.match(launcherText(true,'C:\\앱 100%\\a.exe',['x']),/"C:\\앱 100%%\\a\.exe" "x" %\*\r\n/);
   assert.ok(launcherText(false,"/it's/a",['x']).includes("'/it'\\''s/a' 'x'"));
+});
+test('novel 명령(윈도우): 등록 · 해제 · 켤 때 맞춤 · 남의 명령은 안 건드림 · PATH 에 없으면 안 함', async t=>{
+  const d=tmp(t),apps=path.join(d,'Microsoft','WindowsApps'),shim=path.join(apps,'novel.cmd');
+  const mk=(PATH,exe='a.exe')=>link(d,screen(),{platform:'win32',exe,env:{LOCALAPPDATA:d,PATH}}).L,L=mk('C:\\x;'+apps.toUpperCase()+'\\');
+  assert.equal((await mk('C:\\x').register()).ok,false);assert.equal(L.registered(),false);
+  assert.equal((await L.register()).ok,true);assert.equal(L.registered(),true);assert.equal(fs.readFileSync(shim,'utf8'),fs.readFileSync(L.launcher,'utf8'));
+  assert.equal((await L.unregister()).ok,true);assert.ok(!fs.existsSync(shim));
+  fs.writeFileSync(shim,'@echo 남의 것');assert.equal((await L.register()).ok,false);await L.unregister();assert.equal(fs.readFileSync(shim,'utf8'),'@echo 남의 것');
+});
+test('novel 명령(맥): 셸 설정의 다른 줄은 그대로 · 두 번 등록해도 한 줄', async t=>{
+  const d=tmp(t),rc=path.join(d,'.zshrc'),{L}=link(path.join(d,"it's 앱"),screen(),{platform:'darwin',home:d,env:{SHELL:'/bin/zsh'}});
+  fs.writeFileSync(rc,'export A=1\nalias novel2=x\n');
+  await L.register();assert.equal((await L.register()).fresh,true);assert.equal(L.registered(),true);
+  const s=fs.readFileSync(rc,'utf8');assert.equal(s.split('\n').filter(l=>l.startsWith('alias novel=')).length,1);assert.ok(s.startsWith('export A=1\nalias novel2=x\n'));
+  if(process.platform!=='win32'){const r=spawnSync('bash',['-O','expand_aliases','-c',`source "$1"\neval 'novel --pipe'`,'x',rc],{input:'/끝\n',encoding:'utf8'});assert.match(r.stdout,/터미널 메모/,r.stderr)}
+  await L.unregister();assert.equal(fs.readFileSync(rc,'utf8'),'export A=1\nalias novel2=x\n');assert.equal(L.registered(),false);
 });

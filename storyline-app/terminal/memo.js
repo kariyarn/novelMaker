@@ -40,7 +40,7 @@ function createMemo({works,inbox,say,pid=process.pid,isAlive=alive,now=Date.now}
     list=works().filter(w=>!w.archived).sort((a,b)=>(!!b.current-!!a.current)||(b.updated||0)-(a.updated||0));
     work=null;lines=[];mode='pick';
     if(!list.length){say('작품이 없어요. 앱에서 작품을 먼저 만들어 주세요.');return true}
-    say('');say('작품을 골라 주세요');list.forEach((w,i)=>say(`  ${i+1}. ${w.name}${w.current?' (최근)':''}`));return false;
+    say('');say('작품을 골라 주세요 (Enter 만 누르면 1번)');list.forEach((w,i)=>say(`  ${i+1}. ${w.name}${w.current?' (최근)':''}`));return false;
   }
   function recover(){      // 갑자기 닫힌 창이 남긴 글이 있으면 하나씩 물어봄
     found=null;let names=[];try{names=fs.readdirSync(drafts)}catch(e){}
@@ -61,8 +61,8 @@ function createMemo({works,inbox,say,pid=process.pid,isAlive=alive,now=Date.now}
     const line=String(raw).normalize('NFC'),t=line.trim(),c=cmdOf(line);
     if(mode==='pick'){
       if(c==='quit')return true;
-      const w=/^\d+$/.test(t)?list[+t-1]:list.find(x=>x.name.normalize('NFC')===t);
-      if(!w){if(t)say('목록의 번호를 적어 주세요 (끝내려면 /끝)');return false}
+      const w=!t?list[0]:/^\d+$/.test(t)?list[+t-1]:list.find(x=>x.name.normalize('NFC')===t);
+      if(!w){say('목록의 번호를 적어 주세요 (끝내려면 /끝)');return false}
       work=w;recover();return false;
     }
     if(mode==='recover'){

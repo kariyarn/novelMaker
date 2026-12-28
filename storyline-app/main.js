@@ -285,6 +285,8 @@ app.whenReady().then(()=>{
   terminal.start();
   ipcMain.handle('terminal:open',()=>terminal.open());
   ipcMain.handle('terminal:command',()=>terminal.command());
+  ipcMain.on('terminal:registered',e=>{e.returnValue=terminal.registered()});
+  ipcMain.handle('terminal:register',(e,on)=>on?terminal.register():terminal.unregister());
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});
