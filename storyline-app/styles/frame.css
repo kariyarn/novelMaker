@@ -99,7 +99,7 @@ body:not(.full) #mid{border-radius:12px;box-shadow:0 0 0 1px var(--n-line),0 16p
 .mtb .itabs button.on{box-shadow:none;background:var(--sel)}
 .bhead.frprof .frnm,.bhead:not(.frprof){margin-right:var(--mtw,0px)}
 #app.m-wiki .wkcrumb{padding-right:var(--mtw,0px)}
-#mid.nar .mtb :is(.dk-label,.dk-zen,.zlbl,.dk-more){display:none}
+#mid.nar .mtb :is(.dk-zen,.zlbl,.dk-more){display:none}
 #top .saved[data-st=saved]{display:none}
 #top .navback{visibility:hidden}      /* 돌아갈 곳이 있을 때만 (자리는 비워 둬서 가운데 탭이 움직이지 않게) */
 body.canback #top .navback{visibility:visible}

@@ -17,11 +17,12 @@ document.addEventListener('keydown',e=>{      // 키보드로 메뉴 고르기: 
   L[i<0?(fwd?0:L.length-1):(i+(fwd?1:L.length-1))%L.length].focus();
 },true);
 /* 항목에 ic(아이콘)가 있으면 이웃한 것끼리 아이콘 한 줄로 모으고, 이름 · 단축키는 올렸을 때 맨 아래 한 줄에. 'sep' 은 다음 줄.
+   아이콘 한 줄은 우클릭 메뉴만. 단추(⋯)로 여는 메뉴는 섞이면 헷갈려서 모두 '아이콘 + 이름' 목록으로.
    마우스가 없는 기기에서는 이름을 볼 수 없으니 그대로 글자 목록 · it.end: 줄 오른쪽 끝에 떨어뜨려 놓음(휴지통) */
 function popMenu(btn,items,opt={}){      // opt.focus: 키보드로 연 메뉴면 첫 항목에 바로 포커스 · opt.find: 찾기 칸 · opt.at 'left': 단추 왼쪽에 맞춤
   if(POP&&POP._btn===btn){closePop();return}
   closePop();
-  const m=h('div',{class:'pop',role:'menu'}),icons=!nativePick();m._btn=btn;
+  const m=h('div',{class:'pop',role:'menu'}),icons=!nativePick()&&btn.tagName!=='BUTTON';m._btn=btn;
   const run=it=>{if(it.keep){it.fn();build()}else{closePop();it.fn()}};
   const build=()=>{
     m.textContent='';let row=null;
@@ -34,7 +35,7 @@ function popMenu(btn,items,opt={}){      // opt.focus: 키보드로 연 메뉴�
       if(it==='sep'){if(!(was&&L[i+1]&&L[i+1].ic))m.append(h('div',{class:'psep'}))}
       else if(it.title){if(!(pan&&i===0))m.append(h('div',{class:'ptitle'},it.title))}
       else if(it.node)m.append(it.node);
-      else m.append(h('button',{class:'pi'+(it.on?' on':''),role:'menuitem','data-key':it.key,onclick:()=>run(it)},h('span',{class:'ck'},it.on?'✓':''),it.sw?h('i',{class:'psw',style:`background:${it.sw}`}):null,h('span',{class:'pl'},it.label,it.desc?h('small',{class:'pds'},it.desc):null),it.hint||it.key?h('kbd',{},it.hint||it.key):null));
+      else{if(it.end&&i&&L[i-1]!=='sep')m.append(h('div',{class:'psep'}));m.append(h('button',{class:'pi'+(it.on?' on':''),role:'menuitem','data-key':it.key,onclick:()=>run(it)},h('span',{class:'ck'},it.ic?icon(it.ic):it.on?'✓':''),it.sw?h('i',{class:'psw',style:`background:${it.sw}`}):null,h('span',{class:'pl'},it.label,it.desc?h('small',{class:'pds'},it.desc):null),it.hint||it.key?h('kbd',{},keyText(it.hint||it.key)):null))}
     });
     if(pan){m.classList.add('pan');m.append(cap)}
     if(opt.find){const inp=h('input',{class:'cfind-i','aria-label':'찾기',placeholder:'찾기',oninput:()=>{const q=nameKey(inp.value);m.querySelectorAll('button.pi').forEach(b=>{b.hidden=!!q&&!nameKey(b.querySelector('.pl').textContent).includes(q)});m.querySelectorAll('.ptitle').forEach(t=>{t.hidden=!!q})},
