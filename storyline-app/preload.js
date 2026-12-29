@@ -71,6 +71,8 @@ contextBridge.exposeInMainWorld('appShell',{
     command:()=>ipcRenderer.invoke('terminal:command'),      // 터미널에 붙여넣을 명령 → {ok, value}
     registered:()=>ipcRenderer.sendSync('terminal:registered'),      // novel 명령을 등록해 뒀는지
     register:on=>ipcRenderer.invoke('terminal:register',!!on),      // 등록 · 해제 → {ok, error, fresh}
+    settings:()=>ipcRenderer.sendSync('terminal:settings'),      // {clear, key}
+    set:o=>ipcRenderer.sendSync('terminal:setSettings',o),
   },
   log:(where,msg)=>ipcRenderer.send('app:log',where,msg),      // 오류 기록 (logs/app.log)
   update:{

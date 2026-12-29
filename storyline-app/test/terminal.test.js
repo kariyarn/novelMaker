@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert');
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm');
 const {spawnSync}=require('child_process');
-const {createMemo}=require('../terminal/memo');
+const {createMemo,createSender,readSettings,writeSettings}=require('../terminal/memo');
 const {createTerminalLink,launcherText}=require('../terminalLink');
 
 const WORKS=[{id:'w1',name:'여름 원고',updated:5},{id:'w2',name:'반지하',updated:1,current:true},{id:'w3',name:'보관함',updated:9,archived:true}];
@@ -135,4 +135,55 @@ test('novel 명령(맥): 셸 설정의 다른 줄은 그대로 · 두 번 등록
   const s=fs.readFileSync(rc,'utf8');assert.equal(s.split('\n').filter(l=>l.startsWith('alias novel=')).length,1);assert.ok(s.startsWith('export A=1\nalias novel2=x\n'));
   if(process.platform!=='win32'){const r=spawnSync('bash',['-O','expand_aliases','-c',`source "$1"\neval 'novel --pipe'`,'x',rc],{input:'/끝\n',encoding:'utf8'});assert.match(r.stdout,/터미널 메모/,r.stderr)}
   await L.unregister();assert.equal(fs.readFileSync(rc,'utf8'),'export A=1\nalias novel2=x\n');assert.equal(L.registered(),false);
+});
+
+/* ---------- 클라우드로 바로 올리기 ---------- */
+const {fakeSupabase}=require('./fakeSupabase');
+const {createCloud}=require('../storage/cloud');
+const {SyncError}=require('../storage/syncCore');
+async function account(sb,login=true){
+  let s=null;const c=createCloud({url:'http://x',key:'k',fetch:sb.fetch,session:{read:()=>s,write:v=>{s=v}},sha:x=>x,SyncError});
+  if(login)assert.equal((await c.signIn(sb.email,sb.pw)).ok,true);return c;
+}
+const server=()=>Object.assign(fakeSupabase({key:'k'}),{email:'me@x.com',pw:'pw'});
+test('사무실에서 저장 → 서버 → 집 앱의 카드: 앱을 안 열어도 · 다른 작품은 서버에 남고 · 한 번만', async t=>{
+  const sb=server(),A=link(tmp(t),screen(),{cloud:await account(sb)}).L,scr=screen(),B=link(tmp(t),scr,{cloud:await account(sb)}).L;
+  open(A.inboxDir,{now:()=>777}).type('1','사무실 글','/저장','/작품','2','여름 글','/저장');
+  assert.deepEqual(await A.upload(),{ok:true,n:2});assert.deepEqual(texts(A.inboxDir,'w2'),[]);
+  assert.deepEqual((await (await account(sb)).inbox.take('w2')),[]);      // 메모를 모르는 옛 앱이 가져가 지우지 않음
+  scr.busy='쓰는 중';await B.take();assert.equal(sb.db('u1').inbox.length,2);
+  scr.busy='';await B.take();
+  assert.deepEqual(scr.S.cards.map(c=>[c.text,c.created]),[['사무실 글',777]]);assert.equal(scr.S.cards[0].id,scr.S.cards[0].term.rid);
+  assert.deepEqual(sb.db('u1').inbox.map(r=>r.work),['memo_w1']);await B.take();assert.equal(scr.S.cards.length,1);
+});
+test('못 올리면 대기함에 그대로 · 까닭을 남김 · 다시 되면 올림', async t=>{
+  const d=tmp(t),sb=server(),cloud=await account(sb),{L}=link(d,screen(),{cloud}),{type}=open(L.inboxDir);type('1','글','/저장');
+  const put=cloud.memos.put;cloud.memos.put=async()=>{throw new Error('끊김')};
+  const errs=[];const L2=link(d,screen(),{cloud,logError:(w,e)=>errs.push(e.message)}).L;
+  assert.equal((await L2.upload()).ok,false);assert.deepEqual(errs,['끊김']);assert.equal(JSON.parse(fs.readFileSync(path.join(L.inboxDir,'cloud.json'),'utf8')).error,'끊김');
+  type('둘째','/저장');cloud.memos.put=put;assert.equal((await L.upload()).n,2);
+  assert.deepEqual(sb.db('u1').inbox.map(r=>r.items[0].text),['글','둘째']);
+  const o=link(tmp(t),screen(),{cloud:await account(sb,false)}).L;open(o.inboxDir).type('1','로그인 전','/저장');
+  assert.match((await o.upload()).error,/로그인/);assert.deepEqual(texts(o.inboxDir,'w2'),['로그인 전']);
+});
+test('켜진 앱: 지금 연 작품은 카드로 넣게 두고 다른 작품만 올림 · 오래 못 넣으면 그것도', async t=>{
+  const sb=server(),d=tmp(t),{L}=link(d,screen(),{cloud:await account(sb)});open(L.inboxDir).type('1','지금 작품','/저장','/작품','2','다른 작품','/저장');
+  await L.upload({keep:'w2'});assert.deepEqual(sb.db('u1').inbox.map(r=>r.work),['memo_w1']);assert.deepEqual(texts(L.inboxDir,'w2'),['지금 작품']);
+  const old=new Date(Date.now()-3*60*1000);fs.utimesSync(path.join(L.inboxDir,'w2.jsonl'),old,old);
+  await L.upload({keep:'w2'});assert.equal(sb.db('u1').inbox.length,2);
+});
+test('설정: 저장하면 화면 비우기 · 단축키 바꾸기 · 쓰던 글은 그대로', t=>{
+  const d=tmp(t);let n=0;const {type,out,last}=open(d,{wipe:()=>{n++}});
+  type('1','하나','/저장');assert.equal(n,1);assert.match(last(),/1장째/);assert.equal(out.filter(l=>/✓/.test(l)).length,1);
+  type('쓰던 글','/설정','1');assert.equal(readSettings(d).clear,false);type('2');assert.equal(readSettings(d).key,'f2');type('2');assert.equal(readSettings(d).key,'');
+  type('','/저장');assert.equal(n,1);assert.deepEqual(texts(d,'w2'),['하나','쓰던 글']);
+  writeSettings(d,{key:'이상한 값'});assert.equal(readSettings(d).key,'ctrl+s');
+});
+test('보내기: 저장할 때마다 앱을 부름 · 끝낼 때 결과를 알림', async t=>{
+  const d=tmp(t),out=[],calls=[];let clock=1000,onKick=()=>{};
+  const mk=()=>createSender({inbox:d,app:'앱.exe',args:['폴더'],say:s=>out.push(s),now:()=>clock,wait:async ms=>{clock+=ms},spawn:(e,a,o)=>{calls.push([e,a,o.env.ELECTRON_RUN_AS_NODE]);onKick();return {on(){},unref(){}}}});
+  const f=path.join(d,'w2.jsonl');fs.writeFileSync(f,'{}');onKick=()=>fs.rmSync(f,{force:true});
+  let s=mk();s.saved('w2');await s.finish();assert.deepEqual(calls,[['앱.exe',['폴더','--upload-memos'],undefined]]);assert.match(out.pop(),/모두 넘겼어요/);
+  fs.writeFileSync(f,'{}');onKick=()=>fs.writeFileSync(path.join(d,'cloud.json'),JSON.stringify({at:clock,ok:false,error:'로그인 안 함'}));
+  s=mk();s.saved('w2');await s.finish();assert.ok(out.some(l=>/올리지 못했어요: 로그인 안 함/.test(l)));
 });
