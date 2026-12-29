@@ -91,7 +91,7 @@ function renderBoard(m){
       'sep',{title:'배경 무늬'},...PATS.map(([k,n])=>({label:n,on:(S.settings.boardPat||'plain')===k,fn:()=>setSetting('boardPat',k)})),
       'sep',{label:'핀 줄 보이기',on:S.settings.showStrings!==false,fn:()=>setSetting('showStrings',S.settings.showStrings===false)},
       'sep',{title:'말(따옴표 · 대괄호) 표시'},{label:'끄기',on:(S.settings.hlStyle||DEF_HL)==='off',fn:()=>setSetting('hlStyle','off')},{label:'음각 (안으로 눌린 느낌)',on:(S.settings.hlStyle||DEF_HL)==='inset',fn:()=>setSetting('hlStyle','inset')},{label:'양각 (튀어나온 느낌)',on:(S.settings.hlStyle||DEF_HL)==='raised',fn:()=>setSetting('hlStyle','raised')},{label:'말풍선',on:(S.settings.hlStyle||DEF_HL)==='bubble',fn:()=>setSetting('hlStyle','bubble')},
-      'sep',
+      'sep',RO||GR||asList?null:{label:'빈 곳에 글자 적기',hint:keyText('⇧ 두 번 클릭'),fn:()=>addLabelHere()},
       {label:'미니맵 항상 보기',on:!!UIP.mm,fn:()=>{UIP.mm=!UIP.mm;saveUIP();renderMid()}}];
   const newItems=()=>[{title:'새 카드'},...S.kinds.map(k=>({label:k.name,sw:k.colorMode==='random'?RANDOM_BG:k.color,hint:k.key?hk(k.key):'',fn:()=>addBoardCard(k.id)}))];
   const arrB=asList?null:ib('chevD','다른 배치',{pop:true,cls:'dk-more',desc:'정리 · 랜덤 · 스프레드 · 확대',fn:()=>pop(arrB,[{title:'배치 (고른 것이 단추로 남아요)'},...ARR.map(a=>({label:`${a[2]} — ${a[3]}`,hint:a[4],on:a===arr,fn:()=>{UIP.arr=a[0];saveUIP();runArr(a);renderMid()}})),
@@ -99,14 +99,14 @@ function renderBoard(m){
   const kn=on.map(id=>kindOf(id).name).join(', '),state=[!cut||uf==='unused'?'':uf==='used'?'쓴 카드':'전체',kn].filter(Boolean).join(' · ');
   setTools([
     RO||GR?null:ib('plus','새 카드',{key:'⌘N',desc:`${kindOf(defKindFor(key)).name} 한 장 · 우클릭하면 분류를 골라서`,cls:'dk-new',fn:()=>newNoteShortcut(),at:{oncontextmenu:e=>{e.preventDefault();pop(e.currentTarget,newItems())}}}),
-    RO||GR||asList?null:ib('label','이름표 넣기',{key:'⇧ 두 번 클릭',desc:'보드 빈자리에 글자만',cls:'dk-label',fn:()=>addLabelHere()}),
     RO||GR?null:ib('zen','집중 모드',{key:'⌥Z',desc:'포스트잇 한 장씩 크게',cls:'dk-zen',fn:()=>zenOpen()})],
     asList?[ib('grid','보드로 보기',{desc:'포스트잇을 보드에 펼쳐서 (카드가 많으면 느려질 수 있어요)',fn:()=>{UI.usedAsBoard=true;renderMid()}})]:[
       ib(arr[1],arr[2],{key:arr[4],desc:arr[3],cls:'dk-arr',fn:()=>runArr(arr)}),arrB,
       ib(null,'눌러서 100%로',{key:'⌘0',cls:'zlbl',text:'100%',at:{id:'zoomlbl'},fn:()=>step(1/getView(key).k)}),
       uf==='used'&&UI.usedAsBoard?ib('list','목록으로 보기',{desc:'화별 정리 목록으로',fn:()=>{UI.usedAsBoard=false;renderMid()}}):null],
     [asList?null:ib('brush','꾸미기',{pop:true,cls:'dk-look',desc:'배경 · 무늬 · 줄 · 말 표시',fn:b=>pop(b,lookItems())}),
-      filterIb(state,eyeItems,{desc:'안 쓴 · 쓴 카드 · 분류'}),poolTb()]);
+      filterIb(state,eyeItems,{desc:'안 쓴 · 쓴 카드 · 분류'}),
+      document.body.classList.contains('full')?null:ib('expand','전체 화면',{key:'⌘.',desc:'위 줄과 옆 칸을 치우고 보드만 크게 · Esc 로 끝',fn:()=>setFull(true)}),poolTb()]);      // 전체 화면에서는 끝내기 단추가 대신 나옴 (tools.js)
   if(uf==='all'&&cards.length>300){const nu=cards.filter(c=>episodeOf(c.id)).length;if(nu>150)bhead.append(h('button',{class:'quiet ulhint',title:'이미 쓴 카드는 화별 목록으로 보면 훨씬 빨라요',onclick:()=>setSetting('useFilter','used')},`쓴 카드 ${nu}장 · 목록으로 보기`))}
   if(asList){BV=null;if(BOARD_RO){BOARD_RO.disconnect();BOARD_RO=null}renderUsedList(view,cards,key,RO);return}
   const strings=kept?BV.strings:document.createElementNS('http://www.w3.org/2000/svg','svg');
