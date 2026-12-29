@@ -1392,7 +1392,7 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     await p.locator('.frprof').waitFor();
     // 오른쪽 목록은 접고 시작 · 도구는 보드 위쪽에 아이콘으로 (만들기 · 보기 · 꾸미기와 옆 칸)
     assert.equal(await p.evaluate(()=>poolClosed()),true);
-    assert.deepEqual(await p.locator('#tools .tgrp').evaluateAll(l=>l.map(g=>g.querySelectorAll('button').length)),[3,3,3]);assert.equal(await p.locator('.bdock').count(),0);
+    assert.deepEqual(await p.locator('#tools .tgrp').evaluateAll(l=>l.map(g=>g.querySelectorAll('button').length)),[2,3,4]);assert.equal(await p.locator('.bdock').count(),0);
     for(const closed of [false,true]){
       await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
       const [f,b]=[await p.locator('.tb-sheet').boundingBox(),await p.locator('.tb-pool').boundingBox()];
@@ -1431,7 +1431,7 @@ test('한 번에 되는 단추: 이름표는 빈자리에 · 눌러서 고치기
     const p=A.page,tab=t=>p.locator('#top').getByText(t,{exact:true}).click();
     await tab('구상');await p.locator('.frprof').waitFor();await p.waitForTimeout(500);
     // 이름표: 단추 한 번 → 바로 쓰기, 카드 뒤에 숨지 않음
-    await p.locator('.dk-label').click();await p.locator('.blabel.editing').waitFor();
+    await p.locator('.dk-look').click();await p.locator('.pop').getByText('빈 곳에 글자 적기').click();await p.locator('.blabel.editing').waitFor();
     await p.keyboard.type('만남 쪽');await p.keyboard.press('Enter');await p.waitForTimeout(500);
     const L=p.locator('.blabel'),bx=await L.boundingBox();
     assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.blabel'),[bx.x+bx.width/2,bx.y+bx.height/2]),'이름표가 가려짐');
