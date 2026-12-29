@@ -45,6 +45,22 @@ test('쓰던 글이 있을 때 끝내기 · 취소는 먼저 물어봄', t=>{
   assert.equal(type('/저장'),false);assert.deepEqual(texts(d,'w2'),[]);
   type('남길 글','/끝');assert.equal(type('1'),true);assert.deepEqual(texts(d,'w2'),['남길 글']);
 });
+test('화면 정리: 쓰던 글은 그대로 다시 보여 줌 · 고르는 중 · 묻는 중에도', t=>{
+  const d=tmp(t);let out=null,n=0;const o=open(d,{wipe:()=>{n++;out.length=0}}),{type}=o;out=o.out;
+  type('/clear');assert.equal(n,1);assert.ok(out.includes('  1. 반지하 (최근)'));
+  type('1','하나','둘','/정리');assert.equal(n,2);assert.deepEqual(out.slice(-1),['  │ 하나\n  │ 둘']);assert.ok(out.some(l=>/^\[반지하\]/.test(l)));
+  type('/끝','/칟ㅁㄱ');assert.match(o.last(),/1\. 저장/);type('3','셋','/저장');
+  assert.deepEqual(texts(d,'w2'),['하나\n둘\n셋']);assert.deepEqual(drafts(d),[]);
+  const l=open(d,{pid:7,isAlive:()=>true});l.type('1','남은 글');const r=open(d);r.type('1','/clear');assert.match(r.last(),/1\. 이어 쓰기/);r.type('2');assert.equal(texts(d,'w2').pop(),'남은 글');
+});
+test('보기 · 줄지움 · 목록', t=>{
+  const d=tmp(t),{type,out,last}=open(d);type('1','/보기');assert.match(last(),/아직 쓴 글이/);type('/u');assert.match(last(),/아직 쓴 글이/);type('/목록');assert.match(last(),/아직 없어요/);
+  type('가 나','다','/ㅍ');assert.equal(last(),'  공백 빼고 3자');assert.equal(out[out.length-2],'  │ 가 나\n  │ 다');
+  type('/ㅕ');assert.match(last(),/지웠어요: 다/);assert.equal(fs.readFileSync(path.join(d,'drafts','w2-100.txt'),'utf8'),'가 나');
+  type('/저장','/작품','2','','긴'.repeat(50),'/저장','/l');
+  assert.deepEqual(out.slice(-2),['  1. [반지하] 가 나','  2. [여름 원고] '+'긴'.repeat(40)+'…']);assert.deepEqual(texts(d,'w2'),['가 나']);
+  type('혼자','/줄지움');assert.deepEqual(drafts(d),[]);
+});
 test('입력이 끝나면(Ctrl+D) 쓰던 글을 저장', t=>{
   const d=tmp(t),{M,type}=open(d);type('1','마지막 글');M.end();
   assert.deepEqual(texts(d,'w2'),['마지막 글']);assert.deepEqual(drafts(d),[]);
