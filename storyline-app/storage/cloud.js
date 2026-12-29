@@ -121,7 +121,22 @@ function createCloud({url=CLOUD.url,key=CLOUD.key,fetch,session,device=()=>'',sh
       if(body.length)await api('POST','/rest/v1/sl_inbox',body);
     },
   };
-  return {backend,backups,inbox,signIn,signOut,user};
+  /* ---------- 터미널 메모함: 같은 sl_inbox 표를 작품 이름만 'memo_<작품 id>' 로 나눠 씀 ----------
+     메모를 모르는 옛 앱은 '<작품 id>' 줄만 가져가서 지우므로, 이름이 다르면 메모를 잃지 않음 (서버 쪽은 바꿀 것 없음)
+     받기는 읽기 → 카드로 넣기 → 지우기 차례: 중간에 끊겨도 메모가 남고, 두 기기가 같이 받아도 카드 id 가 같아서 한 장 */
+  const memos={
+    async put(work,recs){      // recs: [{id, at, text}]
+      if(recs.length)await api('POST','/rest/v1/sl_inbox',recs.map(({id,at,text})=>({work:'memo_'+work,reason:'',items:[{type:'memo',id,at,text}]})));
+    },
+    async list(work){      // → {ids:[서버 줄 번호], recs:[{id, at, text}]} 오래된 것부터
+      let rows;try{rows=await api('GET',`/rest/v1/sl_inbox?select=id,items&work=eq.${encodeURIComponent('memo_'+work)}&order=id`)}
+      catch(e){if(e.status===404)rows=[];else throw e}      // 표가 아직 없는 서버
+      rows=Array.isArray(rows)?rows:[];
+      return {ids:rows.map(r=>r.id),recs:rows.flatMap(r=>(Array.isArray(r.items)?r.items:[]).filter(x=>x&&x.type==='memo'))};
+    },
+    async drop(ids){if(ids.length)await api('DELETE',`/rest/v1/sl_inbox?id=in.(${ids.map(Number).join(',')})`)},
+  };
+  return {backend,backups,inbox,memos,signIn,signOut,user};
 }
 /* global module */
 if(typeof module!=='undefined')module.exports={createCloud,CLOUD};

@@ -18,7 +18,7 @@ const terminalBridge={
     if(!recs.length)return {ok:true,cards:0};
     const kind=S.kinds.some(k=>k.id==='memo')?'memo':noteBridge.defaultKind();
     act(()=>recs.forEach(r=>{
-      const c=newCard(kind,r.text);if(Number.isFinite(r.at))c.created=r.at;c.term={rid:r.id};      // 만든 때는 터미널에서 저장한 때
+      const c=newCard(kind,r.text);if(Number.isFinite(r.at))c.created=r.at;c.term={rid:r.id};if(/^[\w-]{4,40}$/.test(r.id))c.id=r.id;      // 만든 때는 터미널에서 저장한 때 · 카드 id 는 메모 id: 두 기기가 같은 메모를 같이 받아도 합칠 때 한 장
       autoLinkCard(c);S.cards.unshift(c);wlAdd(wlNs(r.text));termSeen.add(r.id);
     }));
     flushWork();      // 대기함을 비우기 전에 작품 파일에 먼저 씀
@@ -26,13 +26,17 @@ const terminalBridge={
     return {ok:true,cards:recs.length};
   },
 };
+/* 웹(web/boot.js): 서버 메모함의 줄 → 카드 */
+function terminalIngest(work,recs){return terminalBridge.ingest(work,recs)}
 function terminalRows(row){      // 설정 → 글쓰기
   const T=window.appShell&&appShell.terminal;if(!T)return [];
-  const on=T.registered();
+  const on=T.registered(),st=T.settings(),set=o=>{T.set(o);showSettings()};
   const reg=async()=>{const r=await T.register(!on);if(!r.ok)return toast(r.error||'바꾸지 못했어요');
     toast(on?'novel 명령을 지웠어요':r.fresh?'등록했어요 · 터미널을 새로 열고 novel 을 쳐 보세요':'등록했어요 · 터미널에서 novel 을 쳐 보세요');showSettings()};
-  return [row('터미널 모드',on?'터미널에 novel 만 치면 바로 새 메모를 써요 · 앱에서 그 작품을 열면 카드로 들어와요':'앱 창 없이 터미널에서 새 메모를 써요 · 앱에서 그 작품을 열면 카드로 들어와요',
+  return [row('터미널 모드',on?'터미널에 novel 만 치면 바로 새 메모를 써요 · 클라우드에 로그인해 두면 어느 기기든 그 작품을 열 때 카드로 들어와요':'앱 창 없이 터미널에서 새 메모를 써요 · 클라우드에 로그인해 두면 어느 기기든 그 작품을 열 때 카드로 들어와요',
     h('button',{class:'on',onclick:async()=>{const r=await T.open();if(!r.ok)toast(r.error||'터미널을 열지 못했어요')}},'터미널로 열기'),
     h('button',{title:'터미널에 novel 이라고만 쳐서 켜기',onclick:reg},on?'novel 명령 해제':'novel 명령 등록'),
-    h('button',{onclick:async()=>{const r=await T.command();if(!r.ok)return toast(r.error);await claudeCopy(r.value);toast('명령을 복사했어요 · 터미널에 붙여넣어요')}},'명령 복사'))];
+    h('button',{onclick:async()=>{const r=await T.command();if(!r.ok)return toast(r.error);await claudeCopy(r.value);toast('명령을 복사했어요 · 터미널에 붙여넣어요')}},'명령 복사')),
+    row('터미널: 저장하면 화면 비우기','저장한 글을 지우고 빈 화면에서 새 메모를 시작해요 · 터미널에서는 /설정',seg([['1','켜기'],['0','끄기']],st.clear?'1':'0',k=>set({clear:k==='1'}))),
+    row('터미널: 저장 단축키','/저장 을 치지 않고 바로 저장해요',seg([['ctrl+s','Ctrl+S'],['f2','F2'],['','끄기']],st.key,k=>set({key:k})))];
 }

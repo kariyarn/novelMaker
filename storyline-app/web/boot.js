@@ -226,7 +226,9 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
     const r=await engine.check();
     if(r.status===401)return relogin();
     if(r.ok)takeClaude();
-    if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&call('syncIdle')!==false)return runSync();      // 쓰는 중이 아니면 바로 받음
+    const memos=()=>{if(r.ok)takeMemos()};      // 다른 기기 글을 먼저 받은 뒤에
+    if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&call('syncIdle')!==false)return runSync().finally(memos);      // 쓰는 중이 아니면 바로 받음
+    memos();
     call('onSyncCheck',r);
     return r;
   }
@@ -241,6 +243,18 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
       if(!(r&&r.ok))await cloud.inbox.put(rows);      // 그사이 못 넣게 됐으면 돌려놓음
     }catch(e){log('Claude 제안 받기',e)}
     finally{claudeTaking=false}
+  }
+  // 터미널에서 쓴 메모 (서버 메모함): 지금 연 작품 것을 카드로 넣은 뒤에 서버에서 지움
+  let memoTaking=false;
+  async function takeMemos(){
+    const work=call('claudeWorkId');if(memoTaking||!work)return;memoTaking=true;
+    try{
+      if(call('claudeReady',work)!==true)return;
+      const {ids,recs}=await cloud.memos.list(work);if(!ids.length)return;
+      const r=call('terminalIngest',work,recs);
+      if(r&&r.ok)await cloud.memos.drop(ids);
+    }catch(e){log('터미널 메모 받기',e)}
+    finally{memoTaking=false}
   }
   function pushSoon(){
     if(tabAsleep)return;      // 마지막으로 고친 뒤 5초쯤 지나면 올림 (쉬지 않고 써도 1분에 한 번은)

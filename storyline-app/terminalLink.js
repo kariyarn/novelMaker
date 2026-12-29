@@ -5,8 +5,10 @@
 //   'novel' 명령 등록 (설정에서 눌렀을 때만): 윈도우는 원래 PATH 에 있는 WindowsApps 폴더에 novel.cmd · 맥은 셸 설정(~/.zshrc)에 alias 한 줄
 const fs=require('fs'),path=require('path'),os=require('os');
 const {createInbox}=require('./inbox');
+const {readSettings,writeSettings}=require('./terminal/memo');
 const FILES=['terminal/memo.js','mcp/local.js','mcp/server.js','mcp/digest.js','mcp/feedback.js'];
 
+const UPLOAD_ARG='--upload-memos';      // 앱을 창 없이 켜서 대기함만 클라우드로 올리고 끝냄 (main.js · 터미널이 저장할 때 부름)
 const MARK='노벨메이커 터미널 모드';      // 우리가 만든 파일 · 줄이라는 표시: 남의 novel 명령은 건드리지 않게
 const shq=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";
 const cmdq=s=>'"'+String(s).replace(/%/g,'%%')+'"';
@@ -17,13 +19,13 @@ function launcherText(win,exe,args){
   return ['#!/bin/sh',`ELECTRON_RUN_AS_NODE=1 exec ${[exe,...args].map(shq).join(' ')} "$@"`,''].join('\n');
 }
 
-function createTerminalLink({userData,store,callMain,logError,openPath,isReady=()=>true,platform=process.platform,exe=process.execPath,env=process.env,home=os.homedir()}){
+function createTerminalLink({userData,store,callMain,logError,openPath,isReady=()=>true,platform=process.platform,exe=process.execPath,env=process.env,home=os.homedir(),cloud=null,appArgs=[],now=Date.now}){
   const dir=path.join(userData,'terminal'),inboxDir=path.join(userData,'memo-inbox'),win=platform==='win32';
   const launcher=path.join(dir,win?'novel.cmd':'novel.command');
   const box=createInbox({dir:inboxDir,bridge:'terminalBridge',what:'터미널 메모 가져오기',store,callMain,logError,isReady});
   const put=(p,data)=>{let old=null;try{old=fs.readFileSync(p)}catch(e){}      // 같으면 그대로: 윈도우는 켜져 있는 .cmd 를 바꾸면 그 창이 엉킴
     if(old&&old.equals(data))return;fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)};
-  const launcherData=()=>Buffer.from(launcherText(win,exe,[path.join(dir,'terminal','memo.js'),'--data',store.dirs.main,'--mirror',store.dirs.mirror,'--inbox',inboxDir]));
+  const launcherData=()=>Buffer.from(launcherText(win,exe,[path.join(dir,'terminal','memo.js'),'--data',store.dirs.main,'--mirror',store.dirs.mirror,'--inbox',inboxDir,'--app',exe,...appArgs.flatMap(a=>['--app-arg',a])]));
   function install(){
     for(const f of FILES)put(path.join(dir,f),fs.readFileSync(path.join(__dirname,f)));      // asar 안에서도 읽힘
     put(path.join(dir,'package.json'),Buffer.from(JSON.stringify({name:'novelmaker-terminal',private:true,type:'commonjs'})));
@@ -58,7 +60,31 @@ function createTerminalLink({userData,store,callMain,logError,openPath,isReady=(
     if(win)fs.rmSync(shim,{force:true});else fs.writeFileSync(rc,others(readOr(rc,'')).join('\n'));
     return {ok:true};
   });
-  function start(){box.start();try{install();if(win&&registered())put(shim,launcherData())}catch(e){logError('터미널 모드 준비',e)}}
-  return {start,install,open,command,registered,register,unregister,pump:box.pump,inboxDir,launcher};
+  /* ---------- 클라우드로: 이 기기 대기함 → 서버 메모함 → (어느 기기든 그 작품을 연 앱 · 웹) 카드 ---------- */
+  let nextUp=0;
+  const note=o=>{try{put(path.join(inboxDir,'cloud.json'),Buffer.from(JSON.stringify({at:now(),...o})))}catch(e){logError('터미널 메모: 결과 남기기',e)}};      // 터미널(memo.js)이 읽고 알려 줌
+  async function upload({keep=null}={}){      // keep: 지금 연 작품 (이 앱이 곧 카드로 넣으니 2분은 기다림 · 잠겨 있거나 쓰는 중이라 못 넣으면 올림)
+    if(!box.waiting())return {ok:true,n:0};
+    try{
+      if(!cloud||!cloud.user())throw Object.assign(new Error('클라우드에 로그인하지 않았어요'),{login:true});
+      const n=await box.send((work,recs)=>cloud.memos.put(work,recs),(id,f)=>{if(id!==keep)return false;try{return now()-fs.statSync(f).mtimeMs<2*60*1000}catch(e){return true}});
+      if(n)note({ok:true});return {ok:true,n};
+    }catch(e){nextUp=now()+30*1000;note({ok:false,error:e.message||String(e)});if(!e.login)logError('터미널 메모 올리기',e);return {ok:false,error:e.message||String(e)}}
+  }
+  let taking=false;
+  async function take(){      // 서버 메모함 → 지금 연 작품의 카드. 지금 못 넣으면(쓰는 중 · 잠김) 서버에 그대로 두고 다음에
+    const cur=store.library().current;if(taking||!cur||!cloud||!cloud.user()||!isReady())return;taking=true;
+    try{const {ids,recs}=await cloud.memos.list(cur);if(!ids.length)return;
+      const r=await callMain(`typeof terminalBridge==='object'?terminalBridge.ingest(${JSON.stringify(cur)},${JSON.stringify(recs)}):null`);
+      if(r&&r.ok)await cloud.memos.drop(ids);
+    }catch(e){logError('터미널 메모 받기 (서버)',e)}
+    finally{taking=false}
+  }
+  function tick(){if(cloud&&cloud.user()&&now()>=nextUp&&box.waiting())upload({keep:store.library().current})}      // 앱이 켜져 있는 동안: 열지 않은 작품의 메모도 올림
+
+  /* ---------- 터미널 설정 (터미널의 /설정 과 같은 파일) ---------- */
+  const settings=()=>readSettings(inboxDir),setSettings=o=>writeSettings(inboxDir,o);
+  function start(){box.start();setInterval(tick,3000).unref();try{install();if(win&&registered())put(shim,launcherData())}catch(e){logError('터미널 모드 준비',e)}}
+  return {start,install,open,command,registered,register,unregister,upload,take,settings,setSettings,pump:box.pump,inboxDir,launcher};
 }
-module.exports={createTerminalLink,launcherText};
+module.exports={createTerminalLink,launcherText,UPLOAD_ARG};
