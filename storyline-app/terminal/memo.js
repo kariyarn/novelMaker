@@ -34,9 +34,9 @@ function writeSettings(inbox,patch){
 }
 
 /* 한 줄씩 받아서 움직임: feed(줄) · end()(입력이 끝남) → 끝낼 때면 true · prompt(): 지금 물어볼 말 */
-function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,now=Date.now,onSaved=()=>{},size=()=>null,account=null,onLogin=()=>{},editor=null}){      // size(): 창 크기 {rows, cols} · 모르면 null
+function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,now=Date.now,onSaved=()=>{},size=()=>null,account=null,askLogin=false,onLogin=()=>{},editor=null}){      // size(): 창 크기 {rows, cols} · 모르면 null
   const drafts=path.join(inbox,'drafts');
-  let list=[],work=null,mode='pick',lines=[],count=0,ask=null,found=null,warned=false,unsaved=false,at=0,back='',email='',pending=null;
+  let list=[],work=null,mode='pick',lines=[],count=0,ask=null,found=null,warned=false,unsaved=false,at=0,back='',email='',pending=null,first=false;      // first: 켜자마자 하는 로그인
   const saved=[];      // 이번에 켜고 저장한 메모 [작품 이름, 첫 줄] (/목록)
   const draftFile=()=>path.join(drafts,`${work.id}-${pid}.txt`);
   function keep(){      // 쓰던 글을 파일로 (비었으면 지움)
@@ -83,11 +83,21 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
     const u=account.user();if(u)return say(`이미 로그인돼 있어요: ${u.email||''} · 바꾸려면 /로그아웃 먼저`);
     back=mode;mode='email';say('클라우드 이메일을 적어 주세요 (Enter 만 누르면 그만두기)');
   }
-  function goBack(){mode=back;if(mode==='pick')showList();else say('이어서 쓰세요')}
+  function start(){      // 로그인하지 않았으면 켜자마자 로그인부터 (Enter 만 누르면 건너뜀) → 작품 고르기
+    if(!askLogin||!account||account.user()||!works().some(w=>!w.archived))return pick();
+    first=true;askFirst();return false;
+  }
+  function askFirst(){mode='email';say('');say('클라우드에 로그인해 주세요. 한 번만 하면 다음부터는 바로 시작해요');say('이메일을 적어 주세요 (Enter 만 누르면 로그인 없이 쓰기 · /끝)')}
+  function goBack(){if(first){first=false;pick();return}mode=back;if(mode==='pick')showList();else say('이어서 쓰세요')}
   function signIn(pw){
     mode='wait';say('로그인하는 중…');
     pending=Promise.resolve(account.signIn(email,pw)).catch(e=>({ok:false,error:e.message})).then(r=>{
-      pending=null;goBack();say(r.ok?'✓ 로그인했어요. 이제 저장하면 바로 클라우드에 올라가요':'! 로그인하지 못했어요: '+r.error);if(r.ok)onLogin();
+      pending=null;
+      if(first){      // 틀리면 다시 물어봄 · 되면 작품 고르기로
+        if(!r.ok){say('! 로그인하지 못했어요: '+r.error);askFirst();return}
+        say('✓ 로그인했어요. 이제 저장하면 바로 클라우드에 올라가요');goBack();onLogin();return;
+      }
+      goBack();say(r.ok?'✓ 로그인했어요. 이제 저장하면 바로 클라우드에 올라가요':'! 로그인하지 못했어요: '+r.error);if(r.ok)onLogin();
     });
   }
   function logout(){
@@ -149,7 +159,7 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
 
   function feed(raw){
     const line=String(raw).normalize('NFC'),t=line.trim(),c=cmdOf(line);
-    if(mode==='email'){if(!t){goBack();return false}email=t;mode='pw';say('비밀번호를 적어 주세요 (화면에 보이지 않아요)');return false}
+    if(mode==='email'){if(first&&c==='quit')return true;if(!t){goBack();return false}email=t;mode='pw';say('비밀번호를 적어 주세요 (화면에 보이지 않아요)');return false}
     if(mode==='pw'){if(!raw)goBack();else signIn(String(raw));return false}
     if(mode==='edit'){if(!t||c==='edit')edited();else say('메모장에서 고치는 중이에요. 저장했으면 여기서 Enter 만 눌러 주세요');return false}
     if(c==='clear'){tidy();return false}
@@ -194,7 +204,7 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
   }
   function end(){edited();if(work&&bodyOf(lines))save();return true}      // Ctrl+D · 입력 끝: 쓰던 글을 저장하고 끝
   const prompt=()=>mode==='write'?'':'> ';
-  return {start:pick,feed,end,prompt,busy:()=>!!bodyOf(lines),writing:()=>mode==='write',secret:()=>mode==='pw',pending:()=>pending,count:()=>count,move,edited,failed:()=>unsaved};
+  return {start,feed,end,prompt,busy:()=>!!bodyOf(lines),writing:()=>mode==='write',secret:()=>mode==='pw',pending:()=>pending,count:()=>count,move,edited,failed:()=>unsaved};
 }
 /* 끝낼 때 보여 줄 한 줄 · r: 마지막 올리기 결과 · waiting: 대기함에 남은 것이 있는지 */
 function summary({count,r,waiting}){
@@ -236,7 +246,7 @@ if(require.main===module){
     p.on('error',e=>back(()=>{say('! 메모장을 열지 못했어요: '+e.message);M.edited()}));
     p.on('exit',()=>{if(Date.now()-t0>1500)back(()=>M.edited())});
   }
-  M=createMemo({works:library,inbox,say,wipe,account:cloud,editor,onSaved:()=>{send()},onLogin:()=>{told=false;send()},
+  M=createMemo({works:library,inbox,say,wipe,account:cloud,askLogin:tty,editor,onSaved:()=>{send()},onLogin:()=>{told=false;send()},
     size:()=>tty&&process.stdout.rows?{rows:process.stdout.rows,cols:process.stdout.columns}:null});
   /* 비밀번호를 치는 동안은 화면에 쓰지 않음 */
   const output=new (require('stream').Writable)({write(c,e,cb){if(!M.secret())process.stdout.write(c);cb()}});
@@ -271,7 +281,7 @@ if(require.main===module){
   const job=f=>{jobs.push(f);pump()};
   const back=f=>job(()=>{if(tty)process.stdout.write('\r\x1b[K');return f()});      // 메모장에서 돌아올 때: 떠 있던 입력 표시를 지우고
   say('노벨메이커 · 터미널 메모');
-  const me=cloud.user();say(me?`클라우드: ${me.email||'로그인됨'}`:'클라우드에 로그인하지 않았어요 · /로그인 을 치면 저장할 때 바로 올라가요');
+  const me=cloud.user();if(me)say(`클라우드: ${me.email||'로그인됨'}`);else if(!tty)say('클라우드에 로그인하지 않았어요 · /로그인 을 치면 저장할 때 바로 올라가요');
   if(M.start())done();
   else{
     rl.on('line',l=>{if(tty&&M.secret())process.stdout.write('\n');job(()=>M.feed(l))});
