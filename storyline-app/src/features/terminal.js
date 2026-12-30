@@ -33,7 +33,7 @@ function terminalRows(row){      // 설정 → 글쓰기
   const on=T.registered(),st=T.settings(),set=o=>{T.set(o);showSettings()};
   const reg=async()=>{const r=await T.register(!on);if(!r.ok)return toast(r.error||'바꾸지 못했어요');
     toast(on?'novel 명령을 지웠어요':r.fresh?'등록했어요 · 터미널을 새로 열고 novel 을 쳐 보세요':'등록했어요 · 터미널에서 novel 을 쳐 보세요');showSettings()};
-  return [row('터미널 모드',on?'터미널에 novel 만 치면 바로 새 메모를 써요 · 클라우드에 로그인해 두면 어느 기기든 그 작품을 열 때 카드로 들어와요':'앱 창 없이 터미널에서 새 메모를 써요 · 클라우드에 로그인해 두면 어느 기기든 그 작품을 열 때 카드로 들어와요',
+  return [row('터미널 모드',on?'터미널에 novel 만 치면 바로 새 메모를 써요 · 터미널에서 /로그인 해 두면 저장할 때 바로 클라우드에 올라가고, 어느 기기든 그 작품을 열 때 카드로 들어와요':'앱 창 없이 터미널에서 새 메모를 써요 · 터미널에서 /로그인 해 두면 저장할 때 바로 클라우드에 올라가고, 어느 기기든 그 작품을 열 때 카드로 들어와요',
     h('button',{class:'on',onclick:async()=>{const r=await T.open();if(!r.ok)toast(r.error||'터미널을 열지 못했어요')}},'터미널로 열기'),
     h('button',{title:'터미널에 novel 이라고만 쳐서 켜기',onclick:reg},on?'novel 명령 해제':'novel 명령 등록'),
     h('button',{onclick:async()=>{const r=await T.command();if(!r.ok)return toast(r.error);await claudeCopy(r.value);toast('명령을 복사했어요 · 터미널에 붙여넣어요')}},'명령 복사')),

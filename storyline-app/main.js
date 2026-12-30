@@ -10,13 +10,12 @@ const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
 const {createClaudeLink}=require('./claudeLink');
 const {createFreewriteLink}=require('./freewriteLink');
-const {createTerminalLink,UPLOAD_ARG}=require('./terminalLink');
+const {createTerminalLink}=require('./terminalLink');
 const {setLogDir,logDir,logError}=require('./storage/log');
 const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
 const NOTE_KEY='CommandOrControl+Alt+N';      // 포스트잇 꺼내기 · 숨기기 (앱이 뒤에 있어도)
 const NOTE_ARG='--note';      // 작업 표시줄 우클릭 → 포스트잇 모드로 바로 열기
-const UPLOAD=process.argv.includes(UPLOAD_ARG);      // 창 없이 터미널 메모만 클라우드로 올리고 끝남 (terminalLink.js)
 let store,cloud,cloudSync,updater,claude,terminal,win=null,noteWin=null,tray=null,quitting=false;
 const userFile=n=>path.join(app.getPath('userData'),n);
 const readJson=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){return d}};
@@ -193,38 +192,14 @@ function openMain(){
   if(!win)createWindow();win.show();win.focus();
 }
 
-/* 메모만 올리기: 로그인 정보는 앱만 풀 수 있어서(OS 열쇠고리) 터미널이 앱을 창 없이 켬 · 앱이 이미 켜져 있으면 그 앱이 올리니 바로 끝남 */
-let uploadMore=false,uploadThen=null;
-async function uploadOnly(){
-  setLogDir(userFile('logs'));
-  try{
-    cloud=createCloud(cloudOpts());
-    const T=createTerminalLink({userData:app.getPath('userData'),store:{dirs:{}},callMain,logError,openPath:null,cloud});
-    do{uploadMore=false;await T.upload()}while(uploadMore&&!uploadThen)      // 올리는 사이에 또 저장했으면 한 번 더
-  }catch(e){logError('터미널 메모 올리기',e)}
-  if(uploadThen)app.relaunch({args:uploadThen});      // 그사이 사용자가 앱을 켰음: 이번에는 창으로
-  app.exit(0);
-}
-if(UPLOAD){
-  const c=userFile('app-update/current.json'),o=global.appUpdate&&global.appUpdate.dir&&readJson(c,null);      // launcher.js 가 '켜 봤지만 화면이 안 뜸'으로 세지 않게 되돌림 (세 번이면 설치본으로 돌아감)
-  if(o&&o.tries){o.tries--;writeJson(c,o)}
-  if(isMac)app.dock.hide();
-}
 const cloudOpts=()=>({...(process.env.STORYLINE_CLOUD_URL?{url:process.env.STORYLINE_CLOUD_URL}:{}),fetch:(u,o)=>net.fetch(u,o),session:cloudSession,device:cloudDevice,sha:sha1,SyncError});      // STORYLINE_CLOUD_URL: 테스트용 가짜 서버
 
-const gotLock=app.requestSingleInstanceLock();
-if(!gotLock)UPLOAD?app.exit(0):app.quit();      // 두 번 실행하면 이미 켜진 창을 보여 줌
+if(!app.requestSingleInstanceLock())app.quit();      // 두 번 실행하면 이미 켜진 창을 보여 줌
 const noteMode=()=>loadNote().mode==='note';
-app.on('second-instance',(e,argv)=>{
-  const up=argv.includes(UPLOAD_ARG);
-  if(UPLOAD){if(up)uploadMore=true;else uploadThen=[...process.argv.slice(1).filter(a=>a!==UPLOAD_ARG),...(argv.includes(NOTE_ARG)?[NOTE_ARG]:[])];return}
-  if(up)return;      // 켜져 있는 앱은 대기함을 스스로 보고 있음: 창을 앞으로 꺼내지 않음
-  argv.includes(NOTE_ARG)||(noteMode()&&!(win&&win.isVisible()))?showNote():openMain();
-});
+app.on('second-instance',(e,argv)=>argv.includes(NOTE_ARG)||(noteMode()&&!(win&&win.isVisible()))?showNote():openMain());
 app.setName('캐릭터 스토리라인');
 if(!isMac)app.setAppUserModelId('local.character.storyline');
 app.whenReady().then(()=>{
-  if(UPLOAD)return gotLock?uploadOnly():undefined;
   setLogDir(userFile('logs'));
   store=create(app.getPath('userData'));
   for(const f of ['sync-config.json','sync-state.json'])try{fs.rmSync(userFile(f),{force:true})}catch(e){}      // 없앤 GitHub 동기화가 남긴 설정 · 토큰 (2026-12)
@@ -310,7 +285,7 @@ app.whenReady().then(()=>{
     return r.canceled||!r.filePaths[0]?{ok:false}:freewrite.setDir(r.filePaths[0]);
   });
   /* 터미널 모드: 터미널에서 쓴 메모 → 카드 (terminalLink.js · terminal/memo.js) */
-  terminal=createTerminalLink({cloud,appArgs:process.defaultApp?[path.resolve(process.argv[1])]:[],userData:app.getPath('userData'),store,callMain,logError,openPath:p=>shell.openPath(p),isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
+  terminal=createTerminalLink({cloud,userData:app.getPath('userData'),store,callMain,logError,openPath:p=>shell.openPath(p),isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
   terminal.start();
   ipcMain.handle('terminal:open',()=>terminal.open());
   ipcMain.handle('terminal:command',()=>terminal.command());
