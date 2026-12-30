@@ -1511,3 +1511,21 @@ test('폰: 퇴고할 일 · 집필 기록 — 메뉴에서 열고 폰에서 쓴 
     assert.deepEqual(P.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('터미널 메모: 웹을 열어 둔 채로 두면 새로고침 · 클릭 없이 십몇 초 안에 카드로 · 서버 메모함은 비움', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const {page,problems}=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(page);await appReady(page);await skipTour(page);
+    await page.evaluate(()=>{document.activeElement?.blur();lastInputAt=0});
+    const work=await page.evaluate(()=>LIB.current);
+    sb.db('u1').inbox.push({id:901,work:'memo_'+work,reason:'',items:[{type:'memo',id:'memo-web-1',at:Date.now(),text:'터미널에서 온 메모'}]});
+    await page.waitForFunction(()=>S.cards.some(c=>c.id==='memo-web-1'),null,{timeout:20000});      // 1분마다 하는 확인을 기다리지 않음
+    for(let i=0;i<50&&sb.db('u1').inbox.length;i++)await page.waitForTimeout(100);
+    assert.deepEqual(sb.db('u1').inbox,[]);
+    assert.deepEqual(problems,[]);
+  }finally{await browser.close();srv.close()}
+});

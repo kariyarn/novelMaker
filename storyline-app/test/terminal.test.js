@@ -236,3 +236,15 @@ test('끝낼 때의 한 줄 · 윈도우는 화면이 지워진 뒤에 보여 �
   assert.match(summary({count:0,r:{ok:true,n:0},waiting:false}),/메모 없이/);
   const c=launcherText(true,'a.exe',['x'],{result:'C:\\r.txt',hold:true});assert.match(c,/"x" "--result" "C:\\r\.txt" %\*/);assert.ok(c.indexOf('type "C:\\r.txt"')>c.lastIndexOf('chcp %NM_CP%'));assert.match(c,/& pause & exit/);
 });
+
+test('켜자마자 로그인: 틀리면 다시 · 되면 작품 고르기 · Enter 는 건너뛰기 · 이미 로그인했으면 바로', async t=>{
+  let me=null,n=0;const account={user:()=>me,signIn:async(e,p)=>{if(p!=='pw')return {ok:false,error:'틀림'};me={email:e};return {ok:true}},signOut:async()=>{me=null}};
+  const mk=()=>{const out=[],M=createMemo({works:()=>[{id:'w1',name:'여름',updated:1}],inbox:tmp(t),say:s=>out.push(s),account,askLogin:true,onLogin:()=>{n++}});return {M,out,end:M.start()}};
+  const listed=o=>o.some(l=>/1\. 여름/.test(l));
+  const a=mk();assert.equal(a.end,false);assert.ok(a.out.some(l=>/이메일/.test(l)));assert.ok(!listed(a.out));
+  a.M.feed('me@x.com');assert.equal(a.M.secret(),true);a.M.feed('아님');await a.M.pending();assert.ok(a.out.some(l=>/틀림/.test(l)));assert.ok(!listed(a.out));
+  a.M.feed('me@x.com');a.M.feed('pw');await a.M.pending();assert.ok(listed(a.out));assert.equal(n,1);
+  assert.ok(listed(mk().out));
+  me=null;const b=mk();assert.equal(b.M.feed(''),false);assert.ok(listed(b.out));assert.equal(me,null);
+  assert.equal(mk().M.feed('/끝'),true);
+});

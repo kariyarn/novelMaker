@@ -245,15 +245,15 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
     finally{claudeTaking=false}
   }
   // 터미널에서 쓴 메모 (서버 메모함): 지금 연 작품 것을 카드로 넣은 뒤에 서버에서 지움
-  let memoTaking=false;
+  let memoTaking=false,memoRest=0;      // memoRest: 서버에 못 닿았으면 이때까지 쉼
   async function takeMemos(){
-    const work=call('claudeWorkId');if(memoTaking||!work)return;memoTaking=true;
+    const work=call('claudeWorkId');if(tabAsleep||memoTaking||!work||Date.now()<memoRest)return;memoTaking=true;
     try{
       if(call('claudeReady',work)!==true)return;
       const {ids,recs}=await cloud.memos.list(work);if(!ids.length)return;
       const r=call('terminalIngest',work,recs);
       if(r&&r.ok)await cloud.memos.drop(ids);
-    }catch(e){log('터미널 메모 받기',e)}
+    }catch(e){memoRest=Date.now()+60*1000;log('터미널 메모 받기',e)}
     finally{memoTaking=false}
   }
   function pushSoon(){
@@ -301,6 +301,8 @@ function tabHello(){      // 앞 탭들이 저장을 마칠 때까지 잠깐 기
   if(lateFirst)lateFirst.then(r=>{if(r.status===401)relogin();call('onSyncResult',r);pushSoon()});      // 뒤에서 마저 받은 것: 이 작품이 바뀌었으면 화면을 다시 그림
 
   setInterval(()=>{if(document.visibilityState==='visible')runCheck()},60*1000);
+  setInterval(()=>{if(document.visibilityState==='visible')takeMemos()},10*1000);      // 터미널 메모함만 자주 봄 (작품 전체 확인보다 가벼움)
+  window.addEventListener('focus',()=>{if(Date.now()-lastCheck>10*1000)runCheck()});      // 터미널 창 옆에 띄워 둔 탭은 visibilitychange 가 오지 않아서
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='hidden')runPush();      // 다른 앱 · 탭으로 넘어갈 때 (폰에서는 이게 마지막 기회일 수 있음)
     else if(Date.now()-lastCheck>10*1000)runCheck();      // 다시 볼 때: 그사이 다른 기기에서 고친 게 있으면 받음
