@@ -4,15 +4,23 @@
 //   작품 파일은 건드리지 않음: 메모는 <inbox>/<작품 id>.jsonl 에 {id, at, text} 한 줄로 남기고 앱이 카드로 만듦 (inbox.js)
 //   쓰던 글은 한 줄마다 <inbox>/drafts/<작품 id>-<프로세스 번호>.txt 에: 창이 갑자기 닫혀도 다음에 이어 쓰게
 //   사용: node terminal/memo.js --inbox <대기함> --data <저장 폴더> [--mirror <로컬 사본>] [--pipe]
-//     --app <앱 실행 파일> [--app-arg <인자>]: 저장할 때마다 앱을 창 없이 켜서 메모를 클라우드로 올림 (로그인 정보는 앱만 풀 수 있어서)
+//     --result <파일>: 끝낸 결과를 화면 대신 이 파일에 (윈도우는 끝날 때 chcp 가 화면을 지워서, 켜는 파일이 그 뒤에 보여 줌)
+//   클라우드 로그인 · 올리기는 terminal/cloud.js
 //     --pipe: 키보드 대신 표준 입력에서 읽음 (시험용)
 const fs=require('fs'),path=require('path');
 
-const CMD={save:['/저장','/s','/ㄴ'],cancel:['/취소','/c','/ㅊ'],work:['/작품','/w','/ㅈ'],quit:['/끝','/q','/ㅂ'],clear:['/정리','/clear','/칟ㅁㄱ'],view:['/보기','/v','/ㅍ'],undo:['/줄지움','/u','/ㅕ'],list:['/목록','/l','/ㅣ'],set:['/설정','/set','/ㄴㄷㅅ'],help:['/도움','/h','/ㅗ']};      // 한글 자판인 채로 눌러도 되게
+const CMD={save:['/저장','/s','/ㄴ'],cancel:['/취소','/c','/ㅊ'],work:['/작품','/w','/ㅈ'],quit:['/끝','/q','/ㅂ'],clear:['/정리','/clear','/칟ㅁㄱ'],view:['/보기','/v','/ㅍ'],undo:['/줄지움','/u','/ㅕ'],list:['/목록','/l','/ㅣ'],set:['/설정','/set','/ㄴㄷㅅ'],edit:['/메모장','/e','/ㄷ'],login:['/로그인','/login','/ㅣㅐ햐ㅜ'],logout:['/로그아웃','/logout','/ㅣㅐ해ㅕㅅ'],help:['/도움','/h','/ㅗ']};      // 한글 자판인 채로 눌러도 되게
 const cmdOf=l=>{const t=l.trim().toLowerCase();return Object.keys(CMD).find(k=>CMD[k].includes(t))||''};      // 줄 전체가 명령과 같을 때만
 const bodyOf=L=>L.join('\n').replace(/^(?:[ \t]*\n)+/,'').trimEnd();      // 앞뒤 빈 줄만 뺌 (첫 줄 들여쓰기는 그대로)
+const plain=t=>t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');      // 메모장이 남긴 표시(BOM) · 줄바꿈
+/* 글자가 차지하는 칸 (한글은 두 칸) · 칸에 맞춰 자르기 */
+const cells=c=>/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}]/u.test(c)?2:1;
+function fit(t,w){
+  let n=0,cut='';for(const c of t){n+=cells(c);if(n<=w-2)cut+=c}
+  return n<=w?t:cut+'…';
+}
 const alive=pid=>{try{process.kill(pid,0);return true}catch(e){return e.code==='EPERM'}};
-const HELP=['  /저장 (/s)  메모 한 장으로 저장하고 새 메모','  /취소 (/c)  쓰던 글 버리기','  /보기 (/v)  지금 쓰던 글을 처음부터 보기 · 글자 수','  /줄지움 (/u)  마지막 줄 지우기','  /목록 (/l)  이번에 저장한 메모 보기','  /정리 (/clear)  화면만 깨끗하게 (쓰던 글은 그대로)','  /설정 (/set)  저장하면 화면 비우기 · 저장 단축키','  /작품 (/w)  다른 작품 고르기','  /끝   (/q)  끝내기','  Enter 는 줄바꿈이에요. 명령은 그 줄에 명령만 적었을 때만 알아들어요.'];
+const HELP=['  /저장 (/s)  메모 한 장으로 저장하고 새 메모','  /취소 (/c)  쓰던 글 버리기','  /보기 (/v)  지금 쓰던 글을 처음부터 보기 · 글자 수','  /줄지움 (/u)  마지막 줄 지우기','  /목록 (/l)  이번에 저장한 메모 보기','  /정리 (/clear)  화면만 깨끗하게 (쓰던 글은 그대로)','  /설정 (/set)  저장하면 화면 비우기 · 저장 단축키','  /메모장 (/e)  쓰던 글을 메모장에서 고치기','  /로그인 · /로그아웃  클라우드 (로그인해 두면 저장할 때 바로 올라가요)','  /작품 (/w)  다른 작품 고르기','  /끝   (/q)  끝내기','  Enter 는 줄바꿈이에요. 명령은 그 줄에 명령만 적었을 때만 알아들어요.'];
 
 /* 설정: <대기함>/settings.json — 터미널의 /설정 과 앱의 설정 화면이 같이 씀 */
 const KEYS=['ctrl+s','f2',''],KEY_NAME={'ctrl+s':'Ctrl+S','f2':'F2','':'끔'};
@@ -26,9 +34,9 @@ function writeSettings(inbox,patch){
 }
 
 /* 한 줄씩 받아서 움직임: feed(줄) · end()(입력이 끝남) → 끝낼 때면 true · prompt(): 지금 물어볼 말 */
-function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,now=Date.now,onSaved=()=>{}}){
+function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,now=Date.now,onSaved=()=>{},size=()=>null,account=null,onLogin=()=>{},editor=null}){      // size(): 창 크기 {rows, cols} · 모르면 null
   const drafts=path.join(inbox,'drafts');
-  let list=[],work=null,mode='pick',lines=[],count=0,ask=null,found=null,warned=false,unsaved=false;
+  let list=[],work=null,mode='pick',lines=[],count=0,ask=null,found=null,warned=false,unsaved=false,at=0,back='',email='',pending=null;
   const saved=[];      // 이번에 켜고 저장한 메모 [작품 이름, 첫 줄] (/목록)
   const draftFile=()=>path.join(drafts,`${work.id}-${pid}.txt`);
   function keep(){      // 쓰던 글을 파일로 (비었으면 지움)
@@ -51,22 +59,68 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
   }
   function pick(){
     list=works().filter(w=>!w.archived).sort((a,b)=>(!!b.current-!!a.current)||(b.updated||0)-(a.updated||0));
-    work=null;lines=[];mode='pick';
+    work=null;lines=[];mode='pick';at=0;
     if(!list.length){say('작품이 없어요. 앱에서 작품을 먼저 만들어 주세요.');return true}
-    say('');say('작품을 골라 주세요 (Enter 만 누르면 1번)');list.forEach((w,i)=>say(`  ${i+1}. ${w.name}${w.current?' (최근)':''}`));return false;
+    showList();return false;
+  }
+  function showList(){      // 창 크기를 알면 한 화면에 들어가는 만큼만 (↑↓ · PgUp PgDn 으로 넘김)
+    const v=size(),name=w=>w.name+(w.current?' (최근)':'');say('');
+    if(!v){say('작품을 골라 주세요 (Enter 만 누르면 1번)');list.forEach((w,i)=>say(`  ${i+1}. ${name(w)}`));return}
+    const n=Math.max(1,v.rows-5),from=Math.floor(at/n)*n,cut=t=>say(fit(t,v.cols-1));      // 빈 줄 · 제목 · 쪽 · 입력 줄을 뺀 만큼
+    cut('작품 고르기: ↑↓ Enter · 번호');
+    list.slice(from,from+n).forEach((w,i)=>cut(`${from+i===at?'>':' '} ${from+i+1}. ${name(w)}`));
+    if(list.length>n)cut(`  ${from/n+1}/${Math.ceil(list.length/n)}쪽 · PgUp PgDn`);
+  }
+  function move(key){      // 작품 고르는 중의 화살표 → 움직였으면 true
+    const v=size();if(mode!=='pick'||!v||!list.length)return false;
+    const n=Math.max(1,v.rows-5),to={up:at-1,down:at+1,pageup:at-n,pagedown:at+n,home:0,end:list.length-1}[key];
+    if(to===undefined)return false;
+    at=Math.max(0,Math.min(list.length-1,to));wipe();showList();return true;
+  }
+  /* 클라우드 로그인: 이메일 → 비밀번호 → 하던 곳으로 */
+  function login(){
+    if(!account)return say('여기서는 로그인할 수 없어요');
+    const u=account.user();if(u)return say(`이미 로그인돼 있어요: ${u.email||''} · 바꾸려면 /로그아웃 먼저`);
+    back=mode;mode='email';say('클라우드 이메일을 적어 주세요 (Enter 만 누르면 그만두기)');
+  }
+  function goBack(){mode=back;if(mode==='pick')showList();else say('이어서 쓰세요')}
+  function signIn(pw){
+    mode='wait';say('로그인하는 중…');
+    pending=Promise.resolve(account.signIn(email,pw)).catch(e=>({ok:false,error:e.message})).then(r=>{
+      pending=null;goBack();say(r.ok?'✓ 로그인했어요. 이제 저장하면 바로 클라우드에 올라가요':'! 로그인하지 못했어요: '+r.error);if(r.ok)onLogin();
+    });
+  }
+  function logout(){
+    if(!account||!account.user())return say('로그인돼 있지 않아요');
+    pending=Promise.resolve(account.signOut()).catch(()=>{}).then(()=>{pending=null;say('로그아웃했어요. 메모는 이 컴퓨터에만 저장돼요')});
+  }
+  /* 메모장: 임시로 남기는 그 파일을 그대로 엶 (메모장을 연 채 창이 닫혀도 다음에 이어 쓰게) */
+  function edit(){
+    if(!editor)return say('여기서는 메모장을 열 수 없어요');
+    try{fs.mkdirSync(drafts,{recursive:true});fs.writeFileSync(draftFile(),'\uFEFF'+lines.join('\r\n'))}      // BOM: 메모장이 한글을 UTF-8 로 읽고 저장하게
+    catch(e){return say('! 메모장으로 열지 못했어요. 쓰던 글은 그대로 있어요: '+e.message)}
+    mode='edit';say('메모장에서 고치고, 저장한 뒤 닫으면 여기로 돌아와요 (안 돌아오면 Enter)');editor(draftFile());
+  }
+  function edited(){      // 메모장이 닫힘 · Enter: 고친 글을 가져옴
+    if(mode!=='edit')return;
+    mode='write';let t;
+    try{t=bodyOf([plain(fs.readFileSync(draftFile(),'utf8')).normalize('NFC')])}catch(e){return say('! 고친 글을 읽지 못했어요. 열기 전 글로 이어서 쓰세요: '+e.message)}
+    lines=t?t.split('\n'):[];keep();
+    if(!t)return say('글이 비어 있어요. 새로 쓰세요');
+    quote(t);say('메모장에서 고친 글이에요. 이어서 쓰거나 /저장 하세요');
   }
   function recover(){      // 갑자기 닫힌 창이 남긴 글이 있으면 하나씩 물어봄
     found=null;let names=[];try{names=fs.readdirSync(drafts)}catch(e){}
     for(const n of names){
       const m=/^(.+)-(\d+)\.txt$/.exec(n);if(!m||m[1]!==work.id||(+m[2]!==pid&&isAlive(+m[2])))continue;
-      let t='';try{t=fs.readFileSync(path.join(drafts,n),'utf8')}catch(e){continue}
+      let t='';try{t=plain(fs.readFileSync(path.join(drafts,n),'utf8'))}catch(e){continue}
       if(!bodyOf([t])){fs.rmSync(path.join(drafts,n),{force:true});continue}
       found={file:path.join(drafts,n),text:t};mode='recover';
       say('');say('지난번에 쓰던 글이 남아 있어요');say(t.split('\n').map(l=>'  │ '+l).join('\n'));say('  1. 이어 쓰기   2. 메모로 저장   3. 버리기');return;
     }
     begin();
   }
-  function begin(){const k=readSettings(inbox).key;mode='write';say('');say(`[${work.name}] 새 메모 · /저장${k?` (${KEY_NAME[k]})`:''}  /취소  /작품  /끝  /도움`)}
+  function begin(){const k=readSettings(inbox).key;mode='write';say('');say(`[${work.name}] 새 메모 · /저장${k?` (${KEY_NAME[k]})`:''}  /메모장  /취소  /작품  /끝  /도움`)}
   function saveClear(){      // /저장: 켜 두었으면 화면을 비우고 새 메모부터
     if(!bodyOf(lines)||!readSettings(inbox).clear)return save();
     if(!save(true))return;
@@ -95,10 +149,14 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
 
   function feed(raw){
     const line=String(raw).normalize('NFC'),t=line.trim(),c=cmdOf(line);
+    if(mode==='email'){if(!t){goBack();return false}email=t;mode='pw';say('비밀번호를 적어 주세요 (화면에 보이지 않아요)');return false}
+    if(mode==='pw'){if(!raw)goBack();else signIn(String(raw));return false}
+    if(mode==='edit'){if(!t||c==='edit')edited();else say('메모장에서 고치는 중이에요. 저장했으면 여기서 Enter 만 눌러 주세요');return false}
     if(c==='clear'){tidy();return false}
+    if(mode==='pick'||mode==='write'){if(c==='login'){login();return false}if(c==='logout'){logout();return false}}
     if(mode==='pick'){
       if(c==='quit')return true;
-      const w=!t?list[0]:/^\d+$/.test(t)?list[+t-1]:list.find(x=>x.name.normalize('NFC')===t);
+      const w=!t?list[at]:/^\d+$/.test(t)?list[+t-1]:list.find(x=>x.name.normalize('NFC')===t);
       if(!w){say('목록의 번호를 적어 주세요 (끝내려면 /끝)');return false}
       work=w;recover();return false;
     }
@@ -125,6 +183,7 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
     }
     if(c==='set'){showSet();return false}
     if(c==='help'){HELP.forEach(l=>say(l));return false}
+    if(c==='edit'){edit();return false}
     if(c==='view'){view();return false}
     if(c==='undo'){undo();return false}
     if(c==='list'){listSaved();return false}
@@ -133,36 +192,17 @@ function createMemo({works,inbox,say,wipe=()=>{},pid=process.pid,isAlive=alive,n
     if(c==='work'||c==='quit'){if(bodyOf(lines)){question('leave',c);return false}lines=[];keep();return leave(c)}
     lines.push(line);keep();return false;
   }
-  function end(){if((mode==='write'||mode==='ask')&&bodyOf(lines))save();return true}      // Ctrl+D · 입력 끝: 쓰던 글을 저장하고 끝
+  function end(){edited();if(work&&bodyOf(lines))save();return true}      // Ctrl+D · 입력 끝: 쓰던 글을 저장하고 끝
   const prompt=()=>mode==='write'?'':'> ';
-  return {start:pick,feed,end,prompt,busy:()=>!!bodyOf(lines),writing:()=>mode==='write',failed:()=>unsaved};
+  return {start:pick,feed,end,prompt,busy:()=>!!bodyOf(lines),writing:()=>mode==='write',secret:()=>mode==='pw',pending:()=>pending,count:()=>count,move,edited,failed:()=>unsaved};
 }
-/* 저장한 메모를 클라우드로: 앱을 창 없이 켬 (앱이 이미 켜져 있으면 그 앱이 대기함을 보고 가져감) */
-function createSender({inbox,app,args=[],say,spawn=require('child_process').spawn,now=Date.now,wait=ms=>new Promise(r=>setTimeout(r,ms)),limit=12000}){
-  const works=new Set();let last=0,bad='';
-  const left=()=>[...works].some(w=>fs.existsSync(path.join(inbox,w+'.jsonl'))||fs.existsSync(path.join(inbox,w+'.jsonl.taking')));
-  const result=()=>{try{const r=JSON.parse(fs.readFileSync(path.join(inbox,'cloud.json'),'utf8'));return r.at>=last?r:null}catch(e){return null}};
-  function kick(){
-    const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;last=now();bad='';
-    try{const p=spawn(app,[...args,'--upload-memos'],{detached:true,stdio:'ignore',windowsHide:true,env});p.on('error',e=>{bad=e.message});p.unref()}      // detached: 터미널 창을 닫아도 끝까지 올림
-    catch(e){bad=e.message}
-  }
-  async function finish(){      // 끝낼 때: 올라갔는지 보고 알려 줌
-    if(!works.size)return;
-    const until=now()+limit;let again=false;
-    if(left())say('클라우드로 보내는 중…');
-    while(left()&&now()<until){
-      const r=result();if(bad||r&&!r.ok)break;
-      if(!again&&until-now()<limit/2){again=true;kick()}      // 앞의 올리기가 막 끝나던 참이라 놓쳤을 수 있음
-      await wait(200);
-    }
-    if(!left())return say('✓ 메모를 모두 넘겼어요');
-    const r=result(),why=bad||r&&!r.ok&&r.error||'';
-    say(`! 아직 클라우드에 올리지 못했어요${why?': '+why:''}`);say('  메모는 이 컴퓨터에 그대로 있어요. 앱을 켜거나 다음에 메모를 저장할 때 다시 올려요.');
-  }
-  return {saved(w){works.add(w);kick()},finish};
+/* 끝낼 때 보여 줄 한 줄 · r: 마지막 올리기 결과 · waiting: 대기함에 남은 것이 있는지 */
+function summary({count,r,waiting}){
+  const head=count?`이번에 메모 ${count}장을 저장했어요`:'';
+  if(!waiting)return count||r&&r.n?`✓ ${head||'남아 있던 메모를 보냈어요'} · ${r&&r.login?'켜져 있는 앱이 가져갔어요':'모두 클라우드로 보냈어요'}`:'새로 저장한 메모 없이 끝냈어요';
+  return `! ${head?head+' · ':''}아직 이 컴퓨터에만 있는 메모가 있어요${r&&r.error?': '+r.error:''}\n  메모는 그대로 있어요. ${r&&r.login?'다음에 켜서 /로그인 하면 올라가요':'다음에 켤 때 다시 올려요'}`;
 }
-module.exports={createMemo,createSender,readSettings,writeSettings};
+module.exports={createMemo,summary,fit,readSettings,writeSettings};
 
 if(require.main===module){
   const arg=n=>{const i=process.argv.indexOf('--'+n);return i>0?process.argv[i+1]:null};
@@ -175,23 +215,75 @@ if(require.main===module){
     catch(e){process.stderr.write('터미널 창에서 켜 주세요 ('+e.message+')\n');process.exit(2)}
   }
   const wipe=()=>{if(input.isTTY)process.stdout.write('\x1b[2J\x1b[H')};      // 보이는 화면만: 위로 올려 보는 지난 기록(3J)은 안 지움
-  const app=arg('app'),args=process.argv.flatMap((a,i,L)=>L[i-1]==='--app-arg'?[a]:[]);
-  const sender=app?createSender({inbox,app,args,say}):null;
-  const M=createMemo({works:library,inbox,say,wipe,onSaved:w=>{if(sender)sender.saved(w)}});
-  const rl=require('readline').createInterface({input,output:process.stdout,terminal:!!input.isTTY,historySize:0});
-  let over=false;const done=()=>{if(over)return;over=true;rl.close();process.exitCode=M.failed()?1:0;if(input!==process.stdin)input.destroy();if(sender)sender.finish()};
-  const next=()=>{rl.setPrompt(input.isTTY?M.prompt():'');rl.prompt()};
+  const {openCloud,createUploader}=require('./cloud'),readline=require('readline'),tty=!!input.isTTY;
+  const result=arg('result');if(result)try{fs.rmSync(result,{force:true})}catch(e){}
+  let over=false,closed=false,rl=null,M=null;
+  /* 뒤늦게 오는 소식(올렸어요 등): 치던 줄이 있으면 그 줄이 끝난 뒤에 */
+  const notes=[],note=s=>{notes.push(s);if(rl&&!working)next()};
+  const cloud=openCloud({inbox,warn:s=>note('! '+s)}),up=createUploader({inbox,cloud});
+  let told=false;
+  const send=async()=>{
+    const r=await up.run();if(over)return;
+    if(r.ok){if(r.n)note(`✓ 메모 ${r.n}장을 클라우드에 올렸어요`)}
+    else if(!r.login)note('! 클라우드에 올리지 못했어요 (이 컴퓨터에는 저장됨 · 다음에 다시 올려요): '+r.error);
+    else if(!told){told=true;note('  아직 이 컴퓨터에만 있어요. /로그인 하면 클라우드에 바로 올라가요')}
+  };
+  /* 메모장: 닫히면 돌아옴. 켜자마자 끝나 버리는 메모장(이미 열린 창에 탭으로 여는 것)이면 Enter 를 기다림 */
+  function editor(file){
+    const env={...process.env},t0=Date.now();delete env.ELECTRON_RUN_AS_NODE;
+    const [cmd,a]=process.platform==='win32'?[path.join(process.env.SystemRoot||'C:\\Windows','notepad.exe'),[file]]:process.platform==='darwin'?['open',['-W','-n','-a','TextEdit',file]]:['xdg-open',[file]];
+    const p=require('child_process').spawn(cmd,a,{stdio:'ignore',env});p.unref();
+    p.on('error',e=>back(()=>{say('! 메모장을 열지 못했어요: '+e.message);M.edited()}));
+    p.on('exit',()=>{if(Date.now()-t0>1500)back(()=>M.edited())});
+  }
+  M=createMemo({works:library,inbox,say,wipe,account:cloud,editor,onSaved:()=>{send()},onLogin:()=>{told=false;send()},
+    size:()=>tty&&process.stdout.rows?{rows:process.stdout.rows,cols:process.stdout.columns}:null});
+  /* 비밀번호를 치는 동안은 화면에 쓰지 않음 */
+  const output=new (require('stream').Writable)({write(c,e,cb){if(!M.secret())process.stdout.write(c);cb()}});
+  Object.defineProperty(output,'columns',{get:()=>process.stdout.columns});Object.defineProperty(output,'rows',{get:()=>process.stdout.rows});
+  rl=readline.createInterface({input,output,terminal:tty,historySize:0});
+  async function done(){
+    if(over)return;over=true;if(!closed)rl.close();if(input!==process.stdin)input.destroy();
+    process.exitCode=M.failed()?1:0;
+    if(up.waiting()||up.busy())if(cloud.user())say('클라우드로 보내는 중…');
+    const r=await up.run(),s=summary({count:M.count(),r,waiting:up.waiting()});
+    if(result)try{fs.writeFileSync(result,'\uFEFF'+s.replace(/\n/g,'\r\n')+'\r\n','utf16le');return}catch(e){}
+    say(s);
+  }
+  function next(){
+    if(over||closed)return;
+    if(notes.length&&!rl.line&&!M.secret()){if(tty)process.stdout.write('\r\x1b[K');notes.splice(0).forEach(say)}
+    if(rl.line)return;
+    if(M.secret()){if(tty)process.stdout.write('\r> ')}
+    rl.setPrompt(tty?M.prompt():'');rl.prompt();
+  }
+  /* 들어온 것을 차례로 하나씩: 로그인처럼 기다리는 일이 있으면 끝난 뒤에 다음 것 */
+  const jobs=[];let working=false;
+  async function pump(){
+    if(working)return;working=true;
+    while(jobs.length&&!over){
+      let end=false;try{end=jobs.shift()()===true}catch(e){say('! '+e.message)}
+      if(M.pending())await M.pending();
+      if(end)done();else next();
+    }
+    working=false;if(notes.length)next();
+  }
+  const job=f=>{jobs.push(f);pump()};
+  const back=f=>job(()=>{if(tty)process.stdout.write('\r\x1b[K');return f()});      // 메모장에서 돌아올 때: 떠 있던 입력 표시를 지우고
   say('노벨메이커 · 터미널 메모');
+  const me=cloud.user();say(me?`클라우드: ${me.email||'로그인됨'}`:'클라우드에 로그인하지 않았어요 · /로그인 을 치면 저장할 때 바로 올라가요');
   if(M.start())done();
   else{
-    rl.on('line',l=>{if(over)return;if(M.feed(l))done();else next()});
-    if(input.isTTY)input.on('keypress',(s,k)=>{      // 저장 단축키: 치던 줄까지 넣고 /저장 과 똑같이
-      const key=readSettings(inbox).key;if(over||!k||!key||!M.writing()||(key==='f2'?k.name!=='f2':!(k.ctrl&&k.name==='s')))return;
+    rl.on('line',l=>{if(tty&&M.secret())process.stdout.write('\n');job(()=>M.feed(l))});
+    if(tty)input.on('keypress',(s,k)=>{
+      if(over||!k)return;
+      if(!rl.line&&!working&&M.move(k.name))return next();      // 작품 고르기: 화살표
+      const key=readSettings(inbox).key;if(!key||!M.writing()||(key==='f2'?k.name!=='f2':!(k.ctrl&&k.name==='s')))return;      // 저장 단축키: 치던 줄까지 넣고 /저장 과 똑같이
       if(rl.line)rl.write(null,{name:'return'});else process.stdout.write('\n');
-      if(M.writing()){M.feed('/저장');next()}
+      job(()=>{if(M.writing())return M.feed('/저장')});
     });
     rl.on('SIGINT',()=>{say('');if(M.busy())say('쓰던 글은 남겨 뒀어요. 다음에 이어 쓸 수 있어요.');done()});      // Ctrl+C
-    rl.on('close',()=>{if(!over){say('');M.end();done()}});
-    next();
+    rl.on('close',()=>{closed=true;if(!over){if(tty)say('');job(()=>M.end())}});
+    next();if(me)send();      // 지난번에 못 올린 것부터
   }
 }

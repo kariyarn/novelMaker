@@ -2,7 +2,8 @@
 const test=require('node:test'),assert=require('node:assert');
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm');
 const {spawnSync}=require('child_process');
-const {createMemo,createSender,readSettings,writeSettings}=require('../terminal/memo');
+const {createMemo,summary,fit,readSettings,writeSettings}=require('../terminal/memo');
+const {createSession,createUploader}=require('../terminal/cloud');
 const {createTerminalLink,launcherText}=require('../terminalLink');
 
 const WORKS=[{id:'w1',name:'여름 원고',updated:5},{id:'w2',name:'반지하',updated:1,current:true},{id:'w3',name:'보관함',updated:9,archived:true}];
@@ -179,11 +180,59 @@ test('설정: 저장하면 화면 비우기 · 단축키 바꾸기 · 쓰던 글
   type('','/저장');assert.equal(n,1);assert.deepEqual(texts(d,'w2'),['하나','쓰던 글']);
   writeSettings(d,{key:'이상한 값'});assert.equal(readSettings(d).key,'ctrl+s');
 });
-test('보내기: 저장할 때마다 앱을 부름 · 끝낼 때 결과를 알림', async t=>{
-  const d=tmp(t),out=[],calls=[];let clock=1000,onKick=()=>{};
-  const mk=()=>createSender({inbox:d,app:'앱.exe',args:['폴더'],say:s=>out.push(s),now:()=>clock,wait:async ms=>{clock+=ms},spawn:(e,a,o)=>{calls.push([e,a,o.env.ELECTRON_RUN_AS_NODE]);onKick();return {on(){},unref(){}}}});
-  const f=path.join(d,'w2.jsonl');fs.writeFileSync(f,'{}');onKick=()=>fs.rmSync(f,{force:true});
-  let s=mk();s.saved('w2');await s.finish();assert.deepEqual(calls,[['앱.exe',['폴더','--upload-memos'],undefined]]);assert.match(out.pop(),/모두 넘겼어요/);
-  fs.writeFileSync(f,'{}');onKick=()=>fs.writeFileSync(path.join(d,'cloud.json'),JSON.stringify({at:clock,ok:false,error:'로그인 안 함'}));
-  s=mk();s.saved('w2');await s.finish();assert.ok(out.some(l=>/올리지 못했어요: 로그인 안 함/.test(l)));
+test('터미널에서 바로 올리기: 모든 작품 · 못 보내면 되돌려 놓음 · 꺼진 창이 보내던 것도 · 켜진 창 것은 안 건드림', async t=>{
+  const d=tmp(t),sb=server(),cloud=await account(sb),mk=o=>createUploader({inbox:d,cloud,pid:100,isAlive:p=>p===4,wait:async()=>{},...o});
+  open(d).type('1','하나','/저장','/작품','2','여름','/저장');
+  const U=mk(),put=cloud.memos.put;cloud.memos.put=async()=>{throw new Error('끊김')};
+  const bad=await U.run();assert.equal(bad.error,'끊김');assert.equal(U.waiting(),true);assert.deepEqual([texts(d,'w1'),texts(d,'w2')],[['여름'],['하나']]);assert.ok(!fs.readdirSync(d).some(n=>/sending/.test(n)));
+  cloud.memos.put=put;
+  const line=x=>JSON.stringify({id:x,at:1,text:x})+'\n';fs.writeFileSync(path.join(d,'w2.3.sending'),line('꺼진 창'));fs.writeFileSync(path.join(d,'w2.4.sending'),line('켜진 창'));
+  const [a,b]=await Promise.all([U.run(),U.run()]);assert.equal(a.n,3);assert.equal(a,b);assert.equal(U.waiting(),false);
+  assert.deepEqual(sb.db('u1').inbox.map(r=>r.items[0].text).sort(),['꺼진 창','여름','하나']);assert.ok(fs.existsSync(path.join(d,'w2.4.sending')));
+  const out=createUploader({inbox:d,cloud:await account(sb,false)});open(d).type('1','로그인 전','/저장');assert.equal((await out.run()).login,true);assert.deepEqual(texts(d,'w2'),['로그인 전']);
+});
+test('로그인 정보: 잠가서 남김 · 다른 창이 바꾸면 따라감 · 못 풀면 로그아웃된 것으로 · 못 남기면 이 창에서만', t=>{
+  const file=path.join(tmp(t),'session.json'),warns=[];let opened=0;
+  const lock={seal:x=>Buffer.from(x).toString('hex'),open:x=>{opened++;return Buffer.from(x,'hex').toString()}},mk=(l=lock)=>createSession({file,lock:l,warn:w=>warns.push(w)});
+  const A=mk(),B=mk();assert.equal(A.read(),null);A.write({refresh:'비밀1'});assert.ok(!fs.readFileSync(file,'utf8').includes('비밀1'));
+  assert.equal(B.read().refresh,'비밀1');B.read();assert.equal(opened,1);B.write({refresh:'비밀2'});assert.equal(A.read().refresh,'비밀2');
+  const C=mk({...lock,open(){throw new Error('x')}});assert.equal(C.read(),null);C.read();assert.equal(warns.length,1);
+  A.write(null);assert.equal(B.read(),null);assert.ok(!fs.existsSync(file));
+  const D=mk({...lock,seal(){throw new Error('x')}});D.write({refresh:'r'});assert.equal(D.read().refresh,'r');assert.equal(warns.length,2);
+  const real=createSession({file});real.write({refresh:'진짜'});assert.equal(createSession({file}).read().refresh,'진짜');      // 이 컴퓨터의 진짜 잠금
+  if(process.platform==='win32')assert.ok(!fs.readFileSync(file,'utf8').includes('진짜'));else assert.equal(fs.statSync(file).mode&0o777,0o600);
+});
+test('/로그인 · /로그아웃: 비밀번호는 다듬지 않고 넘김 · 쓰던 글은 그대로 · 글에 섞이지 않음', async t=>{
+  const d=tmp(t),asked=[];let me=null,n=0;
+  const account={user:()=>me,signIn:async(e,p)=>{asked.push([e,p]);if(p!==' /끝 ')return {ok:false,error:'틀림'};me={email:e};return {ok:true}},signOut:async()=>{me=null}};
+  const {M,type,out,last}=open(d,{account,onLogin:()=>{n++}});
+  type('/로그인','');assert.equal(M.secret(),false);
+  type('1','쓰던 글','/로그인',' me@x.com ');assert.equal(M.secret(),true);type('아님');assert.equal(M.secret(),false);await M.pending();assert.match(last(),/틀림/);
+  type('/login','me@x.com',' /끝 ');await M.pending();assert.match(last(),/✓ 로그인/);assert.equal(n,1);assert.deepEqual(asked[1],['me@x.com',' /끝 ']);
+  type('/로그인');assert.match(last(),/이미/);type('/저장','/로그아웃');await M.pending();assert.equal(me,null);
+  assert.deepEqual(texts(d,'w2'),['쓰던 글']);assert.ok(!out.some(l=>l.includes('아님')));
+});
+test('/메모장: 쓰던 글을 열고 고친 글을 가져옴 (BOM · CRLF) · 비우기 · 고치는 중에 닫힌 창', t=>{
+  const d=tmp(t);let file='';const {M,type,out,last}=open(d,{editor:f=>{file=f}});
+  type('1','하나','둘','/메모장');assert.equal(fs.readFileSync(file,'utf8'),'\uFEFF하나\r\n둘');
+  type('딴 글');assert.match(last(),/고치는 중/);
+  fs.writeFileSync(file,'\uFEFF하나\r\n고친 둘\r\n셋\r\n');M.edited();assert.ok(out.includes('  │ 하나\n  │ 고친 둘\n  │ 셋'));M.edited();
+  type('넷','/저장');assert.deepEqual(texts(d,'w2'),['하나\n고친 둘\n셋\n넷']);
+  type('지울 글','/e');fs.writeFileSync(file,'\uFEFF');type('');assert.match(last(),/비어 있어요/);type('/저장');assert.equal(texts(d,'w2').length,1);
+  type('/ㄷ');fs.writeFileSync(file,'\uFEFF새 글\r\n둘째');const r=open(d,{pid:7});r.type('1');assert.ok(r.out.includes('  │ 새 글\n  │ 둘째'));r.type('2');assert.equal(texts(d,'w2').pop(),'새 글\n둘째');
+});
+test('작은 창의 작품 목록: 한 화면씩 · 화살표 · 긴 이름은 잘라서 한 줄에', t=>{
+  const many=Array.from({length:12},(_,i)=>({id:'k'+i,name:(i===1?'아주'.repeat(30):'작품')+i,updated:99-i}));
+  const o=open(tmp(t),{works:()=>many,size:()=>({rows:9,cols:30}),wipe:()=>{o.out.length=0}}),{M,out,type,last}=o;
+  const nums=()=>out.map(l=>/^([> ]) (\d+)\./.exec(l)).filter(Boolean).map(m=>m[1].trim()+m[2]);
+  assert.deepEqual(nums(),['>1','2','3','4']);assert.ok(out.length<=8);assert.ok(out.every(l=>[...l].reduce((n,c)=>n+(c>'\u1100'?2:1),0)<=30),out.join('\n'));
+  M.move('down');assert.deepEqual(nums(),['1','>2','3','4']);M.move('pagedown');assert.deepEqual(nums(),['5','>6','7','8']);assert.match(last(),/2\/3쪽/);
+  M.move('end');assert.deepEqual(nums(),['9','10','11','>12']);M.move('down');M.move('up');assert.equal(M.move('x'),false);
+  type('');assert.match(last(),/^\[작품10\]/);assert.equal(M.move('up'),false);assert.equal(fit('가나다',6),'가나다');assert.equal(fit('가나다라',6),'가나…');
+});
+test('끝낼 때의 한 줄 · 윈도우는 화면이 지워진 뒤에 보여 줌', t=>{
+  assert.match(summary({count:2,r:{ok:true,n:1},waiting:false}),/^✓ .*2장.*클라우드로 보냈어요/);
+  assert.match(summary({count:1,r:{ok:false,login:true,error:'로그인 안 함'},waiting:true}),/^! .*1장[^]*로그인 안 함[^]*\/로그인/);
+  assert.match(summary({count:0,r:{ok:true,n:0},waiting:false}),/메모 없이/);
+  const c=launcherText(true,'a.exe',['x'],{result:'C:\\r.txt',hold:true});assert.match(c,/"x" "--result" "C:\\r\.txt" %\*/);assert.ok(c.indexOf('type "C:\\r.txt"')>c.lastIndexOf('chcp %NM_CP%'));assert.match(c,/& pause & exit/);
 });
