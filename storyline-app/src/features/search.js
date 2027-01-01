@@ -36,7 +36,7 @@ function runSearch(q,f={}){
   if(want('ent'))S.characters.forEach(c=>{
     if(who&&c.id!==who)return;
     const base=[c.name,(c.aliases||[]).join(' '),c.role,c.summary,c.memo,c.longGoal,(c.goals||[]).map(g=>g.text).join(' ')].join(' ');
-    if(has(base))out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name,sub:snippet([c.role,c.summary,c.memo,c.longGoal?'장기 목표 '+c.longGoal:'',(c.goals||[]).map(g=>g.text).join(' ')].filter(Boolean).join(' · '),toks),color:c.color,full:()=>entFull(c),go:()=>{UI.mode='story';setSel(c.id)}});
+    if(has(base))out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name,sub:snippet([c.role,c.summary,c.memo,c.longGoal?'장기 목표 '+c.longGoal:'',(c.goals||[]).map(g=>g.text).join(' ')].filter(Boolean).join(' · '),toks),color:c.color,full:()=>entFull(c),go:()=>{if(UI.mode==='write')return dotWho(c.id);UI.mode='story';setSel(c.id)}});
     (c.fields||[]).filter(fd=>has(fd.label+' '+fd.value)).slice(0,6).forEach(fd=>out.push({kind:c.kind==='setting'?'설정':'인물',title:c.name+' · '+fd.label,sub:snippet(fd.value,toks),color:c.color,full:()=>fd.value,go:()=>{UI.mode='story';UIP.cl.sheet=false;setSel(c.id);UIP.cl.sheet=false;renderAll();setTimeout(()=>revealField(fd.id),80)}}));      // 시트 안의 여러 칸에서 찾으면 칸마다 한 줄 (누르면 그 칸으로)
   });
   if(want('card'))S.cards.forEach(c=>{if(who&&!eff(c).includes(who))return;
@@ -46,7 +46,7 @@ function runSearch(q,f={}){
   if(want('card')&&!who)S.work.ideas.forEach(c=>{if(has(c.text))out.push({kind:'아이디어',title:snippet(c.text,toks,60),sub:'작품 노트',color:kindOf(c.kind).color,occ:occOf(c.text,toks),card:c,full:()=>c.text,go:()=>goToCard(c.id)})});
   if(!f.grp&&!who)[...DIAL_ALL.filter(d=>d[0]!=='find'&&(!d[3]||modeOn(d[3]))),['note','작품 노트',()=>{UI.mode='story';UI.folderView=null;setSel('work')}],['set','설정',()=>showSettings()],['help','도움말',()=>showShortcuts()],['trash','휴지통',()=>showTrash()]].forEach(([,n,fn])=>{      // 화면 · 기능 이름으로도: 마우스 없이 바로 가기
     if(has(n))out.push({kind:'바로가기',title:n,sub:'',color:'var(--acc)',go:fn})});
-  if(want('ep')&&!who)S.episodes.forEach((e,i)=>{if(has((e.title||'')+' '+(e.memo||'')))out.push({kind:'화',title:`${i+1}화${e.title?' · '+e.title:''}`,sub:snippet(e.memo,toks),color:'var(--acc)',full:()=>epFull(e),go:()=>{UI.mode='tl';UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';renderAll();setTimeout(()=>{const col=document.querySelector(`[data-ep="${i}"]`);if(col){col.scrollIntoView({inline:'center',block:'start',behavior:smoothly()});flashEl(col)}},60)}})});
+  if(want('ep')&&!who)S.episodes.forEach((e,i)=>{if(has((e.title||'')+' '+(e.memo||'')))out.push({kind:'화',title:`${i+1}화${e.title?' · '+e.title:''}`,sub:snippet(e.memo,toks),color:'var(--acc)',full:()=>epFull(e),go:()=>{if(UI.mode==='write')return wrOpenEp(i);UI.mode='tl';UI.tlScope=null;if((UIP.tlMode||'kanban')==='matrix')UIP.tlMode='kanban';renderAll();setTimeout(()=>{const col=document.querySelector(`[data-ep="${i}"]`);if(col){col.scrollIntoView({inline:'center',block:'start',behavior:smoothly()});flashEl(col)}},60)}})});
   if(want('wiki')&&!who)wikiRows().forEach(r=>{const t=wkText(r.body),tt=rowTitle(r);if(has(tt+' '+t))out.push({kind:'위키',title:tt,sub:rowChain(r).slice(0,-1).map(rowTitle).join(' › ')+(t?' · '+snippet(t,toks):''),color:'var(--acc)',full:()=>wkPlain(r.body),go:()=>goWikiRow(r.id)})});
   const order={'바로가기':-1,'인물':0,'설정':0,'위키':1,'화':1};
   out.sort((a,b)=>((order[a.kind]??2)-(order[b.kind]??2)));
@@ -60,6 +60,7 @@ function goTlCard(id,i,at){
 function goToCard(id,at){      // 카드가 있는 보드로 가서 보여줌 (필터에 가려져 있으면 보기를 '전체'로) · at=[위치, 길이]면 카드 글에서 그 자리를 골라 둠
   const c=cardById(id);if(!c)return;
   if(c.filed&&rowById(c.filed))return goWikiRow(c.filed);      // 위키에 넣은 메모는 그 행으로
+  if(UI.mode==='write'&&!c.discarded&&!c.idea){wrOpen(id);const t=at&&wrTas().find(x=>x.dataset.id===id);if(t)t.setSelectionRange(at[0],at[0]+at[1]);return}      // 쓰기 화면에서 찾았으면 거기서 바로 열기
   UI.folderView=null;
   const E=UI.mode==='tl'&&episodeOf(id);if(E)return goTlCard(id,E.i,at);      // 타임라인에서 찾은, 화에 쓴 카드: 화면을 바꾸지 않고 그 화의 그 카드로
   if(!(onBoard()&&validSel()&&cardsOf(UI.sel).some(x=>x.id===id))){

@@ -94,7 +94,7 @@ function modesShown(){
   const hid=new Set(Array.isArray(S.settings.hideModes)?S.settings.hideModes:[]),v=L.filter(([k])=>!hid.has(k));
   return v.length?v:L;
 }
-const modeOn=k=>modesShown().some(m=>m[0]===k);
+const modeOn=k=>k==='write'||modesShown().some(m=>m[0]===k);
 function goMode(k){
   if(!modeOn(k))return;      // 이 작품에서 숨긴 화면으로는 가지 않음
   UI.folderView=null;if(k==='graph'&&UI.mode!=='graph'){UI.prevMode=UI.mode;GC.reset()}      // 처음 열 때는 새로 자리 잡기
@@ -107,7 +107,7 @@ function topMenuItems(){      // 모두 아이콘 + 이름 목록 (백업 · 불
   const full=document.body.classList.contains('full'),td=todoLeft().length;
   return [{title:'메뉴'},{ic:'undo',label:'되돌리기',hint:'⌘Z',fn:undo},{ic:'redo',label:'다시 하기',hint:'⌘⇧Z',fn:redo},{ic:'trash',label:`휴지통${S.trash.length?' ('+S.trash.length+')':''}`,fn:showTrash},{ic:'gear',label:'설정',hint:'⌘,',fn:showSettings},{ic:'help',label:'도움말',hint:'?',fn:showShortcuts},
     'sep',...fwMenu(),{ic:'todo',label:'퇴고할 일',hint:td?String(td):'',fn:()=>showTodos()},Repo.feedback?{ic:'clock',label:'집필 기록',fn:()=>showWriteLog()}:null,{ic:'download',label:'내보내기',fn:()=>{UI.setTab='data';showSettings()}},Repo.feedback?{ic:'flag',label:'고칠 점 적기',hint:'⌘⇧B',fn:()=>showReports()}:null,
-    'sep',Shell&&Shell.note?{ic:'notewin',label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}:null,Shell&&Shell.web?{ic:'phone',label:'폰 화면으로 보기',fn:phoneStart}:null,{ic:full?'shrink':'expand',label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}];
+    'sep',Shell&&Shell.note?{ic:'notewin',label:'포스트잇 모드',hint:'⌘⌥N',fn:()=>Shell.note.show()}:null,{ic:'pencil',label:'도트 모드',fn:dotEnter},Shell&&Shell.web?{ic:'phone',label:'폰 화면으로 보기',fn:phoneStart}:null,{ic:full?'shrink':'expand',label:full?'전체 화면 끝내기':'전체 화면',hint:'⌘.',fn:()=>setFull(!full)}];
 }
 function renderTop2(t){      // 맨 위 줄: 왼쪽 작품 이름 · 가운데 화면 탭 · 오른쪽 그 화면의 도구(views/tools.js)와 앱 단추
   const m=modesShown();
@@ -117,6 +117,7 @@ function renderTop2(t){      // 맨 위 줄: 왼쪽 작품 이름 · 가운데 �
       h('span',{id:'savedInd',class:'saved','data-st':'saved',title:'작품마다 자동으로 저장돼요'},icon('check'),h('span',{},'자동 저장됨')),
       h('span',{class:'tgrp tapp'},...[
         Shell&&Shell.note?ib('notewin','포스트잇 모드',{key:'⌘⌥N',desc:'작은 포스트잇 창만 띄우기',fn:()=>Shell.note.show()}):null,
+        ib('pencil','도트 모드',{desc:'쓰는 데만 쓰는 화면 · 같은 작품을 그대로 써요',cls:'tb-dot',fn:dotEnter}),
         ib('sparkle','Claude에게 물어보기',{key:'⌘J',cls:'claude-top',fn:()=>showClaudeAsk()}),
         ib('search','전체 검색',{key:'⌘F',cls:'tb-search',fn:openSearch}),
         ib('more','메뉴',{pop:true,cls:'tb-menu',fn:b=>popMenu(b,topMenuItems())})].filter(Boolean)),

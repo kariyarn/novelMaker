@@ -155,7 +155,7 @@ function initWork(opts){      // 현재 작품(저장소 기준)의 데이터를
   UI.noSave=noSave;UI.tooNew=tooNew;
 }
 function resetUI(){      // 작품을 바꿀 때 보기 상태를 처음으로
-  Object.assign(UI,{goalOpen:false,mode:'story',sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,folderView:null,tlScope:null,pinFocus:null,tmpLine:null,tq:'',lq:'',tsort:null,poolLimit:60,prevSel:null});
+  Object.assign(UI,{goalOpen:false,mode:dotOn()?'write':'story',wr:null,sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,folderView:null,tlScope:null,pinFocus:null,tmpLine:null,tq:'',lq:'',tsort:null,poolLimit:60,prevSel:null});
   UI.sel=firstEntity();
 }
 const wr=(k,t)=>{

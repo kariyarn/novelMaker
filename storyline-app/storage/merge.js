@@ -18,6 +18,20 @@ const keyed=arr=>{const m=new Map();for(const x of arr){const k=keyOf(x);if(k==n
 const prim=arr=>arr.every(x=>x===null||typeof x!=='object')&&new Set(arr).size===arr.length;
 const NO_ASK=new Set(['settings','trash']);      // 취향 · 휴지통은 묻지 않고 이 기기 것
 
+/* 두 기기의 순서를 하나로: 자리를 바꾼 쪽의 순서를 따르고(둘 다 바꿨으면 이 기기), 다른 쪽에만 있는 것은 그쪽에서 바로 앞에 있던 것 다음에 끼움
+   — 맨 뒤에 붙이면 중간에 끼운 화가 마지막 화가 됨 */
+function mergeOrder(base,local,remote){
+  const bs=new Set(base),ls=new Set(local),rs=new Set(remote),all=a=>a.filter(x=>bs.has(x)&&ls.has(x)&&rs.has(x)),b=all(base);
+  const moved=a=>all(a).some((x,i)=>x!==b[i]);
+  const [p,q]=!moved(local)&&moved(remote)?[remote,local]:[local,remote],qs=new Set(q),out=[...p],has=new Set(p);
+  q.forEach((x,i)=>{
+    if(has.has(x))return;
+    let at=i?out.indexOf(q[i-1])+1:0;
+    while(at<out.length&&!qs.has(out[at])&&!bs.has(out[at]))at++;      // 같은 자리에 양쪽이 새로 넣었으면 이쪽 것 다음
+    out.splice(at,0,x);has.add(x);
+  });
+  return out;
+}
 function merge3(base,local,remote,path,out){
   if(eq(local,remote))return local;
   if(eq(base,local))return remote;
@@ -35,9 +49,9 @@ function merge3(base,local,remote,path,out){
   if(Array.isArray(local)&&Array.isArray(remote)){
     const b=Array.isArray(base)?base:[];
     const L=keyed(local),R=keyed(remote),B=keyed(b)||new Map();
-    if(L&&R){      // 카드 · 인물 · 화처럼 id 가 있는 목록: 하나씩 합침 (순서는 이 기기 것, 새로 생긴 건 뒤에)
+    if(L&&R){      // 카드 · 인물 · 화처럼 id 가 있는 목록: 하나씩 합침
       const o=[];
-      for(const k of [...L.keys(),...[...R.keys()].filter(k=>!L.has(k))]){
+      for(const k of mergeOrder([...B.keys()],[...L.keys()],[...R.keys()])){
         const v=merge3(B.get(k),L.get(k),R.get(k),[...path,k],out);
         if(v!==undefined)o.push(v);
       }
@@ -45,8 +59,7 @@ function merge3(base,local,remote,path,out){
     }
     if(prim(local)&&prim(remote)){      // 화에 든 카드 목록 같은 것: 더한 건 더하고 뺀 건 뺌
       const bs=new Set(b),ls=new Set(local),rs=new Set(remote);
-      const keep=local.filter(x=>!(bs.has(x)&&!rs.has(x)));
-      return [...keep,...remote.filter(x=>!ls.has(x)&&!bs.has(x))];
+      return mergeOrder(b,local,remote).filter(x=>!bs.has(x)||ls.has(x)&&rs.has(x));
     }
   }
   if(path[path.length-1]==='z'&&typeof local==='number'&&typeof remote==='number')return Math.max(local,remote);

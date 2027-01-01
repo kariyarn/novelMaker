@@ -86,11 +86,12 @@ const FONT_FAM={'':FONT_BASE,serif:'"Noto Serif KR App","Noto Serif KR","Batang"
 const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f]||FONT_BASE);      // 글꼴 설정 값 → CSS (폰 화면 글꼴 고르기도 같은 것)
 let ASIG='';
 function applySettings(){
-  const s=S.settings,r=document.documentElement;
-  {const sig=[s.theme,AUTO_DARK.matches,s.font,s.family,s.noteFull,s.hlStyle,s.bubbleLv,s.boardBg,s.boardPat,s.look].join('|');if(sig===ASIG)return;ASIG=sig}      // 다시 그릴 때마다 불림: 값이 그대로면 문서 전체 모양을 다시 셈하지 않게
+  const s=S.settings,r=document.documentElement,dot=UI.mode==='write'?dotColor():'',th=dot?DOT_THEME[dot]:s.theme;      // 도트 모드는 자기 색 (메뉴 · 창은 가장 가까운 테마로)
+  {const sig=[dot,s.theme,AUTO_DARK.matches,s.font,s.family,s.noteFull,s.hlStyle,s.bubbleLv,s.boardBg,s.boardPat,s.look].join('|');if(sig===ASIG)return;ASIG=sig}      // 다시 그릴 때마다 불림: 값이 그대로면 문서 전체 모양을 다시 셈하지 않게
   delete s.look;delete s.skin;delete s.plain;      // 없앤 '예전 모양' 설정 (2026-12)
-  if(!s.theme||s.theme==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
-  else r.setAttribute('data-theme',s.theme);
+  if(dot)r.dataset.dot=dot;else{delete r.dataset.dot;dotGone()}
+  if(!th||th==='auto'){if(AUTO_DARK.matches)r.setAttribute('data-theme',AUTO_NIGHT);else r.removeAttribute('data-theme')}      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 기본
+  else r.setAttribute('data-theme',th);
   {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
     m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f3f3f2')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로

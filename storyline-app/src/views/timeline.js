@@ -185,7 +185,7 @@ function epMenu(btn,idx){
 function delEpisode(idx){      // 묻지 않고 바로 지우고, 알림의 되돌리기로 살림 (카드는 오른쪽 목록으로)
   const ep=S.episodes[idx];if(!ep)return;const n=ep.cardIds.filter(cardById).length;
   act(()=>{S.episodes=S.episodes.filter(x=>x!==ep);if(!S.episodes.length)S.episodes.push(newEp());UI.tlScope=null});
-  toast(n?`${idx+1}화를 지웠어요 · 카드 ${n}장은 오른쪽 목록으로 돌아갔어요`:`${idx+1}화를 지웠어요`,{undo:true});
+  toast(n?`${idx+1}화를 지웠어요 · 카드 ${n}장은 ${UI.mode==='write'?'기다리는 글로':'오른쪽 목록으로'} 돌아갔어요`:`${idx+1}화를 지웠어요`,{undo:true});
 }
 function renderTimeline(m){
   const E=S.episodes,[lo,hi]=tlRange(),sc=UI.tlScope;

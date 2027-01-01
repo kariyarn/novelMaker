@@ -1,6 +1,6 @@
 /* ---------- 집필 기록: 날마다 카드에 쓴 글자 수 (공백 빼고 · 지우면 줄어듦) ----------
    글 자체는 남기지 않고 날짜 · 작품 · 글자 수만. 기기마다 자기 기록 파일(feedback/u-<기기>)의 wr 에 두고 동기화해서, 볼 때 모든 기기를 더함 */
-const WL_SEL='textarea.ktext,textarea.zta,textarea.phta,.pquick input,.pquick textarea';
+const WL_SEL='textarea.ktext,textarea.zta,textarea.wrta,textarea.phta,.pquick input,.pquick textarea';
 const wlNs=t=>String(t||'').replace(/\s/g,'').length,WL_LEN=new WeakMap();
 let WLN={};
 function wlAdd(n){if(!n||!FB())return;const w=LIB&&LIB.current||'-',d=WLN[fbDay()]=WLN[fbDay()]||{};d[w]=(d[w]||0)+n}

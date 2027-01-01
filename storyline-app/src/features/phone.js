@@ -21,6 +21,7 @@ const PH_VIEW_LS=phLS('sl-phview'),PH_DAY_LS=phLS('sl-phday');
 const isTablet=()=>matchMedia('(pointer: coarse)').matches&&Math.min(screen.width||0,screen.height||0)>=600;      // 아이패드 미니(744px)처럼 짧은 변이 600px 넘는 터치 기기: 폰 화면 대신 전체 화면 (양옆 목록은 서랍)
 const phoneFits=()=>!!(window.appShell&&appShell.web)&&!isTablet()&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
 function phoneMaybeStart(){
+  if(dotOn())return;      // 도트 모드는 폰에서도 그 화면 그대로 (features/write.js)
   if(window.appShell&&appShell.web&&phPref.get()==='on')return phoneStart();      // 태블릿 · PC 에서 직접 폰 화면을 골랐으면 다음에도
   if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
 // PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 큼직한 버튼 (PC 화면은 줄여서 보여서 버튼 크기를 화면 배율만큼 키움)
@@ -518,6 +519,7 @@ function phMenu(){
     phRow({label:`퇴고할 일${todoLeft().length?` (${todoLeft().length})`:''}`,fn:showTodos}),
     Repo.feedback?phRow({label:'집필 기록',fn:showWriteLog}):null,
     Repo.feedback?phRow({label:'버그 · 고칠 점 적기',fn:()=>showReports()}):null,
+    phRow({label:'도트 모드',fn:dotEnter}),
     phRow({label:'PC 화면으로 보기',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
 }
