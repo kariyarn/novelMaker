@@ -26,7 +26,7 @@
   --fr-note:#fff3b8;--fr-x:rgba(210,69,59,.75);--n-line:color-mix(in srgb,var(--ink) 10%,transparent);
   --n-line2:color-mix(in srgb,var(--ink) 17%,transparent);--n-hov:color-mix(in srgb,var(--ink) 5%,transparent);
   --n-on:color-mix(in srgb,var(--ink) 9%,transparent);--n-float:0 0 0 1px var(--n-line),0 2px 4px rgba(0,0,0,.04),0 12px 28px -8px rgba(0,0,0,.16);
-  --n-star:#d98a00;--shadow:0 0 0 1px var(--n-line);--fr-lift:0 0 0 1px var(--n-line);--br:color-mix(in oklab,#8e5bd8 80%,var(--ink));
+  --n-star:#9a5d00;--shadow:0 0 0 1px var(--n-line);--fr-lift:0 0 0 1px var(--n-line);--br:color-mix(in oklab,#8e5bd8 80%,var(--ink));
   --br-soft:color-mix(in srgb,var(--br) 14%,transparent);
   --sel:var(--acc-soft);--sel-ink:color-mix(in oklab,var(--acc) 80%,var(--ink));--k-sel:0 0 0 2px var(--acc),0 0 0 5px var(--acc-soft)
 }
@@ -66,7 +66,7 @@ html:not(.phone) body:is(:has(#msel),:has(.bdock)) #toast{bottom:78px}
 @media (min-width:1100px){
   html:not(.phone){overflow-x:clip}      /* PC 창: 그림자 · 장식이 몇 px 삐져나와 창이 옆으로 살짝 밀리지 않게 (폰의 ‘PC 화면으로 보기’는 넓게 그려 줄여 보여 줘야 해서 빼고) */
 }
-.dk{--n-star:#f0b54a;--n-float:0 0 0 1px var(--n-line2),0 14px 36px -8px rgba(0,0,0,.6)}
+.dk{--n-star:#f8c76e;--n-float:0 0 0 1px var(--n-line2),0 14px 36px -8px rgba(0,0,0,.6)}
 
 /* 스크롤 막대: 화살표 없는 둥근 막대 (맥 · iOS 는 원래 겹쳐 뜨는 막대 그대로 · utils.js 가 .sbar 를 붙임) */
 :root.sbar ::-webkit-scrollbar{width:10px;height:10px}

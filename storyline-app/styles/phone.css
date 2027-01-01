@@ -15,7 +15,7 @@ html.phone #top,html.phone #banner,html.phone #app,html.phone #syncbar{display:n
 .phwork,.phent{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:12px;font-size:16px}
 .phwork{min-width:0}
 #phone .phwork:active,#phone .phent:active{background:var(--fill)}
-#phone .phwork{flex:0 4 auto;max-width:46%;min-width:58px;color:var(--sub)}      /* 작품 이름이 먼저 줄어듦: 지금 쓰는 인물 이름이 우선 (그래도 누를 자리는 남김) */
+#phone .phwork{flex:none;max-width:42%;min-width:58px;color:var(--sub)}      /* 짧은 작품 이름은 그대로 · 길면 여기까지만 (나머지는 지금 쓰는 인물 이름) */
 .phwork span,.phent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phent{flex:0 1 auto;min-width:72px}
 .phsep{color:var(--sub);flex:none}

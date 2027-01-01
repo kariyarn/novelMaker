@@ -14,14 +14,14 @@
 :root[data-theme=rose]{
   --bg:#f8f0f1;--panel:#fffafb;--side:#f1e3e6;--ink:#3a2328;--line:rgba(120,50,70,.13);--fill:rgba(140,50,70,.06);--fill2:rgba(140,50,70,.11);
   --acc:#c2456b;--acc-soft:rgba(194,69,107,.14);--seg:rgba(140,50,70,.08);--segon:#ffffff;--board:#f0dfe3;--dot:rgba(140,50,70,.2);--card:#fffafb;
-  --blur:rgba(248,240,241,.8);--pm:92%;--pt:#f0c4d2;--sub:#6f5359
+  --blur:rgba(248,240,241,.8);--pm:92%;--pt:#f0c4d2;--sub:#6f5359;--sel-ink:color-mix(in oklab,var(--acc) 60%,var(--ink))
 }
 
 /* 가독성: 보조 글자 대비 4.5 이상 · 너무 작은 글자 키우기 */
 :root[data-theme=cotori]{
   --bg:#f5efe4;--panel:#fdf9f1;--side:#ece3d3;--ink:#443a2f;--line:rgba(90,70,40,.16);--fill:rgba(100,75,40,.065);--fill2:rgba(100,75,40,.12);
   --acc:#946239;--acc-soft:rgba(148,98,57,.15);--seg:rgba(100,75,40,.09);--segon:#fffdf8;--board:#eadfca;--dot:rgba(110,80,40,.24);--card:#fffdf8;
-  --blur:rgba(245,239,228,.82);--pm:90%;--pt:#e6d4b0;--sub:#655a4b
+  --blur:rgba(245,239,228,.82);--pm:90%;--pt:#e6d4b0;--sub:#655a4b;--sel-ink:color-mix(in oklab,var(--acc) 60%,var(--ink))
 }
 :root[data-theme=nord]{
   --onacc:#1b2330;--pm:85%;--pt:#434c5e;--bg:#2e3440;--panel:#3b4252;--side:#343b49;--ink:#eceff4;--sub:#c3ccda;--line:rgba(216,222,233,.15);
@@ -56,9 +56,9 @@
   --card:#1c1b1a;--blur:rgba(16,15,15,.84);--pm:84%;--pt:#343331;--sub:#96948e
 }
 :root[data-theme=forest]{
-  --bg:#2d353b;--panel:#343f44;--side:#293136;--ink:#d3c6aa;--line:rgba(211,198,170,.13);--fill:rgba(211,198,170,.06);--fill2:rgba(211,198,170,.11);
+  --bg:#2d353b;--panel:#343f44;--side:#293136;--ink:#e6decb;--line:rgba(211,198,170,.13);--fill:rgba(211,198,170,.06);--fill2:rgba(211,198,170,.11);
   --acc:#a7c080;--onacc:#232a2e;--acc-soft:rgba(167,192,128,.2);--seg:rgba(211,198,170,.08);--segon:#475258;--board:#272e33;--dot:rgba(211,198,170,.13);
-  --card:#343f44;--blur:rgba(45,53,59,.84);--pm:86%;--pt:#475258;--sub:#aab5ac
+  --card:#343f44;--blur:rgba(45,53,59,.84);--pm:86%;--pt:#475258;--sub:#c3ccc4;--sel-ink:var(--ink)
 }
 
 /* 더 많은 테마 : 라이트 7 · 다크 8 — 글자 대비 4.5:1 이상 */

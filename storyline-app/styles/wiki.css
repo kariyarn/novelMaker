@@ -38,7 +38,7 @@
 .wkrow .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkrow .t.none{color:var(--sub);font-style:italic}
 .wkrow .n{font-size:var(--td-2xs);color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
-.wkrow .chev{color:var(--sub);opacity:.7;font-size:var(--td-xs);line-height:1}
+.wkrow .chev{color:var(--sub);font-size:var(--td-xs);line-height:1}
 .wkrow .fm{color:#2f8a5b;flex:none}
 :root.dk .wkrow .fm{color:#7fcf9c}
 .wkic{width:16px;text-align:center;font-size:var(--td-xs);flex:none}
@@ -165,7 +165,7 @@ a.lk:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
 #pool .kcard.wkm.dragging{opacity:.35}
 #pool .wkpl .empty{padding:24px 6px;color:var(--sub);font-size:var(--td-xs);text-align:center}
 #pool .wkpl .morebtn{width:100%}
-.wkpfoot{padding:10px 24px 14px;color:var(--sub);opacity:.85;border-top:1px solid var(--line);margin-top:auto}
+.wkpfoot{padding:10px 24px 14px;color:var(--sub);border-top:1px solid var(--line);margin-top:auto}
 
 /* 시트 안의 위키 칸 */
 .wksheet{padding-top:12px}

@@ -60,6 +60,7 @@ function bindPin(el,card,pinB,key){
     };
     const up=ev=>{
       removeEventListener('pointermove',mv);UI.tmpLine=null;
+      if(ev.type==='pointercancel')return drawStrings();
       if(!drag){act(()=>setPin(card,!card.pin));return}
       drawStrings();
       const t=document.elementFromPoint(ev.clientX,ev.clientY),te=t&&t.closest('.kcard.board'),other=te&&cardById(te.dataset.id);
@@ -67,6 +68,6 @@ function bindPin(el,card,pinB,key){
       if(!other.pin)return toast('핀을 꽂은 포스트잇끼리 줄로 이을 수 있어요');
       toggleLink(card.id,other.id);
     };
-    addEventListener('pointermove',mv);addEventListener('pointerup',up,{once:true});
+    addEventListener('pointermove',mv);onUp(up);
   });
 }

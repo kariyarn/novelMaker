@@ -35,7 +35,7 @@
 .kcard.board .kchip button{color:inherit;margin-right:-22px}      /* 올렸을 때만 보이는 ✕ 는 이름 사이 여백에 */
 .kcard.board .kfoot .kadd{position:absolute;left:16px;bottom:-11px;z-index:3;border:0;border-radius:8px;background:var(--card);color:var(--sub);box-shadow:0 0 0 1px var(--n-line2)}      /* 카드 위 막대처럼 아래 가장자리에 뜸 (안 보일 때도 자리를 차지해 ‘N화에 씀’이 다음 줄로 밀리던 것) */
 .kstar{display:none}
-.kcard.board .kstar{display:block;margin-left:auto;font-size:var(--td-xs);font-weight:600;color:#8a5a00}      /* 꼭 쓸 것 (목록 · 타임라인에서는 ★ 로) */
+.kcard.board .kstar{display:block;margin-left:auto;font-size:var(--td-xs);font-weight:600;color:#7a4f00}      /* 꼭 쓸 것 (목록 · 타임라인에서는 ★ 로) */
 .kcard.board .ktext::placeholder{color:var(--cx)}
 .kcard.board.clipped::after{content:"⋯";position:absolute;right:14px;bottom:1px;font-size:var(--td-xl);font-weight:700;color:var(--cs);line-height:1;pointer-events:none}
 .kcard.board.clipped:not(.editing) .kwrap{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}

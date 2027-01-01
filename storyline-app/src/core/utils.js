@@ -35,6 +35,12 @@ const appUpdateHint=()=>window.appShell&&appShell.web?'새로고침해 주세요
      last=null;synth=t;const cx=e.clientX,cy=e.clientY;setTimeout(()=>{if(tg.isConnected)tg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true,clientX:cx,clientY:cy}))},0);return}      // 두 번째 톡의 click 다음에 (마우스 더블클릭과 같은 순서)
    last={t,x:e.clientX,y:e.clientY,tg}},true);
  document.addEventListener('dblclick',e=>{if(e.isTrusted&&Date.now()-synth<600){e.stopImmediatePropagation();e.preventDefault()}},true);}
+/* 누르고 있던 것이 끝날 때 한 번: 손을 뗐을 때(pointerup) · 시스템이 중간에 끊었을 때(pointercancel — 알림 · 손바닥 · 창 전환). 끊긴 것도 꼭 끝내야 끌던 것이 손에 붙지 않음 */
+const onUp=(fn,el=window)=>{const f=ev=>{el.removeEventListener('pointerup',f);el.removeEventListener('pointercancel',f);fn(ev)};el.addEventListener('pointerup',f);el.addEventListener('pointercancel',f);return f};
+const tapped=(ev,x,y)=>ev.type==='pointerup'&&Math.hypot(ev.clientX-x,ev.clientY-y)<4;      // 끌지 않고 제대로 뗌
+/* 화면을 옮길 때 부드럽게 · '움직임 줄이기'면 바로 */
+const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const smoothly=()=>calmMotion()?'auto':'smooth';
 function longPress(el,ms=550){
   el.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='touch')return;

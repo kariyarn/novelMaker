@@ -530,3 +530,18 @@ test('⋯ 메뉴: 모두 아이콘 + 이름 목록 · 우클릭은 아이콘 줄
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
+
+test('끌기가 중간에 끊기면(pointercancel) 카드가 따라오지 않고 글쓰기로도 안 들어감', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'구상',exact:true}).first().click();await win.locator('.kcard.board').first().waitFor();
+    const r=await win.evaluate(async()=>{
+      const wait=ms=>new Promise(r=>setTimeout(r,ms)),c=document.querySelector('.bview .kcard.board'),q=c.getBoundingClientRect(),x=q.x+40,y=q.y+30,P=(t,el,X,Y)=>el.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1,button:0,clientX:X,clientY:Y}));
+      P('pointerdown',c,x,y);P('pointermove',c,x+60,y);P('pointermove',c,x+80,y);const at=c.style.left;
+      P('pointercancel',c,x+80,y);P('pointermove',document.body,x+300,y);const after=c.style.left;
+      P('pointerup',document.body,x+300,y);P('pointerdown',c,x,y);P('pointercancel',c,x,y);P('pointerup',document.body,x,y);await wait(80);
+      return{at,after,editing:c.classList.contains('editing')}});
+    assert.equal(r.after,r.at,'끊긴 뒤에는 카드가 그 자리에 있어야 함');assert.equal(r.editing,false);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});

@@ -115,6 +115,7 @@ function zoomStep(now){
 // 화면 이동 + 배율을 한 번에 부드럽게 (맞춤 버튼 등)
 function animateView(v,tx,ty,tk){
   cancelAnimationFrame(AV.raf);cancelAnimationFrame(ZM.raf);ZM.raf=0;ZM.tk=null;
+  if(calmMotion()){v.x=tx;v.y=ty;v.k=tk;applyView();saveUIP();return}
   const x0=v.x,y0=v.y,k0=v.k,t0=performance.now();
   const step=t=>{let q=Math.min(1,(t-t0)/340);q=1-Math.pow(1-q,3);v.x=x0+(tx-x0)*q;v.y=y0+(ty-y0)*q;v.k=k0+(tk-k0)*q;applyView();if(q<1)AV.raf=requestAnimationFrame(step);else saveUIP()};
   AV.raf=requestAnimationFrame(step);
@@ -201,7 +202,7 @@ function boardInteract(el,card,ta,key){
       onMove(o,dx,dy);if(lift)feelDrag(el,ev.clientX);
     };
     const up=()=>{removeEventListener('pointermove',mv);el.classList.remove('lift');feelDrop(el);if(moved){pos.x=Math.round(pos.x);pos.y=Math.round(pos.y);save();scheduleMM()}};
-    addEventListener('pointermove',mv);addEventListener('pointerup',up,{once:true});
+    addEventListener('pointermove',mv);onUp(up);
   };
   // 편집 중이 아닐 때는 카드의 어느 부분을 잡아도 끌어서 옮길 수 있음
   el.addEventListener('pointerdown',e=>{
@@ -210,14 +211,14 @@ function boardInteract(el,card,ta,key){
     const wasSel=SELCARD===card.id&&!el.classList.contains('editing');
     selectCard(card.id);
     if(el.classList.contains('editing')&&e.target.closest('.ktext'))return;
-    if(wasSel&&UI.mode!=='all'){const sx0=e.clientX,sy0=e.clientY;addEventListener('pointerup',ev=>{if(Math.hypot(ev.clientX-sx0,ev.clientY-sy0)<4&&!el.classList.contains('editing'))setTimeout(()=>enterEdit(el),0)},{once:true})}      // 이미 선택된 노트를 한 번 더 누르면 바로 글쓰기
+    if(wasSel&&UI.mode!=='all'){const sx0=e.clientX,sy0=e.clientY;onUp(ev=>{if(tapped(ev,sx0,sy0)&&!el.classList.contains('editing'))setTimeout(()=>enterEdit(el),0)})}      // 이미 선택된 노트를 한 번 더 누르면 바로 글쓰기
     e.stopPropagation();e.preventDefault();
     if(el.classList.contains('editing')){
-      if(!(card.text||'').trim()){el.dataset.hold='1';addEventListener('pointerup',()=>setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x)enterEdit(x)},0),{once:true})}      // 빈 포스트잇을 끌어 옮기면 놓은 뒤 이어서 씀
+      if(!(card.text||'').trim()){el.dataset.hold='1';onUp(()=>setTimeout(()=>{const x=document.querySelector(`.bview .kcard[data-id="${card.id}"]`);if(x)enterEdit(x)},0))}      // 빈 포스트잇을 끌어 옮기면 놓은 뒤 이어서 씀
       ta.blur();delete el.dataset.hold}
     if(card.pin){      // 핀이 꽂힌 포스트잇: 꾹 누르면 이어진 것만 강조, 끌면 직접 옮길 수 있음 (자동 배치에서는 안 움직임)
-      const t=setTimeout(()=>{cl();togglePinFocus(card.id)},520),cl=()=>{clearTimeout(t);removeEventListener('pointerup',cl)};
-      addEventListener('pointerup',cl,{once:true});
+      const t=setTimeout(()=>{cl();togglePinFocus(card.id)},520),cl=()=>clearTimeout(t);
+      onUp(cl);
       run(e,(o,dx,dy)=>{cl();pos.x=o.x+dx;pos.y=o.y+dy;el.style.left=pos.x+'px';el.style.top=pos.y+'px';drawStringsSoon()},true);
       return;
     }
@@ -233,7 +234,7 @@ function boardInteract(el,card,ta,key){
     el.addEventListener('mouseenter',()=>{if(frDefOn()&&!el.classList.contains('lift'))frPeek(card,el.getBoundingClientRect())});
     el.addEventListener('mouseleave',frPeekHide);
     el.addEventListener('pointerdown',e=>{if(e.button!==0||!frDefOn())return;frPeekHide();if(UI.mode==='all'||e.target.closest('select,button,label,.stars,.rz,.rzb,.rzc'))return;
-      const sx=e.clientX,sy=e.clientY;addEventListener('pointerup',ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<4)setTimeout(()=>{if(frDefOn()&&Date.now()-(el._dbl||0)>400)frOpen(card.id)},230)},{once:true})});      // 두 번 누르기(확대)와 겹치지 않게 잠깐 기다림
+      const sx=e.clientX,sy=e.clientY;onUp(ev=>{if(tapped(ev,sx,sy))setTimeout(()=>{if(frDefOn()&&Date.now()-(el._dbl||0)>400)frOpen(card.id)},230)})});      // 두 번 누르기(확대)와 겹치지 않게 잠깐 기다림
   }
   ta.addEventListener('blur',()=>{el.classList.remove('editing');ta.readOnly=true;if(!el.dataset.hold)dropIfEmpty(card.id)});
   ta.addEventListener('keydown',e=>{if(ta.readOnly&&e.key==='Enter'&&!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&UI.mode!=='all'){e.preventDefault();enterEdit(el)}});      // 키보드로: Tab 으로 카드에 와서 Enter 로 쓰기 시작 (더블클릭과 같음)
