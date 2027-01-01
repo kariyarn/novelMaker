@@ -4,7 +4,7 @@
 /* ---------- 도트 표식: 9×9 점. 고르지 않으면 저절로 하나씩 (인물에 glyph 로 저장하는 건 직접 골랐을 때만) ---------- */
 const DOT_GLYPH={sword:['검','03070e0s8o4w2o4g7k'],book:['책','00cndrdrdrdrdr6m0g'],crown:['왕관','007l7lcbe7e700e700'],tower:['탑','2c3g1k1k141k1k3g30'],star:['별','0g0g1ke7723g3g5i3m'],eye:['눈','003g3m7l8p7l3m3g00'],flower:['꽃','2c3g3g1k0gb75y3g0g'],hammer:['망치','7272720g0g0g0g0g0g'],drop:['물방울','0g0g1k1k3g72723g1k'],helm:['투구','3g72e77le7cb567230'],mask:['가면','0072e78p8pe7722c00'],cat:['고양이','75are7e7ale7dr723g'],heart:['하트','005ie7e7e7723g1k0g'],snow:['눈송이','0g422c1ke71k2c420g'],lock:['자물쇠','1k1w1w72726m727200'],bell:['종','0g1k3g3g3g72e7000g'],shield:['방패','e77l7l7le77l422c1k']};      // 이름 · 한 줄을 두 글자(36진수)로 줄인 것
 /* 단추 그림도 같은 9×9 점. 이름은 글자 대신 말풍선(data-tip)과 화면 읽기(aria-label)로 */
-const DOT_UI={gaL:'00dw0k0k13101w3o04',gaS:'0000006s0k121w3o04',minus:'000000007200000000',books:'00aoc0c6c6c6c6c6e7',box:'e775e73m563m3m7200',pin:'3g1k1k1k720g0g0g00',eye:'003g5ib78pb75i3g00',pen:'02070a0k14284g5c74',cols:'cbcbcbcbcbc8c8aoao',man:'1k3g3g1k003g72e7e7',tag:'0g141w428p421w140g',find:'343s7878783s380201',set:'1se71s0004e7040000',exit:'ds7478768v767874ds',text:'e700e400e700ds0000',hour:'e73m2c1k0g142c56e7',cells:'cncncn000000cncncn',wiki:'00dr7l7l7l7ldr0g00',big:'0v0305097l808waods',put:'0g0g2c1k0g757575e7',copy:'3j1te579797b7878e4',trash:'1ke700724q4q4q4q72',plus:'0g0g0g0ge70g0g0g0g',left:'080g0w1s3k1s0w0g08',right:'0w0g08040204080g0w',up:'000g141w3m0g141w3m',flag:'5c7072705c3k3k3k3k',all:'cbcb00cbcbcb00cbcb',back:'000h0y1w3s1w0y0h00',down:'0000753m1w140g0000',more:'000000004200000000',pick:'e47879928c7s78e400',x:'003m1w140g141w3m00',asc:'1s6e9c1z1s271s2n00',desc:'2n1s271s1z9c6e1s00',fold:'e775e700e700e775e7'};
+const DOT_UI={gaL:'00dw0k0k13101w3o04',gaS:'0000006s0k121w3o04',minus:'000000007200000000',books:'00aoc0c6c6c6c6c6e7',box:'e775e73m563m3m7200',pin:'3g1k1k1k720g0g0g00',eye:'003g5ib78pb75i3g00',pen:'02070a0k14284g5c74',cols:'cbcbcbcbcbc8c8aoao',man:'1k3g3g1k003g72e7e7',tag:'0g141w428p421w140g',find:'343s7878783s380201',set:'1se71s0004e7040000',exit:'ds7478768v767874ds',text:'e700e400e700ds0000',mic:'1k1k1k56563m3g0g1k',hour:'e73m2c1k0g142c56e7',cells:'cncncn000000cncncn',wiki:'00dr7l7l7l7ldr0g00',big:'0v0305097l808waods',put:'0g0g2c1k0g757575e7',copy:'3j1te579797b7878e4',trash:'1ke700724q4q4q4q72',plus:'0g0g0g0ge70g0g0g0g',left:'080g0w1s3k1s0w0g08',right:'0w0g08040204080g0w',up:'000g141w3m0g141w3m',flag:'5c7072705c3k3k3k3k',all:'cbcb00cbcbcb00cbcb',back:'000h0y1w3s1w0y0h00',down:'0000753m1w140g0000',more:'000000004200000000',pick:'e47879928c7s78e400',x:'003m1w140g141w3m00',asc:'1s6e9c1z1s271s2n00',desc:'2n1s271s1z9c6e1s00',fold:'e775e700e700e775e7'};
 const dotBits=k=>(DOT_UI[k]||DOT_GLYPH[k][1]).match(/../g).map(r=>parseInt(r,36).toString(2).padStart(9,'0')).join('');
 function dotGlyphOf(c){
   const X=idx();if(!X.gl){      // 직접 고른 것 먼저, 나머지는 이름표(id)로 정하되 아직 안 쓴 것부터
@@ -26,11 +26,23 @@ const dotClearHot=()=>document.querySelectorAll('.wrv :is(.hot,.before,.drop)').
 const DOT_COARSE=matchMedia('(pointer: coarse)').matches;      // 아이패드 · 폰: 브라우저의 끌기가 손가락으로는 시작되지 않아서 직접 처리 (dotGrab)
 const dotCard=(c,dim,fn)=>{
   const ro=wrRO(),first=wrFirst(c);
-  const el=h('div',{class:'wrcard'+(dim?' dim':''),'data-id':c.id,onclick:e=>{if(wrSel())wrPick([c.id]);else if(fn)fn(e);else wrMorph(e,()=>wrOpen(c.id))}},
+  const el=h('div',{class:'wrcard'+(dim?' dim':''),'data-id':c.id,onclick:e=>{if(wrSel())wrPick([c.id]);else if(fn)fn(e);else if(ro)dotRead(el,c.id);else wrMorph(e,()=>wrOpen(c.id))}},
     h('button',{class:'wrhit',type:'button'},h('span',{class:'wrl'},first)),h('span',{class:'wrmeta'},wrWho([c]),h('small',{},wrLen(c.text)),
       ro?null:h('span',{class:'wrxs'},episodeOf(c.id)?h('button',{class:'wrx',type:'button','aria-label':`‘${first.slice(0,20)}’ 기다리는 글로`,'data-tip':'기다리는 글로',onclick:e=>{e.stopPropagation();wrOut([c.id])}},dotIcon(null,'back')):null,h('button',{class:'wrx',type:'button','aria-label':`‘${first.slice(0,20)}’ 지우기`,'data-tip':'지우기',onclick:e=>{e.stopPropagation();delCard(c.id)}},dotIcon(null,'trash')))));
+  if(ro&&wrNow().rd===c.id)dotReadIn(el,c);
   return dotDrag(el,c.id);
 };
+/* 둘러보기에서 카드를 누르면: 화면을 옮기지 않고 그 카드가 제자리에서 펼쳐짐. 다시 누르면 접히고, 넓게 볼 때만 '크게 읽기' */
+function dotReadIn(el,c){
+  el.classList.add('open');el.querySelector('.wrhit').setAttribute('aria-expanded','true');el.querySelector('.wrmeta').before(h('div',{class:'wrread'},c.text||'빈 글'));
+  el.querySelector('.wrmeta').append(dotBtn('big','크게 읽기',e=>{e.stopPropagation();const k=document.querySelector(`.wrcard[data-id="${c.id}"]`);morph(()=>wrOpen(c.id),()=>k,()=>document.querySelector('.wrpaper'))},{class:'wrflat'}));
+}
+function dotRead(el,id){
+  if(String(getSelection()))return;const was=document.querySelector('.wrcard.open'),c=cardById(id);      // 글을 긁어 고른 것이면 접지 않음
+  if(was)wrUnfold(was,()=>{was.classList.remove('open');was.querySelector('.wrhit').setAttribute('aria-expanded','false');was.querySelector('.wrread').remove();was.querySelector('.wrmeta').lastChild.remove()});
+  wrNow().rd=null;if(was===el||!c)return;
+  wrNow().rd=id;wrUnfold(el,()=>dotReadIn(el,c));el.scrollIntoView({block:'nearest',behavior:smoothly()});
+}
 function dotDrag(el,id){      // 끌 수 있게: 마우스는 브라우저의 끌기, 손가락은 dotGrab
   if(wrRO()||wrSel())return el;
   el.draggable=!DOT_COARSE;
@@ -168,10 +180,10 @@ function dotPeopleOn(v){      // 다시 그려도 쓰던 칸 · 커서 · 스크
 
 /* ---------- 폰 · 아이패드의 화면 키보드: 보이는 만큼만 씀 (쓰는 줄과 아래 줄이 가려지지 않게) ---------- */
 function dotFit(){
-  const vv=window.visualViewport,r=document.documentElement,kb=UI.mode==='write'&&vv.scale<1.05&&innerHeight-vv.height>120;
+  const vv=window.visualViewport,r=document.documentElement,a=document.activeElement,else_=a&&a!==document.body&&(a.closest('.wrgoal')||!a.closest('.wrv')),kb=UI.mode==='write'&&!else_&&vv.scale<1.05&&innerHeight-vv.height>120;      // 글이 아닌 칸(하루 목표 · 찾기)을 누른 것이면 쓰는 칸만 남기지 않음: 누른 칸까지 사라지며 화면이 통째로 바뀌었음
   r.classList.toggle('dotkb',kb);if(kb){r.style.setProperty('--dvh',vv.height+'px');r.style.setProperty('--dtop',vv.offsetTop+'px')}
 }
-if(window.visualViewport&&matchMedia('(pointer: coarse)').matches){visualViewport.addEventListener('resize',dotFit);visualViewport.addEventListener('scroll',dotFit)}
+if(window.visualViewport&&matchMedia('(pointer: coarse)').matches){visualViewport.addEventListener('resize',dotFit);visualViewport.addEventListener('scroll',dotFit);document.addEventListener('focusin',dotFit)}
 
 /* ---------- 작품 고르기: 작품마다 도트 표지. 하는 일은 서재와 같은 것 (features/shelf.js) ---------- */
 const DOT_FIELD=[...Array(21*11).keys()].map(i=>`M${i%21+.5} ${(i/21|0)+.5}h.01`).join('');

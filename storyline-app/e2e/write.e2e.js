@@ -350,7 +350,9 @@ test('집필실 둘러보기: 읽고 다녀도 글이 바뀌지 않고, 다시 �
   try{
     await on(win);await still(win);await win.evaluate(()=>{act(()=>S.cards.unshift(newCard(wrKind(),'기다리는 글')))});
     const look=win.getByRole('button',{name:'둘러보기'}),snap=()=>win.evaluate(()=>JSON.stringify([S.cards.map(c=>[c.id,c.text]),S.episodes,S.characters]));await look.click();const was=await snap();
-    await win.locator('.wrcard').first().click();await still(win);await win.locator('.wrta').click();await win.keyboard.type('안 써짐');await win.keyboard.press('ControlOrMeta+Enter');await win.keyboard.press('ControlOrMeta+Z');
+    await win.locator('.wrcard').first().click();assert.equal(await win.locator('.wrcard.open .wrread').textContent(),'기다리는 글','제자리에서 펼쳐짐');assert.equal(await win.evaluate(()=>!!wrNow().page),false);
+    await win.locator('.wrcard').nth(1).click();assert.equal(await win.locator('.wrcard.open').count(),1,'하나만 펼침');await win.evaluate(()=>renderAll());assert.equal(await win.locator('.wrcard.open').count(),1,'다시 그려도 그대로');await win.locator('.wrcard').nth(1).click();assert.equal(await win.locator('.wrcard.open').count(),0);
+    await win.locator('.wrcard').first().click();await win.getByRole('button',{name:'크게 읽기'}).click();await still(win);await win.locator('.wrta').click();await win.keyboard.type('안 써짐');await win.keyboard.press('ControlOrMeta+Enter');await win.keyboard.press('ControlOrMeta+Z');
     await win.evaluate(()=>wrOpenEp(0));await win.locator('.wrtitle').click();await win.keyboard.type('안 써짐');await win.keyboard.press('Backspace');
     await win.evaluate(()=>{wrNow().wk={ent:S.characters[0].id};wrNow().tab='wiki';wrList()});await win.locator('.wkbody').click();await win.keyboard.type('안 써짐');
     for(const v of ['board','who']){await win.evaluate(v=>wrGo({page:false,ep:null,id:null,v}),v);assert.equal(await win.evaluate(()=>[...document.querySelectorAll('.wrv [draggable=true],.wrv textarea')].filter(x=>x.tagName!=='TEXTAREA'||!x.readOnly).length),0)}
