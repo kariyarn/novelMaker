@@ -187,10 +187,8 @@ function wrPut(on){
   document.querySelectorAll('.wrb[draggable]').forEach(b=>b.setAttribute('aria-pressed',String(on)));
 }
 function wrPutBar(){
-  const E=S.episodes,more=wrBtn('다른 곳…',()=>msMenu(more,[wrNow().id]),{class:'wrflat','data-pop':'1',title:'보관 칸 · 위키 · 몇 화쯤'});
-  const go=h('input',{class:'dbgo',inputmode:'numeric','aria-label':'놓을 화 번호를 넣고 Enter',autocomplete:'off',onkeydown:e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
-    const v=parseInt(go.value,10);if(!(v>=1&&v<=E.length))return toast(`1화부터 ${E.length}화까지 있어요`);wrPutAt(v-1)}});
-  return h('div',{class:'wrputbar'},h('b',{},'어느 화에 놓을까요?'),h('label',{class:'dfield in','data-tip':'화 번호를 넣고 Enter'},dotIcon(null,'find'),go),more,wrBtn('그만두기',()=>wrPut(false),{class:'wrflat'}));
+  const more=wrBtn('다른 곳…',()=>msMenu(more,[wrNow().id]),{class:'wrflat','data-pop':'1',title:'보관 칸 · 위키 · 몇 화쯤'});
+  return h('div',{class:'wrputbar'},h('b',{},'어느 화에 놓을까요?'),dotGoEp('놓을 화 번호',wrPutAt),more,wrBtn('그만두기',()=>wrPut(false),{class:'wrflat'}));
 }
 function wrPutAt(i){      // 지금 쓰는 글을 i화 맨 뒤에 (화 수와 같으면 새 화)
   const w=wrNow(),id=w.id,E=S.episodes;if(!id||!cardById(id))return;

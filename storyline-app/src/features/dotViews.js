@@ -68,6 +68,12 @@ function dotGrab(el,id){
     addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
   });
 }
+/* 화 번호를 넣고 Enter. 아이폰 숫자 키보드에는 Enter 가 없어서, 숫자를 넣으면 옆에 → 단추가 나옴 */
+function dotGoEp(name,fn){
+  const n=S.episodes.length,run=()=>{const v=parseInt(go.value,10);if(!(v>=1&&v<=n))return toast(`1화부터 ${n}화까지 있어요`);go.value='';go.blur();fn(v-1)};
+  const go=h('input',{class:'dbgo',inputmode:'numeric',placeholder:' ','aria-label':name,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();run()}}});
+  return h('label',{class:'dfield in','data-tip':'화 번호를 넣고 Enter'},dotIcon(null,'find'),go,dotBtn('right',name+' 실행',run,{class:'wrflat dgorun',onmousedown:e=>e.preventDefault()}));
+}
 /* i: 몇째 화 (-1 기다리는 글 · 화 수와 같으면 새 화) · list 가 있으면 카드 사이에도 놓음 */
 function dotDrop(el,i,list){
   let before=null;
@@ -105,8 +111,6 @@ function dotBoard(){
   const people=S.characters.filter(c=>!c.filed).map(c=>[c,cardsOf(c.id).length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),top=people.slice(0,6);if(who&&!top.includes(who))top.splice(5,1,who);
   const pick=c=>{w.who=w.who===c.id?null:c.id;renderAll()};
   const all=people.length>top.length?wrBtn([dotIcon(null,'all'),String(people.length)],()=>popMenu(all,people.map(c=>({label:c.name,sw:c.color,on:c===who,fn:()=>pick(c)})),{find:true,at:'left'}),{'data-pop':'1','aria-label':`인물 모두 ${people.length}명`,'data-tip':'모든 인물에서 고르기'}):null;
-  const go=h('input',{class:'dbgo',inputmode:'numeric','aria-label':'화 번호를 넣고 Enter',autocomplete:'off',onkeydown:e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
-    const v=parseInt(go.value,10);if(!(v>=1&&v<=E.length))return toast(`1화부터 ${E.length}화까지 있어요`);go.value='';go.blur();dotLane(v-1)}});
   const K=dotStep(E.length),sum=[];E.forEach((e,i)=>{const j=i/K|0;sum[j]=sum[j]||{n:0,hit:false};e.cardIds.forEach(id=>{const c=cardById(id);if(!c)return;sum[j].n++;if(who&&has(c))sum[j].hit=true})});
   const big=Math.max(4,...sum.map(s=>s.n)),lab=Math.ceil(sum.length/(innerWidth<700?6:12));
   const mini=h('div',{class:'dbmini up'},...sum.map((s,j)=>h('button',{class:'dbbar'+(s.hit?' me':''),type:'button','aria-label':`${j*K+1}화${K>1?`부터 ${Math.min(E.length,(j+1)*K)}화`:''}, 장면 ${s.n}개`,onclick:()=>dotLane(j*K)},
@@ -119,7 +123,7 @@ function dotBoard(){
       dotBtn(wrRO()?'eye':'pen',`${i+1}화 ${wrRO()?'읽기':cs.length?'이어 쓰기':'바로 쓰기'}`,()=>wrOpenEp(i),{class:i===cur?'ac':''}));
     el._fill=()=>{list.append(...cs.map(c=>dotCard(c,!has(c))));const y=w.ys&&w.ys[e.id];if(y)list.scrollTop=y};
     el._ep=e.id;return dotDrop(el,i,list)}),dotDrop(h('button',{class:'dbnew',type:'button','aria-label':'새 화','data-tip':'맨 뒤에 새 화',onclick:dotNewEp},dotIcon(null,'plus')),E.length));
-  return h('div',{class:'dbv'},h('div',{class:'dbtop'},h('div',{class:'dbchips',role:'group','aria-label':'인물로 골라 보기'},...top.map(c=>h('button',{class:'wrb dbchip',type:'button','aria-pressed':String(c===who),onclick:()=>pick(c)},dotIcon(c),c.name)),all),h('label',{class:'dfield in','data-tip':'화 번호로 가기'},dotIcon(null,'find'),go)),
+  return h('div',{class:'dbv'},h('div',{class:'dbtop'},h('div',{class:'dbchips',role:'group','aria-label':'인물로 골라 보기'},...top.map(c=>h('button',{class:'wrb dbchip',type:'button','aria-pressed':String(c===who),onclick:()=>pick(c)},dotIcon(c),c.name)),all),dotGoEp('화 번호로 가기',dotLane)),
     mini,dotDrop(h('section',{class:'dbwait in','aria-label':'기다리는 글'},h('div',{class:'dbhd'},dotWait(wait.length),h('div',{class:'wrord'},wrSelBtn(S.cards.length),...(wait.length>1?wtBtns():[]))),wl),-1),lanes);
 }
 function dotBoardOn(v){      // 화면에 붙인 뒤: 보던 자리 · 보이는 칸만 채우기 · 위 막대에 지금 보이는 곳 표시

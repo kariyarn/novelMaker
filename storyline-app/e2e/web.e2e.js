@@ -1653,6 +1653,9 @@ test('집필실: 아이폰에서 카드만 누르면 키보드가 안 뜸 · 눌
     await page.evaluate(()=>{window.DENY='service-not-allowed'});await touch('touchStart',await spot());await page.waitForTimeout(400);await touch('touchEnd');assert.match(await hint(),/키보드의 마이크/);
     // 하루 목표를 고칠 때는 쓰는 칸만 남기지 않음
     assert.deepEqual(await page.evaluate(()=>{const was=visualViewport.height;Object.defineProperty(visualViewport,'height',{value:was-330,configurable:true});const r=[];for(const q of ['.wrgoal input','.wrta']){document.querySelector(q).focus();dotFit();r.push(document.documentElement.classList.contains('dotkb'))}document.activeElement.blur();delete visualViewport.height;dotFit();return r}),[false,true]);
+    // 숫자 키보드에는 Enter 가 없으므로 단추로도 화 번호로 감
+    await page.evaluate(()=>{dotSet({ro:false});wrGo({id:null,ep:null,page:false,v:'board'})});const num=page.getByLabel('화 번호로 가기',{exact:true}),run=page.getByLabel('화 번호로 가기 실행');assert.equal(await run.isVisible(),false);
+    await num.fill('3');await run.tap();await page.waitForFunction(()=>{const r=document.querySelector('.dblane[data-i="2"]').getBoundingClientRect();return r.left>=0&&r.left<60});assert.equal(await num.inputValue(),'');await page.evaluate(()=>wrGo({v:null}));
     // 밝은 색 · 어두운 색
     const now=()=>page.evaluate(()=>dotColor());await page.emulateMedia({colorScheme:'light'});
     await page.evaluate(()=>dotSet({c:'sage'}));assert.equal(await now(),'sage');await page.getByLabel('집필실 설정').tap();await page.getByRole('tab',{name:'색 · 질감'}).tap();
