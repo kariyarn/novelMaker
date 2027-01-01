@@ -22,7 +22,7 @@ const fbDay=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.g
 const fbUseOn=()=>!!FB()&&fbLs.get('fb-use-off')!=='1';
 const fbDev=()=>{let d=fbLs.get('fb-dev');if(!d){d=uid()+uid();fbLs.set('fb-dev',d)}return d};
 const fbDevName=()=>{try{const i=Shell&&Shell.sync&&Shell.sync.cloud.info();return i&&(i.device||i.host)||'이 기기'}catch(e){return '이 기기'}};
-const fbScreen=()=>ZEN?(ZEN.phone?'폰':'집중 · '+zvName(zvView())):PHONE?'폰':UI.mode==='write'?'도트 모드':(MODES.find(m=>m[0]===UI.mode)||['','?'])[1];
+const fbScreen=()=>ZEN?(ZEN.phone?'폰':'집중 · '+zvName(zvView())):PHONE?'폰':UI.mode==='write'?'집필실':(MODES.find(m=>m[0]===UI.mode)||['','?'])[1];
 function fbCount(k,n=1){if(!fbUseOn())return;const d=FBN[fbDay()]=FBN[fbDay()]||{};d[k]=(d[k]||0)+n}
 function fbGesture(e){if(e.repeat)return;FB_LAST=Date.now();const g=FBG=new Set();setTimeout(()=>{if(FBG===g)FBG=null},0)}
 function fbTouch(k){if(FBG&&!FBG.has(k)){FBG.add(k);fbCount(k)}}

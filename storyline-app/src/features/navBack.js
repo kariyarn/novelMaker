@@ -29,7 +29,7 @@ function navNote(m){      // 가운데를 비우기 전에 부름. 돌아가는 
   return want;
 }
 function navAlive(o){      // 그사이 지웠거나 숨긴 자리면 건너뜀
-  if(!modeOn(o.mode)||(o.mode==='write')!==(UI.mode==='write'))return false;      // 도트 모드 안팎은 뒤로 가기로 넘나들지 않음
+  if(!modeOn(o.mode)||(o.mode==='write')!==(UI.mode==='write'))return false;      // 집필실 안팎은 뒤로 가기로 넘나들지 않음
   if(o.mode==='story')return o.fv?!!folderById(o.fv):['none','grave','work'].includes(o.sel)||!!charById(o.sel);
   if(o.mode==='wiki')return o.wp.every(rowById)&&(!o.read||!!rowById(o.read));
   return true;

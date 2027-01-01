@@ -196,6 +196,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.keyboard.type(' "응" it\'s');
     assert.equal(await ta.inputValue(),'「밤⋯」 “응” it’s');
     for(let i=0;i<' "응" it\'s'.length;i++)await p.keyboard.press('Backspace');
+    await p.keyboard.type('...');assert.equal(await ta.inputValue(),'「밤⋯」…');await p.keyboard.press('Backspace');
     // 편집창은 테마 그대로 (카드 배경 없음) · 분류는 위 줄 칩
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phcard')).backgroundColor),'rgba(0, 0, 0, 0)');
     assert.equal(await p.locator('.phkind').getAttribute('title'),await p.evaluate(()=>kindOf(cardById(PHONE.rid).kind).name));
@@ -268,8 +269,8 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.getByRole('button',{name:'카드 목록'}).tap();
     await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/^테마/}).tap();
-    await p.getByRole('button',{name:'밤하늘'}).tap();
-    assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'midnight');
+    await p.getByRole('button',{name:'바다'}).tap();
+    assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'ocean');
     // 글꼴: 목록 → 메뉴 → 글자 · 문단 (쓰기 화면 위 줄의 Aa 와 같은 시트)
     await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/^글자 · 문단/}).tap();
@@ -288,7 +289,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.evaluate(()=>appShell.sync.now());
     const D=sb.db('u1'),work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
     assert.match(work,/윤서/);assert.match(work,/세 번째/);assert.match(work,/목록에서 새로/);
-    assert.match(D.files.get('prefs.json').content,/midnight/);      // 테마는 다른 기기에도
+    assert.match(D.files.get('prefs.json').content,/ocean/);      // 테마는 다른 기기에도
     // PC 화면으로 → 큰 화면 · 다시 폰 화면으로
     await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/PC 화면으로 보기/}).tap();
@@ -467,7 +468,7 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 �
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
     const cdp=await p.context().newCDPSession(p);
     const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,yy])=>({x,y:yy,id:7}))});
-    const drag=async(dx,dy)=>{await T('touchStart',[[590,410]]);for(let s=1;s<=10;s++)await T('touchMove',[[590+dx*s/10,410+dy*s/10]]);await T('touchEnd',[])};
+    const drag=async(dx,dy)=>{await T('touchStart',[[590,410]]);for(let s=1;s<=10;s++)await T('touchMove',[[590+dx*s/10,410+dy*s/10]]);await T('touchEnd',[]);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};      // 끈 만큼 화면을 다시 그린 뒤에 봄
     const st=()=>p.evaluate(()=>({pan:ZV.pan,sel:ZV.ta.selectionStart,len:ZV.ta.value.length,col:ZV.col,py:ZV.py}));
     for(const v of ['rain','type']){
       await p.evaluate(v=>{UIP.zenView=v;if(!ZEN)zenOpen();zenGo(ZEN.ids.length-1)},v);
@@ -1491,21 +1492,24 @@ test('리포트 · 사용 기록: 붙여넣은 이미지까지 서버로 · 다�
   }finally{await browser.close();srv.close()}
 });
 
-test('폰: 메뉴에서 도트 모드로 → 쓰고 · 화에 놓고 · 세 화면 · 새로고침해도 그대로 · 나오면 폰 화면', {timeout:120000}, async()=>{
+test('폰: 메뉴에서 집필실로 → 쓰고 · 화에 놓고 · 세 화면 · 새로고침해도 그대로 · 나오면 폰 화면', {timeout:120000}, async()=>{
   const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
   const shot=n=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,n+'.png')}):null;let page;
   try{
     const d=await openDevice(browser,url,sb,{viewport:{width:390,height:780},hasTouch:true,isMobile:true,deviceScaleFactor:2});page=d.page;
     await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await page.locator('#phone').waitFor();
-    await page.evaluate(()=>phMenu());await page.getByText('도트 모드',{exact:true}).tap();await page.locator('.wrhome').waitFor();
+    await page.evaluate(()=>phMenu());await page.getByText('집필실',{exact:true}).tap();await page.locator('.wrhome').waitFor();
     assert.deepEqual(await page.evaluate(()=>[innerWidth,!!PHONE,!!document.getElementById('tophone'),phPref.get()]),[390,false,false,null]);
     await page.locator('.wrta').tap();await page.keyboard.type('이도윤이 폰에서 쓴다');await page.waitForTimeout(700);await shot('w-home');
-    await page.getByRole('button',{name:'화에 놓기'}).tap();await page.waitForTimeout(300);await shot('w-menu');await page.locator('.pop').getByText('맨 뒤에 새 화로').tap();
+    await page.getByRole('button',{name:'화에 놓기'}).tap();await page.waitForTimeout(300);await shot('w-menu');await page.locator('.wrstrip.put .wrep.add').tap();
     assert.ok(await page.evaluate(()=>episodeOf(S.cards.find(c=>c.text==='이도윤이 폰에서 쓴다').id).i===S.episodes.length-1));
-    for(const [v,n] of [['화별','board'],['인물','who']]){await page.locator('.dtabs').getByText(v,{exact:true}).tap();await page.waitForTimeout(900);await shot('w-'+n);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+    for(const [v,n] of [['화별','board'],['인물','who']]){await page.locator('.dtabs').getByRole('button',{name:v,exact:true}).tap();await page.waitForTimeout(900);await shot('w-'+n);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
     await page.evaluate(()=>wrOpenEp(0));await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(500);await shot('w-side');
+    await page.evaluate(()=>{dotSide(false);wrOpen(wrWait()[0].id)});await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(400);await page.getByRole('button',{name:'화에 놓기'}).tap();await page.locator('.side .wrlist.put').waitFor();await page.waitForTimeout(300);await shot('w-put');
+    await page.locator('.wrlist.put .wrrow').nth(1).tap();assert.equal(await page.evaluate(()=>S.episodes.findIndex(e=>e.id===wrNow().ep)),1);
+    await page.getByRole('button',{name:'집필실 설정'}).tap();await page.waitForTimeout(300);await shot('w-set');assert.ok(await page.evaluate(()=>{const r=document.querySelector('.pop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}),'설정이 화면 안에');await page.getByRole('button',{name:'쓰는 글자 크게'}).tap();await page.locator('.wrpaper').tap({position:{x:20,y:300}});
     await page.waitForTimeout(1500);await page.reload();await appReady(page);await page.locator('.wrhome').waitFor();assert.equal(await page.locator('#phone').count(),0);
-    await page.getByRole('button',{name:'도트 모드 끝내기'}).tap();await page.locator('#phone').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.dataset.dot===undefined),true);
+    await page.getByRole('button',{name:'집필실 끝내기'}).tap();await page.locator('#phone').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.dataset.dot===undefined),true);
     assert.deepEqual(d.problems,[]);
   }finally{await browser.close();srv.close()}
 });
@@ -1546,5 +1550,21 @@ test('터미널 메모: 웹을 열어 둔 채로 두면 새로고침 · 클릭 �
     for(let i=0;i<50&&sb.db('u1').inbox.length;i++)await page.waitForTimeout(100);
     assert.deepEqual(sb.db('u1').inbox,[]);
     assert.deepEqual(problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집필실: 아이폰 · 아이패드 · 컴퓨터 어디서든 스크롤 없이 한 화면에', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:1180,height:820},hasTouch:true}),page=d.page;
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await page.evaluate(()=>{dotEnter();for(let i=0;i<9;i++)S.cards.unshift(newCard(wrKind(),'비가 그치지 않는 밤. '.repeat(4)));renderAll()});
+    for(const [width,height] of [[440,956],[440,760],[956,370],[375,553],[744,1133],[1133,660],[1280,720],[1920,1080]]){await page.setViewportSize({width,height});
+      const bad=await page.evaluate(()=>{const out=[];for(const ro of [false,true])for(const v of ['home','all','board','who','ep']){
+        dotSet({ro});Object.assign(wrNow(),{all:v==='all',id:null});if(v==='ep')wrOpenEp(0);else wrGo({page:false,ep:null,v:v==='board'||v==='who'?v:null});
+        const w=document.querySelector('.wrv'),s=document.scrollingElement;if(w.scrollHeight>w.clientHeight+1||s.scrollHeight>innerHeight||s.scrollWidth>innerWidth)out.push(v+(ro?' 둘러보기':''));
+        for(const q of ['.wrpad','.wrdial canvas','.wrcards','.wrstrip','.dpme','.dpmap','.dblanes','.wrpaper']){const e=document.querySelector(q),r=e&&e.getBoundingClientRect();if(r&&r.height&&r.bottom>innerHeight+1)out.push(v+' '+q)}
+        if(v==='home'&&!ro&&document.querySelector('.wrwell').offsetHeight<100)out.push('쓰는 칸이 너무 낮음')}return out});
+      assert.deepEqual(bad,[],`${width}×${height}`)}
+    assert.deepEqual(d.problems,[]);
   }finally{await browser.close();srv.close()}
 });
