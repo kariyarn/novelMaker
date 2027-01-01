@@ -1628,3 +1628,37 @@ test('집필실: 손가락으로 카드를 꾹 눌러 끌기 (화별 · 첫 화�
     assert.deepEqual(d.problems,[]);
   }finally{await browser.close();srv.close()}
 });
+
+test('집필실: 아이폰에서 카드만 누르면 키보드가 안 뜸 · 눌러서 말하기와 말로 고치기 · 기기에 맞춰 밝고 어둡게', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:393,height:852},isMobile:true,hasTouch:true}),page=d.page;
+    await page.addInitScript(()=>{window.SpeechRecognition=class{start(){window.REC=this;if(window.DENY)return setTimeout(()=>{this.onerror({error:window.DENY});this.onend()},10);setTimeout(()=>this.onstart(),10)}stop(){setTimeout(()=>this.onend(),10)}abort(){this.stop()}say(t){this.onresult({results:[[{transcript:t}]]})}}});
+    await page.reload();await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await skipTour(page);
+    await page.evaluate(()=>{dotEnter();act(()=>{S.cards.forEach(c=>{if(!episodeOf(c.id))c.discarded=true});S.cards.unshift(newCard(wrKind(),'바람이 분다.'))})});
+    await page.locator('.wrcard').first().tap();await page.waitForFunction(()=>wrTas()[0].value==='바람이 분다.');
+    assert.equal(await page.evaluate(()=>document.activeElement.matches('.wrta')),false,'누르기만 했을 때는 키보드가 뜨지 않게');
+    await page.waitForFunction(()=>!document.querySelector('.wrswap'));
+    const cdp=await page.context().newCDPSession(page),touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[p]:[]}),spot=()=>page.evaluate(()=>{const r=document.querySelector('.wrmic').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}}),text=()=>page.evaluate(()=>wrTas()[0].value),hint=()=>page.evaluate(()=>document.getElementById('toast').textContent);
+    const say=async t=>{await touch('touchStart',await spot());await page.waitForTimeout(400);await page.evaluate(t=>window.REC.say(t),t);assert.equal(await page.locator('.wrhear p').textContent(),t);await touch('touchEnd');await page.waitForFunction(()=>!VO)};
+    await say('밤이 온다 마침표');assert.equal(await text(),'바람이 분다. 밤이 온다.');
+    await say('바람을 파도로 바꿔 줘');assert.equal(await text(),'파도가 분다. 밤이 온다.','조사도 받침에 맞게');
+    await say('되돌려 줘');assert.equal(await text(),'바람이 분다. 밤이 온다.');
+    await say('마지막 문장 지워 줘');assert.equal(await text(),'바람이 분다.');
+    await say('칼을 창으로 바꿔 줘');assert.equal(await text(),'바람이 분다. 칼을 창으로 바꿔 줘','글에 없는 말이면 시킨 말이 아니라 쓴 글');
+    assert.equal(await page.evaluate(()=>S.cards[0].text),await text());
+    // 짧게 누르면 켜진 채 · 쉬어서 브라우저가 먼저 끝내도 이어서 들음 · 다시 누르면 끝
+    await touch('touchStart',await spot());await touch('touchEnd');await page.waitForFunction(()=>VO&&VO.live);await page.evaluate(()=>{const r=window.REC;r.say('하나');r.onend()});await page.waitForTimeout(40);await page.evaluate(()=>window.REC.say('둘'));
+    await touch('touchStart',await spot());await touch('touchEnd');await page.waitForFunction(()=>!VO);assert.ok((await text()).endsWith('하나 둘'));
+    await page.evaluate(()=>{window.DENY='service-not-allowed'});await touch('touchStart',await spot());await page.waitForTimeout(400);await touch('touchEnd');assert.match(await hint(),/키보드의 마이크/);
+    // 하루 목표를 고칠 때는 쓰는 칸만 남기지 않음
+    assert.deepEqual(await page.evaluate(()=>{const was=visualViewport.height;Object.defineProperty(visualViewport,'height',{value:was-330,configurable:true});const r=[];for(const q of ['.wrgoal input','.wrta']){document.querySelector(q).focus();dotFit();r.push(document.documentElement.classList.contains('dotkb'))}document.activeElement.blur();delete visualViewport.height;dotFit();return r}),[false,true]);
+    // 밝은 색 · 어두운 색
+    const now=()=>page.evaluate(()=>dotColor());await page.emulateMedia({colorScheme:'light'});
+    await page.evaluate(()=>dotSet({c:'sage'}));assert.equal(await now(),'sage');await page.getByLabel('집필실 설정').tap();await page.getByRole('tab',{name:'색 · 질감'}).tap();
+    await page.getByRole('button',{name:'기기에 맞춰'}).tap();await page.getByRole('group',{name:'어두운 색'}).getByLabel('바다').tap();assert.equal(await now(),'sage','쓰던 밝은 색 그대로');
+    await page.emulateMedia({colorScheme:'dark'});await page.waitForFunction(()=>document.documentElement.dataset.theme==='ocean');
+    await page.getByRole('button',{name:'직접 고르기'}).tap();await page.emulateMedia({colorScheme:'light'});await page.waitForTimeout(100);assert.equal(await now(),'ocean');
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
