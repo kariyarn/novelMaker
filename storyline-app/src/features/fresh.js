@@ -55,8 +55,8 @@ function frRenderLine(m,E,lo,hi,build){
   const sheet=h('div',{class:'frsheet'+frScCls(),style:`--frw:${frW()}px;--frfs:${frFs()}px`});
   ['l','r'].forEach(side=>{const g=h('span',{class:'freg '+side,title:'끌어서 글 폭 조절'});sheet.append(g);
     g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);g.classList.add('on');const x0=e.clientX,w0=frW(),dir=side==='r'?1:-1;
-      const mv=ev=>frSetW(w0+dir*2*(ev.clientX-x0)),up=()=>{g.classList.remove('on');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);saveUIP()};
-      g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up)})});
+      const mv=ev=>frSetW(w0+dir*2*(ev.clientX-x0));
+      g.addEventListener('pointermove',mv);onUp(()=>{g.classList.remove('on');g.removeEventListener('pointermove',mv);saveUIP()},g)})});
   const chapter=idx=>{const parts=build(E[idx],idx),ch=h('section',{class:'frch','data-ep':idx},...parts);bindColDrop(ch,parts[parts.length-1],(id,nb)=>placeCard(id,E[idx].id,nb));return ch};
   // 이어진 빈 화는 한 줄로 접어 둠 · 카드를 끌어 올리면 펼쳐짐
   UI.frOpenRun=UI.frOpenRun||{};
@@ -179,7 +179,7 @@ function frShelves(sheet,side){
     body.addEventListener('dragleave',e=>{if(!body.contains(e.relatedTarget)){body.classList.remove('over');ghostClearSoon()}});
     body.addEventListener('drop',e=>{e.preventDefault();body.classList.remove('over');if(DRAG){const id=DRAG.id,nb=ghostBeforeId(body);DRAG=null;shelfPlace(id,sh.id,nb)}});
     const send=cards.length?(()=>{const b=h('button',{class:'quiet frsend','data-pop':'1',title:'이 칸의 카드를 순서 그대로 한 화로 보내기',onclick:()=>shelfSendMenu(b,sh)},'화로 보내기 ▾');return b})():null;
-    const head=h('div',{class:'tlhead'},h('input',{value:sh.name,placeholder:'칸 이름',oninput:e=>edit(()=>sh.name=e.target.value)}),h('small',{class:'epcnt'},cntLabel(cards.map(c=>c.id),cards.length)),send);
+    const head=h('div',{class:'tlhead'},h('input',{value:sh.name,title:sh.name||null,placeholder:'칸 이름',oninput:e=>{e.target.title=e.target.value;edit(()=>sh.name=e.target.value)}}),h('small',{class:'epcnt'},cntLabel(cards.map(c=>c.id),cards.length)),send);
     const sec=h('section',{class:'frch shelf','data-sh':sh.id},head,body);      // .shelf: 빈칸에 놓을 때 보관 칸으로 들어가게 (dragDrop.js)
     bindColDrop(sec,body,(id,nb)=>shelfPlace(id,sh.id,nb));sheet.append(sec)});
   sheet.append(h('button',{class:'fradd',onclick:newShelf},'＋ 보관 칸'));

@@ -145,4 +145,4 @@ body.canback #top .navback{visibility:visible}
   .tgrp .tb{min-width:28px;padding:0 4px}
   .itabs button{min-width:30px;padding:0 6px}
 }
-@media (hover:none) and (pointer:coarse) and (min-width:1001px){.tgrp,.itabs{height:38px;border-radius:19px}.tb,.itabs button{min-width:36px;height:32px;border-radius:16px}}
+@media (hover:none) and (pointer:coarse){.tgrp,.itabs{height:38px;border-radius:19px}.tb,.itabs button{min-width:36px;height:32px;border-radius:16px}.tgrp .tb{min-width:34px}}      /* 아이패드: 가로 · 세로 모두 손가락으로 누르기 좋게 */
