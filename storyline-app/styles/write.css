@@ -345,7 +345,7 @@
 @media (max-width:700px) and (max-height:640px){.wrhome:not(.all)>.wrdial{display:none}.wrhome:not(.all)>.wrlab{display:flex}.wrhome{grid-template:"pad" minmax(0,1fr) "lab" auto "strip" auto/minmax(0,1fr)}.ro .wrhome{grid-template:"lab" auto "cards" minmax(0,1fr) "strip" auto/minmax(0,1fr)}}
 
 /* 화면 키보드가 올라와 있으면 쓰는 칸만 */
-:root.dotkb .wrhome:not(:has(.wrstrip.put))>:not(.wrpad),:root.dotkb .wrhome>:is(.wrdial,.wrlab,.wrcards),:root.dotkb .dpmap{display:none}
+:root.dotkb .wrhome:not(.putting)>:not(.wrpad),:root.dotkb .wrhome>:is(.wrdial,.wrlab,.wrcards),:root.dotkb .dpmap{display:none}
 :root.dotkb .wrhome{display:flex;flex-direction:column;gap:12px}
 :root.dotkb .wrpad{flex:1}
 :root.dotkb .wrstrip{flex:none}

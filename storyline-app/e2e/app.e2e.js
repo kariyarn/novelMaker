@@ -90,16 +90,14 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
   }finally{await close(app)}
 });
 
-for(let rep=0;rep<(process.env.E2E_EXE?8:1);rep++)test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 위키에', async()=>{
+test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 위키에', async()=>{
   const {app,win,problems}=await launch(newHome());
   try{
-    await win.evaluate(()=>{window.EV=[];for(const t of ['pointerdown','mousedown','mousemove','pointerup','mouseup','pointercancel','dragstart','dragend','drop','dragenter','dragover','blur'])addEventListener(t,e=>{const g=e.target,k=t+':'+((g&&(g.className||g.id||g.tagName))||'window').toString().slice(0,26)+(e.clientX!=null?'@'+Math.round(e.clientX)+','+Math.round(e.clientY):'')+(e.defaultPrevented?'!':'');if(window.EV.length<50&&window.EV.at(-1)!==k)window.EV.push(k)},true)});
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
     const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
     const [memo,memo2,scene]=ids;
     await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
-    await win.waitForTimeout(700);console.log('DIAG '+rep+' '+await win.evaluate(id=>{const e=document.querySelector(`#pool [data-id="${id}"]`),r=e&&e.getBoundingClientRect(),d=document.querySelector('#mid [data-ep="0"] .tlhead').getBoundingClientRect();return JSON.stringify({in:episodeOf(id)&&episodeOf(id).i,w:innerWidth,h:innerHeight,scr:[screen.width,screen.height,screenX,screenY],src:r&&[r.x,r.y,r.width,r.height].map(Math.round),dst:[d.x,d.y,d.width,d.height].map(Math.round),foc:document.hasFocus(),ev:window.EV})},memo));
-    await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo,{timeout:3000});
+    await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
     await win.evaluate(id=>msShelve([id],'__new'),memo2);
     assert.ok(await win.evaluate(id=>!!shelfOf(id),memo2),'메모를 보관 칸에');
     await win.getByRole('button',{name:'위키',exact:true}).first().click();

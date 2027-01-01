@@ -131,7 +131,7 @@ const wrSend=(t,o)=>dotBtn('put',t,()=>wrPut(!wrNow().put),{'data-td':'누른 �
 function wrPut(on){
   const w=wrNow();if(on&&(wrRO()||!(w.id&&cardById(w.id))))return;w.put=on;
   if(w.page){wrList();dotSide(on)}
-  else{const s=document.querySelector('.wrstrip');s.classList.toggle('put',on);s.querySelectorAll('.wrputbar').forEach(x=>x.remove());if(on){s.prepend(wrPutBar());s.scrollIntoView({block:'nearest',behavior:smoothly()})}}
+  else{const s=document.querySelector('.wrstrip');s.classList.toggle('put',on);s.parentNode.classList.toggle('putting',on);s.querySelectorAll('.wrputbar').forEach(x=>x.remove());if(on){s.prepend(wrPutBar());s.scrollIntoView({block:'nearest',behavior:smoothly()})}}
   const now=document.querySelector('.wrstrip .wrgo');if(now)now.replaceChildren(dotIcon(null,on?'put':'pen'));
   document.querySelectorAll('.wrb[draggable]').forEach(b=>b.setAttribute('aria-pressed',String(on)));
 }
