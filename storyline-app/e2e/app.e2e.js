@@ -546,14 +546,3 @@ test('끌기가 중간에 끊기면(pointercancel) 카드가 따라오지 않고
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });
-if(process.env.E2E_EXE||process.env.DG)for(let rep=0;rep<(+process.env.DG||24);rep++)test('점검 끌기 '+(rep%2?'멈춘 뒤':'그냥')+' '+rep,async()=>{
-  const {app,win}=await launch(newHome());
-  try{
-    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
-    const id=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return S.cards.find(c=>c.text==='제한 없음 0').id});
-    if(rep%2)await win.waitForFunction(()=>!document.querySelector('#pool').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getComputedTiming().iterations!==Infinity));
-    await win.locator(`#pool [data-id="${id}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());
-    const ok=await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,id,{timeout:3000}).then(()=>'됨',()=>'놓침');
-    console.log('점검결과 '+(rep%2?'멈춘뒤':'그냥')+' '+ok);
-  }finally{await close(app)}
-});
