@@ -96,7 +96,13 @@ test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
     const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
     const [memo,memo2,scene]=ids;
+    const DG=n=>win.evaluate(([id,n])=>{const b=e=>{if(!e)return null;const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),h&&(h.className||h.id||h.tagName).toString().slice(0,40),e.draggable]};
+      return 'DIAG '+n+' '+JSON.stringify({in:!!episodeOf(id),w:innerWidth,h:innerHeight,scr:[screen.width,screen.height,screenX,screenY],src:b(document.querySelector(`#pool [data-id="${id}"]`)),dst:b(document.querySelector('#mid [data-ep="0"] .tlhead')),foc:document.hasFocus(),theme:document.documentElement.className+'|'+document.documentElement.dataset.theme,body:document.body.className,pool:document.querySelector('#pool').scrollTop,toast:document.querySelector('#toast')?.textContent,ev:window.EV})},[memo,n]);
+    await win.evaluate(()=>{window.EV=[];for(const t of ['pointerdown','mousedown','pointerup','mouseup','pointercancel','dragstart','dragend','drop','dragenter','click','scroll','blur'])addEventListener(t,e=>{const g=e.target,k=t+':'+((g&&(g.className||g.id||g.tagName))||'window').toString().slice(0,26)+(e.clientX!=null?'@'+Math.round(e.clientX)+','+Math.round(e.clientY):'')+(t==='dragstart'?' pd='+e.defaultPrevented:'');if(EV.length<60)EV.push(k)},true)});
+    console.log(await DG('전'));
     await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
+    await win.waitForTimeout(1500);console.log(await DG('후'));if(process.env.E2E_SHOTS)await win.screenshot({path:process.env.E2E_SHOTS+'/diag.png'});
+    for(let k=0;k<3&&!await win.evaluate(id=>!!episodeOf(id),memo);k++){await win.evaluate(()=>{EV.length=0});await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());await win.waitForTimeout(1000);console.log(await DG('다시'+k))}
     await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
     await win.evaluate(id=>msShelve([id],'__new'),memo2);
     assert.ok(await win.evaluate(id=>!!shelfOf(id),memo2),'메모를 보관 칸에');
