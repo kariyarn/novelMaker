@@ -32,6 +32,8 @@
 .dfield:focus-within{outline:2.5px solid var(--d-or);outline-offset:3px}
 .wrv .dfield input{flex:1;min-width:0;width:44px;height:100%;padding:0;border:0;border-radius:0;outline:0;background:none;box-shadow:none;color:var(--ink);font-weight:600}
 .dfield .dgl{opacity:.72}
+.dfield .dgorun{width:36px;margin-right:-10px;color:var(--d-or)}
+.dbgo:placeholder-shown~.dgorun{display:none}
 .dwait{display:inline-flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
 
 /* 첫 화면 */

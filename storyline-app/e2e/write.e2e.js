@@ -213,7 +213,7 @@ test('집필실: 첫 화면에서 바로 고치기 · 화 목록에서 골라 �
     // 첫 화면: 누르고 화 띠에서 고름
     const see=()=>win.evaluate(()=>{const r=document.documentElement;r.classList.add('dotkb');const o=['.wrpad','.wrdial','.wrcards','.wrstrip'].filter(q=>document.querySelector(q).offsetHeight);r.classList.remove('dotkb');return o});
     assert.deepEqual(await see(),['.wrpad'],'화면 키보드가 올라오면 쓰는 칸만');
-    await win.getByRole('button',{name:'화에 놓기'}).click();assert.deepEqual(await see(),['.wrpad','.wrstrip'],'놓을 화를 고르는 동안은 화 띠도');await win.getByLabel('놓을 화 번호를 넣고 Enter').fill('2');await win.keyboard.press('Enter');assert.equal(await at('하나째'),1);assert.deepEqual(await texts(win),['']);
+    await win.getByRole('button',{name:'화에 놓기'}).click();assert.deepEqual(await see(),['.wrpad','.wrstrip'],'놓을 화를 고르는 동안은 화 띠도');await win.getByLabel('놓을 화 번호',{exact:true}).fill('2');await win.keyboard.press('Enter');assert.equal(await at('하나째'),1);assert.deepEqual(await texts(win),['']);
     // 원고 화면: 목록이 놓을 곳으로 바뀜 · Esc 로 그만두면 목록으로
     await win.evaluate(()=>wrOpen(S.cards.find(c=>c.text==='둘').id));await win.getByRole('button',{name:'화에 놓기'}).click();await win.locator('.wrlist.put').waitFor();
     await win.keyboard.press('Escape');assert.equal(await win.locator('.wrlist.put').count(),0);assert.equal(await at('둘'),-1);
