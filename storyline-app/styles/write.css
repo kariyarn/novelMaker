@@ -49,7 +49,9 @@
 .wrpad{grid-area:pad;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:32px}
 .wrwell{flex:1;min-height:0;overflow-y:auto;padding:24px 28px;border-radius:16px;cursor:text}
 .wrdial{grid-area:dial;container-type:size;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:32px}
-.dmx{width:var(--px);aspect-ratio:1}
+.dmb{display:block;padding:0;border-radius:50%;background:none;transition:scale .16s var(--out)}
+.dmb:active{scale:.97}
+.dmx{display:block;width:var(--px);aspect-ratio:1}
 .wrdial .dmx{width:min(var(--px),100cqw - 24px,100cqh - 68px)}
 .wrlab{grid-area:lab;min-height:44px;display:flex;align-items:center;gap:12px;padding:0 8px;margin-bottom:-8px}
 .wrcards{grid-area:cards;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:20px;min-height:0;padding:8px 8px 14px;margin:-8px -8px -14px;scrollbar-width:none}
@@ -92,7 +94,14 @@
 .wrv .wrb[draggable][aria-pressed=true]{background:var(--d-or);color:var(--d-on)}
 .wrday{display:flex;flex-direction:column;align-items:center}
 .wrday .wrhint:empty{display:none}
-.wrv .wrgoal{gap:10px;padding:0 16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.wrgoal{display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.wrgoal label{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:12px;cursor:text}
+.wrgoal label:focus-within{background:var(--d-well)}
+.wrgi .dgl{display:block;width:18px;height:18px}
+.wrv .wrgoal input{height:100%;padding:0;border:0;outline:0;background:none;box-shadow:none;color:var(--ink);font-weight:600}
+.wrv .wrgoal .wrb{width:40px;padding:0;color:var(--sub)}
+.wrv .wrfs{width:36px;padding:0;color:var(--sub)}
+.wrv .wrfs+.wrfs{margin-left:-12px}
 .wrv .wrgoal.full .dgl{color:var(--d-or)}
 
 /* 집필실 설정 (메뉴 안) */
@@ -120,6 +129,7 @@
 .wrwho [data-ent]{display:inline-flex;align-items:center;gap:6px}
 .dgl{flex:none;display:inline-block;width:16px;height:16px;color:color-mix(in srgb,var(--c,var(--ink)) 62%,var(--ink))}
 .dgl svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:.84;stroke-linecap:round}
+:root[data-sq] :is(.dgl,.dwcv,.dpc,.dpno) svg{stroke-width:.8;stroke-linecap:square}
 
 /* 원고 */
 .wrtwo{flex:1;min-height:0;display:grid;grid-template-columns:284px minmax(0,1fr);gap:20px}
@@ -158,6 +168,7 @@
 .wrpage .wrta.now{border-left-color:var(--d-or)}      /* 한 화에 여러 장면이면 지금 장면 */
 .wrnav{display:flex;justify-content:space-between;gap:8px;margin:0 -20px 16px;transition:opacity .3s ease}
 .wrtitle{width:100%;margin-bottom:24px;padding:4px 0;border:0;background:transparent;color:var(--ink);font-size:calc(var(--td-2xl)*1.2);font-weight:700;letter-spacing:-.03em}
+:root[data-sq] .wrtitle:placeholder-shown{background:repeating-linear-gradient(90deg,var(--d-off) 0 4px,transparent 4px 12px) left bottom/100% 4px no-repeat}
 .wrtitle:placeholder-shown{background:radial-gradient(circle,var(--d-off) 2px,transparent 2.5px) left bottom/12px 8px repeat-x}      /* 제목이 아직 없으면 안내 글 대신 점 한 줄 */
 .wrold{margin-bottom:32px;padding-bottom:28px;border-bottom:1px solid var(--d-off);color:var(--sub);font-family:var(--w-ff,var(--ff));font-size:calc(var(--w-fs,var(--td-xl))*.84);line-height:var(--w-lh,1.85);white-space:pre-wrap;overflow-wrap:anywhere}
 .wrpaper .wrfoot{width:100%;max-width:664px;min-height:56px;margin:0 auto;padding:0 32px;box-sizing:border-box}
@@ -168,6 +179,27 @@
 .wrv.typing :is(.wrside,.wrfoot,.wrtop,.wrnav){opacity:.3}
 .wrtop{transition:opacity .3s ease}
 @media (hover:hover) and (pointer:fine){.wrv .wrcard:hover{background:var(--d-paper);translate:0 -2px}.wrrow:not(.on):hover,.wrv .wrflat:not(:disabled):hover{background:color-mix(in srgb,var(--d-well) 70%,transparent)}}
+
+/* 작품 고르기 */
+.wrtop .workbtn{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0 12px 0 0;background:none}
+.workbtn>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wrtop .workbtn .dgl{width:20px;height:20px;color:var(--d-or)}
+.dwv{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px}
+.dwv .sp{flex:1}
+.dwgrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));align-content:start;gap:20px;padding:12px;margin:-12px;scrollbar-width:none}
+.dwork{position:relative;border-radius:28px}
+.dwork[hidden]{display:none}
+.dwork.cur{outline:3px solid var(--d-or);outline-offset:-3px}
+.dwgo{display:grid;width:100%;gap:4px;padding:12px 12px 16px;border-radius:inherit;background:none;color:var(--ink);text-align:left;transition:scale .16s var(--out)}
+.dwgo:active{scale:.98}
+.dwcv{display:block;margin-bottom:8px;padding:12px;border-radius:18px;color:color-mix(in srgb,var(--c) 78%,var(--ink))}
+.dwcv svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:.84;stroke-linecap:round}
+.dwcv .off{stroke:var(--d-off);stroke-width:.5}
+:root[data-sq] .dwcv .off{stroke-width:.46}
+.dwgo b{padding:0 44px 0 8px;font-size:var(--td-lg);font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwgo small{display:flex;align-items:center;gap:6px;padding:0 44px 0 8px;color:var(--sub)}
+.dwgo small .dgl{width:12px;height:12px;color:var(--d-or)}
+.dwork .dbmore{position:absolute;right:12px;bottom:16px;margin:0}
 
 /* 화별 */
 .wrv:is(.v-board,.v-who){overflow:hidden}
@@ -233,10 +265,14 @@
 .dpnm>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dpcells{display:flex;min-width:0}
 .dpc{position:relative;flex:1 1 0;min-width:0;height:28px;display:grid;place-items:center}
-.dpc i{position:relative;width:5px;height:5px;border-radius:50%;background:var(--d-off)}
-.dpc i.l{width:var(--s);height:var(--s);background:var(--ink)}
-.dprow.on .dpc i.l{background:var(--d-or)}
-.dpc.ln::before{content:"";position:absolute;top:13px;left:0;right:0;height:2px;background:var(--d-off)}
+.dpv{--dp:4px}      /* 점 하나의 간격 */
+.dpc i{position:relative;color:var(--d-off)}
+.dpc i.l{color:var(--ink)}
+.dprow.on .dpc i.l{color:var(--d-or)}
+.dpv :is(.dpc,.dpno) svg{display:block;width:calc(var(--n)*var(--dp));fill:none;stroke:currentColor;stroke-width:.84;stroke-linecap:round}
+.dpno{--dp:2.5px}
+.dpc.ln::before{content:"";position:absolute;top:calc(50% - var(--dp)/2);left:0;right:0;height:var(--dp);background:radial-gradient(circle,var(--d-off) 34%,transparent 42%) 0 0/var(--dp) var(--dp) round}
+:root[data-sq] .dpc.ln::before{background-image:linear-gradient(var(--d-off),var(--d-off));background-size:var(--dp) 70%;mask:repeating-linear-gradient(90deg,#000 0 70%,transparent 0) 0 0/var(--dp) 100%}
 .dpc.ln.st::before{left:50%}
 .dpc.ln.en::before{right:50%}
 .dgpick{display:grid;grid-template-columns:repeat(6,40px);gap:4px;padding:4px 8px}
@@ -275,6 +311,11 @@
   .dtabs{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 12px 26px -8px var(--d-sh),inset 0 0 0 1px var(--d-rim)}
   .wrv .dtabs .wrtab{min-height:48px}
   :is(.page,:root.dotkb) .dtabs,.page .dexit{display:none}
+  .dwgrid{grid-template-columns:1fr 1fr;gap:12px}
+  .dwork{min-width:0;border-radius:24px}
+  .dwgo{padding:8px 8px 12px}
+  .dwcv{padding:8px;border-radius:16px}
+  .dwork .dbmore{right:4px;bottom:8px}
   .wrhome{grid-template:"pad" minmax(0,1fr) "dial" 96px "lab" auto "cards" auto "strip" auto/minmax(0,1fr);gap:12px}
   .wrhome.wrhome.all{grid-template:"pad" minmax(0,1fr) "lab" auto "cards" minmax(0,1.4fr)/minmax(0,1fr)}
   .wrhome.all>:is(.wrdial,.wrstrip:not(.put)){display:none}
@@ -324,7 +365,8 @@
   .dphd .wrtabs{flex:1}
   .dprow{grid-template-columns:88px minmax(0,1fr) 40px;gap:8px;padding:0 8px}
   .dpnm{gap:6px}
-  .dpc i.l{zoom:.62}
+  .dpv{--dp:3px}
+  .dpno{--dp:2px}
 }
 
 /* 낮은 화면(가로로 든 아이패드 · 폰, 작은 창): 쓰는 판이 좁아지지 않게 아래 것부터 줄임 */

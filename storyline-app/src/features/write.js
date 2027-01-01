@@ -10,9 +10,10 @@ const DOT_COL=[['beige','베이지','#efe7d9','#b05a28'],['sage','세이지','#d
 const DOT_THEME={beige:'cotori',sage:'light',snow:'snow',nord:'nord',night:'dark',ocean:'ocean',dracula:'dracula'};
 /* 켜짐 · 색은 이 기기에만 (맥에서 켰다고 폰까지 바뀌지 않게) */
 let DOT=null;
-const dotLS=()=>{if(!DOT){try{DOT=JSON.parse(localStorage.getItem('sl-dot'))}catch(e){}DOT=DOT&&typeof DOT==='object'?DOT:{}}return DOT};
+const dotLS=()=>{if(!DOT){try{DOT=JSON.parse(localStorage.getItem('sl-dot'))}catch(e){}DOT=DOT&&typeof DOT==='object'?DOT:{};if(DOT.open)DOT.on=DOT.open==='write'}return DOT};      // open: 앱을 열 때 나올 화면 (없으면 마지막에 쓰던 화면)
 const dotSet=o=>{Object.assign(dotLS(),o);try{localStorage.setItem('sl-dot',JSON.stringify(DOT))}catch(e){}};
 const dotOn=()=>!!dotLS().on;
+const DOT_OPEN=[['','마지막에 쓰던 화면'],['story','일반'],['write','집필실']];
 function dotColor(){      // 고른 적이 없으면 지금 쓰는 테마에 가까운 색으로
   const c=dotLS().c;if(DOT_THEME[c])return c;
   const t=themeNow(),now=t==='auto'&&AUTO_DARK.matches?AUTO_NIGHT:t;
@@ -39,20 +40,20 @@ function wrLock(v){
   if(!wrRO()||!v)return;v.querySelectorAll('textarea,.wrtitle').forEach(t=>{t.readOnly=true});v.querySelectorAll('[contenteditable]').forEach(t=>t.setAttribute('contenteditable','false'));v.querySelectorAll('.dpname,.dpface').forEach(b=>{b.disabled=true});
 }
 function wrLook(){const w=wrNow(),on=!dotLS().ro;wkFlushNow();dotSet({ro:on});if(on&&!w.page)w.id=null;w.go=!w.page;renderAll();toast(on?'둘러보기 — 눌러도 글이 바뀌지 않아요':'이제 쓸 수 있어요')}
-const wrNow=()=>UI.wr||(UI.wr={id:null,ep:null});      // id 쓰는 카드(없으면 빈 칸) · ep 보고 있는 화 · page 원고 화면 · v 탭(없으면 첫 화면 · board · who) · who 골라 볼 인물 · p 인물 화면의 인물 · tab 목록 탭 · old 앞 화 이어 보기 · go 열면서 글 끝으로 · kind 새 카드 분류 · put 놓을 화를 고르는 중
+const wrNow=()=>UI.wr||(UI.wr={id:null,ep:null});      // id 쓰는 카드(없으면 빈 칸) · ep 보고 있는 화 · page 원고 화면 · v 탭(없으면 첫 화면 · board · who · works 작품 고르기) · who 골라 볼 인물 · p 인물 화면의 인물 · tab 목록 탭 · old 앞 화 이어 보기 · go 열면서 글 끝으로 · kind 새 카드 분류 · put 놓을 화를 고르는 중 · foc 터치 기기라도 커서를 넣음 (새 글 · 키보드로 넘길 때)
 const wrFirst=c=>((c.text||'').trim().split('\n')[0]||'빈 글').slice(0,80);
 const wrN=t=>(t||'').replace(/\s/g,'').length,wrLen=t=>wrN(t).toLocaleString()+'자';
 const wrWait=()=>S.cards.filter(c=>!c.discarded&&!c.filed&&!episodeOf(c.id)).sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));      // 화에 안 놓은 글 (보관 칸에 든 것도) · 최근에 고친 것부터
 const wrKind=()=>{const k=S.kinds.find(x=>x.id===wrNow().kind)||S.kinds.find(x=>kindDest(x)==='draft')||S.kinds[0];return k.id};
-const wrGo=o=>{Object.assign(wrNow(),{old:false,go:true,put:false},o);renderAll()};
+const wrGo=o=>{Object.assign(wrNow(),{old:false,go:true,put:false,foc:false},o);renderAll()};
 const wrMorph=(e,fn)=>{const el=e.currentTarget;morph(fn,()=>el,()=>document.querySelector('.wrpaper'))};      // 누른 카드가 원고가 됨
 function wrBack(){const w=wrNow(),i=S.episodes.findIndex(e=>e.id===w.ep),id=w.id;morph(()=>wrGo({page:false,id:null,ep:null}),()=>document.querySelector('.wrpaper'),()=>i>=0?document.querySelectorAll('.wreps .wrep')[i]:document.querySelector(`.wrcards [data-id="${id}"]`))}      // 원고가 제 화 · 제 카드로 돌아감
 function wrOpen(id){const e=episodeOf(id);wrGo({id,ep:e?e.ep.id:null,page:true})}
 function wrBlank(kind){      // 새 글: 원고 화면이면 그 크기 그대로 (화에서는 다음 장면), 아니면 첫 화면의 빈 칸
   if(wrNo())return;const w=wrNow();if(w.page&&w.ep){w.kind=kind||null;return wrScene()}
-  wrGo({id:null,ep:null,page:!!w.page,v:w.page?w.v:null,kind:kind||null});
+  wrGo({id:null,ep:null,page:!!w.page,v:w.page?w.v:null,kind:kind||null,foc:true});
 }
-function wrOpenEp(i){const ep=S.episodes[i];if(ep)wrGo({id:ep.cardIds.filter(cardById).pop()||null,ep:ep.id,page:true,tab:null})}
+function wrOpenEp(i,foc){const ep=S.episodes[i];if(ep)wrGo({id:ep.cardIds.filter(cardById).pop()||null,ep:ep.id,page:true,tab:null,foc:!!foc})}
 const wrTas=()=>[...document.querySelectorAll('#mid .wrta')];
 
 /* ---------- 도트 그림: 숫자가 점으로 채워짐 ---------- */
@@ -89,15 +90,35 @@ class DotMatrix{
     this.draw();if(more&&this.el.isConnected)this.raf=requestAnimationFrame(()=>this.tick());
   }
   draw(){
-    const {g,n,px}=this,p=px/n,cs=getComputedStyle(this.el),[off,ink,acc]=['--d-off','--ink','--d-or'].map(k=>cs.getPropertyValue(k)),dot=(i,r,c,a)=>{g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.arc((i%n+.5)*p,((i/n|0)+.5)*p,p*r,0,7);g.fill()};
+    const {g,n,px}=this,p=px/n,sq=dotLS().sq,cs=getComputedStyle(this.el),[off,ink,acc]=['--d-off','--ink','--d-or'].map(k=>cs.getPropertyValue(k)),dot=(i,r,c,a)=>{g.globalAlpha=a;g.fillStyle=c;const x=(i%n+.5)*p,y=((i/n|0)+.5)*p,s=p*r*.92;g.beginPath();if(sq)g.rect(x-s,y-s,s*2,s*2);else g.arc(x,y,p*r,0,7);g.fill()};
     g.clearRect(0,0,px,px);this.cells.forEach(i=>{dot(i,.25,off,1);if(this.f[i]>.01&&this.v[i]<.99)dot(i,.25+.09*this.f[i],acc,this.f[i]*.72);if(this.v[i]>.01)dot(i,.25+.17*this.v[i],this.acc[i]?acc:ink,this.v[i])});
   }
+}
+/* 원을 누르면 쓴 글자 ↔ 목표까지 남은 글자 */
+const dotLeft=()=>dotLS().view==='left'&&dayGoal()>0;
+const dotToday=()=>Math.min(99999,Math.max(0,WRMX.base+(wrNow().add||0)));
+/* 하루 목표: 원 아래에서 바로 고침 (− ＋ 는 500자씩 · 숫자를 눌러 직접) */
+function dotGoalSet(n){UIP.dayGoal=Math.max(0,Math.min(99999,n));saveUIP();wrDial()}
+function dotGoal(){
+  const q=h('input',{type:'text',inputmode:'numeric',maxlength:6,'aria-label':'하루 목표 글자 수','data-tip':'하루 목표','data-td':'눌러서 바로 고쳐요. 0으로 두면 원을 채우지 않아요',onfocus:()=>q.select(),
+    oninput:()=>{const v=q.value.replace(/\D/g,'');if(v)dotGoalSet(+v)},onblur:()=>wrDial(),onkeydown:e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();q.blur()}}});
+  const b=(k,l,d)=>dotBtn(k,l,()=>dotGoalSet(d<0?Math.ceil(dayGoal()/500)*500-500:Math.floor(dayGoal()/500)*500+500),{class:'wrflat'});
+  return h('div',{class:'wrgoal',role:'group'},b('minus','하루 목표 줄이기',-1),h('label',{},h('span',{class:'wrgi'}),q),b('plus','하루 목표 늘리기',1));
+}
+/* 쓰는 글자 크기: 쓰는 칸 아래에서 바로 (누르는 동안 커서는 글에 그대로) */
+const wrFs=()=>dotLS().fs||Math.round((S.settings.font||DEF_FONT)*1.429);
+function wrFsBtns(){
+  const b=(k,l,d)=>dotBtn(k,l,()=>{dotSet({fs:Math.max(14,Math.min(36,wrFs()+d))});applySettings();fitAll(document.querySelector('.wrv'))},{class:'wrflat wrfs',onmousedown:e=>e.preventDefault()});
+  return [b('gaS','글자 작게',-1),b('gaL','글자 크게',1)];
 }
 let WRMX=null;      // 지금 화면의 도트 그림 {m, kind}
 function wrDial(){
   if(!WRMX)return;const w=wrNow();
-  if(WRMX.day){const n=Math.max(0,WRMX.base+(w.add||0));const g=dayGoal();WRMX.m.set(Math.min(n,99999),g?n/g:0);WRMX.cap.textContent='';WRMX.goal.replaceChildren(dotIcon(null,g&&n>=g?'star':'flag'),g?g.toLocaleString():'');WRMX.goal.classList.toggle('full',!!g&&n>=g);
-    WRMX.goal.setAttribute('aria-label',`오늘 쓴 글자 ${n.toLocaleString()}자${!g?'':n>=g?`, 목표 ${g.toLocaleString()}자를 채웠어요`:`, 목표 ${g.toLocaleString()}자`}`)}
+  if(WRMX.day){
+    const n=dotToday(),g=dayGoal(),left=dotLeft(),full=!!g&&n>=g,q=WRMX.goal.querySelector('input');if(left)WRMX.m.set(Math.max(0,g-n),1-n/g);else WRMX.m.set(n,g?n/g:0);
+    WRMX.cap.textContent='';WRMX.b.setAttribute('aria-label',left?'쓴 글자로 보기':'남은 글자로 보기');WRMX.b.dataset.tip=left?'남은 글자':'오늘 쓴 글자';WRMX.b.dataset.td=`누르면 ${left?'오늘 쓴':'목표까지 남은'} 글자로 바뀌어요`;
+    WRMX.goal.querySelector('.wrgi').replaceChildren(dotIcon(null,full?'star':'flag'));WRMX.goal.classList.toggle('full',full);if(document.activeElement!==q)q.value=g.toLocaleString();q.style.width=Math.max(1,q.value.length)+.5+'ch';
+    WRMX.goal.setAttribute('aria-label',`오늘 쓴 글자 ${n.toLocaleString()}자${!g?'':full?`, 목표 ${g.toLocaleString()}자를 채웠어요`:`, 목표 ${g.toLocaleString()}자`}`)}
   else{const i=S.episodes.findIndex(e=>e.id===w.ep),c=w.id&&cardById(w.id);WRMX.m.set(i>=0?i+1:Math.min(wrN(c&&c.text),9999))}
 }
 
@@ -154,12 +175,12 @@ function wrFoot(){
   const w=wrNow(),c=w.id&&cardById(w.id),off=!c,foot=document.querySelector('.wrfoot');if(!foot)return;
   if(!w.page){
     const cs=c?[c]:[];
-    foot.replaceChildren(wrWho(cs),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
+    foot.replaceChildren(wrWho(cs),...wrFsBtns(),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
       dotBtn('plus','새 글',()=>wrBlank(),{class:c?'ac':'',disabled:off,'data-tk':keyText('⌘Enter')}));
     return;
   }
   const ep=S.episodes.find(e=>e.id===w.ep),cs=ep?ep.cardIds.map(cardById).filter(Boolean):c?[c]:[],n=wrN(cs.map(x=>x.text).join(''));
-  foot.replaceChildren(h('span',{class:'wrbar','aria-hidden':'true'},h('i',{style:`transform:scaleX(${Math.min(1,n/(epGoal()||5000))})`})),wrWho(cs),h('b',{class:'wrcnt'},n.toLocaleString()+'자'));
+  foot.replaceChildren(h('span',{class:'wrbar','aria-hidden':'true'},h('i',{style:`transform:scaleX(${Math.min(1,n/(epGoal()||5000))})`})),wrWho(cs),h('b',{class:'wrcnt'},n.toLocaleString()+'자'),...wrFsBtns());
   const acts=document.querySelector('.wracts');
   if(acts)acts.replaceChildren(...[dotBtn('plus',ep?'새 장면':'새 글',()=>wrBlank(),{disabled:off&&!ep,'data-tk':keyText('⌘Enter')}),wrSend(ep?'다른 화로':'화에 놓기',{disabled:off,class:ep?'':'ac'}),ep?dotBtn('out','빼 두기',()=>unplaceCard(wrNow().id),{disabled:off}):null,
     ep?dotBtn('copy','원고 복사',()=>copyEpisodeText(S.episodes.findIndex(e=>e.id===wrNow().ep))):null,dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off})].filter(Boolean));
@@ -192,14 +213,14 @@ function wrMark(){
 const dotWait=n=>h('b',{class:'dwait','data-tip':'기다리는 글','data-td':'아직 화에 놓지 않은 글이에요. 끌어서 화에 놓아요','aria-label':`기다리는 글 ${n}`,role:'img'},dotIcon(null,'hour'),String(n));
 function wrHome(c){
   const w=wrNow(),wait=wrWait().filter(x=>x!==c),shown=w.all||wrRO()?wait.slice(0,w.max||100):wait.slice(0,4),cap=h('span',{class:'wrhint'}),day=Repo.feedback?wlDays(1)[0].n:0;
-  w.add=0;WRMX={m:new DotMatrix(29,262,true),day:true,base:day,cap,goal:wrBtn('',()=>dotSetup(WRMX.goal),{class:'wrgoal wrflat','data-pop':'1','data-tip':'하루 목표 바꾸기'})};
+  w.add=0;WRMX={m:new DotMatrix(29,262,true),day:true,base:day,cap,b:h('button',{class:'dmb',type:'button',onclick:()=>{dotSet({view:dotLS().view==='left'?'':'left'});wrDial()}}),goal:dotGoal()};WRMX.b.append(WRMX.m.el);
   const cards=shown.map(x=>dotCard(x,false,wrRO()?null:()=>wrGo({id:x.id,page:false}))),cur=dotCur();
   const strip=h('div',{class:'wreps'},...S.episodes.map((e,i)=>{const n=e.cardIds.filter(cardById).length;
     return dotDrop(h('button',{class:'wrep'+(i===cur?' cur':''),type:'button','aria-label':`${i+1}화 ${e.title||''} 장면 ${n}개 열기`,onclick:ev=>{if(wrNow().put)wrPutAt(i);else wrMorph(ev,()=>wrOpenEp(i))}},h('b',{},String(i+1),h('small',{},'화')),i===cur?h('span',{class:'wrl'},e.title||'제목 없음'):null,
       i===cur?h('span',{class:'wrgo','aria-hidden':'true'},dotIcon(null,wrRO()?'eye':'pen')):h('span',{class:'wrbars','aria-hidden':'true'},...Array.from({length:Math.min(n,5)},()=>h('i')))),i)}),
     dotDrop(h('button',{class:'wrep add',type:'button',onclick:()=>{if(wrNow().put)wrPutAt(S.episodes.length);else dotNewEp()},'aria-label':'새 화','data-tip':'맨 뒤에 새 화'},dotIcon(null,'plus')),S.episodes.length));
   const pad=h('section',{class:'wrpad up'},h('div',{class:'wrwell in',onclick:e=>{if(e.target===e.currentTarget)wrTas()[0].focus()}},wrTa(c||null,'새 글')),h('div',{class:'wrfoot'}));
-  return h('div',{class:'wrhome'+(w.all?' all':'')},pad,h('section',{class:'wrdial up'},WRMX.m.el,h('div',{class:'wrday'},cap,WRMX.goal)),
+  return h('div',{class:'wrhome'+(w.all?' all':'')},pad,h('section',{class:'wrdial up'},WRMX.b,h('div',{class:'wrday'},cap,WRMX.goal)),
     h('div',{class:'wrlab'},dotWait(wait.length),wait.length>4&&!wrRO()?dotBtn(w.all?'up':'all',w.all?'접기':'모두 보기',()=>{w.all=!w.all;w.max=100;renderAll()},{class:'wrflat'}):null),
     h('section',{class:'wrcards'},...(cards.length?cards:[h('p',{class:'wrhint',role:'img','aria-label':'기다리는 글이 없어요'},dotIcon(null,'hour'))]),(w.all||wrRO())&&wait.length>shown.length?wrBtn(`더 보기 (${wait.length-shown.length})`,()=>{w.max=(w.max||100)+200;renderAll()}):null),
     h('section',{class:'wrstrip in','aria-label':'화'},strip));
@@ -229,16 +250,16 @@ function dotSetup(btn){
   const pick=(l,k,now,L)=>row(l,segOld(L,now,v=>use({[k]:v})));
   const draw=()=>{
     const at=document.activeElement,key=box.contains(at)?at.getAttribute('aria-label')||at.textContent:null;
-    const goal=h('input',{type:'number',min:0,max:99999,step:500,inputmode:'numeric',value:dayGoal(),'aria-label':'하루 목표 글자 수',oninput:()=>{const n=Math.round(+goal.value);if(goal.value!==''&&n>=0&&n<=99999){UIP.dayGoal=n;saveUIP();wrDial()}}});
     box.replaceChildren(
-      size('쓰는 글자','fs',d.fs||Math.round(base*1.429),14,36),
+      size('쓰는 글자','fs',wrFs(),14,36),
       size('화면 글자','ui',d.ui||base,12,18),
       pick('줄 간격','lh',d.lh||'1.95',[['1.65','좁게'],['1.95','보통'],['2.3','넓게']]),
       pick('글꼴','ff',d.ff||'',[['','앱과 같게'],['base','기본'],['sans','고딕'],['serif','명조'],...fontLabels().map(([id,n])=>['u:'+id,n])]),
-      row('하루 목표',goal,h('span',{},'자')),
+      pick('도트 모양','sq',d.sq||'',[['','동그라미'],['1','네모']]),
       pick('차오르기','fill',dotFillKey(),Object.entries(DOT_FILL).map(([k,[n]])=>[k,n])),
       row('색',...DOT_COL.map(([k,n,a,b])=>h('button',{type:'button',class:'dsc','aria-label':n,title:n,'aria-pressed':String(dotColor()===k),onclick:()=>use({c:k})},h('i',{style:`background:linear-gradient(135deg,${a} 50%,${b} 50%)`})))),
-      h('p',{},'하루 목표를 0으로 두면 원을 채우지 않아요. 글자와 색은 이 기기에만 저장돼요.'),
+      pick('앱을 열 때','open',d.open||'',DOT_OPEN),
+      h('p',{},'여기서 고른 것은 이 기기에만 저장돼요.'),
       h('button',{type:'button',class:'quiet',onclick:()=>use({fs:null,ui:null,lh:null,ff:null})},'글자 처음대로'));
     if(key){const b=[...box.querySelectorAll('button')].find(x=>(x.getAttribute('aria-label')||x.textContent)===key);if(b)b.focus()}
   };
@@ -246,9 +267,9 @@ function dotSetup(btn){
 }
 const DOT_TABS=[['home','첫 화면','pen'],['board','화별','cols'],['who','인물','man']];
 function wrHead(w){
-  const set=h('button',{class:'wrb wrdot',type:'button','data-pop':'1','aria-label':'집필실 설정','data-tip':'집필실 설정','data-td':'글자 · 하루 목표 · 색',onclick:()=>dotSetup(set)},dotIcon(null,'set')),now=w.v||'home';
-  const back={home:'첫 화면으로',board:'화별 화면으로',who:'인물 화면으로'}[now];
-  return h('header',{class:'wrtop'},h('div',{},w.page?dotBtn('left',back,wrBack):null,brandEl()),
+  const set=h('button',{class:'wrb wrdot',type:'button','data-pop':'1','aria-label':'집필실 설정','data-tip':'집필실 설정','data-td':'글자 · 도트 모양 · 색',onclick:()=>dotSetup(set)},dotIcon(null,'set')),now=w.v||'home';
+  const back={home:'첫 화면으로',board:'화별 화면으로',who:'인물 화면으로',works:'첫 화면으로'}[now];
+  return h('header',{class:'wrtop'},h('div',{},w.page?dotBtn('left',back,wrBack):w.v==='works'?dotBtn('left',back,()=>wrGo({v:null})):null,dotBrand()),
     h('nav',{class:'wrtabs dtabs in','aria-label':'집필실 화면'},...DOT_TABS.map(([k,l,ic])=>dotBtn(ic,l,()=>wrGo({page:false,id:null,ep:null,v:k}),{class:'wrtab','data-v':k,'aria-pressed':String(now===k)}))),
     h('div',{},w.page?dotBtn('text','장면',()=>dotSide(true),{class:'dside'}):null,dotBtn('eye','둘러보기',wrLook,{class:'dlook','aria-pressed':String(wrRO()),'data-td':wrRO()?'누르면 다시 쓸 수 있어요':'글이 바뀌지 않게 잠그고 읽기만 해요'}),dotBtn('find','찾기',openSearch,{class:'dfind','data-tk':keyText('⌘F')}),set,dotBtn('exit','집필실 끝내기',()=>morph(dotExit),{class:'dexit'})));
 }
@@ -264,15 +285,16 @@ function renderWrite(m){
   if(c){const e=episodeOf(c.id);if(e&&!w.page){c=null;w.id=null}else w.ep=e?e.ep.id:null}      // 첫 화면에서 화에 놓았으면 칸을 비우고 새로
   const i=w.page?S.episodes.findIndex(e=>e.id===w.ep):-1,ep=S.episodes[i];if(!ep)w.ep=null;
   setTools();
-  const v=h('div',{class:'wrv'+(wrRO()?' ro':'')+(w.page?' page':w.v?' v-'+w.v:''),onkeydown:e=>{if(e.key==='Escape'&&w.put){e.stopPropagation();wrPut(false)}},onpointermove:e=>{if(e.pointerType==='mouse'&&Math.abs(e.movementX)+Math.abs(e.movementY)>2)v.classList.remove('typing')}},wrHead(w),w.page?wrPage(c,ep,i):w.v==='board'?dotBoard():w.v==='who'?dotPeople():wrHome(c));
+  const v=h('div',{class:'wrv'+(wrRO()?' ro':'')+(w.page?' page':w.v?' v-'+w.v:''),onkeydown:e=>{if(e.key==='Escape'&&w.put){e.stopPropagation();wrPut(false)}},onpointermove:e=>{if(e.pointerType==='mouse'&&Math.abs(e.movementX)+Math.abs(e.movementY)>2)v.classList.remove('typing')}},wrHead(w),w.page?wrPage(c,ep,i):w.v==='board'?dotBoard():w.v==='who'?dotPeople():w.v==='works'?dotWorks():wrHome(c));
   m.append(v);wrLock(v);dotTabMove(v,w._v||'home',w.v||'home');w._v=w.v;
+  if(!w.page&&w.v==='works'){w.go=false;w.keep=null;return}
   if(!w.page&&(w.v==='board'||w.v==='who')){w.go=false;w.keep=null;fitAll(v);(w.v==='board'?dotBoardOn:dotPeopleOn)(v);return}
   wrList();wrFoot();wrDial();fitAll(v);
-  const go=w.go,k=go?null:w.keep,q=s=>v.querySelector(s),scr=q('.wrscr')||v,eps=q('.wreps');w.go=false;w.keep=null;      // k: 다시 그리기 전에 쓰던 자리
+  const go=w.go,foc=w.foc,k=go?null:w.keep,q=s=>v.querySelector(s),scr=q('.wrscr')||v,eps=q('.wreps');w.go=w.foc=false;w.keep=null;      // k: 다시 그리기 전에 쓰던 자리
   const at=id=>wrTas().find(t=>t.dataset.id===(id||''))||wrTas().pop();
   if(eps){const on=q('.wrep.cur');eps.scrollLeft=k&&k.eps!=null?k.eps:on?on.offsetLeft-eps.offsetLeft-eps.clientWidth/3:0}
   if(wrRO()){if(!k)scr.scrollTop=0}
-  else if(!k){const t=at(w.id);if(!matchMedia('(pointer: coarse)').matches||!w.page&&w.id)t.focus({preventScroll:!w.page});t.setSelectionRange(t.value.length,t.value.length);if(w.page)t.scrollIntoView({block:t.offsetHeight>scr.clientHeight?'end':'nearest'});const on=q('.wrrow.on');if(on)on.scrollIntoView({block:'center'})}
+  else if(!k){const t=at(w.id);if(foc||!matchMedia('(pointer: coarse)').matches||!w.page&&w.id)t.focus({preventScroll:!w.page});t.setSelectionRange(t.value.length,t.value.length);if(w.page)t.scrollIntoView({block:t.offsetHeight>scr.clientHeight?'end':'nearest'});const on=q('.wrrow.on');if(on)on.scrollIntoView({block:'center'})}
   else if(k.foc){const t=at(k.id);t.focus({preventScroll:true});t.setSelectionRange(k.a,k.b)}
   else{const t=at(w.id);t.setSelectionRange(t.value.length,t.value.length)}
   if(k){const cs=q('.wrcards');if(cs)cs.scrollTo(k.cx,k.cy);const r=q('.wrrows');if(r)r.scrollTop=k.rows;if(k.at===(!!w.page&&(w.ep||w.id)))scr.scrollTop=k.top}

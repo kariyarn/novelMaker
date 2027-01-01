@@ -30,10 +30,10 @@ function wrStep(dir){      // ⌥↑ ⌥↓
   if(w.page&&w.ep){
     const t=L[(i<0?L.findIndex(x=>x.dataset.id===w.id):i)+dir];if(t)return wrLand(t,1);
     const k=S.episodes.findIndex(e=>e.id===w.ep)+dir,ep=S.episodes[k];if(!ep)return;
-    return dir<0?wrOpenEp(k):wrGo({id:ep.cardIds.find(cardById)||null,ep:ep.id,page:true,tab:null});
+    return dir<0?wrOpenEp(k,true):wrGo({id:ep.cardIds.find(cardById)||null,ep:ep.id,page:true,tab:null,foc:true});
   }
   const all=wrWait(),k=w.id?all.findIndex(c=>c.id===w.id):-1,c=all[k+dir];
-  if(c)wrGo({id:c.id,page:!!w.page});else if(k===0&&dir<0)wrBlank();
+  if(c)wrGo({id:c.id,page:!!w.page,foc:true});else if(k===0&&dir<0)wrBlank();
 }
 function wrScene(){      // 지금 장면 바로 다음에 빈 칸. 이미 비어 있으면 거기로
   const L=wrTas(),i=Math.max(0,L.includes(document.activeElement)?L.indexOf(document.activeElement):L.findIndex(t=>t.dataset.id===(wrNow().id||''))),cur=L[i],nx=L[i+1];

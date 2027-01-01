@@ -92,6 +92,7 @@ function applySettings(){
   {const sig=[dot,s.theme,AUTO_DARK.matches,s.font,s.family,s.noteFull,s.hlStyle,s.bubbleLv,s.boardBg,s.boardPat,s.look,dot&&JSON.stringify(dotLS())].join('|');if(sig===ASIG)return;ASIG=sig}      // 다시 그릴 때마다 불림: 값이 그대로면 문서 전체 모양을 다시 셈하지 않게
   delete s.look;delete s.skin;delete s.plain;      // 없앤 '예전 모양' 설정 (2026-12)
   if(dot)r.dataset.dot=dot;else{delete r.dataset.dot;dotGone()}
+  r.toggleAttribute('data-sq',!!dot&&!!dotLS().sq);
   r.setAttribute('data-theme',th!=='auto'?th:AUTO_DARK.matches?AUTO_NIGHT:AUTO_DAY);      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 '베이지'
   {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
@@ -135,6 +136,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
     h('button',{class:'kdel',disabled:S.kinds.length<2,title:'삭제 (이 분류의 카드는 다른 분류로 옮겨져요)',onclick:async()=>{if(!await askConfirm(`'${k.name}' 분류를 지울까요? 이 분류의 카드는 '${S.kinds.find(x=>x!==k).name}'(으)로 옮겨져요.`))return;const to=S.kinds.find(x=>x!==k).id;act(()=>{S.cards.forEach(c=>{if(c.kind===k.id)c.kind=to});S.kinds=S.kinds.filter(x=>x!==k)});showSettings()}},'✕')));
   const T={
     look:[
+      row('앱을 열 때','처음 나올 화면 · 이 기기에만',segOld(DOT_OPEN,dotLS().open||'',k=>{dotSet({open:k});showSettings()})),
       row('간단하게',SIMPLE?'쓰고 → 잇는 데 필요한 것만 보여요 · 끄면 모두 돌아와요':'무덤 · 보관 칸 · 갈래 · 관계망 · 전체 보기 · 등장표 · 꾸미기 설정을 숨겨요 · 카드와 글은 그대로',segOld([['0','끄기'],['1','켜기']],SIMPLE?'1':'0',k=>{setSetting('simple',k==='1');renderAll();toast(k==='1'?'간단하게 켰어요 · 설정 → 겉모습에서 언제든 끌 수 있어요':'모든 기능을 다시 보여요')})),
       row('이 작품에서 쓰는 화면','작품마다 따로 · 끈 화면은 위쪽 탭에서 숨겨요 (글 · 카드는 그대로)',h('div',{class:'modesw'},...MODES.filter(([k])=>!(SIMPLE&&(k==='all'||k==='graph'))).map(([k,n])=>{
         const hid=Array.isArray(s.hideModes)?s.hideModes:[],on=!hid.includes(k);

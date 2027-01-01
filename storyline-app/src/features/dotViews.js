@@ -4,7 +4,7 @@
 /* ---------- 도트 표식: 9×9 점. 고르지 않으면 저절로 하나씩 (인물에 glyph 로 저장하는 건 직접 골랐을 때만) ---------- */
 const DOT_GLYPH={sword:['검','03070e0s8o4w2o4g7k'],book:['책','00cndrdrdrdrdr6m0g'],crown:['왕관','007l7lcbe7e700e700'],tower:['탑','2c3g1k1k141k1k3g30'],star:['별','0g0g1ke7723g3g5i3m'],eye:['눈','003g3m7l8p7l3m3g00'],flower:['꽃','2c3g3g1k0gb75y3g0g'],hammer:['망치','7272720g0g0g0g0g0g'],drop:['물방울','0g0g1k1k3g72723g1k'],helm:['투구','3g72e77le7cb567230'],mask:['가면','0072e78p8pe7722c00'],cat:['고양이','75are7e7ale7dr723g'],heart:['하트','005ie7e7e7723g1k0g'],snow:['눈송이','0g422c1ke71k2c420g'],lock:['자물쇠','1k1w1w72726m727200'],bell:['종','0g1k3g3g3g72e7000g'],shield:['방패','e77l7l7le77l422c1k']};      // 이름 · 한 줄을 두 글자(36진수)로 줄인 것
 /* 단추 그림도 같은 9×9 점. 이름은 글자 대신 말풍선(data-tip)과 화면 읽기(aria-label)로 */
-const DOT_UI={eye:'003g5ib78pb75i3g00',pen:'02070a0k14284g5c74',cols:'cbcbcbcbcbc8c8aoao',man:'1k3g3g1k003g72e7e7',tag:'0g141w428p421w140g',find:'343s7878783s380201',set:'1se71s0004e7040000',exit:'ds7478768v767874ds',text:'e700e400e700ds0000',hour:'e73m2c1k0g142c56e7',cells:'cncncn000000cncncn',wiki:'00dr7l7l7l7ldr0g00',big:'0v0305097l808waods',put:'0g0g2c1k0g757575e7',out:'0g1k2c0g0g757575e7',copy:'3j1te579797b7878e4',trash:'1ke700724q4q4q4q72',plus:'0g0g0g0ge70g0g0g0g',left:'080g0w1s3k1s0w0g08',right:'0w0g08040204080g0w',up:'000g141w3m0g141w3m',flag:'5c7072705c3k3k3k3k',all:'cbcb00cbcbcb00cbcb'};
+const DOT_UI={gaL:'00dw0k0k13101w3o04',gaS:'0000006s0k121w3o04',minus:'000000007200000000',books:'00aoc0c6c6c6c6c6e7',box:'e775e73m563m3m7200',pin:'3g1k1k1k720g0g0g00',eye:'003g5ib78pb75i3g00',pen:'02070a0k14284g5c74',cols:'cbcbcbcbcbc8c8aoao',man:'1k3g3g1k003g72e7e7',tag:'0g141w428p421w140g',find:'343s7878783s380201',set:'1se71s0004e7040000',exit:'ds7478768v767874ds',text:'e700e400e700ds0000',hour:'e73m2c1k0g142c56e7',cells:'cncncn000000cncncn',wiki:'00dr7l7l7l7ldr0g00',big:'0v0305097l808waods',put:'0g0g2c1k0g757575e7',out:'0g1k2c0g0g757575e7',copy:'3j1te579797b7878e4',trash:'1ke700724q4q4q4q72',plus:'0g0g0g0ge70g0g0g0g',left:'080g0w1s3k1s0w0g08',right:'0w0g08040204080g0w',up:'000g141w3m0g141w3m',flag:'5c7072705c3k3k3k3k',all:'cbcb00cbcbcb00cbcb'};
 const dotBits=k=>(DOT_UI[k]||DOT_GLYPH[k][1]).match(/../g).map(r=>parseInt(r,36).toString(2).padStart(9,'0')).join('');
 function dotGlyphOf(c){
   const X=idx();if(!X.gl){      // 직접 고른 것 먼저, 나머지는 이름표(id)로 정하되 아직 안 쓴 것부터
@@ -100,6 +100,11 @@ function dotGlyphMenu(b,id){
   popMenu(b,[{title:'도트 표식'},{node:h('div',{class:'dgpick'},...Object.entries(DOT_GLYPH).map(([k,[n]])=>h('button',{type:'button','aria-label':n,title:n,'aria-pressed':String(k===now),onclick:()=>set(x=>{x.glyph=k})},dotIcon(c,k))))},
     {title:'색'},{node:h('div',{class:'dgpick'},...PAL.map(p=>h('button',{type:'button','aria-label':'색 '+p,'aria-pressed':String(p===c.color),onclick:()=>set(x=>{x.color=p})},h('i',{style:`background:${p}`}))))}],{at:'left'});
 }
+const DOT_NUM3=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];      // 3×5 숫자
+const dotSvg=(w,hh,on)=>{let d='';for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(on(x,y))d+=`M${x+.5} ${y+.5}h.01`;return `<svg viewBox="0 0 ${w} ${hh}" style="--n:${w}"><path d="${d}"/></svg>`};
+const dotDigits=n=>{const t=String(n),e=h('small',{class:'dpno'});e.innerHTML=dotSvg(t.length*4-1,5,(x,y)=>x%4<3&&DOT_NUM3[t[x>>2]][y*3+x%4]==='1');return e};
+/* 나온 만큼 커지는 점 뭉치: 점 아홉 · 열셋 · 스물하나 */
+const DOT_BLOB=[.5,1.5,2.1,2.3].map(r=>dotSvg(5,5,(x,y)=>Math.hypot(x-2,y-2)<r));
 function dotPeople(){
   const w=wrNow(),E=S.episodes,list=S.characters.filter(c=>(c.kind==='setting')===!!w.set).map(c=>[c,cardsOf(c.id).length]).sort((a,b)=>b[1]-a[1]);
   const c=list.some(x=>x[0].id===w.p)?charById(w.p):list[0]&&list[0][0],noun=w.set?'설정':'인물';w.p=c?c.id:null;
@@ -121,8 +126,8 @@ function dotPeople(){
   const K=Math.ceil(E.length/(innerWidth<700?10:20)),G=Math.ceil(E.length/K),cells=f=>h('span',{class:'dpcells'},...Array.from({length:G},(_,g)=>f(g)));
   const rows=h('div',{class:'dprows'},...list.map(([x,n])=>{const a=per.get(x.id),g=Array.from({length:G},(_,j)=>a.slice(j*K,j*K+K).reduce((p,q)=>p+q,0)),f=g.findIndex(Boolean),l=g.findLastIndex(Boolean),big=Math.max(3,...g),last=a.findLastIndex(Boolean);
     return h('button',{class:'dprow'+(x===c?' on':''),type:'button','data-p':x.id,'aria-current':x===c?'true':null,'aria-label':`${x.name}, 장면 ${n}개${last<0?'':`, 마지막 ${last+1}화`}`,onclick:e=>{const d=e.target.closest('[data-e]');if(d&&innerWidth>=700)wrGo({v:'board',who:x.id,to:+d.dataset.e});else{w.p=x.id;renderAll();if(innerWidth<700)document.querySelector('.wrv').scrollTo({top:0,behavior:smoothly()})}}},
-      h('span',{class:'dpnm'},dotIcon(x),h('span',{},x.name)),cells(j=>h('span',{class:'dpc'+(f>=0&&j>=f&&j<=l&&l>f?' ln':'')+(j===f?' st':'')+(j===l?' en':''),'data-e':g[j]?j*K+a.slice(j*K,j*K+K).findIndex(Boolean):null},h('i',{class:g[j]?'l':'',style:g[j]?`--s:${Math.round(9+10*Math.min(1,g[j]/big))}px`:null}))),h('small',{},last<0?'':`${last+1}화`))}));
-  return h('div',{class:'dpv'},me,h('section',{class:'dpmap up'},head,h('div',{class:'dprow hd','aria-hidden':'true'},h('small',{},K>1?`점 하나가 ${K}화`:''),cells(j=>h('small',{},j%(innerWidth<700||E.length>99?2:1)?'':String(j*K+1))),h('small')),rows));
+      h('span',{class:'dpnm'},dotIcon(x),h('span',{},x.name)),cells(j=>h('span',{class:'dpc'+(f>=0&&j>=f&&j<=l&&l>f?' ln':'')+(j===f?' st':'')+(j===l?' en':''),'data-e':g[j]?j*K+a.slice(j*K,j*K+K).findIndex(Boolean):null},(()=>{const i=h('i',{class:g[j]?'l':''});i.innerHTML=DOT_BLOB[g[j]?Math.ceil(3*Math.min(1,g[j]/big)):0];return i})())),h('small',{},last<0?'':`${last+1}화`))}));
+  return h('div',{class:'dpv'},me,h('section',{class:'dpmap up'},head,h('div',{class:'dprow hd','aria-hidden':'true'},h('small',{},K>1?`점 하나가 ${K}화`:''),cells(j=>j%(innerWidth<700||E.length>99?2:1)?h('small'):dotDigits(j*K+1)),h('small')),rows));
 }
 function dotPeopleOn(v){      // 다시 그려도 쓰던 칸 · 커서 · 스크롤 그대로
   const w=wrNow(),k=w.pk,rows=v.querySelector('.dprows'),me=v.querySelector('.dpme');w.pk=null;
@@ -137,3 +142,30 @@ function dotFit(){
   r.classList.toggle('dotkb',kb);if(kb){r.style.setProperty('--dvh',vv.height+'px');r.style.setProperty('--dtop',vv.offsetTop+'px')}
 }
 if(window.visualViewport&&matchMedia('(pointer: coarse)').matches){visualViewport.addEventListener('resize',dotFit);visualViewport.addEventListener('scroll',dotFit)}
+
+/* ---------- 작품 고르기: 작품마다 도트 표지. 하는 일은 서재와 같은 것 (features/shelf.js) ---------- */
+const DOT_FIELD=[...Array(21*11).keys()].map(i=>`M${i%21+.5} ${(i/21|0)+.5}h.01`).join('');
+function workGlyphs(){      // 작품마다 다른 그림 (만든 차례로 정하고, 이미 쓴 것은 건너뜀)
+  const ks=Object.keys(DOT_GLYPH),used=new Set(),m=new Map();
+  sortWorks(LIB.novels,'created').reverse().forEach(n=>{let i=workHash(n.id)%ks.length;for(let k=0;k<ks.length&&used.has(i);k++)i=(i+1)%ks.length;used.add(i);m.set(n.id,ks[i])});return m;
+}
+function workCover(n,g){
+  const e=h('span',{class:'dwcv in','aria-hidden':'true',style:`--c:${coverOf(n)}`});
+  e.innerHTML=`<svg viewBox="0 0 21 11"><path class="off" d="${DOT_FIELD}"/><path transform="translate(6 1)" d="${dotPath(g)}"/></svg>`;return e;
+}
+function dotBrand(){
+  if(!Repo.novels||!LIB)return brandEl();const on=wrNow().v==='works'&&!wrNow().page;
+  return h('button',{class:'brand workbtn',type:'button','data-tip':'작품 고르기','aria-label':`작품 고르기 · 지금 ‘${workName()}’`,'aria-pressed':String(on),onclick:()=>wrGo({page:false,id:null,ep:null,v:on?null:'works',arch:false})},dotIcon(null,'books'),h('span',{},workName()));
+}
+function dotWorks(){
+  refreshLib();const w=wrNow(),G=workGlyphs(),ar=!!w.arch,L=LIB.novels.filter(n=>!!n.archived===ar),all=ar?L.sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0)):sortWorks(L,UIP.shSort).sort((a,b)=>!!b.pin-!!a.pin);
+  const tile=n=>{
+    const cur=n.id===LIB.current,more=wrRO()||ar?null:h('button',{class:'wrb wrflat dbmore',type:'button','data-pop':'1','aria-label':`‘${n.name}’ 메뉴`,onclick:()=>workMenu(more,n)},icon('more'));
+    const go=h('button',{class:'dwgo',type:'button','aria-current':cur?'true':null,'data-pop':ar?'1':null,onclick:()=>ar?popMenu(go,[{title:n.name},{label:'복구',fn:()=>restoreWork(n)},{label:'영구 삭제…',fn:()=>purgeWork(n)}]):cur?wrGo({v:null}):switchNovel(n.id)},
+      workCover(n,G.get(n.id)),h('b',{},n.name),h('small',{},n.pin&&!ar?dotIcon(null,'pin'):null,(n.stats?fmtLen(n.stats.n)+'자 · ':'')+agoStr(ar?n.archivedAt||n.updated:n.updated)));
+    return h('div',{class:'dwork up'+(cur?' cur':''),'data-name':n.name},go,more);
+  };
+  const grid=h('div',{class:'dwgrid'},...all.map(tile),all.length?null:h('p',{class:'wrhint'},'보관한 작품이 없어요'));
+  const q=all.length>8?h('label',{class:'dfield in'},dotIcon(null,'find'),h('input',{type:'search','aria-label':'작품 이름으로 찾기',oninput:e=>grid.querySelectorAll('.dwork').forEach(x=>{x.hidden=!nameMatch(x.dataset.name,e.target.value)})})):null;
+  return h('div',{class:'dwv'},h('div',{class:'dbtop'},h('div',{class:'wrtabs in',role:'group','aria-label':'작품과 보관함'},...[[false,'작품','books'],[true,'보관함','box']].map(([k,l,ic])=>dotBtn(ic,l,()=>wrGo({arch:k}),{class:'wrtab','aria-pressed':String(ar===k)}))),q,h('span',{class:'sp'}),wrRO()?null:dotBtn('plus','새 작품',newNovel)),grid);
+}
