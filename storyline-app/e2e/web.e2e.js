@@ -1491,6 +1491,25 @@ test('리포트 · 사용 기록: 붙여넣은 이미지까지 서버로 · 다�
   }finally{await browser.close();srv.close()}
 });
 
+test('폰: 메뉴에서 도트 모드로 → 쓰고 · 화에 놓고 · 세 화면 · 새로고침해도 그대로 · 나오면 폰 화면', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  const shot=n=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,n+'.png')}):null;let page;
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:390,height:780},hasTouch:true,isMobile:true,deviceScaleFactor:2});page=d.page;
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await page.locator('#phone').waitFor();
+    await page.evaluate(()=>phMenu());await page.getByText('도트 모드',{exact:true}).tap();await page.locator('.wrhome').waitFor();
+    assert.deepEqual(await page.evaluate(()=>[innerWidth,!!PHONE,!!document.getElementById('tophone'),phPref.get()]),[390,false,false,null]);
+    await page.locator('.wrta').tap();await page.keyboard.type('이도윤이 폰에서 쓴다');await page.waitForTimeout(700);await shot('w-home');
+    await page.getByRole('button',{name:'화에 놓기'}).tap();await page.waitForTimeout(300);await shot('w-menu');await page.locator('.pop').getByText('맨 뒤에 새 화로').tap();
+    assert.ok(await page.evaluate(()=>episodeOf(S.cards.find(c=>c.text==='이도윤이 폰에서 쓴다').id).i===S.episodes.length-1));
+    for(const [v,n] of [['화별','board'],['인물','who']]){await page.locator('.dtabs').getByText(v,{exact:true}).tap();await page.waitForTimeout(900);await shot('w-'+n);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+    await page.evaluate(()=>wrOpenEp(0));await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(500);await shot('w-side');
+    await page.waitForTimeout(1500);await page.reload();await appReady(page);await page.locator('.wrhome').waitFor();assert.equal(await page.locator('#phone').count(),0);
+    await page.getByRole('button',{name:'도트 모드 끝내기'}).tap();await page.locator('#phone').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.dataset.dot===undefined),true);
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('폰: 퇴고할 일 · 집필 기록 — 메뉴에서 열고 폰에서 쓴 글자도 셈', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);

@@ -279,7 +279,7 @@ body.drawer #left{left:0;width:var(--lw)}
 
 
 /* 옆 목록이 접혀 있으면 창 가장자리와도 같은 틈 */
-body:not(.full) #app:is(.m-graph,.m-wiki,.m-tl) #mid,
+body:not(.full) #app:is(.m-graph,.m-write,.m-wiki,.m-tl) #mid,
 body:not(.full) #app.m-tl2:has(#left.cl) #mid,
 body:not(.full) #app.m-story:has(#left.cl):has(#sheet.cl) #mid,
 body:not(.full) #app.m-story:has(#left.cl) #sheet:not(.cl){margin-left:8px}
