@@ -40,7 +40,7 @@ const openWorks=()=>{refreshLib();return LIB?LIB.novels.filter(n=>!n.archived):[
 const statLine=n=>n.stats?`인물 ${n.stats.p} · ${fmtLen(n.stats.n)}자`:(n.fresh?'빈 작품':'아직 열어 보지 않은 작품');
 
 /* 작품 하나에 하는 일 (지금 연 작품이 아니어도) */
-function shelfAfter(){refreshLib();renderTop();if(SHELF)SHELF.draw();if(PHONE&&PHONE.sheet&&PHONE.sheet.classList.contains('phshelf'))phWorkSheet()}
+function shelfAfter(){refreshLib();renderTop();if(SHELF)SHELF.draw();if(UI.mode==='write'&&wrNow().v==='works')renderAll();if(PHONE&&PHONE.sheet&&PHONE.sheet.classList.contains('phshelf'))phWorkSheet()}
 function togglePin(n){Repo.novels.meta(n.id,{pin:!n.pin});shelfAfter();toast(n.pin?`‘${n.name}’ 고정을 풀었어요`:`‘${n.name}’${jo(n.name,'을를')} 고정했어요`)}
 async function renameWork(n){
   const v=((await askName('작품 이름',n.name))||'').trim();if(!v||v===n.name)return;
@@ -85,6 +85,7 @@ function closeShelf(){if(!SHELF)return;const r=SHELF.ret;SHELF.el.remove();docum
 function showShelf(tab){
   if(!Repo.novels||!LIB)return;
   closePop();closeSearch();
+  if(UI.mode==='write')return wrGo({page:false,id:null,ep:null,v:'works',arch:tab==='archive'});      // 집필실은 같은 모양의 작품 화면으로 (features/dotViews.js)
   if(SHELF){SHELF.tab=tab||SHELF.tab;SHELF.draw();return}
   const st={tab:tab||'works',q:''};
   const q=h('input',{class:'wsq',type:'search',placeholder:'작품 이름으로 찾기 (초성도 돼요)','aria-label':'작품 찾기',
