@@ -69,7 +69,7 @@ const freewriteBridge={
 const fwShell=()=>window.appShell&&appShell.freewrite;
 function fwMenu(){      // 위쪽 ⋯ 메뉴: 연결했을 때만
   const F=fwShell();if(!F)return [];const st=F.status();if(!st.dir)return [];
-  return [{label:'프리라이트 받은 글',hint:st.waiting?String(st.waiting):'',fn:()=>showFwInbox()}];
+  return [{ic:'note',label:'프리라이트 받은 글',hint:st.waiting?String(st.waiting):'',fn:()=>showFwInbox()}];
 }
 const fwWorks=(...keep)=>LIB.novels.filter(n=>!n.archived||keep.includes(n.id)).sort((a,b)=>(b.updated||0)-(a.updated||0)).map(n=>[n.id,n.name]);
 const fwKinds=id=>id===LIB.current?S.kinds:fwShell().kinds(id);

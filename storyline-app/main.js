@@ -10,12 +10,13 @@ const {atomicWrite}=require('./storage/files');
 const {createUpdater}=require('./updater');
 const {createClaudeLink}=require('./claudeLink');
 const {createFreewriteLink}=require('./freewriteLink');
+const {createTerminalLink}=require('./terminalLink');
 const {setLogDir,logDir,logError}=require('./storage/log');
 const isMac=process.platform==='darwin',isWin=process.platform==='win32';
 const glassNote=process.platform!=='win32';      // Windows: 투명 창에 창 투명도(setOpacity)를 겹치면 창이 통째로 안 보여서, 불투명 창으로
 const NOTE_KEY='CommandOrControl+Alt+N';      // 포스트잇 꺼내기 · 숨기기 (앱이 뒤에 있어도)
 const NOTE_ARG='--note';      // 작업 표시줄 우클릭 → 포스트잇 모드로 바로 열기
-let store,cloud,cloudSync,updater,claude,win=null,noteWin=null,tray=null,quitting=false;
+let store,cloud,cloudSync,updater,claude,terminal,win=null,noteWin=null,tray=null,quitting=false;
 const userFile=n=>path.join(app.getPath('userData'),n);
 const readJson=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch(e){return d}};
 const logErr=where=>e=>logError(where,e);      // .catch(logErr('어디서')) 로 실패를 오류 기록에 남김
@@ -109,10 +110,12 @@ async function runCheck(){
   if(!syncOn())return {ok:false,skipped:true};
   lastCheck=Date.now();
   const r=await eng().check();
+  const memos=()=>{if(r.ok&&terminal)terminal.take()};      // 터미널 메모: 다른 기기 글을 먼저 받은 뒤에 (이미 카드로 들어와 있으면 또 넣지 않게)
   if(r.ok)takeClaudeInbox();      // 확인이 된 뒤에 (로그인이 풀렸으면 확인 쪽이 먼저 알림)
   if(!r.ok&&!r.skipped)logError('동기화: 확인',r.error);
   // 다른 기기에서 고친 게 있으면 바로 받음 (글을 쓰는 중이면 알림만 · 잠시 뒤 다시)
-  if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync();
+  if(r.ok&&(r.pending&&r.pending.length||r.fonts&&r.fonts.length)&&await callMain('typeof syncIdle!=="function"||syncIdle()').catch(()=>true))return runSync().finally(memos);
+  memos();
   callMain(`typeof onSyncCheck==="function"&&onSyncCheck(${JSON.stringify(r)})`).catch(logErr('동기화 결과 알리기'));
   return r;
 }
@@ -189,6 +192,8 @@ function openMain(){
   if(!win)createWindow();win.show();win.focus();
 }
 
+const cloudOpts=()=>({...(process.env.STORYLINE_CLOUD_URL?{url:process.env.STORYLINE_CLOUD_URL}:{}),fetch:(u,o)=>net.fetch(u,o),session:cloudSession,device:cloudDevice,sha:sha1,SyncError});      // STORYLINE_CLOUD_URL: 테스트용 가짜 서버
+
 if(!app.requestSingleInstanceLock())app.quit();      // 두 번 실행하면 이미 켜진 창을 보여 줌
 const noteMode=()=>loadNote().mode==='note';
 app.on('second-instance',(e,argv)=>argv.includes(NOTE_ARG)||(noteMode()&&!(win&&win.isVisible()))?showNote():openMain());
@@ -198,7 +203,7 @@ app.whenReady().then(()=>{
   setLogDir(userFile('logs'));
   store=create(app.getPath('userData'));
   for(const f of ['sync-config.json','sync-state.json'])try{fs.rmSync(userFile(f),{force:true})}catch(e){}      // 없앤 GitHub 동기화가 남긴 설정 · 토큰 (2026-12)
-  cloud=createCloud({...(process.env.STORYLINE_CLOUD_URL?{url:process.env.STORYLINE_CLOUD_URL}:{}),fetch:(u,o)=>net.fetch(u,o),session:cloudSession,device:cloudDevice,sha:sha1,SyncError});      // STORYLINE_CLOUD_URL: 테스트용 가짜 서버
+  cloud=createCloud(cloudOpts());
   cloudSync=createSyncEngine({store,backend:cloud.backend,state:{read:()=>readJson(userFile('cloud-state.json'),{}),write:st=>writeJson(userFile('cloud-state.json'),st)},bases:cloudBases,log:logError,tooNewData});
   // 글이 정말 바뀐 저장만 올리기를 예약. 올리기 직전에 쓰던 걸 파일로 내리는 저장(flushForSync)은 같은 글이라 건너뜀
   //   (안 그러면 저장 → 5초 뒤 올리기 → 또 저장 → … 이 끝없이 돌아서 가만히 있어도 5초마다 작품 전체를 다시 저장함)
@@ -215,7 +220,7 @@ app.whenReady().then(()=>{
   ipcMain.on('app:log',(e,where,msg)=>logError('화면: '+String(where),String(msg)));      // 화면 코드의 오류도 같은 기록에
   ipcMain.on('store:library',e=>{e.returnValue=store.library()});
   ipcMain.on('store:createNovel',(e,n)=>{e.returnValue=store.createNovel(n);syncSoon()});
-  ipcMain.on('store:openNovel',(e,id)=>{e.returnValue=store.openNovel(id)});
+  ipcMain.on('store:openNovel',(e,id)=>{e.returnValue=store.openNovel(id);setTimeout(()=>{if(terminal)terminal.take()},1500)});      // 연 작품의 터미널 메모를 바로 받음
   ipcMain.on('store:renameNovel',(e,id,n)=>{e.returnValue=store.renameNovel(id,n);syncSoon()});
   ipcMain.on('store:duplicateNovel',(e,id,n)=>{e.returnValue=store.duplicateNovel(id,n);syncSoon()});
   ipcMain.on('store:setNovelMeta',(e,id,patch)=>{e.returnValue=store.setNovelMeta(id,patch);syncSoon()});
@@ -279,6 +284,15 @@ app.whenReady().then(()=>{
     const r=await dialog.showOpenDialog(win,{title:'Postbox 폴더 고르기',message:'A · B · C 폴더가 들어 있는 Postbox 폴더를 골라 주세요',buttonLabel:'이 폴더로',properties:['openDirectory']});
     return r.canceled||!r.filePaths[0]?{ok:false}:freewrite.setDir(r.filePaths[0]);
   });
+  /* 터미널 모드: 터미널에서 쓴 메모 → 카드 (terminalLink.js · terminal/memo.js) */
+  terminal=createTerminalLink({cloud,userData:app.getPath('userData'),store,callMain,logError,openPath:p=>shell.openPath(p),isReady:()=>!!(win&&!win.isDestroyed()&&!win.webContents.isLoading())});
+  terminal.start();
+  ipcMain.handle('terminal:open',()=>terminal.open());
+  ipcMain.handle('terminal:command',()=>terminal.command());
+  ipcMain.on('terminal:registered',e=>{e.returnValue=terminal.registered()});
+  ipcMain.handle('terminal:register',(e,on)=>on?terminal.register():terminal.unregister());
+  ipcMain.on('terminal:settings',e=>{e.returnValue=terminal.settings()});
+  ipcMain.on('terminal:setSettings',(e,o)=>{try{e.returnValue=terminal.setSettings(o)}catch(err){logError('터미널 설정',err);e.returnValue=terminal.settings()}});
   /* 앱 업데이트 */
   const AU=global.appUpdate||{bundled:require('./package.json').version,running:require('./package.json').version,dir:null};      // launcher.js 없이 켰을 때(개발용)
   updater=createUpdater({fetch:(u,o)=>net.fetch(u,o),dir:userFile('app-update'),bundled:AU.bundled,running:AU.running,electron:process.versions.electron,keep:AU.dir});

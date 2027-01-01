@@ -46,7 +46,7 @@ function renderUsedList(view,cards,key,RO){
   if(!rows.length){box.append(h('div',{class:'bempty',style:'top:40%'},'사용한 카드가 없어요.',h('br'),'타임라인에서 카드를 화에 배치하면 여기에 화별로 모여요.'));return}
   const goEp=(i,cid)=>{closeModal();UI.mode='tl';UIP.tlMode='line';UI.tlScope=null;UI.prevSel=UI.sel;
     const g=tlGroups().findIndex(([a,b])=>i>=a&&i<b);if(g>=0&&UIP.tg)UIP.tg[g]=false;saveUIP();renderAll();
-    setTimeout(()=>{const el=document.querySelector(`.tlseg[data-ep="${i}"]`);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});flashEl(el)}},120)};
+    setTimeout(()=>{const el=document.querySelector(`.tlseg[data-ep="${i}"]`);if(el){el.scrollIntoView({block:'start',behavior:smoothly()});flashEl(el)}},120)};
   const text1=c=>(c.text||'').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n').trim()||'(빈 카드)';      // 줄바꿈은 그대로 살림 (빈 줄만 한 줄로)
   const open=(c,i)=>{
     if(RO)return goEp(i,c.id);

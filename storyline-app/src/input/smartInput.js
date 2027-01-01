@@ -1,6 +1,7 @@
-/* ---------- 스마트 입력: 둥근 따옴표 · 열고 닫는 괄호류 자동 닫기 · 말줄임표 (카드 글, 메모, 빠른 입력) ---------- */
+/* ---------- 스마트 입력: 둥근 따옴표 · 열고 닫는 괄호류 자동 닫기 · 말줄임표 (앱에서 글을 쓰는 칸 모두) ---------- */
 (function(){
-  const SEL='textarea.ktext,textarea.fval,textarea.zta,textarea.tlmemo,.pquick input,.fsline,textarea.nta';      // 카드 글 · 집중 모드 · 시트 칸 · 화 메모 · 빠른 입력 · 첫 화면의 한 줄 · 포스트잇 창
+  /* 글을 쓰는 칸은 모두. 빼는 것: 폰 쓰기 칸(phone.js 가 따로 함) · 암호 · 주소 · 번호 · 찾기 · 아이콘 칸 */
+  const SEL='textarea:not(.phta),input:is([type="text"],:not([type])):not(.pwin,[spellcheck="false"],[inputmode],[placeholder^="https"],.icin,.cfind-i,.lfind,.gsearch,.spotin,.psearch)';
   const PAIR={'“':'”','‘':'’','「':'」','『':'』','[':']','(':')','《':'》','〈':'〉'};
   const CYC=[['[',']'],['「','」'],['『','』'],['《','》']];
   const EXTRA={'"':'"',"'":"'",'＂':'＂','＇':'＇','（':'）','［':'］','｛':'｝','〈':'〉','【':'】','〔':'〕','〖':'〗','〘':'〙','‹':'›','«':'»','‚':'‘','„':'“'};      // 곧은 따옴표 · 전각 괄호 · 기타 짝
@@ -56,12 +57,46 @@
     el.setSelectionRange(a-1,a);
     if(opening&&roomAfter(next))put(el,open+close,1);else put(el,opening?open:close);
   };
-  document.addEventListener('input',e=>{if(!e.isComposing)fix(e.target)},true);
+  const undoing=e=>/^(delete|history)/.test(e.inputType||'');      // 지우기 · 되돌리기 뒤에는 다시 바꾸지 않음
+  document.addEventListener('input',e=>{if(!e.isComposing&&!undoing(e))fix(e.target)},true);
   document.addEventListener('compositionend',e=>{const el=e.target;setTimeout(()=>fix(el),0)},true);
   document.addEventListener('keydown',e=>{
-    const el=e.target;if(e.key!=='Enter'||e.isComposing||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!el.matches||!el.matches('textarea.ktext,textarea.fval,textarea.zta,textarea.tlmemo,textarea.nta')||el.readOnly)return;
+    const el=e.target;if(e.key!=='Enter'||e.isComposing||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!el.matches||!el.matches('textarea:not(.phta,.wktitle)')||el.readOnly)return;
     const v=el.value,a=el.selectionStart,nx=v[a];if(a!==el.selectionEnd||!REV[nx])return;
     const o=v.lastIndexOf(REV[nx],a-1),c=v.lastIndexOf(nx,a-1);if(o<0||c>o)return;      // 열고 닫는 글자 안에서만
     e.preventDefault();e.stopPropagation();el.setSelectionRange(a+1,a+1);put(el,'\n');      // 닫는 글자는 그대로 두고 아래 줄로
   },true);
+
+  /* 위키 본문 · 보드 이름표처럼 글 상자가 아닌 편집 칸: 따옴표 · 말줄임표 · 「」류 ([ 는 위키 연결에 쓰므로 그대로) */
+  const CE='.wkbody[contenteditable="true"],.editing[contenteditable]';
+  const around=root=>{      // 이 문단에서 커서 앞 · 뒤의 글
+    const s=getSelection();if(!s.rangeCount||!s.isCollapsed||!root.contains(s.anchorNode))return null;
+    const n=s.anchorNode,el=n.nodeType===1?n:n.parentElement,blk=el.closest('p,li,h3,h4,blockquote,td,th'),b=blk&&root.contains(blk)?blk:root;
+    const txt=f=>{const r=document.createRange();r.selectNodeContents(b);f(r);const c=r.cloneContents();c.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));return c.textContent};
+    return {pre:txt(r=>r.setEnd(n,s.anchorOffset)),next:txt(r=>r.setStart(n,s.anchorOffset))[0]||''};
+  };
+  const move=(how,dir,k=1)=>{for(;k>0;k--)getSelection().modify(how,dir,'character')};
+  const type=(t,del=0,back=0)=>{if(del)move('extend','backward',del);document.execCommand('insertText',false,t);move('move','backward',back)};
+  const ceQuote=(ch,pre,next,del)=>{
+    const dbl=ch==='"',open=dbl?'“':'‘',close=dbl?'”':'’',prev=pre.slice(-1),par=pre.slice(pre.lastIndexOf('\n')+1),unclosed=par.lastIndexOf(open)>par.lastIndexOf(close);
+    const opening=!prev||/[\s(\[{“‘「『—\-\/]/.test(prev)||(!/[\p{L}\p{N}]/u.test(prev)&&!unclosed);
+    if(next===close&&!opening){if(del){move('extend','backward',del);document.execCommand('delete')}move('move','forward');return}
+    if(opening&&roomAfter(next))type(open+close,del,1);else type(opening?open:close,del);
+  };
+  document.addEventListener('beforeinput',e=>{
+    const el=e.target;if(!el.matches||!el.matches(CE)||e.isComposing)return;
+    const a=around(el);if(!a)return;const prev=a.pre.slice(-1),ch=e.data;
+    if(e.inputType==='deleteContentBackward'){if(prev&&prev!=='['&&a.next&&(PAIR[prev]===a.next||EXTRA[prev]===a.next)){e.preventDefault();move('extend','backward');document.execCommand('delete');move('extend','forward');document.execCommand('delete')}return}
+    if(e.inputType!=='insertText'||!ch||ch.length!==1)return;
+    if(ch==='"'||ch==="'"){e.preventDefault();ceQuote(ch,a.pre,a.next,0)}
+    else if(ch!=='['&&PAIR[ch]&&roomAfter(a.next)){e.preventDefault();type(ch+PAIR[ch],0,1)}
+    else if(ch!==']'&&REV[ch]&&a.next===ch){e.preventDefault();move('move','forward')}
+    else if(ch==='.'&&a.pre.endsWith('..')){e.preventDefault();type('…',2)}
+  },true);
+  const ceFix=el=>{      // 한글 조합 중에 들어온 것 (위 fix 와 같은 까닭)
+    if(!el.matches||!el.matches(CE))return;const a=around(el);if(!a)return;const ch=a.pre.slice(-1);
+    if(a.pre.endsWith('...'))type('…',3);else if(ch==='"'||ch==="'")ceQuote(ch,a.pre.slice(0,-1),a.next,1);
+  };
+  document.addEventListener('input',e=>{if(e.inputType==='insertText'&&!e.isComposing)ceFix(e.target)},true);
+  document.addEventListener('compositionend',e=>setTimeout(()=>ceFix(e.target),0),true);
 })();

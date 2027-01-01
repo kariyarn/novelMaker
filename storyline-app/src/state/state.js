@@ -126,7 +126,7 @@ const shelfInUse=()=>!!(S&&(S.shelves||[]).some(x=>x.cardIds.length));      // �
 // 앱 전체 취향(작품을 바꿔도 그대로): 화면 · 글꼴 · 핀 · 줄 · 말 강조 · 패널 너비. 나머지는 작품마다 따로 저장
 const GLOBAL_SET=['simple','graveDays','theme','font','family','hlStyle','hlTouched','pinColor','stringStyle','stringW','stringColor','showStrings','boardPat','patv','boardBg','noteWk','noteHk','noteShape','bubbleLv','bubbleShape','pinAlways','noteFull'];
 
-const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenSpan','zenIris','zenSym','zenSum','feel','newsSeen','keys','dial','fwLog'];
+const GLOBAL_UI=['sw','rw','rwl','rwr','tlw','tll','cl','mm','ps','pc','toured','mfs','zenOp','zenFs','zenView','zenLife','zenGrid','zenFsV','zenSwirl','zenTide','zenTypeBg','zenRig','zenSpan','zenIris','zenSym','zenSum','feel','newsSeen','keys','dial','fwLog','dayGoal'];
 const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined)r[k]=o[k]});return r};
 let LIB=null,PREFS_LAST='';
 const UI={tooNew:false,goalOpen:false,mode:'story',sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,noSave:false};
@@ -155,7 +155,7 @@ function initWork(opts){      // 현재 작품(저장소 기준)의 데이터를
   UI.noSave=noSave;UI.tooNew=tooNew;
 }
 function resetUI(){      // 작품을 바꿀 때 보기 상태를 처음으로
-  Object.assign(UI,{goalOpen:false,mode:'story',sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,folderView:null,tlScope:null,pinFocus:null,tmpLine:null,tq:'',lq:'',tsort:null,poolLimit:60,prevSel:null});
+  Object.assign(UI,{goalOpen:false,mode:dotOn()?'write':'story',wr:null,sel:null,qkind:'scene',pkind:'',pchar:'',pused:'unused',pq:'',tlChar:'all',range:null,focusCard:null,folderView:null,tlScope:null,pinFocus:null,tmpLine:null,tq:'',lq:'',tsort:null,poolLimit:60,prevSel:null});
   UI.sel=firstEntity();
 }
 const wr=(k,t)=>{

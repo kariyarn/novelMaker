@@ -9,7 +9,8 @@ function navNow(){      // 지금 보는 자리. key 는 '다른 자리인가'�
   if(m==='story')o.fv=UI.folderView||null;
   else if(m==='tl'){o.tl=UIP.tlMode||'kanban';o.sc=UI.tlScope?{...UI.tlScope}:null}
   else if(m==='wiki'){o.wp=wkPath();o.read=UI.wkRead||null}
-  o.key=JSON.stringify([m,m==='story'?[o.fv||o.sel]:m==='tl'?[o.tl,o.sc]:m==='wiki'?[o.wp,o.read]:0]);
+  else if(m==='write')o.wr={id:wrNow().id,ep:wrNow().ep,page:!!wrNow().page,v:wrNow().v,p:wrNow().p};
+  o.key=JSON.stringify([m,m==='write'?[o.wr.page,o.wr.page?(o.wr.ep||o.wr.id):o.wr.v,!o.wr.page&&o.wr.v==='who'&&o.wr.p]:m==='story'?[o.fv||o.sel]:m==='tl'?[o.tl,o.sc]:m==='wiki'?[o.wp,o.read]:0]);
   return o;
 }
 const navScroll=m=>{const r={};NAV_SC.forEach(c=>{const e=m.querySelector('.'+c);if(e)r[c]=[e.scrollLeft,e.scrollTop]});return r};
@@ -28,7 +29,7 @@ function navNote(m){      // 가운데를 비우기 전에 부름. 돌아가는 
   return want;
 }
 function navAlive(o){      // 그사이 지웠거나 숨긴 자리면 건너뜀
-  if(!modeOn(o.mode))return false;
+  if(!modeOn(o.mode)||(o.mode==='write')!==(UI.mode==='write'))return false;      // 집필실 안팎은 뒤로 가기로 넘나들지 않음
   if(o.mode==='story')return o.fv?!!folderById(o.fv):['none','grave','work'].includes(o.sel)||!!charById(o.sel);
   if(o.mode==='wiki')return o.wp.every(rowById)&&(!o.read||!!rowById(o.read));
   return true;
@@ -48,6 +49,7 @@ function navGo(d){      // -1 뒤로 · 1 앞으로
   if(o.mode==='story'&&!o.fv)sheetFor(o.sel);
   if(o.mode==='tl'){UIP.tlMode=o.tl;UI.tlScope=o.sc?{...o.sc}:null}
   if(o.mode==='wiki'){UIP.wpath=o.wp;UI.wkRead=o.read}
+  if(o.mode==='write')Object.assign(wrNow(),o.wr,{go:true});
   NAV.going=true;NAV.want=o.scroll;saveUIP();renderAll();
 }
 /* 마우스 옆 단추 (뒤로 3 · 앞으로 4): 웹에서는 브라우저가 페이지를 떠나지 않게 막고 앱 안에서 */

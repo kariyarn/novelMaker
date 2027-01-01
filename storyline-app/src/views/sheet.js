@@ -59,5 +59,5 @@ function revealField(fid){
   const c=charById(UI.sel),f=c&&(c.fields||[]).find(x=>x.id===fid);if(!f)return;
   if(UIP.gc&&UIP.gc[c.id+':'+f.group]){UIP.gc[c.id+':'+f.group]=false;saveUIP();renderSheet();fitAll($('sheet'))}
   const el=document.querySelector(`#sheet .frow[data-fid="${fid}"]`);if(!el)return;
-  el.scrollIntoView({block:'center',behavior:'smooth'});flashEl(el);
+  el.scrollIntoView({block:'center',behavior:smoothly()});flashEl(el);
 }

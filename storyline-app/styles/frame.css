@@ -11,9 +11,9 @@
 #app.m-story{grid-template-columns:var(--lw,340px) var(--sw,340px) 1px minmax(0,1fr) 1px var(--rw,330px)}
 #app.m-table{grid-template-columns:var(--lw,340px) minmax(0,1fr)}
 #app.m-tl{grid-template-columns:minmax(0,1fr) 1px var(--rw,330px)}
-#app.m-graph{grid-template-columns:minmax(0,1fr)}
+#app:is(.m-graph,.m-write){grid-template-columns:minmax(0,1fr)}
 #app.m-wiki{grid-template-columns:minmax(0,1fr) 1px var(--rw,300px)}
-#app.m-graph #mid{position:relative}
+#app:is(.m-graph,.m-write) #mid{position:relative}
 #app.m-tl2{grid-template-columns:var(--lw,240px) minmax(0,1fr) 1px var(--rw,330px)}
 .panel{background:var(--side);overflow:auto;min-width:0;min-height:0;display:flex;flex-direction:column;scrollbar-gutter:stable}
 #mid{background:var(--bg);overflow:hidden;min-width:0;min-height:0;display:flex;flex-direction:column;--bg:var(--panel)}
@@ -99,7 +99,7 @@ body:not(.full) #mid{border-radius:12px;box-shadow:0 0 0 1px var(--n-line),0 16p
 .mtb .itabs button.on{box-shadow:none;background:var(--sel)}
 .bhead.frprof .frnm,.bhead:not(.frprof){margin-right:var(--mtw,0px)}
 #app.m-wiki .wkcrumb{padding-right:var(--mtw,0px)}
-#mid.nar .mtb :is(.dk-label,.dk-zen,.zlbl,.dk-more){display:none}
+#mid.nar .mtb :is(.dk-zen,.zlbl,.dk-more){display:none}
 #top .saved[data-st=saved]{display:none}
 #top .navback{visibility:hidden}      /* 돌아갈 곳이 있을 때만 (자리는 비워 둬서 가운데 탭이 움직이지 않게) */
 body.canback #top .navback{visibility:visible}
@@ -110,7 +110,6 @@ body.canback #top .navback{visibility:visible}
 .tb .ic svg,.itabs .ic svg{width:17px;height:17px}
 .tb:hover{background:var(--n-on);color:var(--ink)}
 .tb.on,.tb[aria-pressed=true]{background:var(--sel);color:var(--sel-ink)}
-.dk #top>.itabs button.on{background:var(--tabon,var(--acc));color:var(--tabink,var(--board));box-shadow:none}      /* 어두운 화면: 지금 화면 탭은 강조색으로 꽉 채움 */
 .tb .tbt{max-width:150px;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .tb:has(.tbt){padding:0 9px 0 7px}
 .tb.zlbl{min-width:44px;padding:0 4px}
@@ -145,4 +144,4 @@ body.canback #top .navback{visibility:visible}
   .tgrp .tb{min-width:28px;padding:0 4px}
   .itabs button{min-width:30px;padding:0 6px}
 }
-@media (hover:none) and (pointer:coarse) and (min-width:1001px){.tgrp,.itabs{height:38px;border-radius:19px}.tb,.itabs button{min-width:36px;height:32px;border-radius:16px}}
+@media (hover:none) and (pointer:coarse){.tgrp,.itabs{height:38px;border-radius:19px}.tb,.itabs button{min-width:36px;height:32px;border-radius:16px}.tgrp .tb{min-width:34px}}      /* 아이패드: 가로 · 세로 모두 손가락으로 누르기 좋게 */

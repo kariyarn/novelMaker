@@ -122,9 +122,12 @@ kbd{font:inherit;opacity:.75;margin-left:7px;letter-spacing:0}
 .pi.on:hover{background:var(--fill);filter:none}
 .pi.on .ck{color:var(--acc)}
 .pi .ck{width:1em;color:var(--acc);font-weight:700}
+.pi .ck:has(.ic){display:flex;width:18px;color:var(--sub)}
+.pi.on .ck:has(.ic){color:var(--acc)}
+.pi .ck svg{width:17px;height:17px}
 .pi .pl{flex:1}
 .pi[hidden],.ptitle[hidden]{display:none}
-/* 아이콘 메뉴: 하는 일은 아이콘 줄로, 이름은 올린 것 하나만 맨 아래에 */
+/* 우클릭 아이콘 메뉴: 하는 일은 아이콘 줄로, 이름은 올린 것 하나만 맨 아래에 */
 .pop.pan{min-width:0;padding:6px}
 .prow{display:flex;gap:2px}
 .prow+.prow{margin-top:2px}

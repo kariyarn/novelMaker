@@ -21,6 +21,7 @@ const PH_VIEW_LS=phLS('sl-phview'),PH_DAY_LS=phLS('sl-phday');
 const isTablet=()=>matchMedia('(pointer: coarse)').matches&&Math.min(screen.width||0,screen.height||0)>=600;      // 아이패드 미니(744px)처럼 짧은 변이 600px 넘는 터치 기기: 폰 화면 대신 전체 화면 (양옆 목록은 서랍)
 const phoneFits=()=>!!(window.appShell&&appShell.web)&&!isTablet()&&window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;      // 폰을 가로로 든 채 열어도 (넓이는 760 을 넘지만 높이가 낮은 터치 화면)
 function phoneMaybeStart(){
+  if(dotOn())return;      // 집필실은 폰에서도 그 화면 그대로 (features/write.js)
   if(window.appShell&&appShell.web&&phPref.get()==='on')return phoneStart();      // 태블릿 · PC 에서 직접 폰 화면을 골랐으면 다음에도
   if(!phoneFits())return;if(phPref.get()!=='off')phoneStart();else phBackBtn()}
 // PC 화면인데 좁은 화면: 폰 화면으로 돌아가는 큼직한 버튼 (PC 화면은 줄여서 보여서 버튼 크기를 화면 배율만큼 키움)
@@ -138,18 +139,21 @@ function phoneDraw(){
 function phBuildWrite(){
   const el=PHONE.el;phSheetClose();
   const ta=h('textarea',{class:'phta',placeholder:'생각나는 대로 적어요…',spellcheck:false,autocapitalize:'off','aria-label':'카드 글'});
+  const smart=()=>{      // 커서 바로 앞: 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것) · 점 세 개 → 말줄임표
+    const p=ta.selectionStart,v=ta.value,ch=v[p-1];if(!p||p!==ta.selectionEnd)return;
+    if(v.slice(p-3,p)==='...')ta.setRangeText('…',p-3,p,'end');
+    else if(ch==='"'||ch==="'"){const open=p<2||PH_OPENER.test(v[p-2]);ta.setRangeText(ch==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
+  };
   ta.addEventListener('input',e=>{
     const rid=PHONE.rid;if(!rid||!cardById(rid))return;
     if(e.inputType==='insertText'&&e.data==='-'){const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1;      // 줄에 --- 를 치면 구분선으로 (집중 모드와 같음)
       if(/^\u3000?---$/.test(v.slice(ls,p))&&ta.selectionEnd===p&&(p===v.length||v[p]==='\n'))ta.setRangeText(ZDIV+(phView().para==='indent'&&p===v.length?'\n'+PH_IND:''),ls,p,'end')}      // 들여쓰기 줄에서 쳐도 · 들여쓰기면 구분선 다음 줄도 한 칸
-    if(e.inputType==='insertText'&&(e.data==='"'||e.data==="'")&&ta.selectionStart===ta.selectionEnd){      // 곧은 따옴표 → 스마트 따옴표 (앞이 비었거나 띄어쓰기 · 여는 괄호면 여는 것)
-      const p=ta.selectionStart,prev=ta.value[p-2],open=p<2||PH_OPENER.test(prev);
-      ta.setRangeText(e.data==='"'?(open?'“':'”'):(open?'‘':'’'),p-1,p,'end')}
+    if(e.inputType==='insertText'&&!e.isComposing)smart();
     if(!e.isComposing)phIndNorm(ta);phTally();edit(()=>zenSync(rid,phStore(ta.value)));phMeta();      // 들여쓰기 칸은 화면에만 (저장되는 글에는 빈칸 없음)
   });
   ta.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')phEnter(e,ta);else if(e.inputType==='deleteContentBackward'||e.inputType==='deleteContentForward')phIndDel(e,ta)});
   ta.addEventListener('change',phCommit);
-  ta.addEventListener('compositionend',()=>{const v=ta.value;phIndNorm(ta);if(ta.value!==v)ta.dispatchEvent(new Event('input'))});      // 한글을 조합하는 동안엔 칸을 건드리지 않고 (입력기가 꼬임) 다 친 뒤에
+  ta.addEventListener('compositionend',()=>{const v=ta.value;smart();phIndNorm(ta);if(ta.value!==v)ta.dispatchEvent(new Event('input'))});      // 한글을 조합하는 동안엔 칸을 건드리지 않고 (입력기가 꼬임) 다 친 뒤에
   ta.addEventListener('focus',()=>phIndentEmpty());
   ['click','keyup'].forEach(t=>ta.addEventListener(t,()=>phIndCaret(ta)));
   PHONE.ta=ta;
@@ -474,7 +478,7 @@ function phKindSheet(c){      // 쓰기 화면 위 줄의 분류 칩
   phSheet('분류',S.kinds.map(k=>phRow({label:k.name,dot:k.colorMode==='random'?RANDOM_BG:k.color,on:k.id===c.kind,fn:()=>{edit(()=>{c.kind=k.id});phoneDraw()}})));
 }
 function phThemeSheet(){
-  const cur=S.settings.theme||'auto';
+  const cur=themeNow();
   phSheet('테마',THEMES.map(([k,n,bg])=>phRow({label:n,dot:bg,on:cur===k,fn:()=>{S.settings.theme=k;saveNow();applySettings();savePrefs()}})));
 }
 /* 모든 카드에서 찾기: 어느 인물 카드였는지 몰라도 (누르면 그 인물의 그 카드로) */
@@ -511,13 +515,14 @@ function phMenu(){
     phRow({label:'모든 카드에서 찾기',fn:phFindAll}),
     phRow({label:'타이머',sub:PHONE.timer?`남은 시간 ${phTimerLabel()}`:'',fn:phTimerSheet}),
     phRow({label:'랜덤 카드',fn:()=>{PHONE.view='write';PHONE.w=null;zenRandom();if(!PHONE.w)phoneDraw()}}),
-    phRow({label:'테마',sub:(THEMES.find(t=>t[0]===(S.settings.theme||'auto'))||THEMES[0])[1],fn:phThemeSheet}),
+    phRow({label:'테마',sub:THEMES.find(t=>t[0]===themeNow())[1],fn:phThemeSheet}),
     phRow({label:'글자 · 문단',sub:`${phFontName()} · ${phView().fs}`,fn:phViewSheet}),
     info&&info.user?phRow({label:'지금 맞추기',sub:agoText(info.last),fn:async()=>{phCommit();flushWork();const r=await appShell.sync.now();onSyncResult({...r,manual:true})}}):null,
     S.trash.length?phRow({label:`휴지통 (${S.trash.length})`,fn:showTrash}):null,      // 되돌리기 알림을 놓쳐도 (PC 화면과 같은 창)
     phRow({label:`퇴고할 일${todoLeft().length?` (${todoLeft().length})`:''}`,fn:showTodos}),
     Repo.feedback?phRow({label:'집필 기록',fn:showWriteLog}):null,
     Repo.feedback?phRow({label:'버그 · 고칠 점 적기',fn:()=>showReports()}):null,
+    phRow({label:'집필실',fn:()=>morph(dotEnter)}),
     phRow({label:'PC 화면으로 보기',fn:phoneStop}),
     info&&info.user?phRow({label:'로그아웃',sub:info.user.email,cls:'warn',fn:cloudSignOut}):null]);
 }

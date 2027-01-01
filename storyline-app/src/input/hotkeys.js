@@ -70,6 +70,7 @@ let PTR={x:-1,y:-1};document.addEventListener('mousemove',e=>{PTR={x:e.clientX,y
 function newNoteShortcut(kindId){
   if($('modal').classList.contains('on'))return;
   if(UI.mode==='graph')return;
+  if(UI.mode==='write')return wrBlank(kindId);      // 쓰기: 빈 종이
   if(UI.mode==='wiki'){      // 위키: ⌘N 은 새 행, 분류 단축키는 오른쪽 '정리할 메모' 입력칸으로
     if(!kindId)return wkNewRow();
     UI.wqkind=kindId;if(poolClosed())setPoolClosed(false);renderPool();applyLayout();setTimeout(()=>{const i=document.querySelector('#pool .wkpq textarea');if(i)i.focus()},30);return}

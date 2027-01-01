@@ -66,3 +66,9 @@ test('CSS: 글자 크기를 낱개 값으로 새로 적지 않음', ()=>{
   for(const {f,root} of parsed)if(!/(phone|zen|tokens)\.css$/.test(f))root.walkDecls('font-size',d=>{if(/^[\d.]+(px|em|rem)/.test(d.value))bad.push(`${f}:${d.source.start.line} ${d.parent.selector.slice(0,60)} ${d.value}`)});
   assert.ok(bad.length<=MAX_LOOSE_FONT,`낱개 글자 크기 ${bad.length}개 (최대 ${MAX_LOOSE_FONT}개)\n`+bad.join('\n'));
 });
+
+test('CSS: :not(:has(…)) > :not(…) 꼴이 없음 (카드를 만들 때마다 앱 전체가 두 배 느려졌음 → 클래스로)', ()=>{
+  const bad=[];
+  for(const {f,root} of parsed)root.walkRules(r=>{if(/:not\(:has\(.*\)\)\s*>\s*:not\(/.test(r.selector))bad.push(`${f}:${r.source.start.line}`)});
+  assert.deepEqual(bad,[]);
+});

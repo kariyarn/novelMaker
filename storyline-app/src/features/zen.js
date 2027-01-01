@@ -15,6 +15,13 @@ function zenOpen(startId){
   else ZEN.i=Math.max(0,ZEN.ids.length-1);
   if(!ZEN.ids.length)zenNew();else zenDraw();
 }
+/* 들어가고 나올 때: 포스트잇 보기는 코르크보드의 그 포스트잇이 커지고, 나오면 다시 제자리로 (ui/morph.js). 나머지 보기는 포스트잇이 아니라서 잇지 않음 */
+const zenNote=id=>id&&document.querySelector(`#mid .kcard[data-id="${id}"]`),zenStage=()=>document.querySelector('#zen .zviz')?null:document.querySelector('#zen .zmain');
+function zenEnter(){
+  const last=onBoard()&&!UI.folderView?boardCards(UI.sel).filter(c=>!c.discarded).sort((a,b)=>(b.created||0)-(a.created||0))[0]:null;
+  morph(zenOpen,()=>zenNote(SELCARD)||zenNote(last&&last.id),zenStage);
+}
+function zenLeave(){const id=ZEN&&ZEN.ids[ZEN.i];morph(zenClose,zenStage,()=>zenNote(id))}
 /* 이어 쓴 카드들은 한 덩어리로: 덩어리마다 목록에 있는 첫 장만 남김.
    덩어리의 맨 앞 카드가 목록에 없어도(사용함 · 다른 인물로 옮김 · 버림 · 분류 거르기) 나머지가 함께 사라지지 않게, 목록 안에서의 첫 장을 고름 */
 function zenHeads(list){const seen=new Set();return list.filter(c=>{if(!c.zc)return true;if(seen.has(c.zc))return false;seen.add(c.zc);return true})}

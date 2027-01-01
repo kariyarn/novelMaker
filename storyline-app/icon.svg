@@ -1,25 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- 집필실 도트로 그린 큰따옴표. 고친 뒤에는 node tools/make-web-icons.js 로 나머지 아이콘을 다시 만듦 -->
 <defs>
-<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b98a"/><stop offset="1" stop-color="#b98d58"/></linearGradient>
-<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="6" r="1.6" fill="#8a6234" opacity=".28"/><circle cx="16" cy="15" r="1.2" fill="#fff" opacity=".18"/></pattern>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f2e7"/><stop offset="1" stop-color="#e6d9c3"/></linearGradient>
 <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000" flood-opacity=".22"/></filter>
-<filter id="sh2" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="4" dy="8" stdDeviation="6" flood-color="#000" flood-opacity=".35"/></filter>
-<radialGradient id="pin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".45" stop-color="#e5372b"/><stop offset="1" stop-color="#8f140d"/></radialGradient>
-<radialGradient id="pin2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8fc3ff"/><stop offset=".45" stop-color="#2d7ff0"/><stop offset="1" stop-color="#123f86"/></radialGradient>
-<clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
 </defs>
-<g filter="url(#sh)"><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/></g>
-<g clip-path="url(#sq)"><rect x="100" y="100" width="824" height="824" fill="url(#dots)"/>
-<rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="6"/></g>
-<!-- note 1 -->
-<g transform="rotate(-8 360 470)" filter="url(#sh2)"><rect x="210" y="300" width="300" height="320" rx="14" fill="#ffef9a"/>
-<rect x="250" y="400" width="210" height="16" rx="8" fill="#b89a2c" opacity=".45"/><rect x="250" y="440" width="170" height="16" rx="8" fill="#b89a2c" opacity=".45"/><rect x="250" y="480" width="190" height="16" rx="8" fill="#b89a2c" opacity=".45"/></g>
-<!-- note 2 -->
-<g transform="rotate(7 660 600)" filter="url(#sh2)"><rect x="515" y="450" width="300" height="320" rx="14" fill="#bdeed5"/>
-<rect x="555" y="560" width="210" height="16" rx="8" fill="#3c8a62" opacity=".42"/><rect x="555" y="600" width="150" height="16" rx="8" fill="#3c8a62" opacity=".42"/><rect x="555" y="640" width="185" height="16" rx="8" fill="#3c8a62" opacity=".42"/></g>
-<!-- string -->
-<path d="M372 318 C 470 420, 560 440, 650 470" stroke="#c8412b" stroke-width="9" fill="none" stroke-linecap="round" opacity=".9"/>
-<!-- pins -->
-<g filter="url(#sh2)"><circle cx="372" cy="318" r="38" fill="url(#pin)"/><ellipse cx="360" cy="304" rx="12" ry="8" fill="#fff" opacity=".55"/></g>
-<g filter="url(#sh2)"><circle cx="652" cy="470" r="34" fill="url(#pin2)"/><ellipse cx="641" cy="457" rx="11" ry="7" fill="#fff" opacity=".55"/></g>
+<rect id="plate" x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#sh)"/>
+<g fill="none" stroke-linecap="round">
+<path stroke="#cfc0a6" stroke-width="18" d="M236 236h.1M282 236h.1M328 236h.1M374 236h.1M420 236h.1M466 236h.1M512 236h.1M558 236h.1M604 236h.1M650 236h.1M696 236h.1M742 236h.1M788 236h.1M236 282h.1M282 282h.1M328 282h.1M374 282h.1M420 282h.1M466 282h.1M512 282h.1M558 282h.1M604 282h.1M650 282h.1M696 282h.1M742 282h.1M788 282h.1M236 328h.1M282 328h.1M328 328h.1M374 328h.1M420 328h.1M466 328h.1M512 328h.1M558 328h.1M604 328h.1M650 328h.1M696 328h.1M742 328h.1M788 328h.1M236 374h.1M282 374h.1M328 374h.1M466 374h.1M512 374h.1M558 374h.1M604 374h.1M742 374h.1M788 374h.1M236 420h.1M282 420h.1M420 420h.1M466 420h.1M512 420h.1M558 420h.1M696 420h.1M742 420h.1M788 420h.1M236 466h.1M374 466h.1M420 466h.1M466 466h.1M512 466h.1M650 466h.1M696 466h.1M742 466h.1M788 466h.1M236 512h.1M466 512h.1M512 512h.1M742 512h.1M788 512h.1M236 558h.1M512 558h.1M788 558h.1M236 604h.1M512 604h.1M788 604h.1M236 650h.1M282 650h.1M466 650h.1M512 650h.1M558 650h.1M742 650h.1M788 650h.1M236 696h.1M282 696h.1M328 696h.1M374 696h.1M420 696h.1M466 696h.1M512 696h.1M558 696h.1M604 696h.1M650 696h.1M696 696h.1M742 696h.1M788 696h.1M236 742h.1M282 742h.1M328 742h.1M374 742h.1M420 742h.1M466 742h.1M512 742h.1M558 742h.1M604 742h.1M650 742h.1M696 742h.1M742 742h.1M788 742h.1M236 788h.1M282 788h.1M328 788h.1M374 788h.1M420 788h.1M466 788h.1M512 788h.1M558 788h.1M604 788h.1M650 788h.1M696 788h.1M742 788h.1M788 788h.1"/>
+<path stroke="#332c24" stroke-width="42" d="M374 374h.1M420 374h.1M328 420h.1M374 420h.1M282 466h.1M328 466h.1M282 512h.1M328 512h.1M374 512h.1M420 512h.1M282 558h.1M328 558h.1M374 558h.1M420 558h.1M466 558h.1M282 604h.1M328 604h.1M374 604h.1M420 604h.1M466 604h.1M328 650h.1M374 650h.1M420 650h.1"/>
+<path stroke="#c8591f" stroke-width="42" d="M650 374h.1M696 374h.1M604 420h.1M650 420h.1M558 466h.1M604 466h.1M558 512h.1M604 512h.1M650 512h.1M696 512h.1M558 558h.1M604 558h.1M650 558h.1M696 558h.1M742 558h.1M558 604h.1M604 604h.1M650 604h.1M696 604h.1M742 604h.1M604 650h.1M650 650h.1M696 650h.1"/>
+</g>
 </svg>

@@ -96,6 +96,7 @@ test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
     const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
     const [memo,memo2,scene]=ids;
+    await win.waitForFunction(()=>!document.querySelector('#pool').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getComputedTiming().iterations!==Infinity));      // 새 카드가 나타나는 움직임(0.3초)이 끝난 뒤에 잡기: 그 전에 잡으면 시험 도구가 옛 자리를 누름
     await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
     await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
     await win.evaluate(id=>msShelve([id],'__new'),memo2);
@@ -503,6 +504,45 @@ test('타임라인: 스크롤은 한 방향으로만 · 인물이 많은 카드�
     let a=await start(),z=await push(8,i=>[i%2?9:-3,14]);assert.equal(z[0],a[0],'세로로 밀면 좌우는 그대로');assert.ok(z[1]>a[1]);
     a=await start();z=await push(8,i=>[14,i%2?10:-4]);assert.equal(z[1],a[1],'가로로 밀면 위아래는 그대로');assert.ok(z[0]>a[0]);
     a=await start();z=await push(60,()=>[1,60]);assert.equal(z[0],a[0],'끝까지 내려도 옆 화로 넘어가지 않음');
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('구상: 도구줄의 전체 화면 아이콘 → 보드만 크게 · 끝내기 단추와 Esc 로 돌아옴', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    const full=()=>win.evaluate(()=>document.body.classList.contains('full')),on=win.locator('#tools [aria-label="전체 화면"]'),off=win.locator('[aria-label="전체 화면 끝내기"]');
+    await on.click();await off.waitFor();assert.equal(await full(),true);assert.equal(await on.count(),0,'켜져 있으면 끝내기 단추만');
+    await off.click();await on.waitFor();assert.equal(await full(),false);
+    await on.click();await off.waitFor();await win.keyboard.press('Escape');await on.waitFor();assert.equal(await full(),false);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('⋯ 메뉴: 모두 아이콘 + 이름 목록 · 우클릭은 아이콘 줄 그대로', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    const look=()=>win.evaluate(()=>{const L=[...document.querySelectorAll('.pop button')];return {n:L.length,named:L.filter(b=>b.matches('.pi')&&b.querySelector('.ck svg')&&b.querySelector('.pl').offsetWidth>0).length,row:document.querySelectorAll('.pop .prow').length}});
+    await win.locator('#top .tb-menu').click();let r=await look();assert.ok(r.n>=9);assert.equal(r.named,r.n);assert.equal(r.row,0);
+    await win.locator('.pop').getByText('설정',{exact:true}).click();await win.locator('#modal.on').waitFor();await win.keyboard.press('Escape');
+    await win.locator('.kcard.board').first().click({button:'right',position:{x:40,y:20}});assert.ok((await look()).row>0);await win.keyboard.press('Escape');
+    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();await win.locator('.tlcol .tlhead').first().hover();await win.locator('.epmenu').first().click();
+    r=await look();assert.ok(r.n>=4);assert.equal(r.named,r.n);assert.equal(r.row,0);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
+test('끌기가 중간에 끊기면(pointercancel) 카드가 따라오지 않고 글쓰기로도 안 들어감', async()=>{
+  const {app,win,problems}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'구상',exact:true}).first().click();await win.locator('.kcard.board').first().waitFor();
+    const r=await win.evaluate(async()=>{
+      const wait=ms=>new Promise(r=>setTimeout(r,ms)),c=document.querySelector('.bview .kcard.board'),q=c.getBoundingClientRect(),x=q.x+40,y=q.y+30,P=(t,el,X,Y)=>el.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1,button:0,clientX:X,clientY:Y}));
+      P('pointerdown',c,x,y);P('pointermove',c,x+60,y);P('pointermove',c,x+80,y);const at=c.style.left;
+      P('pointercancel',c,x+80,y);P('pointermove',document.body,x+300,y);const after=c.style.left;
+      P('pointerup',document.body,x+300,y);P('pointerdown',c,x,y);P('pointercancel',c,x,y);P('pointerup',document.body,x,y);await wait(80);
+      return{at,after,editing:c.classList.contains('editing')}});
+    assert.equal(r.after,r.at,'끊긴 뒤에는 카드가 그 자리에 있어야 함');assert.equal(r.editing,false);
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });

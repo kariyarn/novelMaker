@@ -196,6 +196,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.keyboard.type(' "응" it\'s');
     assert.equal(await ta.inputValue(),'「밤⋯」 “응” it’s');
     for(let i=0;i<' "응" it\'s'.length;i++)await p.keyboard.press('Backspace');
+    await p.keyboard.type('...');assert.equal(await ta.inputValue(),'「밤⋯」…');await p.keyboard.press('Backspace');
     // 편집창은 테마 그대로 (카드 배경 없음) · 분류는 위 줄 칩
     assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.phcard')).backgroundColor),'rgba(0, 0, 0, 0)');
     assert.equal(await p.locator('.phkind').getAttribute('title'),await p.evaluate(()=>kindOf(cardById(PHONE.rid).kind).name));
@@ -268,8 +269,8 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.getByRole('button',{name:'카드 목록'}).tap();
     await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/^테마/}).tap();
-    await p.getByRole('button',{name:'밤하늘'}).tap();
-    assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'midnight');
+    await p.getByRole('button',{name:'바다'}).tap();
+    assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),'ocean');
     // 글꼴: 목록 → 메뉴 → 글자 · 문단 (쓰기 화면 위 줄의 Aa 와 같은 시트)
     await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/^글자 · 문단/}).tap();
@@ -288,7 +289,7 @@ test('폰 화면: 쓰기 · 목록 · 새 카드에서 키보드 유지 · 기�
     await p.evaluate(()=>appShell.sync.now());
     const D=sb.db('u1'),work=[...D.files].find(([k])=>/^works\/.+\/storyline\.json$/.test(k))[1].content;
     assert.match(work,/윤서/);assert.match(work,/세 번째/);assert.match(work,/목록에서 새로/);
-    assert.match(D.files.get('prefs.json').content,/midnight/);      // 테마는 다른 기기에도
+    assert.match(D.files.get('prefs.json').content,/ocean/);      // 테마는 다른 기기에도
     // PC 화면으로 → 큰 화면 · 다시 폰 화면으로
     await p.getByRole('button',{name:'메뉴'}).tap();
     await p.getByRole('button',{name:/PC 화면으로 보기/}).tap();
@@ -467,7 +468,7 @@ test('태블릿 집중 모드: 빗줄기 · 타자기에서 끌면 앞 글을 �
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
     const cdp=await p.context().newCDPSession(p);
     const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,yy])=>({x,y:yy,id:7}))});
-    const drag=async(dx,dy)=>{await T('touchStart',[[590,410]]);for(let s=1;s<=10;s++)await T('touchMove',[[590+dx*s/10,410+dy*s/10]]);await T('touchEnd',[])};
+    const drag=async(dx,dy)=>{await T('touchStart',[[590,410]]);for(let s=1;s<=10;s++)await T('touchMove',[[590+dx*s/10,410+dy*s/10]]);await T('touchEnd',[]);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};      // 끈 만큼 화면을 다시 그린 뒤에 봄
     const st=()=>p.evaluate(()=>({pan:ZV.pan,sel:ZV.ta.selectionStart,len:ZV.ta.value.length,col:ZV.col,py:ZV.py}));
     for(const v of ['rain','type']){
       await p.evaluate(v=>{UIP.zenView=v;if(!ZEN)zenOpen();zenGo(ZEN.ids.length-1)},v);
@@ -1392,7 +1393,7 @@ test('구상 머리말 · 도구줄: 접으면 이름표만 · 단추가 겹치�
     await p.locator('.frprof').waitFor();
     // 오른쪽 목록은 접고 시작 · 도구는 보드 위쪽에 아이콘으로 (만들기 · 보기 · 꾸미기와 옆 칸)
     assert.equal(await p.evaluate(()=>poolClosed()),true);
-    assert.deepEqual(await p.locator('#tools .tgrp').evaluateAll(l=>l.map(g=>g.querySelectorAll('button').length)),[3,3,3]);assert.equal(await p.locator('.bdock').count(),0);
+    assert.deepEqual(await p.locator('#tools .tgrp').evaluateAll(l=>l.map(g=>g.querySelectorAll('button').length)),[2,3,4]);assert.equal(await p.locator('.bdock').count(),0);
     for(const closed of [false,true]){
       await p.evaluate(v=>{setPoolClosed(v);renderAll()},closed);await p.waitForTimeout(400);
       const [f,b]=[await p.locator('.tb-sheet').boundingBox(),await p.locator('.tb-pool').boundingBox()];
@@ -1431,7 +1432,7 @@ test('한 번에 되는 단추: 이름표는 빈자리에 · 눌러서 고치기
     const p=A.page,tab=t=>p.locator('#top').getByText(t,{exact:true}).click();
     await tab('구상');await p.locator('.frprof').waitFor();await p.waitForTimeout(500);
     // 이름표: 단추 한 번 → 바로 쓰기, 카드 뒤에 숨지 않음
-    await p.locator('.dk-label').click();await p.locator('.blabel.editing').waitFor();
+    await p.locator('.dk-look').click();await p.locator('.pop').getByText('빈 곳에 글자 적기').click();await p.locator('.blabel.editing').waitFor();
     await p.keyboard.type('만남 쪽');await p.keyboard.press('Enter');await p.waitForTimeout(500);
     const L=p.locator('.blabel'),bx=await L.boundingBox();
     assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y).closest('.blabel'),[bx.x+bx.width/2,bx.y+bx.height/2]),'이름표가 가려짐');
@@ -1491,6 +1492,28 @@ test('리포트 · 사용 기록: 붙여넣은 이미지까지 서버로 · 다�
   }finally{await browser.close();srv.close()}
 });
 
+test('폰: 메뉴에서 집필실로 → 쓰고 · 화에 놓고 · 세 화면 · 새로고침해도 그대로 · 나오면 폰 화면', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  const shot=n=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,n+'.png')}):null;let page;
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:390,height:780},hasTouch:true,isMobile:true,deviceScaleFactor:2});page=d.page;
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await page.locator('#phone').waitFor();
+    await page.evaluate(()=>phMenu());await page.getByText('집필실',{exact:true}).tap();await page.locator('.wrhome').waitFor();
+    assert.deepEqual(await page.evaluate(()=>[innerWidth,!!PHONE,!!document.getElementById('tophone'),phPref.get()]),[390,false,false,null]);
+    await page.locator('.wrta').tap();await page.keyboard.type('이도윤이 폰에서 쓴다');await page.waitForTimeout(700);await shot('w-home');
+    await page.getByRole('button',{name:'화에 놓기'}).tap();await page.waitForTimeout(300);await shot('w-menu');await page.locator('.wrstrip.put .wrep.add').tap();
+    assert.ok(await page.evaluate(()=>episodeOf(S.cards.find(c=>c.text==='이도윤이 폰에서 쓴다').id).i===S.episodes.length-1));
+    for(const [v,n] of [['화별','board'],['인물','who']]){await page.locator('.dtabs').getByRole('button',{name:v,exact:true}).tap();await page.waitForTimeout(900);await shot('w-'+n);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+    await page.evaluate(()=>wrOpenEp(0));await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(500);await shot('w-side');
+    await page.evaluate(()=>{dotSide(false);wrOpen(wrWait()[0].id)});await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(400);await page.getByRole('button',{name:'화에 놓기'}).tap();await page.locator('.side .wrlist.put').waitFor();await page.waitForTimeout(300);await shot('w-put');
+    await page.locator('.wrlist.put .wrrow').nth(1).tap();assert.equal(await page.evaluate(()=>S.episodes.findIndex(e=>e.id===wrNow().ep)),1);
+    await page.getByRole('button',{name:'집필실 설정'}).tap();await page.waitForTimeout(300);await shot('w-set');assert.ok(await page.evaluate(()=>{const r=document.querySelector('.pop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}),'설정이 화면 안에');await page.getByRole('button',{name:'쓰는 글자 크게'}).tap();await page.locator('.wrpaper').tap({position:{x:20,y:300}});
+    await page.waitForTimeout(1500);await page.reload();await appReady(page);await page.locator('.wrhome').waitFor();assert.equal(await page.locator('#phone').count(),0);
+    await page.getByRole('button',{name:'집필실 끝내기'}).tap();await page.locator('#phone').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.dataset.dot===undefined),true);
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('폰: 퇴고할 일 · 집필 기록 — 메뉴에서 열고 폰에서 쓴 글자도 셈', {timeout:120000}, async()=>{
   const {out}=build();
   const {srv,url}=await serve(out);
@@ -1509,5 +1532,82 @@ test('폰: 퇴고할 일 · 집필 기록 — 메뉴에서 열고 폰에서 쓴 
     await p.locator('.todor input').tap();assert.equal(await p.evaluate(()=>todoLeft().length),0);
     await p.evaluate(()=>{closeModal();showWriteLog()});await p.locator('.wlc').first().waitFor();assert.ok(await wide(),'집필 기록도');if(shots){await p.waitForTimeout(300);await p.screenshot({path:shots+'/ph-log.png'})}
     assert.deepEqual(P.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('터미널 메모: 웹을 열어 둔 채로 두면 새로고침 · 클릭 없이 십몇 초 안에 카드로 · 서버 메모함은 비움', {timeout:120000}, async()=>{
+  const {out}=build();
+  const {srv,url}=await serve(out);
+  const sb=fakeSupabase({key:CLOUD.key});
+  const browser=await chromium.launch();
+  try{
+    const {page,problems}=await openDevice(browser,url,sb,{viewport:{width:1400,height:900}});
+    await login(page);await appReady(page);await skipTour(page);
+    await page.evaluate(()=>{document.activeElement?.blur();lastInputAt=0});
+    const work=await page.evaluate(()=>LIB.current);
+    sb.db('u1').inbox.push({id:901,work:'memo_'+work,reason:'',items:[{type:'memo',id:'memo-web-1',at:Date.now(),text:'터미널에서 온 메모'}]});
+    await page.waitForFunction(()=>S.cards.some(c=>c.id==='memo-web-1'),null,{timeout:20000});      // 1분마다 하는 확인을 기다리지 않음
+    for(let i=0;i<50&&sb.db('u1').inbox.length;i++)await page.waitForTimeout(100);
+    assert.deepEqual(sb.db('u1').inbox,[]);
+    assert.deepEqual(problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집필실: 아이폰 · 아이패드 · 컴퓨터 어디서든 스크롤 없이 한 화면에', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:1180,height:820},hasTouch:true}),page=d.page;
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await page.evaluate(()=>{dotEnter();for(let i=0;i<9;i++)S.cards.unshift(newCard(wrKind(),'비가 그치지 않는 밤. '.repeat(4)));renderAll()});
+    for(const [width,height] of [[440,956],[440,760],[956,370],[375,553],[744,1133],[1133,660],[1280,720],[1920,1080]]){await page.setViewportSize({width,height});
+      const bad=await page.evaluate(()=>{const out=[];for(const ro of [false,true])for(const v of ['home','all','board','who','ep']){
+        dotSet({ro});Object.assign(wrNow(),{all:v==='all',id:null});if(v==='ep')wrOpenEp(0);else wrGo({page:false,ep:null,v:v==='board'||v==='who'?v:null});
+        const w=document.querySelector('.wrv'),s=document.scrollingElement;if(w.scrollHeight>w.clientHeight+1||s.scrollHeight>innerHeight||s.scrollWidth>innerWidth)out.push(v+(ro?' 둘러보기':''));
+        for(const q of ['.wrpad','.wrdial canvas','.wrcards','.wrstrip','.dpme','.dpmap','.dblanes','.wrpaper']){const e=document.querySelector(q),r=e&&e.getBoundingClientRect();if(r&&r.height&&r.bottom>innerHeight+1)out.push(v+' '+q)}
+        if(v==='home'&&!ro&&document.querySelector('.wrwell').offsetHeight<100)out.push('쓰는 칸이 너무 낮음')}return out});
+      assert.deepEqual(bad,[],`${width}×${height}`)}
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집필실: 아이패드에 키보드를 이어 쓸 때 새 글 · 글 넘기기를 해도 커서가 글 칸에 남음', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:1133,height:744},hasTouch:true,isMobile:true}),page=d.page,ta=page.locator('.wrta');
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await skipTour(page);
+    const on=(id,why)=>page.waitForFunction(id=>document.activeElement.matches('.wrta')&&document.activeElement.dataset.id===id,id,{timeout:3000}).catch(()=>assert.fail(why+': 커서가 글 칸에 없음'));
+    await page.evaluate(()=>dotEnter());assert.equal(await page.evaluate(()=>document.activeElement.matches('.wrta')),false,'열기만 했을 때는 화면 키보드가 튀어나오지 않게');
+    for(const big of [false,true])for(const key of ['Meta+Enter','Alt+KeyN']){
+      await page.evaluate(big=>wrGo({id:null,ep:null,page:big}),big);await ta.first().click();await page.keyboard.type('쓰던 글');await page.keyboard.press(process.platform==='darwin'?key:key.replace('Meta','Control'));
+      await on('',(big?'크게 ':'첫 화면 ')+key);await page.keyboard.type('이어서');assert.equal(await page.evaluate(()=>document.activeElement.value),'이어서')}
+    const ids=await page.evaluate(()=>wrWait().map(c=>c.id));await page.evaluate(id=>wrOpen(id),ids[0]);await ta.first().click();
+    await page.keyboard.press('Alt+ArrowDown');await on(ids[1],'⌥↓');await page.keyboard.press('Alt+ArrowUp');await on(ids[0],'⌥↑');
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집필실: 작품 고르기 화면 · 보관함 · 네모 도트 · 앱을 열 때 나올 화면', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:1280,height:800}}),page=d.page,brand=page.locator('.wrtop .workbtn'),mode=()=>page.evaluate(()=>UI.mode);
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await skipTour(page);await page.evaluate(()=>dotEnter());
+    const first=await page.evaluate(()=>workName());
+    await brand.click();await page.getByLabel('새 작품',{exact:true}).click();await page.locator('.dlgin').fill('겨울 항구');await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>workName()==='겨울 항구'&&UI.mode==='write');      // 만들어도 집필실 그대로
+    await brand.click();await page.locator('.dwgo',{hasText:first}).click();await page.waitForFunction(n=>workName()===n&&UI.mode==='write'&&!wrNow().v,first);
+    await brand.click();await page.getByLabel('‘겨울 항구’ 메뉴').click();await page.getByText('보관함으로…').click();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.querySelectorAll('.dwork').length===1);
+    await page.getByLabel('보관함',{exact:true}).click();await page.locator('.dwgo',{hasText:'겨울 항구'}).click();await page.getByText('복구',{exact:true}).click();
+    await page.waitForFunction(()=>LIB.novels.every(n=>!n.archived));
+    await page.getByLabel('집필실 설정').click();await page.getByText('네모',{exact:true}).click();
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.wrtop .dgl svg')).strokeLinecap),'square');await page.keyboard.press('Escape');
+    await page.evaluate(()=>{wrGo({v:null});UIP.dayGoal=2000;WRMX.base=1240;wrDial()});const fill=()=>page.evaluate(()=>{const m=WRMX.m;return m.fto.reduce((a,b)=>a+b,0)/m.cells.length}),goal=page.getByLabel('하루 목표 글자 수');
+    await page.locator('.dmb').click();assert.ok(Math.abs(await fill()-.38)<.01,'남은 만큼만 차 있음');await page.locator('.dmb').click();assert.ok(Math.abs(await fill()-.62)<.01);
+    await page.getByLabel('하루 목표 늘리기').click();assert.equal(await goal.inputValue(),'2,500');await goal.fill('3200');await page.keyboard.press('Enter');assert.deepEqual([await goal.inputValue(),await page.evaluate(()=>dayGoal())],['3,200',3200]);
+    await page.getByLabel('하루 목표 줄이기').click();assert.equal(await goal.inputValue(),'3,000');
+    for(const big of [false,true]){await page.evaluate(b=>wrGo({page:b}),big);await page.locator('.wrta').first().click();const fs=()=>page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('.wrta')).fontSize)),a=await fs();
+      await page.getByLabel('글자 크게').click();assert.ok(await fs()>a);assert.ok(await page.evaluate(()=>document.activeElement.matches('.wrta')),'글자 크기를 바꿔도 커서는 글에');const b=await fs();await page.getByLabel('글자 작게').click();assert.ok(await fs()<b)}
+    for(const [open,want] of [['story','story'],['write','write']]){await page.evaluate(o=>{dotSet({open:o});saveNow()},open);await page.reload();await appReady(page);assert.equal(await mode(),want)}
+    await page.evaluate(()=>{dotSet({open:''});dotExit();saveNow()});await page.reload();await appReady(page);assert.equal(await mode(),'story');      // 마지막에 쓰던 화면
+    assert.deepEqual(d.problems,[]);
   }finally{await browser.close();srv.close()}
 });

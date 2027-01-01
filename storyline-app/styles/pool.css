@@ -1,6 +1,6 @@
 /* ============ 오른쪽 목록 ============ */
 #app.m-table #sheet,#app.m-table #sp1,#app.m-table #sp2,#app.m-table #pool{display:none}
-#app.m-graph #left,#app.m-graph #sheet,#app.m-graph #pool,#app.m-graph #sp1,#app.m-graph #sp2{display:none}
+#app:is(.m-graph,.m-write) :is(#left,#sheet,#pool,#sp1,#sp2){display:none}
 
 /* 오른쪽 목록 */
 .pquick{display:grid;gap:8px;padding:0 24px 4px}
@@ -69,6 +69,6 @@ button,.pkchip,.seg button,label>.muted{white-space:nowrap}
 }
 
 body:not(.drawer) :is(#left,#pool){background:transparent}      /* 서랍(태블릿)은 보드 위에 뜨니 바탕을 채움 */
-body:not(.full) #app:is(.m-graph,.m-table,:has(#pool.cl)) #mid{margin-right:8px}
+body:not(.full) #app:is(.m-graph,.m-write,.m-table,:has(#pool.cl)) #mid{margin-right:8px}
 .pkchip.on i{box-shadow:none}
 :is(.pquick input,.pquick textarea,#pool input[type=text]):focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}

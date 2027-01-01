@@ -36,6 +36,6 @@ function snap(){toastUndoStale();const t=ser();undoS.push(t);const lim=Math.max(
 function resetHistory(){undoS=[];redoS=[];lastEdit=0}
 function act(fn){snap();fn();idxClear();commit()}
 function edit(fn){toastUndoStale();if(Date.now()-lastEdit>1000)snap();lastEdit=Date.now();fn();idxClear();save()}
-function undo(){toastUndoStale();if(!undoS.length)return toast('되돌릴 게 없어요');redoS.push(ser());loadSer(undoS.pop());fixSel();commit()}
-function redo(){toastUndoStale();if(!redoS.length)return;undoS.push(ser());loadSer(redoS.pop());fixSel();commit()}
+function undo(){if(wrNo())return;toastUndoStale();if(!undoS.length)return toast('되돌릴 게 없어요');redoS.push(ser());loadSer(undoS.pop());fixSel();commit()}
+function redo(){if(wrNo())return;toastUndoStale();if(!redoS.length)return;undoS.push(ser());loadSer(redoS.pop());fixSel();commit()}
 function fixSel(){if(UI.sel==='all'&&UI.mode==='all')return;if(UI.sel==='work'&&UI.mode==='story')return;if(UI.sel!=='none'&&UI.sel!=='grave'&&!charById(UI.sel))UI.sel=firstEntity()}

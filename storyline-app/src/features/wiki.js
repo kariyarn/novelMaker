@@ -391,7 +391,7 @@ function wkReadView(ed,p){
     h('button',{class:'quiet',onclick:()=>{UI.wkRead=null;renderMid()}},'편집으로 돌아가기'));
   if(UI.wkAs==='map'){ed.append(bar,wkMapView(p));return}
   const page=h('div',{class:'wkrd'});
-  if(L.length>1)page.append(h('nav',{class:'wkrdtoc','aria-label':'목차'},...L.map(({r,d,num},i)=>h('button',{style:`padding-left:${6+Math.min(d,6)*14}px`,onclick:()=>{const s=page.querySelector(`[data-rdi="${i}"]`);if(s)s.scrollIntoView({block:'start',behavior:'smooth'})}},num?h('span',{class:'no'},num):null,rowTitle(r)))));
+  if(L.length>1)page.append(h('nav',{class:'wkrdtoc','aria-label':'목차'},...L.map(({r,d,num},i)=>h('button',{style:`padding-left:${6+Math.min(d,6)*14}px`,onclick:()=>{const s=page.querySelector(`[data-rdi="${i}"]`);if(s)s.scrollIntoView({block:'start',behavior:smoothly()})}},num?h('span',{class:'no'},num):null,rowTitle(r)))));
   L.forEach(({r,d,num},i)=>{
     const b=h('div',{class:'wkrdb'});b.innerHTML=wkClean(r.body);wkLinksFix(b);
     const c=r.ent&&charById(r.ent),trail=rowChain(r).slice(0,-1).map(rowTitle).join(' › ');

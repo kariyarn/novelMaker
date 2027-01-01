@@ -66,6 +66,14 @@ contextBridge.exposeInMainWorld('appShell',{
     inbox:()=>ipcRenderer.invoke('freewrite:inbox'),
     decide:(what,L)=>ipcRenderer.invoke('freewrite:decide',what,L),
   },
+  terminal:{      // 터미널 모드 (terminalLink.js)
+    open:()=>ipcRenderer.invoke('terminal:open'),      // 터미널 창으로 켜기 → {ok, error}
+    command:()=>ipcRenderer.invoke('terminal:command'),      // 터미널에 붙여넣을 명령 → {ok, value}
+    registered:()=>ipcRenderer.sendSync('terminal:registered'),      // novel 명령을 등록해 뒀는지
+    register:on=>ipcRenderer.invoke('terminal:register',!!on),      // 등록 · 해제 → {ok, error, fresh}
+    settings:()=>ipcRenderer.sendSync('terminal:settings'),      // {clear, key}
+    set:o=>ipcRenderer.sendSync('terminal:setSettings',o),
+  },
   log:(where,msg)=>ipcRenderer.send('app:log',where,msg),      // 오류 기록 (logs/app.log)
   update:{
     info:()=>ipcRenderer.sendSync('update:info'),      // {bundled, running, latest, ready, needInstaller, error, ...}

@@ -139,7 +139,7 @@ function renderShelf(m){
     const shEl=h('div',{class:'shelf'+(folded?' folded':''),'data-sh':sh.id},
       h('div',{class:'shhead'},
         cards.length?h('button',{class:'cbtn shfold',title:folded?'펴기':'접기',onclick:()=>{UIP.shf[sh.id]=!folded;saveUIP();renderMid()}},icon(folded?'chevR':'chevD')):null,
-        h('input',{value:sh.name,placeholder:'칸 이름 (예: 25화쯤)',oninput:e=>edit(()=>sh.name=e.target.value)}),
+        h('input',{value:sh.name,title:sh.name||null,placeholder:'칸 이름 (예: 25화쯤)',oninput:e=>{e.target.title=e.target.value;edit(()=>sh.name=e.target.value)}}),
         h('small',{class:'shcnt epcnt'},cntLabel(sh.cardIds,cards.length)),
         h('span',{class:'shselslot'}),
         send,
@@ -185,7 +185,7 @@ function epMenu(btn,idx){
 function delEpisode(idx){      // 묻지 않고 바로 지우고, 알림의 되돌리기로 살림 (카드는 오른쪽 목록으로)
   const ep=S.episodes[idx];if(!ep)return;const n=ep.cardIds.filter(cardById).length;
   act(()=>{S.episodes=S.episodes.filter(x=>x!==ep);if(!S.episodes.length)S.episodes.push(newEp());UI.tlScope=null});
-  toast(n?`${idx+1}화를 지웠어요 · 카드 ${n}장은 오른쪽 목록으로 돌아갔어요`:`${idx+1}화를 지웠어요`,{undo:true});
+  toast(n?`${idx+1}화를 지웠어요 · 카드 ${n}장은 ${UI.mode==='write'?'기다리는 글로':'오른쪽 목록으로'} 돌아갔어요`:`${idx+1}화를 지웠어요`,{undo:true});
 }
 function renderTimeline(m){
   const E=S.episodes,[lo,hi]=tlRange(),sc=UI.tlScope;
@@ -228,7 +228,7 @@ function renderTimeline(m){
     body.addEventListener('dragleave',e=>{if(!body.contains(e.relatedTarget)){body.classList.remove('over');ghostClearSoon()}});
     body.addEventListener('drop',e=>{e.preventDefault();body.classList.remove('over');if(DRAG){const id=DRAG.id,nb=ghostBeforeId(body);DRAG=null;placeCard(id,ep.id,nb)}});
     const cnt=h('small',{class:'epcnt',title:'카드 수 · 공백 빼고 글자 수'});
-    const head=h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,placeholder:'제목',oninput:e=>edit(()=>ep.title=e.target.value)}),cnt,
+    const head=h('div',{class:'tlhead'},h('b',{class:'frno'},String(idx+1),h('small',{},'화')),h('input',{value:ep.title,title:ep.title||null,placeholder:'제목',oninput:e=>{e.target.title=e.target.value;edit(()=>ep.title=e.target.value)}}),cnt,
         ep.cardIds.length?h('button',{class:'cbtn tlcopy',title:'이 화의 글을 원고로 이어 붙여서 복사',onclick:()=>copyEpisodeText(idx)},icon('copy')):null,
         (()=>{const b=h('button',{class:'cbtn epmenu','data-pop':'1',title:'화 순서 옮기기 · 합치기 · 카드 모두 보내기 · 원고 내보내기 · 화 지우기',onclick:()=>epMenu(b,idx)},icon('more'));return b})());
     epCntSet(cnt,cards.map(c=>c.id),cards.length);feelRoll(cnt,ep.id,cards.length);
@@ -264,7 +264,7 @@ function tlGoEp(n,cols){      // n화(0부터)로 칸반을 옮기고 반짝 (�
   const [lo,hi]=tlRange();
   if(n<lo||n>=hi||!cols||!cols.isConnected){UI.tlScope=null;renderAll();cols=document.querySelector('#mid .tlcols')}
   const col=cols&&cols.querySelector(`.tlcol[data-ep="${n}"]`);if(!col)return;tlFillCol(col,true);
-  const x=Math.max(0,col.offsetLeft-cols.offsetLeft-28);cols.scrollTo({left:x,behavior:Math.abs(x-cols.scrollLeft)>cols.clientWidth*3?'auto':'smooth'});flashEl(col);      // 멀면 바로 (몇십 화를 부드럽게 미끄러지면 1초 넘게 걸려서)
+  const x=Math.max(0,col.offsetLeft-cols.offsetLeft-28);cols.scrollTo({left:x,behavior:Math.abs(x-cols.scrollLeft)>cols.clientWidth*3?'auto':smoothly()});flashEl(col);      // 멀면 바로 (몇십 화를 부드럽게 미끄러지면 1초 넘게 걸려서)
 }
 function tlStrip(cols,lo,hi){
   const E=S.episodes,g=epGoal(),gs=UIP.gs===undefined?10:UIP.gs;
@@ -282,7 +282,7 @@ function tlStrip(cols,lo,hi){
   const at=x=>{const r=cells.getBoundingClientRect();return lo+Math.min(hi-lo-1,Math.max(0,Math.floor((x-r.left)/r.width*(hi-lo))))};
   bar.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();tlGoEp(at(e.clientX),cols);
     const mv=ev=>{const c=cols.querySelector(`.tlcol[data-ep="${at(ev.clientX)}"]`);if(c)cols.scrollLeft=c.offsetLeft-cols.offsetLeft-28};
-    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+    addEventListener('pointermove',mv);onUp(()=>removeEventListener('pointermove',mv))});
   // 오른쪽 목록의 카드를 띠에 끌어 놓으면 '그 화쯤'에 연필로 (화에는 안 넣음)
   const tip=h('div',{class:'tsdtip'});
   bar.addEventListener('dragover',e=>{if(!DRAG)return;const c=cardById(DRAG.id);if(!c||episodeOf(c.id))return;e.preventDefault();e.dataTransfer.dropEffect='copy';

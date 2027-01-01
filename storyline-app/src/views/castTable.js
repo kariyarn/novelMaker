@@ -9,7 +9,7 @@ function renderMatrix(m,lo,hi){
   const cnt=(ep,id)=>cmap(ep).get(id)||0;
   const lastAny=E.reduce((a,e,i)=>e.cardIds.length?i:a,-1);
   const go=(id,idx)=>{UIP.tlMode='line';UI.tlChar=id===null?'all':id;if(!(idx>=lo&&idx<hi))UI.tlScope=null;saveUIP();renderAll();
-    setTimeout(()=>{const el=document.querySelector(`.tlseg[data-ep="${idx}"]`);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});flashEl(el)}},80)};
+    setTimeout(()=>{const el=document.querySelector(`.tlseg[data-ep="${idx}"]`);if(el){el.scrollIntoView({block:'start',behavior:smoothly()});flashEl(el)}},80)};
   if(lastAny<0){m.append(h('div',{class:'tlmx'},h('div',{class:'empty'},'아직 화에 배치한 카드가 없어요.',h('br'),h('button',{class:'on',style:'margin:10px 0',onclick:()=>{UIP.tlMode='kanban';saveUIP();renderAll()}},'칸반에서 카드 배치하기'),h('br'),'오른쪽 목록의 카드를 화로 끌어다 놓으면, 인물별 등장 현황이 여기에 자동으로 정리돼요.')));return}
   // 열: 전체를 볼 때는 묶음별로 접을 수 있음 (접으면 한 칸으로 합쳐서 보여줌)
   const groups=tlGroups(),grouped=gs>0&&!sc&&groups.length>0,cols=[];

@@ -40,6 +40,7 @@ select.seg2,
 
 /* 작은 제목 (16) · 큰 제목 (20) · 보드의 인물 이름은 작은 제목 크기 */
 .tlcol .tlhead input{font-size:var(--td-lg)}
+:is(.tlhead,.shhead) input{text-overflow:ellipsis}      /* 긴 제목: 잘렸다는 표시 (전체는 올리면 보임) */
 .mtitle,#mbox>h3,.wkot,.wktitle{font-size:var(--td-xl)!important;letter-spacing:-.02em}
 
 /* 굵기 3단계: 400 본문 · 500 버튼 · 700 제목 (600 · 650 은 700 으로) */
