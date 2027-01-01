@@ -2,6 +2,8 @@
 # 다 만들어지면 Actions → 해당 실행 → Artifacts 에서 받기
 # beta 에 올리면 시험판(beta-N, prerelease)으로: '시험판 먼저 받기'를 켠 앱만 받음 · README 링크와 정식 앱은 그대로
 # main 에 올리면 설치 파일을 Releases 에도 올림 (README 맨 위 링크가 늘 최신 파일을 가리킴)
+# 같은 검사를 두 번 하지 않음: PR 에서는 코드 검사 + 전체 시험만, main 에 합친 뒤에는 설치 파일 만들기 + 깔아서 켜 보기만.
+# PR 없이 main · beta 에 바로 올렸거나 직접 돌리면(Run workflow) 모두 함
 name: build
 on:
   push:
@@ -22,7 +24,9 @@ jobs:
         env: {ELECTRON_SKIP_BINARY_DOWNLOAD: 1}
       - run: npm run lint      # 코드 검사: 없는 이름 · 오타 · 죽은 코드
       - run: npm test
-  e2e:      # 진짜 앱을 켜서 핵심 흐름 확인 (화면 없는 리눅스라 xvfb 가상 화면에서)
+  e2e:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || !contains(github.event.head_commit.message, '(#')      # PR 로 합친 것은 PR 에서 이미 통과함
+    # 진짜 앱을 켜서 핵심 흐름 확인 (화면 없는 리눅스라 xvfb 가상 화면에서)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +36,7 @@ jobs:
       - run: npx playwright-core install --with-deps chromium      # 웹 버전 E2E 용 브라우저 (e2e/web.e2e.js)
       - run: xvfb-run -a npm run test:e2e
   windows:
+    if: github.event_name != 'pull_request'
     needs: test
     runs-on: windows-latest
     steps:
@@ -71,6 +76,7 @@ jobs:
         if: always()
         with: {name: check-windows, path: storyline-app/shots, if-no-files-found: ignore}
   mac:
+    if: github.event_name != 'pull_request'
     needs: test
     runs-on: macos-latest
     steps:
@@ -97,7 +103,8 @@ jobs:
         if: always()
         with: {name: check-mac, path: storyline-app/shots, if-no-files-found: ignore}
   release:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
+    # e2e 는 건너뛸 수 있지만, 하나라도 실패하거나 설치 파일이 없으면 올리지 않음
+    if: ${{ !cancelled() && !failure() && needs.windows.result == 'success' && needs.mac.result == 'success' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta') }}
     needs: [windows, mac, e2e]
     runs-on: ubuntu-latest
     permissions: {contents: write}

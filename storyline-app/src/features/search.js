@@ -60,7 +60,7 @@ function goTlCard(id,i,at){
 function goToCard(id,at){      // 카드가 있는 보드로 가서 보여줌 (필터에 가려져 있으면 보기를 '전체'로) · at=[위치, 길이]면 카드 글에서 그 자리를 골라 둠
   const c=cardById(id);if(!c)return;
   if(c.filed&&rowById(c.filed))return goWikiRow(c.filed);      // 위키에 넣은 메모는 그 행으로
-  if(UI.mode==='write'&&!c.discarded&&!c.idea){wrOpen(id);const t=at&&wrTas().find(x=>x.dataset.id===id);if(t)t.setSelectionRange(at[0],at[0]+at[1]);return}      // 쓰기 화면에서 찾았으면 거기서 바로 열기
+  if(UI.mode==='write'&&!c.discarded&&!c.idea){wrJump(()=>wrOpen(id));const t=at&&wrTas().find(x=>x.dataset.id===id);if(t)t.setSelectionRange(at[0],at[0]+at[1]);return}      // 쓰기 화면에서 찾았으면 거기서 바로 열기
   UI.folderView=null;
   const E=UI.mode==='tl'&&episodeOf(id);if(E)return goTlCard(id,E.i,at);      // 타임라인에서 찾은, 화에 쓴 카드: 화면을 바꾸지 않고 그 화의 그 카드로
   if(!(onBoard()&&validSel()&&cardsOf(UI.sel).some(x=>x.id===id))){

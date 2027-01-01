@@ -77,7 +77,7 @@ async function delFont(id){      // 그만두면 false
   const i=FONTS.findIndex(f=>f.id===id);if(i>=0){document.fonts.delete(FONTS[i].ff);FONTS.splice(i,1)}
   if(S.settings.family==='u:'+id)S.settings.family='';saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();      // 폰 화면에서 지울 때는 설정 창을 열지 않음
 }
-const DARK_THEMES=new Set(['nord','dark','ocean','dracula']);      // 어두운 테마
+const DARK_THEMES=new Set(['nord','dark','ocean','dracula','dancheong','deco','neon']);      // 어두운 테마
 /* 없앤 테마(2027-01)는 가장 가까운 색으로 보임. 저장된 값은 그대로 둠 (아직 옛 버전인 기기에서는 전처럼) */
 const OLD_THEMES={paper:'cotori',sepia:'cotori',peach:'cotori',solarized:'cotori',rose:'cotori',lavender:'snow',sky:'snow',mint:'light',olive:'light',forest:'nord',midnight:'ocean',hitel:'ocean',emerald:'ocean',plum:'dracula',cyber:'dracula',ink:'dark',mocha:'dark',graphite:'dark',moss:'dark',terminal:'dark'};
 const themeNow=()=>{const t=S.settings.theme;return OLD_THEMES[t]||(THEMES.some(x=>x[0]===t)?t:'auto')};
@@ -94,7 +94,7 @@ function applySettings(){
   if(dot)r.dataset.dot=dot;else{delete r.dataset.dot;dotGone()}
   r.toggleAttribute('data-sq',!!dot&&!!dotLS().sq);
   r.setAttribute('data-theme',th!=='auto'?th:AUTO_DARK.matches?AUTO_NIGHT:AUTO_DAY);      // 자동: 기기가 어두운 모드면 '노드' (취향 진단 2026-12), 밝으면 '베이지'
-  {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
+  {const dk=DARK_THEMES.has(r.getAttribute('data-theme'));r.style.colorScheme=dk?'dark':'light';texOn(r,!!dot,dk);      // 어두운 테마: 브라우저에도 알림 → iPhone 키보드 · 스크롤 막대 · 기본 입력 칸도 어둡게
     let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}
     m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||(dk?'#1c1c1e':'#f3f3f2')}      // 폰 브라우저 위 · 아래 막대도 앱 바탕색으로
   r.style.setProperty('--fs',(dot&&dotLS().ui||s.font||DEF_FONT)+'px');dotType(r);
@@ -111,7 +111,8 @@ function applySettings(){
 function setSetting(k,v){if(k==='useFilter')UI.usedAsBoard=false;S.settings[k]=v;if(k==='hlStyle')S.settings.hlTouched=true;saveNow();applySettings();if($('modal').classList.contains('on'))showSettings();if(k==='showUsed'||k==='pinAlways'||k==='useFilter'||k==='showStrings'||k==='hlStyle'||k==='bubbleLv'||k==='bubbleShape'||k==='stringStyle'||k==='stringW'||k==='stringColor'||k==='pinColor'||k==='noteFull')renderAll()}
 const SW=(a,b)=>`linear-gradient(135deg,${a} 55%,${b} 55%)`;
 const THEMES=[['auto','자동',SW('#efe7d9','#2e3440')],['cotori','베이지',SW('#efe7d9','#b05a28')],['light','세이지',SW('#dfe5e1','#f26a2e')],['snow','눈',SW('#e6eaf0','#2f5fd0')],['contrast','고대비',SW('#fff','#000')],
-    ['nord','노드',SW('#2e3440','#88c0d0')],['dark','밤',SW('#171b19','#ff7a3d')],['ocean','바다',SW('#0f1f2b','#4fb3d9')],['dracula','드라큘라',SW('#150d18','#f0626b')]];      // [키, 이름, 견본 색] (설정 · 폰 화면이 같이 씀)
+    ['nord','노드',SW('#2e3440','#88c0d0')],['dark','밤',SW('#171b19','#ff7a3d')],['ocean','바다',SW('#0f1f2b','#4fb3d9')],['dracula','드라큘라',SW('#150d18','#f0626b')],
+    ['hanji','한지',SW('#ece6d6','#b3261e')],['celadon','청자',SW('#cfe0d6','#1f6f5c')],['dancheong','단청',SW('#12302b','#f2674a')],['parch','양피지',SW('#e3d3b0','#7a1f2b')],['deco','아르데코',SW('#121212','#d4af57')],['neon','네온',SW('#0b0a1a','#ff4fa3')]];      // [키, 이름, 견본 색] (설정 · 폰 화면이 같이 씀)
 function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — 자주 쓰는 것만 보이고 나머지는 “더 보기”
   const s=S.settings,size=s.font||DEF_FONT,tab=UI.setTab||'look';
   const row=(label,note,...ctrl)=>{const r=h('div',{class:'srow'},h('div',{class:'sl'},label,note?h('span',{class:'muted'},note):null),h('div',{class:'sc'},...ctrl));

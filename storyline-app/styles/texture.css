@@ -1,0 +1,28 @@
+/* ============ 집필실 질감 (features/writeSide.js 의 TEX) ============
+   색은 themes.css 그대로 두고, 판과 단추의 모서리 · 테두리 · 그림자와 바탕 무늬만 바꿈 */
+/* 샌드: 고운 모래 결을 글 위에까지 얇게 덮어 화면 전체가 한 장처럼 */
+:root[data-tex=paper] .wrv::after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;background:var(--tx);opacity:.8}
+:root[data-tex=paper] .wrv :is(.up,.wrpaper,.wrcard){border-radius:14px}
+
+/* 도트: 둥근 모서리 대신 계단 모서리와 딱 떨어지는 그림자 */
+:root[data-tex=pixel]{--px:color-mix(in srgb,var(--d-ink) 62%,var(--d-bg))}
+:root[data-tex=pixel] :is(.wrv,.dpop) :not(.wrring,.wrface,.dmb){border-radius:0}
+:root[data-tex=pixel] .wrv{background:conic-gradient(color-mix(in srgb,var(--d-off) 34%,transparent) 25%,transparent 0 50%,color-mix(in srgb,var(--d-off) 34%,transparent) 0 75%,transparent 0) 0 0/8px 8px}
+:root[data-tex=pixel] .wrv :is(.up,.wrpaper,.wrcard){box-shadow:0 -3px 0 var(--px),0 3px 0 var(--px),-3px 0 0 var(--px),3px 0 0 var(--px),6px 9px 0 color-mix(in srgb,var(--d-sh) 70%,transparent)}
+:root[data-tex=pixel] .wrv :is(.wrb:not(.wrflat,.wrtab),.wrep){box-shadow:0 -2px 0 var(--px),0 2px 0 var(--px),-2px 0 0 var(--px),2px 0 0 var(--px)}
+:root[data-tex=pixel] .wrv .in{box-shadow:inset 3px 3px 0 var(--d-ins),inset -3px -3px 0 var(--d-hi)}
+:root[data-tex=pixel] .wrv .wrcard.sel{box-shadow:0 0 0 4px var(--d-or)}
+:root[data-tex=pixel] .wrv .wrcards{padding:8px 12px 14px}
+
+/* 사이버: 가는 빛 테두리 · 엇갈린 모서리 · 바탕 격자와 주사선 (글자 위로는 지나가지 않음 — 눈이 아픔) */
+:root[data-tex=cyber] .wrv{background:repeating-linear-gradient(color-mix(in srgb,var(--d-sh) 30%,transparent) 0 1px,transparent 1px 3px),linear-gradient(color-mix(in srgb,var(--d-ov) 9%,transparent) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,color-mix(in srgb,var(--d-ov) 9%,transparent) 1px,transparent 1px) 0 0/40px 40px}
+:root[data-tex=cyber] .wrv :is(.up,.wrpaper,.wrcard){border-radius:3px 20px 3px 20px;box-shadow:0 0 0 1px color-mix(in srgb,var(--d-ov) 62%,transparent),0 0 22px -6px var(--d-ov)}
+:root[data-tex=cyber] .wrv :is(.wrb:not(.wrflat,.wrtab),.wrep){border-radius:3px 12px 3px 12px;box-shadow:0 0 0 1px color-mix(in srgb,var(--d-or) 62%,transparent),0 0 14px -5px var(--d-or)}
+:root[data-tex=cyber] .wrv :is(.in,.wrtab){border-radius:3px 14px 3px 14px}
+:root[data-tex=cyber] .wrv .wrcard.sel{box-shadow:0 0 0 3px var(--d-or),0 0 22px -2px var(--d-or)}
+
+/* 설정의 견본 */
+.dstex{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.dstex i{background:var(--d-paper)}
+.dstex [data-t=pixel]{border-radius:0;box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
+.dstex [data-t=cyber]{border-radius:3px 14px 3px 14px;background:repeating-linear-gradient(var(--d-well) 0 2px,var(--d-paper) 2px 5px);box-shadow:0 0 0 1px var(--d-ov),0 0 10px -2px var(--d-ov)}

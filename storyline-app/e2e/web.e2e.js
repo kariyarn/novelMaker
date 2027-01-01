@@ -1507,7 +1507,7 @@ test('폰: 메뉴에서 집필실로 → 쓰고 · 화에 놓고 · 세 화면 �
     await page.evaluate(()=>wrOpenEp(0));await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(500);await shot('w-side');
     await page.evaluate(()=>{dotSide(false);wrOpen(wrWait()[0].id)});await page.getByRole('button',{name:'장면',exact:true}).first().tap();await page.waitForTimeout(400);await page.getByRole('button',{name:'화에 놓기'}).tap();await page.locator('.side .wrlist.put').waitFor();await page.waitForTimeout(300);await shot('w-put');
     await page.locator('.wrlist.put .wrrow').nth(1).tap();assert.equal(await page.evaluate(()=>S.episodes.findIndex(e=>e.id===wrNow().ep)),1);
-    await page.getByRole('button',{name:'집필실 설정'}).tap();await page.waitForTimeout(300);await shot('w-set');assert.ok(await page.evaluate(()=>{const r=document.querySelector('.pop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}),'설정이 화면 안에');await page.getByRole('button',{name:'쓰는 글자 크게'}).tap();await page.locator('.wrpaper').tap({position:{x:20,y:300}});
+    await page.getByRole('button',{name:'집필실 설정'}).tap();await page.waitForTimeout(300);await shot('w-set');assert.ok(await page.evaluate(()=>{const r=document.querySelector('.pop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}),'설정이 화면 안에');await page.getByRole('button',{name:'원고 크게'}).tap();await page.touchscreen.tap(195,765);
     await page.waitForTimeout(1500);await page.reload();await appReady(page);await page.locator('.wrhome').waitFor();assert.equal(await page.locator('#phone').count(),0);
     await page.getByRole('button',{name:'집필실 끝내기'}).tap();await page.locator('#phone').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.dataset.dot===undefined),true);
     assert.deepEqual(d.problems,[]);
@@ -1598,7 +1598,7 @@ test('집필실: 작품 고르기 화면 · 보관함 · 네모 도트 · 앱을
     await page.waitForFunction(()=>document.querySelectorAll('.dwork').length===1);
     await page.getByLabel('보관함',{exact:true}).click();await page.locator('.dwgo',{hasText:'겨울 항구'}).click();await page.getByText('복구',{exact:true}).click();
     await page.waitForFunction(()=>LIB.novels.every(n=>!n.archived));
-    await page.getByLabel('집필실 설정').click();await page.getByText('네모',{exact:true}).click();
+    await page.getByLabel('집필실 설정').click();await page.getByRole('tab',{name:'도트'}).click();await page.getByLabel('네모',{exact:true}).click();
     assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.wrtop .dgl svg')).strokeLinecap),'square');await page.keyboard.press('Escape');
     await page.evaluate(()=>{wrGo({v:null});UIP.dayGoal=2000;WRMX.base=1240;wrDial()});const fill=()=>page.evaluate(()=>{const m=WRMX.m;return m.fto.reduce((a,b)=>a+b,0)/m.cells.length}),goal=page.getByLabel('하루 목표 글자 수');
     await page.locator('.dmb').click();assert.ok(Math.abs(await fill()-.38)<.01,'남은 만큼만 차 있음');await page.locator('.dmb').click();assert.ok(Math.abs(await fill()-.62)<.01);
@@ -1608,6 +1608,23 @@ test('집필실: 작품 고르기 화면 · 보관함 · 네모 도트 · 앱을
       await page.getByLabel('글자 크게').click();assert.ok(await fs()>a);assert.ok(await page.evaluate(()=>document.activeElement.matches('.wrta')),'글자 크기를 바꿔도 커서는 글에');const b=await fs();await page.getByLabel('글자 작게').click();assert.ok(await fs()<b)}
     for(const [open,want] of [['story','story'],['write','write']]){await page.evaluate(o=>{dotSet({open:o});saveNow()},open);await page.reload();await appReady(page);assert.equal(await mode(),want)}
     await page.evaluate(()=>{dotSet({open:''});dotExit();saveNow()});await page.reload();await appReady(page);assert.equal(await mode(),'story');      // 마지막에 쓰던 화면
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
+test('집필실: 손가락으로 카드를 꾹 눌러 끌기 (화별 · 첫 화면 · 원고) · 그냥 밀면 스크롤', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:1133,height:744},hasTouch:true,isMobile:true}),page=d.page;await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await skipTour(page);
+    await page.evaluate(()=>{dotEnter();const mk=t=>{const c=newCard(wrKind(),t);S.cards.unshift(c);return c.id};S.cards=[];S.episodes.forEach(e=>{e.cardIds=[]});S.episodes[0].cardIds=[mk('장면')];['가','나','다'].forEach(mk);idxClear();commit()});
+    const cdp=await page.context().newCDPSession(page),send=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1]}]:[]}),mid=async q=>{const r=await q.boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
+    const drag=async(from,to,hold)=>{const a=await mid(from),b=await mid(to);await send('touchStart',a);await page.waitForTimeout(hold);for(let i=1;i<=8;i++){await send('touchMove',[a[0]+(b[0]-a[0])*i/8,a[1]+(b[1]-a[1])*i/8]);await page.waitForTimeout(16)}await send('touchEnd');await page.waitForTimeout(250)};
+    const at=t=>page.evaluate(t=>{const e=episodeOf(S.cards.find(c=>c.text===t).id);return e?e.i:-1},t),card=t=>page.locator('.wrcard',{has:page.locator('.wrl',{hasText:new RegExp('^'+t+'$')})}).first();
+    await page.evaluate(()=>wrGo({v:'board'}));await page.waitForTimeout(500);
+    await drag(card('가'),page.locator('.dblane[data-i="1"]'),30);assert.equal(await at('가'),-1,'꾹 누르지 않으면 옮기지 않음');
+    await drag(card('가'),page.locator('.dblane[data-i="1"]'),450);assert.equal(await at('가'),1);assert.deepEqual(await page.evaluate(()=>[!!DRAG,document.querySelectorAll('.wrfly').length,!!wrNow().page]),[false,0,false]);
+    await page.evaluate(()=>wrGo({v:null}));await page.waitForTimeout(500);await drag(card('나'),page.locator('.wrep[data-ep]').nth(2),450);assert.equal(await at('나'),2);
+    await page.evaluate(()=>{wrOpenEp(0);wrNow().tab='wait';wrList()});await page.waitForTimeout(400);await drag(page.locator('.wrrow',{hasText:'다'}).first(),page.locator('.wrta').first(),450);assert.equal(await at('다'),0);
     assert.deepEqual(d.problems,[]);
   }finally{await browser.close();srv.close()}
 });
