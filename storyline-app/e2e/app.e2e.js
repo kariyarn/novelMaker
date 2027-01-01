@@ -96,6 +96,7 @@ test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
     const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
     const [memo,memo2,scene]=ids;
+    await win.waitForFunction(()=>!document.querySelector('#pool').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getComputedTiming().iterations!==Infinity));      // 새 카드가 나타나는 움직임(0.3초)이 끝난 뒤에 잡기: 그 전에 잡으면 시험 도구가 옛 자리를 누름
     await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
     await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
     await win.evaluate(id=>msShelve([id],'__new'),memo2);
@@ -543,5 +544,16 @@ test('끌기가 중간에 끊기면(pointercancel) 카드가 따라오지 않고
       return{at,after,editing:c.classList.contains('editing')}});
     assert.equal(r.after,r.at,'끊긴 뒤에는 카드가 그 자리에 있어야 함');assert.equal(r.editing,false);
     assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+if(process.env.E2E_EXE||process.env.DG)for(let rep=0;rep<(+process.env.DG||24);rep++)test('점검 끌기 '+(rep%2?'멈춘 뒤':'그냥')+' '+rep,async()=>{
+  const {app,win}=await launch(newHome());
+  try{
+    await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
+    const id=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return S.cards.find(c=>c.text==='제한 없음 0').id});
+    if(rep%2)await win.waitForFunction(()=>!document.querySelector('#pool').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getComputedTiming().iterations!==Infinity));
+    await win.locator(`#pool [data-id="${id}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());
+    const ok=await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,id,{timeout:3000}).then(()=>'됨',()=>'놓침');
+    console.log('점검결과 '+(rep%2?'멈춘뒤':'그냥')+' '+ok);
   }finally{await close(app)}
 });
