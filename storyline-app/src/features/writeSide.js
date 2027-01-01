@@ -53,13 +53,15 @@ function wsSpeed(){
   const now=Date.now(),L=WS.typed=WS.typed.filter(x=>now-x[0]<3e5),v=L.length?Math.max(0,Math.round(L.reduce((a,x)=>a+x[1],0)/Math.max(.5,(now-L[0][0])/6e4))):0,g=dayGoal()-WS.day,m=Math.ceil(g/v);
   WS.g.speed.replaceChildren(wsDots(v),h('small',{},'1분에 쓰는 글자'),h('small',{},!v?'쓰기 시작하면 재요':dayGoal()&&g<=0?'오늘 목표를 채웠어요':dayGoal()?`이대로면 목표까지 ${m<60?m+'분':`${m/60|0}시간${m%60?` ${m%60}분`:''}`}`:`1시간이면 ${(v*60).toLocaleString()}자`));
 }
-/* 마감: 작품마다 하나, 이 기기에만 */
+/* 마감: 작품마다 하나, 이 기기에만. '매주'를 켜면 지날 때마다 다음 주 같은 요일 · 시각으로 */
 function wsDue(){
-  const w=WS.g.due,id=LIB&&LIB.current||'-',v=(dotLS().due||{})[id]||'',t=v?new Date(v):null,m=t?Math.ceil((t-Date.now())/6e4):0,D=m/1440|0,H=(m/60|0)%24;
-  if(!w.firstChild){const i=h('input',{type:'datetime-local','aria-label':'마감 날짜와 시각',onclick:()=>{try{i.showPicker()}catch(_){}},onchange:()=>{dotSet({due:{...dotLS().due,[LIB&&LIB.current||'-']:i.value}});wsDue()}});w.append(h('span'),h('small'),h('label',{class:'wsdue in'},dotIcon(null,'flag'),h('span'),i))}
-  const [face,say,set]=w.children,i=set.lastChild;face.replaceWith(wsDots(!t?'--:--':m<=0?'00:00':D?D:`${p2s(H)}:${p2s(m%60)}`));
+  const w=WS.g.due,id=LIB&&LIB.current||'-',v=(dotLS().due||{})[id]||'',t=v?new Date(v):null,wk=!!(dotLS().dueWk||{})[id];if(t&&wk&&t<=Date.now()){t.setDate(t.getDate()+7*Math.floor((Date.now()-t)/6048e5));while(t<=Date.now())t.setDate(t.getDate()+7)}
+  const m=t?Math.ceil((t-Date.now())/6e4):0,D=m/1440|0,H=(m/60|0)%24;
+  if(!w.firstChild){const i=h('input',{type:'datetime-local','aria-label':'마감 날짜와 시각',onclick:()=>{try{i.showPicker()}catch(_){}},onchange:()=>{dotSet({due:{...dotLS().due,[LIB&&LIB.current||'-']:i.value}});wsDue();wsPlace()}});w.append(h('span'),h('small'),h('label',{class:'wsdue in'},dotIcon(null,'flag'),h('span'),i),h('button',{class:'wrb wrflat',type:'button',onclick:()=>{const k=LIB&&LIB.current||'-',o=dotLS().dueWk||{};dotSet({dueWk:{...o,[k]:!o[k]}});wsDue();wsPlace()}}))}
+  const [face,say,set,rep]=w.children,i=set.lastChild;face.replaceWith(wsDots(!t?'--:--':m<=0?'00:00':D?D:`${p2s(H)}:${p2s(m%60)}`));
   say.textContent=!t?'마감까지 남은 시간':m<=0?'마감이 지났어요':`${D?`${D}일 ${H}시간`:H?`${H}시간 ${m%60}분`:`${m}분`} 남았어요`;
   set.children[1].textContent=t?`${t.getMonth()+1}월 ${t.getDate()}일 ${p2s(t.getHours())}:${p2s(t.getMinutes())}`:'마감 정하기';if(i!==document.activeElement||!v)i.value=v;
+  rep.hidden=!t;rep.setAttribute('aria-pressed',String(wk));if(t)rep.textContent=`매주 ${'일월화수목금토'[t.getDay()]}요일 ${p2s(t.getHours())}:${p2s(t.getMinutes())}`;
 }
 /* 도트 모래시계: 집중을 시작하면 뒤집히고, 남은 시간만큼 위의 모래가 아래로 떨어져 쌓임. 쉴 때는 모래가 모두 아래에 */
 const HG_W=19,HG_H=27,HG=(()=>{      // 유리 · 모래 자리 (위: 먼저 빠지는 차례 · 아래: 먼저 쌓이는 차례)

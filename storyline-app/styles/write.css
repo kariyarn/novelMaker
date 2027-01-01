@@ -557,6 +557,7 @@
 .wsmemo{width:100%;height:132px;box-sizing:border-box;padding:12px;border:0;border-radius:14px;color:var(--ink);font:inherit;font-size:var(--td-sm);line-height:1.6;resize:none;cursor:text;user-select:text}
 .wsmemo::placeholder{color:var(--sub)}
 .wsdue{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;box-sizing:border-box;border-radius:20px;font-size:var(--td-sm)}
+.wrv .wgbox .wrb[aria-pressed=true]{background:var(--d-or);color:var(--d-on)}
 .wsdue .dgl{width:16px;height:16px}
 .wsdue input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .wsdue:focus-within{outline:2.5px solid var(--d-or);outline-offset:2px}

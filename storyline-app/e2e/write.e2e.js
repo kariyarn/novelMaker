@@ -532,6 +532,8 @@ test('집필실: 질감은 색에 맞추거나 따로 · 남은 글자는 음수
     await win.evaluate(()=>{UIP.dayGoal=WS.day+150;WS.typed=[[Date.now()-6e4,40],[Date.now(),10]];wsType(500);WS.day-=500;wsSpeed()});assert.match(await says('speed'),/^50\s[^]*목표까지 3분/,'붙여 넣은 500자는 속도에서 뺌');
     const due=ms=>win.evaluate(ms=>{const t=new Date(Date.now()+ms-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16),i=WS.g.due.querySelector('input');i.value=t;i.dispatchEvent(new Event('change'))},ms);
     await due(3*864e5+5.5*36e5);assert.match(await says('due'),/3일 5시간 남았어요/);await due(2.5*36e5);assert.match(await says('due'),/2시간 (29|30)분 남았어요/);await due(-6e4);assert.match(await says('due'),/마감이 지났어요/);
+    await win.locator('.wgbox').getByRole('button',{name:/^매주 .요일/}).click();assert.match(await says('due'),/6일 23시간 남았어요/,'매주: 다음 주 같은 시각');await due(-20*864e5-6e4);assert.match(await says('due'),/0일 23시간|23시간 (58|59)분 남았어요/,'몇 주가 지나도 다음 차례');
+    assert.equal(await win.evaluate(()=>{const w=WS.g.due,t=new Date(Date.now()-9*6048e5);dotSet({due:{[LIB&&LIB.current||'-']:t.toISOString().slice(0,16)}});wsDue();return w.querySelector('[aria-pressed]').getAttribute('aria-pressed')}),'true');
     await win.evaluate(()=>{dotSet({due:null});wsSide(document.querySelector('.wrv'));UIP.dayGoal=99999;wrGo({page:false,id:null,ep:null})});
     await win.waitForTimeout(50);
     await win.evaluate(()=>document.querySelector('[aria-label="25분 집중하기"]').click());await win.locator('.wrta').click();await win.keyboard.type('다라');await win.evaluate(()=>renderAll());assert.match(await win.evaluate(()=>WS.g.clock.innerText),/2자/);
