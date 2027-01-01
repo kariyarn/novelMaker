@@ -32,7 +32,7 @@ function wrStep(dir){      // ⌥↑ ⌥↓
     const k=S.episodes.findIndex(e=>e.id===w.ep)+dir,ep=S.episodes[k];if(!ep)return;
     return dir<0?wrOpenEp(k,true):wrGo({id:ep.cardIds.find(cardById)||null,ep:ep.id,page:true,tab:null,foc:true});
   }
-  const all=wrWait(),k=w.id?all.findIndex(c=>c.id===w.id):-1,c=all[k+dir];
+  const all=w.all||w.page?wtSort(wrWait()):wrWait(),k=w.id?all.findIndex(c=>c.id===w.id):-1,c=all[k+dir];
   if(c)wrGo({id:c.id,page:!!w.page,foc:true});else if(k===0&&dir<0)wrBlank();
 }
 function wrScene(){      // 지금 장면 바로 다음에 빈 칸. 이미 비어 있으면 거기로

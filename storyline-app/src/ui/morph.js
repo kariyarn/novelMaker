@@ -6,7 +6,7 @@ const inSight=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0
 function morph(fn,from,to){
   const root=document.documentElement;if(!document.startViewTransition||calmMotion()||document.hidden)return fn();
   let w0=0;const on=new Map(),wipe=()=>{on.forEach(e=>{e.style.viewTransitionName=e.style.viewTransitionClass=''});on.clear()};
-  const put=(e,n)=>{if(e&&!on.has(n)&&inSight(e)){e.style.viewTransitionName='m-'+n;if(n==='card'){const w=e.getBoundingClientRect().width;e.style.viewTransitionClass=w<w0?'shut':'open';w0=w}else if(n[0]==='c')e.style.viewTransitionClass='card';on.set(n,e)}};      // 같은 이름이 둘이면 전환이 통째로 취소되므로 하나만
+  const put=(e,n)=>{if(e&&!on.has(n)&&inSight(e)){e.style.viewTransitionName='m-'+n;if(n==='card'){const r=e.getBoundingClientRect(),w=r.width*r.height;e.style.viewTransitionClass=w<w0?'shut':'open';w0=w}else if(n[0]==='c')e.style.viewTransitionClass='card';on.set(n,e)}};      // 같은 이름이 둘이면 전환이 통째로 취소되므로 하나만
   const mark=one=>{
     wipe();if(one)put(one(),'card');const zen=document.getElementById('zen');
     for(const n in MORPH)if(!zen||n==='stage')put(MORPH[n].map(s=>document.querySelector(s)).find(e=>e&&inSight(e)),n);

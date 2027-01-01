@@ -7,7 +7,7 @@ const wwWho=()=>{      // 지금 장면(없으면 이 화)에 나온 인물 · �
   const w=wrNow(),c=w.id&&cardById(w.id),ep=S.episodes.find(e=>e.id===w.ep),cs=c?[c]:ep?ep.cardIds.map(cardById).filter(Boolean):[];
   return [...new Set(cs.flatMap(eff))].map(charById).filter(Boolean);
 };
-const wwItem=(k,title,sub,ic)=>h('button',{class:'wrrow wwi',type:'button',onclick:()=>wwOpen(k)},h('span',{class:'wrl'},ic,title),sub?h('small',{},sub):null);
+const wwItem=(k,title,sub,ic)=>h('button',{class:'wrrow wwi',type:'button','data-k':k.ent||k.row,onclick:e=>wrGrow(e.currentTarget,()=>wwOpen(k),'.wwdoc')},h('span',{class:'wrl'},ic,title),sub?h('small',{},sub):null);
 const wwEnt=c=>{const r=entRow(c.id);return wwItem({ent:c.id},c.name,(c.summary||(r?wkText(r.body):'')).split('\n')[0].slice(0,60)||'아직 적은 것이 없어요',dotIcon(c))};
 const wwDoc=r=>r.ent?wwEnt(charById(r.ent)):wwItem({row:r.id},rowTitle(r),wkText(r.body).split('\n')[0].slice(0,60)||(rowKids(r.id).length?`하위 행 ${rowKids(r.id).length}개`:'비어 있음'));
 function wwRows(out,q){
@@ -42,9 +42,9 @@ function wwPage(k){
   body.addEventListener('keydown',e=>wkBodyKey(e,body,r,flush));
   body.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
   body.addEventListener('click',e=>{const a=e.target.closest('a.lk');if(!a)return;e.preventDefault();const t=a.dataset.k,ref=a.dataset.ref;if(!wkLinkName(t,ref))return toast('연결된 곳이 사라졌어요');
-    if(t==='ep')wrOpenEp(S.episodes.findIndex(x=>x.id===ref));else wwOpen(t==='ent'?{ent:ref}:{row:ref})});
+    if(t==='ep')wrJump(()=>wrOpenEp(S.episodes.findIndex(x=>x.id===ref)));else wwOpen(t==='ent'?{ent:ref}:{row:ref})});
   try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(x){}
-  return [h('div',{class:'wwtop'},dotBtn('left','위키 목록으로',()=>{w.wk=null;wrList()},{class:'wwback'}),h('b',{},c?c.name:rowTitle(r)),
+  return [h('div',{class:'wwtop'},dotBtn('left','위키 목록으로',()=>{const q=c?`[data-k="${c.id}"]`:`[data-k="${k.row}"]`;morph(()=>{w.wk=null;wrList()},()=>document.querySelector('.wwdoc'),()=>document.querySelector('.wwi'+q))},{class:'wwback'}),h('b',{},c?c.name:rowTitle(r)),
       dotBtn('exit','원래 화면의 위키에서 열기',()=>{wkFlushNow();if(c)goWikiEnt(c.id);else goWikiRow(r.id)},{class:'wrflat'})),
     h('div',{class:'wrrows wwdoc'},c&&(c.role||c.summary)?h('p',{class:'wwsum'},[c.role,c.summary].filter(Boolean).join(' · ')):null,body,kids.length?h('h3',{class:'wwh'},'아래 문서'):null,...kids.map(wwDoc))];
 }

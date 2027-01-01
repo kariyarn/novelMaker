@@ -4,7 +4,7 @@
 /* ---------- 도트 표식: 9×9 점. 고르지 않으면 저절로 하나씩 (인물에 glyph 로 저장하는 건 직접 골랐을 때만) ---------- */
 const DOT_GLYPH={sword:['검','03070e0s8o4w2o4g7k'],book:['책','00cndrdrdrdrdr6m0g'],crown:['왕관','007l7lcbe7e700e700'],tower:['탑','2c3g1k1k141k1k3g30'],star:['별','0g0g1ke7723g3g5i3m'],eye:['눈','003g3m7l8p7l3m3g00'],flower:['꽃','2c3g3g1k0gb75y3g0g'],hammer:['망치','7272720g0g0g0g0g0g'],drop:['물방울','0g0g1k1k3g72723g1k'],helm:['투구','3g72e77le7cb567230'],mask:['가면','0072e78p8pe7722c00'],cat:['고양이','75are7e7ale7dr723g'],heart:['하트','005ie7e7e7723g1k0g'],snow:['눈송이','0g422c1ke71k2c420g'],lock:['자물쇠','1k1w1w72726m727200'],bell:['종','0g1k3g3g3g72e7000g'],shield:['방패','e77l7l7le77l422c1k']};      // 이름 · 한 줄을 두 글자(36진수)로 줄인 것
 /* 단추 그림도 같은 9×9 점. 이름은 글자 대신 말풍선(data-tip)과 화면 읽기(aria-label)로 */
-const DOT_UI={gaL:'00dw0k0k13101w3o04',gaS:'0000006s0k121w3o04',minus:'000000007200000000',books:'00aoc0c6c6c6c6c6e7',box:'e775e73m563m3m7200',pin:'3g1k1k1k720g0g0g00',eye:'003g5ib78pb75i3g00',pen:'02070a0k14284g5c74',cols:'cbcbcbcbcbc8c8aoao',man:'1k3g3g1k003g72e7e7',tag:'0g141w428p421w140g',find:'343s7878783s380201',set:'1se71s0004e7040000',exit:'ds7478768v767874ds',text:'e700e400e700ds0000',hour:'e73m2c1k0g142c56e7',cells:'cncncn000000cncncn',wiki:'00dr7l7l7l7ldr0g00',big:'0v0305097l808waods',put:'0g0g2c1k0g757575e7',out:'0g1k2c0g0g757575e7',copy:'3j1te579797b7878e4',trash:'1ke700724q4q4q4q72',plus:'0g0g0g0ge70g0g0g0g',left:'080g0w1s3k1s0w0g08',right:'0w0g08040204080g0w',up:'000g141w3m0g141w3m',flag:'5c7072705c3k3k3k3k',all:'cbcb00cbcbcb00cbcb'};
+const DOT_UI={gaL:'00dw0k0k13101w3o04',gaS:'0000006s0k121w3o04',minus:'000000007200000000',books:'00aoc0c6c6c6c6c6e7',box:'e775e73m563m3m7200',pin:'3g1k1k1k720g0g0g00',eye:'003g5ib78pb75i3g00',pen:'02070a0k14284g5c74',cols:'cbcbcbcbcbc8c8aoao',man:'1k3g3g1k003g72e7e7',tag:'0g141w428p421w140g',find:'343s7878783s380201',set:'1se71s0004e7040000',exit:'ds7478768v767874ds',text:'e700e400e700ds0000',hour:'e73m2c1k0g142c56e7',cells:'cncncn000000cncncn',wiki:'00dr7l7l7l7ldr0g00',big:'0v0305097l808waods',put:'0g0g2c1k0g757575e7',copy:'3j1te579797b7878e4',trash:'1ke700724q4q4q4q72',plus:'0g0g0g0ge70g0g0g0g',left:'080g0w1s3k1s0w0g08',right:'0w0g08040204080g0w',up:'000g141w3m0g141w3m',flag:'5c7072705c3k3k3k3k',all:'cbcb00cbcbcb00cbcb',back:'000h0y1w3s1w0y0h00',down:'0000753m1w140g0000',more:'000000004200000000',pick:'e47879928c7s78e400',x:'003m1w140g141w3m00',asc:'1s6e9c1z1s271s2n00',desc:'2n1s271s1z9c6e1s00',fold:'e775e700e700e775e7'};
 const dotBits=k=>(DOT_UI[k]||DOT_GLYPH[k][1]).match(/../g).map(r=>parseInt(r,36).toString(2).padStart(9,'0')).join('');
 function dotGlyphOf(c){
   const X=idx();if(!X.gl){      // 직접 고른 것 먼저, 나머지는 이름표(id)로 정하되 아직 안 쓴 것부터
@@ -15,16 +15,47 @@ function dotGlyphOf(c){
   }
   return X.gl.get(c.id)||'star';
 }
+/* 숫자도 5×7 점으로 (화 번호 · 남은 장수) */
+const dotNum=n=>{const t=String(n),e=h('span',{class:'dnum'});e.innerHTML=dotSvg(t.length*6-1,7,(x,y)=>x%6<5&&DOT_NUM[t[x/6|0]][y*5+x%6]==='1');e.append(h('span',{class:'dnt'},t));return e};
 const dotPath=k=>dotPath[k]||(dotPath[k]=[...dotBits(k)].map((b,i)=>b==='1'?`M${i%9+.5} ${(i/9|0)+.5}h.01`:'').join(''));
 const dotBtn=(k,name,fn,o={})=>wrBtn(dotIcon(null,k),fn,{'aria-label':name,'data-tip':keyText(name),...o,class:'wrdot '+(o.class||'')});
 const dotIcon=(c,k)=>{const e=h('span',{class:'dgl','aria-hidden':'true',style:c?`--c:${c.color}`:null});e.innerHTML=`<svg viewBox="0 0 9 9"><path d="${dotPath(k||dotGlyphOf(c))}"/></svg>`;return e};
 
 /* ---------- 카드 · 끌어놓기 (첫 화면과 같이 씀). DRAG 를 쓰므로 가장자리에서 저절로 스크롤됨 (features/dragDrop.js) ---------- */
-const dotClearHot=()=>document.querySelectorAll('.wrv :is(.hot,.before)').forEach(x=>x.classList.remove('hot','before'));
-const dotCard=(c,dim,fn)=>h('button',{class:'wrcard'+(dim?' dim':''),type:'button',draggable:!wrRO(),'data-id':c.id,onclick:fn||(e=>wrMorph(e,()=>wrOpen(c.id))),
-  ondragstart:e=>{DRAG={id:c.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');e.currentTarget.classList.add('drag')},
-  ondragend:e=>{DRAG=null;e.currentTarget.classList.remove('drag');dotClearHot();wrDial()}},
-  h('span',{class:'wrl'},wrFirst(c)),h('span',{class:'wrmeta'},wrWho([c]),h('small',{},wrLen(c.text))));
+const dotClearHot=()=>document.querySelectorAll('.wrv :is(.hot,.before,.drop)').forEach(x=>x.classList.remove('hot','before','drop'));
+const DOT_COARSE=matchMedia('(pointer: coarse)').matches;      // 아이패드 · 폰: 브라우저의 끌기가 손가락으로는 시작되지 않아서 직접 처리 (dotGrab)
+const dotCard=(c,dim,fn)=>{
+  const ro=wrRO(),first=wrFirst(c);
+  const el=h('div',{class:'wrcard'+(dim?' dim':''),'data-id':c.id,onclick:e=>{if(wrSel())wrPick([c.id]);else if(fn)fn(e);else wrMorph(e,()=>wrOpen(c.id))}},
+    h('button',{class:'wrhit',type:'button'},h('span',{class:'wrl'},first)),h('span',{class:'wrmeta'},wrWho([c]),h('small',{},wrLen(c.text)),
+      ro?null:h('span',{class:'wrxs'},episodeOf(c.id)?h('button',{class:'wrx',type:'button','aria-label':`‘${first.slice(0,20)}’ 기다리는 글로`,'data-tip':'기다리는 글로',onclick:e=>{e.stopPropagation();wrOut([c.id])}},dotIcon(null,'back')):null,h('button',{class:'wrx',type:'button','aria-label':`‘${first.slice(0,20)}’ 지우기`,'data-tip':'지우기',onclick:e=>{e.stopPropagation();delCard(c.id)}},dotIcon(null,'trash')))));
+  return dotDrag(el,c.id);
+};
+function dotDrag(el,id){      // 끌 수 있게: 마우스는 브라우저의 끌기, 손가락은 dotGrab
+  if(wrRO()||wrSel())return el;
+  el.draggable=!DOT_COARSE;
+  el.addEventListener('dragstart',e=>{DRAG={id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');el.classList.add('drag')});
+  el.addEventListener('dragend',()=>{DRAG=null;el.classList.remove('drag');dotClearHot();wrDial()});
+  dotGrab(el,id);return el;
+}
+/* 손가락으로 끌기: 꾹 누르면 카드가 들리고(먼저 움직이면 그냥 스크롤), 놓을 곳에는 마우스로 끌 때와 같은 신호를 보냄 */
+function dotGrab(el,id){
+  let fly=null;el.addEventListener('touchmove',e=>{if(fly)e.preventDefault()},{passive:false});el.addEventListener('contextmenu',e=>{if(DOT_COARSE)e.preventDefault()});
+  el.addEventListener('pointerdown',e=>{
+    const mouse=e.pointerType==='mouse';if(fly||!e.isPrimary||e.button||mouse&&!DOT_COARSE||e.target.closest('.wrx'))return;
+    const x0=e.clientX,y0=e.clientY,pid=e.pointerId;let x=x0,y=y0,over=null,beat=0;
+    const fire=(t,type,to)=>{if(t)t.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,relatedTarget:to||null}))};
+    const step=()=>{const t=document.elementFromPoint(x,y);if(over&&over!==t)fire(over,'dragleave',t);over=t;fire(t,'dragover')};
+    const lift=()=>{if(!el.isConnected)return end();const r=el.getBoundingClientRect();fly=el.cloneNode(true);fly.classList.add('wrfly');fly.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.querySelector('.wrv').append(fly);
+      DRAG={id};el.classList.add('drag');beat=setInterval(step,90)};      // beat: 가장자리에서 저절로 스크롤되는 동안에도 놓을 곳을 따라감
+    const wait=mouse?0:setTimeout(lift,320);
+    const move=e=>{if(e.pointerId!==pid)return;x=e.clientX;y=e.clientY;if(!fly){if(Math.hypot(x-x0,y-y0)>8){if(mouse)lift();else return end()}else return}fly.style.translate=`${x-x0}px ${y-y0}px`;step()};
+    const end=e=>{if(e&&e.pointerId!==pid)return;clearTimeout(wait);clearInterval(beat);removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(!fly)return;
+      fly.remove();fly=null;el.classList.remove('drag');const sup=v=>{v.stopPropagation();v.preventDefault()};addEventListener('click',sup,{capture:true,once:true});setTimeout(()=>removeEventListener('click',sup,true),80);      // 놓을 때 따라오는 클릭은 카드를 열지 않게
+      if(e&&e.type==='pointerup'){step();fire(over,'drop')}DRAG=null;dotClearHot();wrDial()};
+    addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  });
+}
 /* i: 몇째 화 (-1 기다리는 글 · 화 수와 같으면 새 화) · list 가 있으면 카드 사이에도 놓음 */
 function dotDrop(el,i,list){
   let before=null;
@@ -67,18 +98,17 @@ function dotBoard(){
   const K=dotStep(E.length),sum=[];E.forEach((e,i)=>{const j=i/K|0;sum[j]=sum[j]||{n:0,hit:false};e.cardIds.forEach(id=>{const c=cardById(id);if(!c)return;sum[j].n++;if(who&&has(c))sum[j].hit=true})});
   const big=Math.max(4,...sum.map(s=>s.n)),lab=Math.ceil(sum.length/(innerWidth<700?6:12));
   const mini=h('div',{class:'dbmini up'},...sum.map((s,j)=>h('button',{class:'dbbar'+(s.hit?' me':''),type:'button','aria-label':`${j*K+1}화${K>1?`부터 ${Math.min(E.length,(j+1)*K)}화`:''}, 장면 ${s.n}개`,onclick:()=>dotLane(j*K)},
-    h('i',{style:`height:${s.n?Math.max(6,Math.round(s.n/big*40)):3}px`}),h('small',{},j%lab?'':String(j*K+1)))));
-  const wl=h('div',{class:'dblist'},...wait.slice(0,max).map(c=>dotCard(c,!has(c))),
-    wait.length>max?wrBtn(`더 보기 (${wait.length-max})`,()=>{w.max=max+200;renderAll()}):null);
+    h('i',{style:`height:${s.n?Math.max(1,Math.round(s.n/big*10))*4:4}px`,class:s.n?'':'no'}),h('small',{},j%lab?'':String(j*K+1)))));
+  const wl=h('div',{class:'dblist'}),rest=wtFill(wait,max,c=>wl.append(dotCard(c,!has(c))),b=>wl.append(b));if(rest)wl.append(wrBtn(`더 보기 (${rest})`,()=>{w.max=max+200;renderAll()}));
   const lanes=h('div',{class:'dblanes'},...E.map((e,i)=>{
     const cs=e.cardIds.map(cardById).filter(Boolean),n=cs.reduce((a,c)=>a+wrN(c.text),0),list=h('div',{class:'dblist'});
-    const more=h('button',{class:'wrb wrflat dbmore',type:'button','data-pop':'1','aria-label':`${i+1}화 메뉴`,title:'끼워 넣기 · 옮기기 · 지우기',onclick:()=>dotEpMenu(more,i)},icon('more'));
-    const el=h('section',{class:'dblane up','data-i':i,'aria-label':`${i+1}화`},h('div',{class:'dbhd'},h('b',{},String(i+1),h('small',{},'화')),h('span',{class:'wrl'},e.title||''),h('small',{},n?n.toLocaleString()+'자':''),more),list,
+    const more=h('button',{class:'wrb wrflat dbmore',type:'button','data-pop':'1','aria-label':`${i+1}화 메뉴`,title:'끼워 넣기 · 옮기기 · 지우기',onclick:()=>dotEpMenu(more,i)},dotIcon(null,'more'));
+    const el=h('section',{class:'dblane up','data-i':i,'aria-label':`${i+1}화`},h('div',{class:'dbhd'},h('b',{},dotNum(i+1)),h('span',{class:'wrl'},e.title||''),h('small',{},n?n.toLocaleString()+'자':''),more),list,
       dotBtn(wrRO()?'eye':'pen',`${i+1}화 ${wrRO()?'읽기':cs.length?'이어 쓰기':'바로 쓰기'}`,()=>wrOpenEp(i),{class:i===cur?'ac':''}));
     el._fill=()=>{list.append(...cs.map(c=>dotCard(c,!has(c))));const y=w.ys&&w.ys[e.id];if(y)list.scrollTop=y};
     el._ep=e.id;return dotDrop(el,i,list)}),dotDrop(h('button',{class:'dbnew',type:'button','aria-label':'새 화','data-tip':'맨 뒤에 새 화',onclick:dotNewEp},dotIcon(null,'plus')),E.length));
   return h('div',{class:'dbv'},h('div',{class:'dbtop'},h('div',{class:'dbchips',role:'group','aria-label':'인물로 골라 보기'},...top.map(c=>h('button',{class:'wrb dbchip',type:'button','aria-pressed':String(c===who),onclick:()=>pick(c)},dotIcon(c),c.name)),all),h('label',{class:'dfield in','data-tip':'화 번호로 가기'},dotIcon(null,'find'),go)),
-    mini,dotDrop(h('section',{class:'dbwait in','aria-label':'기다리는 글'},h('div',{class:'dbhd'},dotWait(wait.length)),wl),-1),lanes);
+    mini,dotDrop(h('section',{class:'dbwait in','aria-label':'기다리는 글'},h('div',{class:'dbhd'},dotWait(wait.length),h('div',{class:'wrord'},wrSelBtn(S.cards.length),...(wait.length>1?wtBtns():[]))),wl),-1),lanes);
 }
 function dotBoardOn(v){      // 화면에 붙인 뒤: 보던 자리 · 보이는 칸만 채우기 · 위 막대에 지금 보이는 곳 표시
   const w=wrNow(),box=v.querySelector('.dblanes'),bars=[...v.querySelectorAll('.dbbar')],L=[...box.querySelectorAll('.dblane')],wl=v.querySelector('.dbwait .dblist');if(!L.length)return;
@@ -100,7 +130,7 @@ function dotGlyphMenu(b,id){
   popMenu(b,[{title:'도트 표식'},{node:h('div',{class:'dgpick'},...Object.entries(DOT_GLYPH).map(([k,[n]])=>h('button',{type:'button','aria-label':n,title:n,'aria-pressed':String(k===now),onclick:()=>set(x=>{x.glyph=k})},dotIcon(c,k))))},
     {title:'색'},{node:h('div',{class:'dgpick'},...PAL.map(p=>h('button',{type:'button','aria-label':'색 '+p,'aria-pressed':String(p===c.color),onclick:()=>set(x=>{x.color=p})},h('i',{style:`background:${p}`}))))}],{at:'left'});
 }
-const DOT_NUM3=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];      // 3×5 숫자
+const DOT_NUM3=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];DOT_NUM3['-']='000000111000000';      // 3×5 숫자
 const dotSvg=(w,hh,on)=>{let d='';for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(on(x,y))d+=`M${x+.5} ${y+.5}h.01`;return `<svg viewBox="0 0 ${w} ${hh}" style="--n:${w}"><path d="${d}"/></svg>`};
 const dotDigits=n=>{const t=String(n),e=h('small',{class:'dpno'});e.innerHTML=dotSvg(t.length*4-1,5,(x,y)=>x%4<3&&DOT_NUM3[t[x>>2]][y*3+x%4]==='1');return e};
 /* 나온 만큼 커지는 점 뭉치: 점 아홉 · 열셋 · 스물하나 */
@@ -160,7 +190,7 @@ function dotBrand(){
 function dotWorks(){
   refreshLib();const w=wrNow(),G=workGlyphs(),ar=!!w.arch,L=LIB.novels.filter(n=>!!n.archived===ar),all=ar?L.sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0)):sortWorks(L,UIP.shSort).sort((a,b)=>!!b.pin-!!a.pin);
   const tile=n=>{
-    const cur=n.id===LIB.current,more=wrRO()||ar?null:h('button',{class:'wrb wrflat dbmore',type:'button','data-pop':'1','aria-label':`‘${n.name}’ 메뉴`,onclick:()=>workMenu(more,n)},icon('more'));
+    const cur=n.id===LIB.current,more=wrRO()||ar?null:h('button',{class:'wrb wrflat dbmore',type:'button','data-pop':'1','aria-label':`‘${n.name}’ 메뉴`,onclick:()=>workMenu(more,n)},dotIcon(null,'more'));
     const go=h('button',{class:'dwgo',type:'button','aria-current':cur?'true':null,'data-pop':ar?'1':null,onclick:()=>ar?popMenu(go,[{title:n.name},{label:'복구',fn:()=>restoreWork(n)},{label:'영구 삭제…',fn:()=>purgeWork(n)}]):cur?wrGo({v:null}):switchNovel(n.id)},
       workCover(n,G.get(n.id)),h('b',{},n.name),h('small',{},n.pin&&!ar?dotIcon(null,'pin'):null,(n.stats?fmtLen(n.stats.n)+'자 · ':'')+agoStr(ar?n.archivedAt||n.updated:n.updated)));
     return h('div',{class:'dwork up'+(cur?' cur':''),'data-name':n.name},go,more);
