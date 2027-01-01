@@ -196,7 +196,7 @@ test('집필실: 설정 — 글자 · 글꼴 · 하루 목표가 바로 바뀌�
       await win.getByRole('button',{name:'집필실 설정'}).click();await win.locator('.dset').getByText(n,{exact:true}).click();await win.keyboard.press('Escape');await fill(60);
       assert.ok(await win.evaluate(ok=>{const m=WRMX.m,L=m.cells.filter(i=>m.fto[i]);return L.length>20&&L.every(i=>{const x=i%m.n-m.mid,y=(i/m.n|0)-m.mid,r=Math.hypot(x,y);return {'y<0':y<0,'y>0':y>0,'r>9':r>9,'r<9':r<9,'true':true}[ok]})},ok),n);assert.equal(await fill(6),1,n)}
     await win.locator('.wrta').focus();
-    await win.evaluate(()=>{wrBlank();dotExit()});assert.equal(await win.evaluate(()=>document.documentElement.style.getPropertyValue('--fs')),a[2]);
+    await win.evaluate(()=>{saveUIPNow(true);wrBlank();dotExit()});assert.equal(await win.evaluate(()=>document.documentElement.style.getPropertyValue('--fs')),a[2]);
     await win.evaluate(()=>dotEnter());assert.deepEqual(await css(),b);await waitSaved(win);assert.deepEqual(problems,[]);
   }finally{await close(app)}
   ({app,win}=await launch(home));

@@ -90,20 +90,16 @@ test('카드를 화에 넣으면 타임라인 · 다시 켠 뒤에도 그 화에
   }finally{await close(app)}
 });
 
-test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 위키에', async()=>{
+for(let rep=0;rep<(process.env.E2E_EXE?8:1);rep++)test('분류 제한 없음: 메모도 화 · 보관 칸에, 대사 · 장면도 위키에', async()=>{
   const {app,win,problems}=await launch(newHome());
   try{
+    await win.evaluate(()=>{window.EV=[];for(const t of ['pointerdown','mousedown','mousemove','pointerup','mouseup','pointercancel','dragstart','dragend','drop','dragenter','dragover','blur'])addEventListener(t,e=>{const g=e.target,k=t+':'+((g&&(g.className||g.id||g.tagName))||'window').toString().slice(0,26)+(e.clientX!=null?'@'+Math.round(e.clientX)+','+Math.round(e.clientY):'')+(e.defaultPrevented?'!':'');if(window.EV.length<50&&window.EV.at(-1)!==k)window.EV.push(k)},true)});
     await win.getByRole('button',{name:'타임라인',exact:true}).first().click();
     const ids=await win.evaluate(()=>{act(()=>['memo','memo','scene'].forEach((k,i)=>S.cards.unshift(newCard(k,'제한 없음 '+i))));return [0,1,2].map(i=>S.cards.find(c=>c.text==='제한 없음 '+i).id)});
     const [memo,memo2,scene]=ids;
-    const DG=n=>win.evaluate(([id,n])=>{const b=e=>{if(!e)return null;const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),h&&(h.className||h.id||h.tagName).toString().slice(0,40),e.draggable]};
-      return 'DIAG '+n+' '+JSON.stringify({in:!!episodeOf(id),w:innerWidth,h:innerHeight,scr:[screen.width,screen.height,screenX,screenY],src:b(document.querySelector(`#pool [data-id="${id}"]`)),dst:b(document.querySelector('#mid [data-ep="0"] .tlhead')),foc:document.hasFocus(),theme:document.documentElement.className+'|'+document.documentElement.dataset.theme,body:document.body.className,pool:document.querySelector('#pool').scrollTop,toast:document.querySelector('#toast')?.textContent,ev:window.EV})},[memo,n]);
-    await win.evaluate(()=>{window.EV=[];for(const t of ['pointerdown','mousedown','pointerup','mouseup','pointercancel','dragstart','dragend','drop','dragenter','click','scroll','blur'])addEventListener(t,e=>{const g=e.target,k=t+':'+((g&&(g.className||g.id||g.tagName))||'window').toString().slice(0,26)+(e.clientX!=null?'@'+Math.round(e.clientX)+','+Math.round(e.clientY):'')+(t==='dragstart'?' pd='+e.defaultPrevented:'');if(window.EV.length<60)window.EV.push(k)},true)});
-    console.log(await DG('전'));
     await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());      // 메모를 끌어서 첫 화에
-    await win.waitForTimeout(1500);console.log(await DG('후'));if(process.env.E2E_SHOTS)await win.screenshot({path:process.env.E2E_SHOTS+'/diag.png'});
-    for(let k=0;k<3&&!await win.evaluate(id=>!!episodeOf(id),memo);k++){await win.evaluate(()=>{window.EV.length=0});await win.locator(`#pool [data-id="${memo}"]`).first().dragTo(win.locator('#mid [data-ep="0"] .tlhead').first());await win.waitForTimeout(1000);console.log(await DG('다시'+k))}
-    await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo);
+    await win.waitForTimeout(700);console.log('DIAG '+rep+' '+await win.evaluate(id=>{const e=document.querySelector(`#pool [data-id="${id}"]`),r=e&&e.getBoundingClientRect(),d=document.querySelector('#mid [data-ep="0"] .tlhead').getBoundingClientRect();return JSON.stringify({in:episodeOf(id)&&episodeOf(id).i,w:innerWidth,h:innerHeight,scr:[screen.width,screen.height,screenX,screenY],src:r&&[r.x,r.y,r.width,r.height].map(Math.round),dst:[d.x,d.y,d.width,d.height].map(Math.round),foc:document.hasFocus(),ev:window.EV})},memo));
+    await win.waitForFunction(id=>episodeOf(id)&&episodeOf(id).i===0,memo,{timeout:3000});
     await win.evaluate(id=>msShelve([id],'__new'),memo2);
     assert.ok(await win.evaluate(id=>!!shelfOf(id),memo2),'메모를 보관 칸에');
     await win.getByRole('button',{name:'위키',exact:true}).first().click();
