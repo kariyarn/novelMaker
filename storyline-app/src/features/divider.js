@@ -10,7 +10,7 @@ function zenRandom(){
 function zenClose(){
   if(!ZEN||ZEN.phone)return;      // 폰 화면은 집중 모드 하나뿐이라 닫지 않음 (features/phone.js)
   clearInterval(ZEN.tm);ZV=null;zenTidy(ZEN.ids[ZEN.i]);const el=ZEN.el,cur=ZEN.ids[ZEN.i],made=ZEN.made,st=ZEN.st;ZEN=null;
-  el.classList.add('out');el.inert=true;setTimeout(()=>el.remove(),160);      // 사라지는 0.16초 동안 버튼이 눌리지 않게 (ZEN 은 이미 비어 있어서 누르면 오류)
+  el.classList.add('out');el.inert=true;if(document.documentElement.classList.contains('morphing'))el.remove();else setTimeout(()=>el.remove(),160);      // 사라지는 0.16초 동안 버튼이 눌리지 않게 (ZEN 은 이미 비어 있어서 누르면 오류)
   idxClear();renderAll();
   if(cur&&cardById(cur))selectCard(cur);
   setTimeout(()=>{if(!ZEN)zenSummary(made,st)},0);      // 마친 뒤 정리 (features/zenTools.js) · 닫은 Esc 가 정리 창까지 닫지 않게 한 틱 뒤에
@@ -84,7 +84,7 @@ function zenTick(){
 function zenShowUp(){
   const b=h('div',{class:'ztimeup'},h('b',{},'⏱ 시간이 끝났어요'),h('span',{},zenMadeN()?`이번에 +${zenMadeN()}장`:'수고했어요'),
     h('button',{onclick:()=>{ZEN.timer={end:Date.now()+300000,done:false};b.remove();zenTick();const x=ZEN.el.querySelector('.zta');if(x)x.focus()}},'5분 더'),
-    h('button',{class:'on',onclick:()=>zenClose()},'마치기'),h('button',{class:'quiet',onclick:()=>{ZEN.timer=null;b.remove();zenTick();const x=ZEN.el.querySelector('.zta');if(x)x.focus()}},'계속 쓰기'));
+    h('button',{class:'on',onclick:zenLeave},'마치기'),h('button',{class:'quiet',onclick:()=>{ZEN.timer=null;b.remove();zenTick();const x=ZEN.el.querySelector('.zta');if(x)x.focus()}},'계속 쓰기'));
   ZEN.el.append(b);
 }
 /* 오른쪽 위 막대: 보기 고르기 · 타이머 · 밀물 · ⋯(글자 크기 · 배경 · 한 줄 길이 · 보기마다 고를 거리) · 닫기
@@ -102,7 +102,7 @@ function zenSetPanel(){
     v==='note'?row('배경',h('input',{type:'range',min:30,max:100,step:2,value:op,title:'포스트잇 바깥(배경)이 얼마나 가려질지 · 오른쪽으로 갈수록 진해요',oninput:e=>{UIP.zenOp=+e.target.value;zenVars()},onchange:()=>saveUIP()})):null,
     row('기호 바꾸기',h('div',{class:'zseg',title:'-- → — · ... → …'},...[[true,'켜기'],[false,'끄기']].map(([v,n])=>h('button',{class:zenSymOn()===v?'on':'',onclick:e=>{UIP.zenSym=v;saveUIP();[...e.currentTarget.parentNode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},n)))),
     row('마칠 때 정리',h('div',{class:'zseg',title:'집중 모드를 닫으면 이번에 쓴 카드를 모아 분류 · 별을 한 번에'},...[[true,'보기'],[false,'안 보기']].map(([v,n])=>h('button',{class:zenSumOn()===v?'on':'',onclick:e=>{UIP.zenSum=v;saveUIP();[...e.currentTarget.parentNode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},n)))),
-    ...zvOpts().map(o=>row(o.title,h('div',{class:'zseg'},...o.items.map(([,n,on,fn])=>h('button',{class:on?'on':'',onclick:e=>{fn();const seg=e.currentTarget.parentNode;[...seg.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},n))))));
+    ...zvOpts().map(o=>row(o.title,o.node||h('div',{class:'zseg'},...o.items.map(([,n,on,fn])=>h('button',{class:on?'on':'',onclick:e=>{fn();const seg=e.currentTarget.parentNode;[...seg.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},n))))));
 }
 function zenSetToggle(force){
   if(!ZEN)return;const c=ZEN.el.querySelector('.zctl');if(!c)return;const on=force??!ZEN.setOpen;ZEN.setOpen=on;
@@ -115,7 +115,7 @@ function zenCtl(){
   const c=h('div',{class:'zctl',onmousedown:e=>{if(e.target.tagName!=='INPUT')e.preventDefault()}},
     zvPick(),tb,zenTideBtn(),
     ib('sliders','글자 · 보기 설정',{cls:'zmore',at:{'aria-expanded':'false'},fn:()=>zenSetToggle()}),
-    ib('close','집중 모드 닫기',{key:'Esc',cls:'zx',fn:()=>zenClose()}));      // 키보드 없는 태블릿에서도 나갈 수 있게
+    ib('close','집중 모드 닫기',{key:'Esc',cls:'zx',fn:zenLeave}));      // 키보드 없는 태블릿에서도 나갈 수 있게
   if(ZEN.setOpen){c.append(zenSetPanel());c.querySelector('.zmore').classList.add('on')}
   return c;
 }
@@ -128,12 +128,12 @@ document.addEventListener('pointerdown',e=>{if(!ZEN||ZEN.phone)return;if(e.point
 function zenFit(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,Math.round(innerHeight*.55))+'px'}
 // 집중 모드의 키보드: 열려 있는 동안 다른 단축키보다 먼저 받음
 document.addEventListener('keydown',e=>{
-  if(e.altKey&&!e.metaKey&&!e.ctrlKey&&e.code==='KeyZ'&&!e.isComposing){const a=document.activeElement;if(ZEN){e.preventDefault();e.stopPropagation();zenClose();return}
-    if(!(a&&(a.tagName==='INPUT'||(a.tagName==='TEXTAREA'&&!a.readOnly)||a.isContentEditable))&&UI.mode!=='wiki'&&!$('modal').classList.contains('on')){e.preventDefault();zenOpen();return}}
+  if(e.altKey&&!e.metaKey&&!e.ctrlKey&&e.code==='KeyZ'&&!e.isComposing){const a=document.activeElement;if(ZEN){e.preventDefault();e.stopPropagation();zenLeave();return}
+    if(!(a&&(a.tagName==='INPUT'||(a.tagName==='TEXTAREA'&&!a.readOnly)||a.isContentEditable))&&UI.mode!=='wiki'&&!$('modal').classList.contains('on')){e.preventDefault();zenEnter();return}}
   if(!ZEN||document.querySelector('.dlg'))return;
   if(zenToolKey(e))return;      // 옆 메모 · 슬쩍 보기 · 카드 찾기 · 보드 바꾸기 (features/zenTools.js)
   const k=e.code;
-  if(k==='Escape'){e.preventDefault();e.stopPropagation();if(POP){closePop();return}if(ZEN.setOpen){zenSetToggle(false);return}zenClose();return}
+  if(k==='Escape'){e.preventDefault();e.stopPropagation();if(POP){closePop();return}if(ZEN.setOpen){zenSetToggle(false);return}zenLeave();return}
   if((modKey(e)&&!e.shiftKey&&!e.altKey||webKindKey(e))){const m=/^(?:Digit|Key)(.)$/.exec(k),kind=m&&S.kinds.find(x=>x.key===m[1]);      // ⌘1 · ⌘2: 지금 카드의 분류 바꾸기
     if(kind){e.preventDefault();e.stopPropagation();const c=cardById(ZEN.ids[ZEN.i]);if(c){edit(()=>{c.kind=kind.id;delete c.color;if(kind.colorMode==='random')c.color=randomCardColor()});const keep=ZEN.el.querySelector('.zta');const pos=keep?keep.selectionStart:0;zenDraw();setTimeout(()=>{const t=ZEN&&ZEN.el.querySelector('.zta');if(t)t.setSelectionRange(pos,pos)},40);toast(`분류: ${kind.name}`)}return}}
   if(e.altKey&&k==='KeyV'){e.preventDefault();e.stopPropagation();zvCycle();return}

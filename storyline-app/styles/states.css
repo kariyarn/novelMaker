@@ -10,3 +10,21 @@
   .frn{transition:none}
   .frpk,.frico,.kcard.board .kdf,.bview .kcard.board :is(.kbar,.kwrap,.kfoot){transition:none}
 }
+
+/* 화면 전환 (ui/morph.js): 앞 화면은 그대로 두고 그 위로 새 화면이 덮임(가운데서 바탕이 비지 않게). 옮겨 가는 것은 앞 모습을 먼저 지워 글자가 겹쳐 보이지 않게 */
+html::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+::view-transition-old(*){animation:vtout .12s ease-out both;mix-blend-mode:normal}
+::view-transition-new(*){animation:vtin .2s .05s ease-out both;mix-blend-mode:normal}
+::view-transition-old(*.card){animation-delay:.1s}      /* 카드는 새 모습이 덮인 뒤에 지워서 가는 길에 흐려지지 않게 */
+::view-transition-new(*.card){animation-duration:.14s;animation-delay:0s}
+::view-transition-old(*.open){animation-duration:.07s}      /* 작은 칸이 큰 원고가 될 때: 칸의 글자가 부풀기 전에 지움 */
+::view-transition-new(*.open){animation-duration:.12s;animation-delay:0s}
+::view-transition-new(*.shut){animation-duration:.14s;animation-delay:.1s}      /* 큰 원고가 작은 칸으로 돌아갈 때: 거의 줄어든 뒤에 칸이 나타남 */
+::view-transition-old(*.shut){animation-delay:.08s}
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:vtin .24s ease-out both}
+::view-transition-new(m-stage){animation:vtstage .36s cubic-bezier(.23,1,.32,1) both}
+@keyframes vtout{to{opacity:0}}
+@keyframes vtin{from{opacity:0}}
+@keyframes vtstage{from{opacity:0;transform:scale(1.03)}}

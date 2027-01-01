@@ -30,9 +30,6 @@
   --br-soft:color-mix(in srgb,var(--br) 14%,transparent);
   --sel:var(--acc-soft);--sel-ink:color-mix(in oklab,var(--acc) 80%,var(--ink));--k-sel:0 0 0 2px var(--acc),0 0 0 5px var(--acc-soft)
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme]){--pm:84%;--pt:#37373d;--panel:#2c2c2e;--acc:#8fb4dc;--acc-soft:rgba(143,180,220,.18);--onacc:#0f2238;--seg:rgba(255,255,255,.1);--segon:#636366;--card:#2c2c2e}
-}
 :root[data-theme=contrast] body{font-weight:500}
 :root[data-theme=contrast] input:not(.flabel):not(.nm):not(.ghost):not([type=range]),
 :root[data-theme=contrast] select,

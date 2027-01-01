@@ -99,7 +99,7 @@ function renderBoard(m){
   const kn=on.map(id=>kindOf(id).name).join(', '),state=[!cut||uf==='unused'?'':uf==='used'?'쓴 카드':'전체',kn].filter(Boolean).join(' · ');
   setTools([
     RO||GR?null:ib('plus','새 카드',{key:'⌘N',desc:`${kindOf(defKindFor(key)).name} 한 장 · 우클릭하면 분류를 골라서`,cls:'dk-new',fn:()=>newNoteShortcut(),at:{oncontextmenu:e=>{e.preventDefault();pop(e.currentTarget,newItems())}}}),
-    RO||GR?null:ib('zen','집중 모드',{key:'⌥Z',desc:'포스트잇 한 장씩 크게',cls:'dk-zen',fn:()=>zenOpen()})],
+    RO||GR?null:ib('zen','집중 모드',{key:'⌥Z',desc:'포스트잇 한 장씩 크게',cls:'dk-zen',fn:zenEnter})],
     asList?[ib('grid','보드로 보기',{desc:'포스트잇을 보드에 펼쳐서 (카드가 많으면 느려질 수 있어요)',fn:()=>{UI.usedAsBoard=true;renderMid()}})]:[
       ib(arr[1],arr[2],{key:arr[4],desc:arr[3],cls:'dk-arr',fn:()=>runArr(arr)}),arrB,
       ib(null,'눌러서 100%로',{key:'⌘0',cls:'zlbl',text:'100%',at:{id:'zoomlbl'},fn:()=>step(1/getView(key).k)}),

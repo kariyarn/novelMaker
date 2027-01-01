@@ -110,7 +110,6 @@ body.canback #top .navback{visibility:visible}
 .tb .ic svg,.itabs .ic svg{width:17px;height:17px}
 .tb:hover{background:var(--n-on);color:var(--ink)}
 .tb.on,.tb[aria-pressed=true]{background:var(--sel);color:var(--sel-ink)}
-.dk #top>.itabs button.on{background:var(--tabon,var(--acc));color:var(--tabink,var(--board));box-shadow:none}      /* 어두운 화면: 지금 화면 탭은 강조색으로 꽉 채움 */
 .tb .tbt{max-width:150px;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .tb:has(.tbt){padding:0 9px 0 7px}
 .tb.zlbl{min-width:44px;padding:0 4px}
