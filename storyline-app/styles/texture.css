@@ -21,8 +21,26 @@
 :root[data-tex=cyber] .wrv :is(.in,.wrtab){border-radius:3px 14px 3px 14px}
 :root[data-tex=cyber] .wrv .wrcard.sel{box-shadow:0 0 0 3px var(--d-or),0 0 22px -2px var(--d-or)}
 
+/* 실제 재질: 사람이 찍은 무료 재질(CC0: ambientCG · Poly Haven)에 블렌더로 빛을 비춘 명암. 회색 그림 한 장을 색 위에 섞어 모든 색에서 그대로 씀. 글자 뒤에만 깔림 */
+:root[data-tex=sheet]{--tx:url(tex/sheet.webp);--tp:var(--tx)}
+:root[data-tex=crumple]{--tx:url(tex/crumple.webp);--tp:url(tex/sheet.webp)}
+:root[data-tex=linen]{--tx:url(tex/linen.webp);--tp:var(--tx)}
+:root[data-tex=leather]{--tx:url(tex/leather.webp);--tp:url(tex/sheet.webp)}
+:root[data-mat] .wrv{background:var(--tx) 0 0/384px,var(--d-bg);background-blend-mode:hard-light}
+:root[data-mat] .wrv :is(.wrpaper,.wrcard){background:var(--tp) 0 0/384px,var(--d-paper);background-blend-mode:hard-light}
+:root[data-mat] .wrv .up{background:var(--tp) 0 0/384px,linear-gradient(150deg,var(--d-a),var(--d-b));background-blend-mode:hard-light,normal}
+
+/* 일반 화면: 바탕 · 가운데 판 · 포스트잇. 단색 위에 그림만 얹음 (보드는 밀면 같이 움직여야 해서 views/board.js) */
+:root[data-mat]:not(.phone) :is(body,.bhead.frprof,#zen[data-zv]:not([data-zv=type],[data-zv=spiral],[data-zv=iris],[data-zv=star],[data-zv=diff]) .zbk){background-image:var(--tx);background-size:384px;background-blend-mode:hard-light}
+:root[data-mat]:not(.phone) :is(body #app #mid,.wk,.wked,.kcard:not([data-shp]),#zen .zmain){background-image:var(--tp);background-size:384px;background-blend-mode:hard-light}
+
 /* 설정의 견본 */
+.tsw [data-t]{background:var(--d-paper)}
 .dstex{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .dstex i{background:var(--d-paper)}
 .dstex [data-t=pixel]{border-radius:0;box-shadow:0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink)}
 .dstex [data-t=cyber]{border-radius:3px 14px 3px 14px;background:repeating-linear-gradient(var(--d-well) 0 2px,var(--d-paper) 2px 5px);box-shadow:0 0 0 1px var(--d-ov),0 0 10px -2px var(--d-ov)}
+:is(.dstex,.tsw) [data-t=sheet]{background:url(tex/sheet.webp) 0 0/192px,var(--d-paper);background-blend-mode:hard-light}
+:is(.dstex,.tsw) [data-t=crumple]{background:url(tex/crumple.webp) 0 0/192px,var(--d-paper);background-blend-mode:hard-light}
+:is(.dstex,.tsw) [data-t=linen]{background:url(tex/linen.webp) 0 0/192px,var(--d-paper);background-blend-mode:hard-light}
+:is(.dstex,.tsw) [data-t=leather]{background:url(tex/leather.webp) 0 0/192px,var(--d-paper);background-blend-mode:hard-light}

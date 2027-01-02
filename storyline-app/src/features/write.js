@@ -203,7 +203,7 @@ function wrFoot(){
   const w=wrNow(),c=w.id&&cardById(w.id),off=!c,foot=document.querySelector('.wrfoot');if(!foot)return;
   if(!w.page){
     const cs=c?[c]:[];
-    foot.replaceChildren(wrWho(cs),...wrMic(),...wrFsBtns(),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
+    foot.replaceChildren(wrWho(cs),...wrMic(),...wrFsBtns(),wrRO()?'':dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off,class:'wrflat'}),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
       dotBtn('plus','새 글',()=>wrBlank(),{class:c?'ac':'',disabled:off,'data-tk':keyText('⌘Enter')}));
     return;
   }
@@ -389,8 +389,9 @@ function dotSetup(btn){
       pick('« 로 뺄 때','suck',d.suck==='off'?'off':'',[['','빨려 들기'],['off','끄기']]),
       pick('목표 채움','cheer',d.cheer==='off'?'off':'',[['','알려 주기'],['off','끄기']])],
     side:()=>[
-      row('보이기',h('span',{class:'dsseg in'},...WG.map(([k,n])=>h('button',{type:'button',class:'wrb','aria-pressed':String(d[k]!=='off'),onclick:()=>{use({[k]:d[k]==='off'?'':'off'});wsSide(document.querySelector('.wrv'))}},n)))),
-      h('p',{class:'dsnote'},'위젯을 끌면 글 양옆의 빈 자리에서 옮길 수 있어요. 창이 넓을 때만 나와요'),
+      h('div',{class:'dsfonts in',role:'group','aria-label':'보일 위젯'},...WG.map(([k,n])=>h('button',{type:'button',class:'wrb','aria-pressed':String(wgOn(k)),onclick:()=>{use({[k]:wgOn(k)?'off':'on'});wsSide(document.querySelector('.wrv'));requestAnimationFrame(()=>{if(wgOn(k)&&!wsPlace())toast('자리가 모자라 겹쳐요 · 다른 위젯을 꺼 주세요')})}},n))),
+      pick('끌 때','snap',d.snap==='off'?'off':'',[['','딱 맞추기'],['off','자유롭게']]),
+      h('p',{class:'dsnote'},'위젯을 끌면 글 양옆의 빈 자리에서 옮겨요. 딱 맞추기여도 Option(Alt)을 누르고 끌면 자유롭게 놓여요. 창이 넓을 때만 나와요'),
       d.wpos?wrBtn('위젯 자리 처음대로',()=>{use({wpos:null});wsPlace()},{class:'wrflat'}):null],
     color:()=>[
       h('h3',{},'질감'),

@@ -12,18 +12,14 @@ function zrSet(o){UIP.zenRig={...(UIP.zenRig||{}),...o};saveUIP();if(ZEN)zrMark(
 const zrRand=i=>{const r=Math.sin(i*78.233+4.1)*43758.5453;return r-Math.floor(r)};
 const zrMix=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`;
 
-/* 종이: 잔결과 티를 한 번만 그려 이어 붙임. 줄이 올라가면 종이도 함께 올라감 */
-let ZR_PAPER=null;
+/* 실제 재질 (styles/tex/z-*.webp): 무료 재질(CC0)에 블렌더로 빛을 비춘 명암만 담은 투명 그림 → 어떤 색 위에든 그대로 얹음. 아직 못 불렀으면 null (단색으로 그림) */
+const ZMAT={};
+function zMat(n){let i=ZMAT[n];if(!i){i=ZMAT[n]=new Image();i.src=`styles/tex/z-${n}.webp`}return i.complete&&i.naturalWidth?i:null}
+/* 종이: 줄이 올라가면 종이도 함께 올라감 */
 function zrPaper(W,H,up){
-  const c=ZV.ctx,D=ZV.dpr,key=ZV.rgb+'|'+D;
-  if(!ZR_PAPER||ZR_PAPER.key!==key){
-    const n=680,t=document.createElement('canvas');t.width=t.height=n*D;const x=t.getContext('2d');x.scale(D,D);x.fillStyle=x.strokeStyle=`rgb(${ZV.rgb})`;x.lineCap='round';
-    for(let i=0;i<12000;i++){x.globalAlpha=.012+zrRand(i)*.035;x.fillRect(zrRand(i+.1)*n,zrRand(i+.2)*n,1,1)}
-    for(let i=0;i<105;i++){const px=6+zrRand(i+.3)*(n-12),py=6+zrRand(i+.4)*(n-12),a=zrRand(i+.5)*6.3,l=.4+zrRand(i+.6)*2.4;x.globalAlpha=.1+zrRand(i+.7)*.22;x.lineWidth=.6+zrRand(i+.8)*.7;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}
-    ZR_PAPER={key,n:n*D,t};
-  }
-  const P=ZR_PAPER,off=-(((up*D)%P.n)+P.n)%P.n;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;
-  for(let y=off;y<H*D;y+=P.n)for(let x=0;x<W*D;x+=P.n)c.drawImage(P.t,x,Math.round(y));
+  const c=ZV.ctx,D=ZV.dpr,t=zMat('sheet'),n=Math.round(384*D);if(!t)return;
+  const off=-(((up*D)%n)+n)%n;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;
+  for(let y=off;y<H*D;y+=n)for(let x=0;x<W*D;x+=n)c.drawImage(t,x,Math.round(y),n,n);
 }
 
 /* 조명: 캡슐에서 위로 퍼지는 빛만 남기고 나머지를 어둡게 (작게 그려 늘려서 가장자리가 부드러움) */
@@ -47,17 +43,17 @@ function zrDraw(now,W,H,x,yc,xa,xb,fs,away,up0){
   const mx=zvEase('mx',x,.34),yr=yc+fs*1.72,cw=fs*3.3,ch=fs*1.1,rh=fs*.42,dark=ZV.darkBg||zrLamp()>0;
   zrLight(W,H,mx,yr-ch*.5,fs);if(zrLamp()&&zvTypeBg()==='paper'){zrPaper(W,H,up0);c.setTransform(D,0,0,D,0,0)}      // 종이 결을 빛 위에 그려 빛의 층이 띠처럼 보이지 않게
   const t=(now-(ZV.hitT||-1e6))/130,up=calm||away||t>=1?0:Math.sin(Math.PI*Math.min(1,t*.75+.25));
-  const box=(l,tp,w,h,r)=>{c.beginPath();c.roundRect(l,tp,w,h,r)},bar=(tp,h,cs)=>{const g=c.createLinearGradient(0,tp,0,tp+h);cs.forEach(([p,v])=>g.addColorStop(p,v));return g};
-  const metal=ZV.darkBg?[[0,'#565a61'],[.3,'#7a7f88'],[1,'#33363b']]:[[0,'#1d1f23'],[.3,'#565b63'],[1,'#17181b']];
+  const box=(l,tp,w,h,r)=>{c.beginPath();c.roundRect(l,tp,w,h,r)},skin=(n,l,tp,w,h)=>{const t=zMat(n);if(!t)return;c.save();c.clip();c.shadowColor='transparent';c.drawImage(t,l,tp,w,h);c.restore()};      // 방금 그린 모양 안에 재질의 명암
+  const metal=ZV.darkBg?'#5d626a':'#3a3d43';
   c.setTransform(D,0,0,D,0,0);c.globalAlpha=1;
   c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=fs*.35*D;c.shadowOffsetY=fs*.14*D;
-  c.fillStyle=bar(yr-rh/2,rh,metal);box(xa,yr-rh/2,xb-xa,rh,rh*.2);c.fill();
-  for(const e of [xa,xb-fs*.4]){c.fillStyle=metal[2][1];box(e,yr-rh*.72,fs*.4,rh*1.44,fs*.08);c.fill()}
+  c.fillStyle=metal;box(xa,yr-rh/2,xb-xa,rh,rh*.2);c.fill();skin('rail',xa,yr-rh/2,xb-xa,rh);
+  for(const e of [xa,xb-fs*.4]){c.fillStyle=metal;box(e,yr-rh*.72,fs*.4,rh*1.44,fs*.08);c.fill();skin('rail',e,yr-rh*.72,fs*.4,rh*1.44)}
   c.shadowBlur=0;c.shadowOffsetY=0;
   const top=yr-ch/2,hy=yc+fs*(.84-.3*up);      // 활자: 쉬는 자리에서 글자 밑동까지 올라옴
-  if(!away){c.fillStyle=metal[2][1];c.fillRect(mx-fs*.06,hy,fs*.12,top-hy+fs*.1);c.fillStyle=bar(hy,fs*.14,metal);box(mx-fs*.36,hy,fs*.72,fs*.14,fs*.03);c.fill()}
+  if(!away){c.fillStyle=metal;c.fillRect(mx-fs*.06,hy,fs*.12,top-hy+fs*.1);box(mx-fs*.36,hy,fs*.72,fs*.14,fs*.03);c.fill();skin('rail',mx-fs*.36,hy,fs*.72,fs*.14)}
   c.shadowColor='rgba(0,0,0,.34)';c.shadowBlur=fs*.5*D;c.shadowOffsetY=fs*.2*D;
-  c.fillStyle=bar(top,ch,dark?[[0,'#66645f'],[.25,'#504e4a'],[1,'#3a3936']]:[[0,'#ffffff'],[.3,zrMix(ZV.bgA,[255,255,255],.45)],[1,zrMix(ZV.bgA,ZV.inkA,.12)]]);box(mx-cw/2,top,cw,ch,ch/2);c.fill();
+  c.fillStyle=dark?'#56544f':zrMix(ZV.bgA,[255,255,255],.45);box(mx-cw/2,top,cw,ch,ch/2);c.fill();skin('cap',mx-cw/2,top,cw,ch);
   c.shadowBlur=0;c.shadowOffsetY=0;c.shadowColor='transparent';
   [now-(ZV.hitT||-1e6)<700,zrLamp()>0,zrSnd()>0].forEach((on,i)=>{c.beginPath();c.arc(mx-cw/2+fs*(.55+i*.38),yr,fs*.1,0,Math.PI*2);c.fillStyle=on?(dark?(i===1?`rgba(${zrTint()},${[.5,.75,1][ZR_LAMP.findIndex(v=>v[0]===zrLamp())-1]})`:'#ffb35c'):ZV.acc):dark?'#242321':zrMix(ZV.bgA,ZV.inkA,.42);c.fill()});
   ZV.cap=[mx-cw/2,top,cw,ch];

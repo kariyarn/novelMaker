@@ -41,8 +41,8 @@ const PATS=[['dot','도트'],['grid','격자'],['dash','점선'],['paper','종�
 const paperUrl=(rgb,alpha,freq,oct,size)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='${oct}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${rgb[0]} 0 0 0 0 ${rgb[1]} 0 0 0 0 ${rgb[2]} 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`)}")`;
 function applyView(){
   const view=document.querySelector('.bview');if(!view)return;
-  const v=getView(UI.sel),pat=(S.settings&&S.settings.boardPat)||'plain',g=24*v.k;
-  {const ak=[v.x,v.y,v.k,pat,S.settings.boardBg,document.documentElement.dataset.theme,frDefPx(),S.settings.font].join();      // 다시 그리기만 하고 화면은 안 움직였으면: 배율 글자 · 미니맵만
+  const v=getView(UI.sel),mat=matNow(),pat0=(S.settings&&S.settings.boardPat)||'plain',pat=mat&&pat0==='paper'?'plain':pat0,g=24*v.k;
+  {const ak=[v.x,v.y,v.k,pat,mat,S.settings.boardBg,document.documentElement.dataset.theme,frDefPx(),S.settings.font].join();      // 다시 그리기만 하고 화면은 안 움직였으면: 배율 글자 · 미니맵만
    if(view._ak===ak){const zl=$('zoomlbl');if(zl)zl.textContent=Math.round(v.k*100)+'%';scheduleMM();return}view._ak=ak}
   view.classList.add('moving');clearTimeout(applyView.mt);applyView.mt=setTimeout(()=>view.classList.remove('moving'),180);
   // 움직이는 동안은 한 장의 그림으로 (board.css .layered). 멈추면 배율이 바뀐 때만 그림을 풀어 지금 배율로 또렷하게 다시 그림
@@ -64,6 +64,9 @@ function applyView(){
     img=dark?paperUrl([1,1,1],.12,.8,3,260)+','+paperUrl([1,1,1],.06,.02,2,520):paperUrl([.36,.29,.18],.26,.8,3,260)+','+paperUrl([.45,.36,.2],.14,.02,2,520);
     size='260px 260px,520px 520px';
   }
+  if(mat){const n=img==='none'?0:size.split(',').length,u=`url(styles/tex/${mat}.webp)`;      // 실제 재질: 무늬 아래에 깔고, 보드를 밀면 같이 움직임
+    img=n?img+','+u:u;size=(n?size+',':'')+'384px 384px';view.style.backgroundBlendMode=[...Array(n).fill('normal'),'hard-light'].join()}
+  else view.style.backgroundBlendMode='';
   view.style.backgroundImage=img;view.style.backgroundSize=size;view.style.backgroundPosition=`${v.x}px ${v.y}px`;
   const zl=$('zoomlbl');if(zl)zl.textContent=Math.round(v.k*100)+'%';
   frBoardDef(view,v.k);      // 새단장: 글이 안 읽힐 만큼 작아지면 모양만 (features/fresh.js)
