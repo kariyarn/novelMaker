@@ -567,11 +567,57 @@
 :root.dotkb .dpme{flex:1}
 :root.dotkb .wrv{padding-bottom:12px}
 
+/* 아이패드의 나눈 키보드 (features/dotViews.js 의 dotSplit): --sph 는 아래에서부터 키보드 몫으로 비워 두는 높이 */
+.wrspl{display:none}
+:root.dotsp .wrv{padding-bottom:var(--sph)}
+:root.dotsp .wrhome{grid-template:"pad dial" minmax(0,1fr)/minmax(0,2fr) minmax(0,1fr)}
+:root.dotsp .wrhome>:is(.wrlab,.wrcards,.wrstrip){display:none}
+:root.dotsp .wrspl{position:fixed;left:50%;bottom:calc(var(--sph) - 24px);z-index:6;display:block;width:112px;height:32px;margin-left:-56px;border-radius:16px;color:var(--sub);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.wrspl::before{content:"";position:absolute;inset:17px 31px auto;height:5px;background:var(--dots) 0 0/10px 5px}
+.wrspl.on{color:var(--d-or)}
+.wrspl:focus-visible{outline:2.5px solid var(--d-or);outline-offset:-3px}
+/* 가로: 글은 위에 넓게, 글자 수 · 단추는 두 키보드 사이로 */
+:root.dotspw .wrv{--spw:min(480px,calc(100vw - 760px))}
+:root.dotspw .wrtop{display:none}
+:root.dotspw .wrhome{grid-template:"pad" minmax(0,1fr)/minmax(0,1fr)}
+:root.dotspw .wrpad{padding:10px;border-radius:28px}
+:root.dotspw .wrwell{border-radius:18px}
+:root.dotspw .wrwin{padding-inline:max(var(--pad),calc(50% - 400px))}
+:root.dotspw .wrtwo{grid-template-columns:minmax(0,1fr)}
+:root.dotspw :is(.wrdial,.wrside){position:fixed;left:calc(50% - var(--spw)/2);top:calc(100% - var(--sph) + 28px);bottom:84px;box-sizing:border-box;width:var(--spw);padding:0;background:none;box-shadow:none}
+:root.dotspw .wrside{justify-content:center}
+:root.dotspw .wrside>.wrlist{display:none}
+:root.dotspw .wrv .wrfoot{position:fixed;left:calc(50% - var(--spw)/2);bottom:max(20px,env(safe-area-inset-bottom));z-index:1;justify-content:center;box-sizing:border-box;width:var(--spw);max-width:none;min-height:44px;margin:0;padding:0}
+:root:is(.dotspw,.dotspm) .wrfoot>.wrwho{display:none}
+/* 가로 · 가운데에: 글은 두 키보드 사이에 위아래로 길게, 글자 수는 왼쪽 키보드 위 · 단추는 오른쪽 키보드 위 */
+:root.dotspm .wrv{--spw:min(720px,calc(100vw - 742px));--sps:calc(50vw - var(--spw)/2 - 48px);padding-bottom:max(14px,env(safe-area-inset-bottom))}
+:root.dotspm .wrtop{display:none}
+:root.dotspm .wrhome{grid-template:"pad" minmax(0,1fr)/minmax(0,var(--spw));justify-content:center}
+:root.dotspm .wrpad{padding:8px;border-radius:28px}
+:root.dotspm .wrwell{border-radius:20px}
+:root.dotspm .wrwin{--pad:20px}
+:root.dotspm .wrtwo{grid-template-columns:minmax(0,var(--spw));justify-content:center}
+:root.dotspm .wrpage{padding:24px 24px 30vh}
+:root.dotspm :is(.wrdial,.wrside,.wrv .wrfoot){position:fixed;top:14px;bottom:calc(var(--sph) + 4px);box-sizing:border-box;width:var(--sps);max-width:none;margin:0;padding:0;background:none;box-shadow:none}
+:root.dotspm :is(.wrdial,.wrside){left:24px}
+:root.dotspm .wrside{justify-content:center}
+:root.dotspm .wrside>.wrlist{display:none}
+:root.dotspm .wrv .wrfoot{right:24px;flex-wrap:wrap;place-content:end center;gap:6px}
+:root.dotspm .wrfoot>.wrbar{flex:0 0 100%}
+:root.dotspm .wrspl{left:calc(24px + var(--sps)/2)}
+
 /* ---------- 위젯 (features/writeSide.js): 가운데 1200px 바깥이 넉넉한 컴퓨터 화면에서만, 그 바깥에만 ---------- */
 .wgbox{display:none}
 @media (min-width:1700px) and (min-height:641px) and (hover:hover) and (pointer:fine){
   .wgbox:not([hidden]){position:fixed;z-index:5;display:grid;justify-items:center;gap:12px;width:184px;box-sizing:border-box;padding:20px 16px;border-radius:28px;cursor:grab;user-select:none;transition:opacity .3s ease}
 }
+/* 아이패드의 나눈 키보드 · 가운데에: 고른 위젯 하나만 오른쪽 키보드 위, 단추 줄 위에 */
+:root.dotspm .wgbox.sp:not([hidden]){position:fixed;right:24px;top:14px;bottom:calc(var(--sph) + 64px);z-index:5;display:grid;place-content:center;place-items:center;gap:10px;width:var(--sps);box-sizing:border-box;padding:12px 20px;border-radius:28px;overflow:hidden;user-select:none}
+:root.dotspm .page .wgbox.sp{bottom:calc(var(--sph) + 78px)}
+:root.dotspm .wgbox .wshg{display:none}
+:root.dotspm .wgbox .wssheet{width:min(264px,var(--sps) - 40px)}
+:root.dotspm .wgbox .wsmemo{width:calc(var(--sps) - 40px);height:120px}
+:root.dotspm .wgbox :is(.wsdue,.wsgo){width:240px}
 .wgbox.drag,.wgbox.drag *{cursor:grabbing}
 /* 끄는 동안만: 모눈 점과 맞은 줄 */
 .wsgrid{position:fixed;top:0;bottom:0;z-index:4;pointer-events:none;background:radial-gradient(circle,var(--d-off) 1.2px,transparent 1.7px) 0 0/24px 24px}

@@ -21,6 +21,13 @@ function wrLand(t,where,x){      // where: -1 첫머리 · 1 글 끝. x 를 주�
   const q=t.getBoundingClientRect(),lh=parseFloat(getComputedStyle(t).lineHeight)||24,c=document.caretPositionFromPoint(Math.max(q.left+16,Math.min(q.right-2,x)),where<0?q.top+lh/2:q.bottom-lh/2);
   if(c&&c.offsetNode===t)t.setSelectionRange(c.offset,c.offset);
 }
+function wrSee(t){      // 칸의 크기가 바뀐 뒤: 커서가 있는 줄이 보이게 스크롤
+  const scr=t.closest('.wrscr,.wrwin');if(!scr)return;const cs=getComputedStyle(t),m=h('div',{'aria-hidden':'true'}),at=h('i',{},'\u200b');
+  m.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word';for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','wordBreak'])m.style[k]=cs[k];
+  m.style.width=t.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)+'px';m.append(t.value.slice(0,t.selectionEnd),at);document.body.append(m);const y0=at.offsetTop,lh=parseFloat(cs.lineHeight)||28;m.remove();
+  const s=scr.getBoundingClientRect(),y=t.getBoundingClientRect().top+parseFloat(cs.paddingTop)+y0,pad=Math.min(40,s.height/5);
+  if(y<s.top+pad)scr.scrollTop-=s.top+pad-y;else if(y+lh>s.bottom-pad)scr.scrollTop+=y+lh-s.bottom+pad;
+}
 function wrCaretX(ta){      // 커서의 가로 자리 (wrEdge 가 막 놓아 본 줄에서)
   const m=WRMIR,i=m&&m.querySelector('.at'),cs=getComputedStyle(ta);if(!i)return null;document.body.append(m);const x=i.offsetLeft;m.remove();return ta.getBoundingClientRect().left+parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth)+x;
 }

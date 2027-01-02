@@ -31,7 +31,7 @@ function dotEnter(){
   dotSet({on:true});UI.peek=null;UI.wr=null;goMode('write');
 }
 const dotExit=()=>goMode('story');
-function dotGone(){if(!dotLS().on)return;dotSet({on:false});document.documentElement.classList.remove('dotkb');if(!PHONE)setTimeout(phoneMaybeStart,0)}      // 어디로 나가든 (찾기 · 바로가기도): 모드를 끄고 폰이면 폰 화면으로
+function dotGone(){if(!dotLS().on)return;dotSet({on:false});document.documentElement.classList.remove('dotkb','dotsp','dotspw','dotspm');if(!PHONE)setTimeout(phoneMaybeStart,0)}      // 어디로 나가든 (찾기 · 바로가기도): 모드를 끄고 폰이면 폰 화면으로
 
 /* 집필실에서만 쓰는 글자: 값이 없으면 앱 설정을 따름 (styles/write.css) */
 function dotType(r){
@@ -180,7 +180,8 @@ const wrBtn=(t,fn,o={})=>h('button',{type:'button',...o,class:'wrb '+(o.class||'
 const wrSend=(t,o)=>dotBtn('put',t,()=>wrPut(!wrNow().put),{'data-td':'누른 뒤 화를 고르거나, 이 단추를 화로 끌어 놓아요',draggable:!o.disabled,'aria-pressed':String(!!wrNow().put),
   ondragstart:e=>{DRAG={id:wrNow().id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');setTimeout(()=>wrPut(true),0)},ondragend:()=>{const miss=DRAG;DRAG=null;dotClearHot();wrDial();if(miss)wrPut(false)},...o});
 function wrPut(on){
-  const w=wrNow();if(on&&(wrRO()||!(w.id&&cardById(w.id))))return;w.put=on;
+  const w=wrNow();if(on&&(wrRO()||!(w.id&&cardById(w.id))))return;if(on&&document.documentElement.classList.contains('dotsp')){document.activeElement.blur();dotFit()}w.put=on;      // 나눈 키보드: 화 띠 · 화 목록이 보이게 키보드를 내림
+ 
   if(w.page){wrList();dotSide(on)}
   else{const s=document.querySelector('.wrstrip');s.classList.toggle('put',on);s.parentNode.classList.toggle('putting',on);s.querySelectorAll('.wrputbar').forEach(x=>x.remove());if(on){s.prepend(wrPutBar());s.scrollIntoView({block:'nearest',behavior:smoothly()})}}
   const now=document.querySelector('.wrstrip .wrgo');if(now)now.replaceChildren(dotIcon(null,on?'put':'pen'));
@@ -378,6 +379,10 @@ function dotSetup(btn){
       pick('줄 간격','lh',d.lh||'1.95',[['1.65','좁게'],['1.95','보통'],['2.3','넓게']]),
       row('글꼴',h('button',{type:'button',class:'wrb dsfont','aria-label':'글꼴 고르기','aria-expanded':String(more),style:fam(d.ff||''),onclick:()=>{more=!more;draw()}},(fonts.find(x=>x[0]===(d.ff||''))||fonts[0])[1],dotIcon(null,more?'up':'down'))),
       more?h('div',{class:'dsfonts in',role:'group','aria-label':'글꼴'},...fonts.map(([v,n])=>h('button',{type:'button',class:'wrb','aria-pressed':String(v===(d.ff||'')),style:fam(v),onclick:()=>{more=false;use({ff:v})}},n))):null,
+      isTablet()?pick('화면 키보드','kbd',d.kbd||'',[['','붙임'],['split','나눔']]):null,
+      isTablet()&&d.kbd==='split'?pick('가로일 때 글 자리','spv',d.spv||'',[['','위에 넓게'],['mid','가운데에']]):null,
+      ...(isTablet()&&d.kbd==='split'&&d.spv==='mid'?[row('오른쪽 위 위젯'),h('div',{class:'dsfonts in',role:'group','aria-label':'오른쪽 위 위젯'},...[['off','없음'],...WG].map(([k,n])=>h('button',{type:'button',class:'wrb','aria-pressed':String((d.spg||'sheet')===k),onclick:()=>{use({spg:k});wsSide(document.querySelector('.wrv'))}},n)))]:[]),
+      isTablet()&&d.kbd==='split'?h('p',{class:'dsnote'},'글 칸을 누르면 글이 나눈 키보드를 피해 자리를 바꿔요. 키보드와 높이가 어긋나면 점선을 끌어 맞춰요. 따로 연결한 키보드를 쓸 때는 붙임으로 두세요'):null,
       wrBtn('글자 처음대로',()=>use({fs:null,hs:null,ui:null,lh:null,ff:null}),{class:'wrflat'})],
     dot:()=>[
       pick('모양','sq',d.sq||'',[['','동그라미',pv(null,'rnd')],['1','네모',pv(null,'sqr')]]),
@@ -429,7 +434,7 @@ function renderWrite(m){
   setTools();
   const v=h('div',{class:'wrv'+(wrRO()?' ro':'')+(w.page?' page':w.v?' v-'+w.v:''),onkeydown:e=>{if(e.key==='Escape'&&(w.put||w.sel)){e.stopPropagation();if(w.put)wrPut(false);else wrSelOn(false)}},onpointermove:e=>{if(e.pointerType==='mouse'&&Math.abs(e.movementX)+Math.abs(e.movementY)>2)v.classList.remove('typing')}},wrHead(w),w.page?wrPage(c,ep,i):w.v==='board'?dotBoard():w.v==='who'?dotPeople():w.v==='works'?dotWorks():wrHome(c));
   if(w.sel&&(!w.v||w.v==='board')){v.classList.add('picking');v.append(wrSelBar())}
-  m.append(v);wsSide(v);wrLock(v);wrSelShow();if(w.page)wrBackTo();dotTabMove(v,w._v||'home',w.v||'home');w._v=w.v;
+  if(dotSpOn()){v.append(dotSpBar());setTimeout(dotFit,0)}m.append(v);wsSide(v);wrLock(v);wrSelShow();if(w.page)wrBackTo();dotTabMove(v,w._v||'home',w.v||'home');w._v=w.v;
   if(!w.page&&w.v==='works'){w.go=false;w.keep=null;return}
   if(!w.page&&(w.v==='board'||w.v==='who')){w.go=false;w.keep=null;fitAll(v);(w.v==='board'?dotBoardOn:dotPeopleOn)(v);return}
   wrList();wrFoot();wrDial();fitAll(v);
