@@ -31,7 +31,7 @@
 :root[data-mat] .wrv .up{background:var(--tp) 0 0/384px,linear-gradient(150deg,var(--d-a),var(--d-b));background-blend-mode:hard-light,normal}
 
 /* 일반 화면: 바탕 · 가운데 판 · 포스트잇. 단색 위에 그림만 얹음 (보드는 밀면 같이 움직여야 해서 views/board.js) */
-:root[data-mat]:not(.phone) :is(body,.bhead.frprof,#zen[data-zv]:not([data-zv=type],[data-zv=star],[data-zv=diff]) .zbk){background-image:var(--tx);background-size:384px;background-blend-mode:hard-light}
+:root[data-mat]:not(.phone) :is(body,.bhead.frprof,#zen[data-zv]:not([data-zv=type],[data-zv=spiral],[data-zv=iris],[data-zv=star],[data-zv=diff]) .zbk){background-image:var(--tx);background-size:384px;background-blend-mode:hard-light}
 :root[data-mat]:not(.phone) :is(body #app #mid,.wk,.wked,.kcard:not([data-shp]),#zen .zmain){background-image:var(--tp);background-size:384px;background-blend-mode:hard-light}
 
 /* 설정의 견본 */

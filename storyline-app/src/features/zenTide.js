@@ -124,8 +124,6 @@ function zDiveLoop(now){
   const up=zDiveView()==='up',M=Math.max(0,ZD.f)*ZDIVE_BOTTOM,Z=up?ZDH.surf+M:M-ZDH.top;      // Z: 눈의 수심(m) · 내려다보기는 처음에 수면 위에서
   const cx=W/2,cy=H/2,RS=Math.hypot(W,H)/2,F=RS*ZDH.lens,proj=d=>ZDH.R*F/d,cr=Math.min(W,H)*.16;
   const ok=k=>Math.sin(k*.9)*.06,sx=(k,r)=>cx+ok(k)*r,sy=(k,r)=>cy+ok(k+7)*r*.8;      // 고리마다 조금씩 어긋나 굽은 동굴처럼
-  const rock=zMat('cave'),wall=(k,r,al)=>{      // 방금 그린 고리 안에 바위의 굴곡 (고리마다 돌려서 같은 무늬가 안 보이게)
-    if(!rock||r<5)return;c.save();c.clip();c.translate(sx(k,r),sy(k,r));c.rotate(k*2.4);c.globalAlpha=al;c.drawImage(rock,-r*1.12,-r*1.12,r*2.24,r*2.24);c.restore()};
   let mid=null;      // 글이 놓이는 가운데의 바탕색
   const fill=(col,cover)=>{c.fillStyle=zRgb(col);c.fill();if(cover)mid=col};
   if(!up){
@@ -135,14 +133,16 @@ function zDiveLoop(now){
     c.fillStyle=zRgb(base);c.fillRect(0,0,W,H);mid=base;
     const k0=Math.max(0,Math.ceil((Z+ZDH.near)/ZDH.S)),k1=Math.floor((Z+ZDH.far)/ZDH.S);
     for(let k=k0;k<=k1;k++){const z=k*ZDH.S,d=z-Z,r=proj(d);if(r<1.5)break;
-      const col=zMix(zDiveColor(z),dark,fog(d));zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);wall(k,r,.3*(1-fog(d)*.5))}
+      const col=zMix(zDiveColor(z),dark,fog(d));zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
+      if(r<RS*1.3){c.strokeStyle=`rgba(255,255,255,${(.07*(1-fog(d))).toFixed(3)})`;c.lineWidth=1;c.stroke()}}
     c.fillStyle=zRgb(dark);c.beginPath();c.arc(cx,cy,Math.max(1.5,proj(ZDH.far)),0,Math.PI*2);c.fill();
   }else{
     /* 올려다보기: 가까운(깊은) 벽부터 위쪽 고리 → 마지막에 구멍 끝의 밝은 수면 */
     const k0=Math.floor((Z-ZDH.near)/ZDH.S),base=zDiveColor((k0+1)*ZDH.S-ZDH.S/2);      // 바탕: 바로 옆(한 칸 더 가까운) 벽 색. 어두운 바탕이면 가까운 고리가 작아질 때 구석이 어두워졌다가 다음 고리에 다시 밝아짐
-    c.fillStyle=zRgb(base);c.fillRect(0,0,W,H);mid=base;c.beginPath();c.rect(0,0,W,H);wall(k0+1,proj(ZDH.near),.18);
+    c.fillStyle=zRgb(base);c.fillRect(0,0,W,H);mid=base;
     for(let k=k0;k>=1;k--){const z=k*ZDH.S,d=Z-z,r=proj(d);if(r<2)break;
-      const col=zDiveColor(z-ZDH.S/2);zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);wall(k,r,.18)}
+      const col=zDiveColor(z-ZDH.S/2);zDiveRing(c,sx(k,r),sy(k,r),r,k);fill(col,r>cr);
+      if(r<RS*1.3){c.strokeStyle='rgba(0,0,0,.08)';c.lineWidth=1;c.stroke()}}
     const ro=proj(Math.max(.5,Z)),sky=zMix(zDiveColor(0),[255,255,255],.55),fade=Math.exp(-M/120);
     const halo=Math.max(ro*2.6,RS*.05);      // 수면 빛: 멀어질수록 작고 흐려짐
     const hg=c.createRadialGradient(cx,cy,ro*.6,cx,cy,halo);hg.addColorStop(0,`rgba(${sky.map(Math.round)},${(.55*fade+.12).toFixed(3)})`);hg.addColorStop(1,`rgba(${sky.map(Math.round)},0)`);
