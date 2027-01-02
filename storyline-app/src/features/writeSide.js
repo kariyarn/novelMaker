@@ -1,13 +1,15 @@
 /* ============ 질감과 위젯 (집필실) ============
    질감은 색과 따로 고름 (sl-dot 의 tex · 없으면 색에 맞춤). 샌드(paper)는 모래 결을 그려 화면 전체에 얇게 덮고, 나머지는 styles/texture.css 가 판과 단추의 모양을 바꿈 */
-const TEX=[['','색에 맞게'],['none','매끈'],['paper','샌드'],['pixel','도트'],['cyber','사이버'],['sheet','종이'],['crumple','구긴 종이'],['linen','리넨'],['leather','가죽']],TEX_OF={hanji:'paper',parch:'paper',neon:'cyber'};
+const MAT=[['sheet','종이'],['crumple','구긴 종이'],['linen','리넨'],['leather','가죽']],matNow=()=>{const t=S.settings.tex;return themeNow()!=='contrast'&&MAT.some(x=>x[0]===t)?t:''};      // 실제 재질 (styles/tex). 일반 화면은 설정의 tex · 집필실은 sl-dot 의 tex. 고대비에서는 안 깖
+const TEX=[['','색에 맞게'],['none','매끈'],['paper','샌드'],['pixel','도트'],['cyber','사이버'],...MAT],TEX_OF={hanji:'paper',parch:'paper',neon:'cyber'};
 const texPick=()=>TEX.some(x=>x[0]===dotLS().tex)?dotLS().tex:'',texNow=()=>texPick()||TEX_OF[dotColor()]||'none';
 function texTile(dark){      // 되풀이해도 이어지는 모래 결 한 장 (SVG)
   const c=dark?[1,.98,.92]:[.2,.14,.06],a=dark?.44:.8;
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${c[0]} 0 0 0 0 ${c[1]} 0 0 0 0 ${c[2]} ${1.1*a} 0 0 0 ${-.46*a}"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`)}")`;
 }
 function texOn(r,on,dark){
-  const t=on?texNow():'none';if(t==='none')delete r.dataset.tex;else r.dataset.tex=t;
+  const t=on?texNow():matNow()||'none';if(t==='none')delete r.dataset.tex;else r.dataset.tex=t;
+  r.toggleAttribute('data-mat',MAT.some(x=>x[0]===t));
   if(t==='paper')r.style.setProperty('--tx',texTile(dark));else r.style.removeProperty('--tx');
 }
 /* ---------- 위젯: 넓은 컴퓨터 창에서만 (styles/write.css 의 .wgbox). 가운데 글 자리는 비워 두고 양옆에서만 끌어 옮김. 폰 · 아이패드 · 좁은 창에서는 안 나옴 ---------- */

@@ -50,10 +50,11 @@ function zvMorse(now,W,H){
   let tot=0;for(let i=0;i<sel;i++)tot+=cw(i);
   const off=zvEase('mx',tot,.22),x0=pen-off*u;      // 글 맨 앞의 x
   const fade=x=>x<=pen?Math.max(0,1-Math.pow(Math.max(0,pen-x)/pen,1.6)*.95):Math.max(0,1-(x-pen)/(W-pen)*.9);      // 왼쪽(쓴 글)으로 갈수록 옅게: 펜 가까이는 거의 그대로
-  /* 테이프: 옅은 띠 + 위아래 테두리 */
+  /* 테이프: 실제 종이결 · 살짝 말린 그늘. 쓰는 만큼 결도 같이 흘러감 */
   c2.setTransform(D,0,0,D,0,0);c2.globalAlpha=1;
-  c2.fillStyle=`rgba(${ZV.rgb},.035)`;c2.fillRect(0,yc-th/2,W,th);
-  c2.fillStyle=`rgba(${ZV.rgb},.13)`;c2.fillRect(0,Math.round(yc-th/2),W,1);c2.fillRect(0,Math.round(yc+th/2),W,1);
+  c2.shadowColor='rgba(0,0,0,.22)';c2.shadowBlur=14*D;c2.shadowOffsetY=5*D;
+  c2.fillStyle=ZV.darkBg?zrMix(ZV.bgA,ZV.inkA,.13):zrMix(ZV.bgA,[255,255,255],.45);c2.fillRect(-40,Math.round(yc-th/2),W+80,th);c2.shadowColor='transparent';c2.shadowBlur=c2.shadowOffsetY=0;
+  {const tp=zMat('tape'),tw=Math.round(th*7);if(tp)for(let x=-Math.round(((off*u)%tw+tw)%tw);x<W;x+=tw)c2.drawImage(tp,x,Math.round(yc-th/2),tw,th)}
   c2.fillStyle=ZV.ink;
   const mark=(x,a,h)=>{c2.globalAlpha=a;c2.fillRect(Math.round(x),yc-h/2,1.5,h)};
   const draw=(ch,x,k)=>{      // x: 이 글자 자리의 왼쪽 (화면 px) · k: 곱할 투명도 (막 친 글자 · 앞 카드). 옅어지는 정도는 점 · 선마다

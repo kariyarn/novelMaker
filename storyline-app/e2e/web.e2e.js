@@ -519,6 +519,11 @@ test('집중 모드: 빗줄기 · 타자기의 먹 번짐 · 보기 단추로 �
     const A=await openDevice(browser,url,sb,{viewport:{width:1280,height:820}});
     await login(A.page);await appReady(A.page);await skipTour(A.page);
     const p=A.page;await p.locator('#top').getByText('구상',{exact:true}).click();
+    const mat=await p.evaluate(async()=>{      // 질감: 고르면 보드에 깔리고 그림이 모두 있음 · 고대비에서는 안 깔림
+      setSetting('tex','linen');const r=document.documentElement,bg=getComputedStyle(document.querySelector('.bview')).backgroundImage,on=r.dataset.tex;
+      const bad=[];for(const n of [...MAT.map(x=>x[0]),'z-sheet','z-blade','z-cap','z-rail','z-tape','z-cave']){const i=new Image();i.src=`styles/tex/${n}.webp`;await i.decode().catch(()=>bad.push(n))}
+      setSetting('theme','contrast');const hc=r.hasAttribute('data-mat');setSetting('theme','auto');setSetting('tex','');return {on,bg:/linen\.webp/.test(bg),bad,hc,off:r.hasAttribute('data-mat')}});
+    assert.deepEqual(mat,{on:'linen',bg:true,bad:[],hc:false,off:false});
     await p.evaluate(()=>{UIP.zenView='ink';UIP.zenInkDir='v';zenOpen();zenNew()});      // 예전 '먹 번짐 · 세로쓰기' 보기 → 빗줄기 + 먹 번짐
     await p.locator('#zen .zviz canvas').waitFor();
     assert.deepEqual(await p.evaluate(()=>[document.getElementById('zen').dataset.zv,UIP.zenInkB]),['rain',5]);

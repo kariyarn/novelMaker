@@ -564,11 +564,16 @@ function zvIris(now,W,H){
   c2.fillStyle=dark;c2.beginPath();c2.rect(0,0,W,H);
   if(r>0.5){c2.moveTo(P[0][0],P[0][1]);for(let k=N-1;k>=0;k--)c2.lineTo(P[k][0],P[k][1]);c2.closePath()}
   c2.fill('evenodd');
-  if(r>0.5){
-    c2.strokeStyle='rgba(255,255,255,.09)';c2.lineWidth=1;c2.beginPath();
-    for(let k=0;k<N;k++){const [x1,y1]=P[k],[x0,y0]=P[(k+N-1)%N],dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1;
-      c2.moveTo(x1,y1);c2.lineTo(x1+dx/l*full*2,y1+dy/l*full*2)}
-    c2.stroke();
+  /* 날마다 솔질한 금속 결을 제 방향으로 깔고, 위에 겹친 날의 그늘을 드리움 */
+  const bl=zMat('blade'),L=full*2.2;
+  for(let k=0;k<N;k++){
+    const a=rot+(k-.5)*2*Math.PI/N+Math.PI/2,b=a+2*Math.PI/N,p=P[k],q=P[(k+1)%N];
+    c2.save();c2.beginPath();c2.moveTo(p[0],p[1]);c2.lineTo(p[0]+Math.cos(a)*L,p[1]+Math.sin(a)*L);c2.lineTo(q[0]+Math.cos(b)*L,q[1]+Math.sin(b)*L);c2.lineTo(q[0],q[1]);c2.closePath();c2.clip();
+    c2.fillStyle=zrMix([24,25,28],[46,48,53],.5+.5*Math.cos(a-rot*.6));c2.fillRect(0,0,W,H);
+    c2.translate(p[0],p[1]);c2.rotate(a);
+    if(bl)for(let x=-512;x<L;x+=512)for(let y=-512;y<L;y+=512)c2.drawImage(bl,x,y,512,512);
+    const s=c2.createLinearGradient(0,0,0,70);s.addColorStop(0,'rgba(0,0,0,.6)');s.addColorStop(1,'rgba(0,0,0,0)');c2.fillStyle=s;c2.fillRect(-L,0,L*2,70);
+    c2.restore();
   }
 }
 

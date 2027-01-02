@@ -89,7 +89,7 @@ const famCss=f=>f.startsWith('u:')?`"UF_${f.slice(2)}",${FONT_BASE}`:(FONT_FAM[f
 let ASIG='';
 function applySettings(){
   const s=S.settings,r=document.documentElement,dot=UI.mode==='write'?dotColor():'',th=dot?DOT_THEME[dot]:themeNow();      // 집필실은 자기 색
-  {const sig=[dot,s.theme,AUTO_DARK.matches,s.font,s.family,s.noteFull,s.hlStyle,s.bubbleLv,s.boardBg,s.boardPat,s.look,dot&&JSON.stringify(dotLS())].join('|');if(sig===ASIG)return;ASIG=sig}      // 다시 그릴 때마다 불림: 값이 그대로면 문서 전체 모양을 다시 셈하지 않게
+  {const sig=[dot,s.theme,AUTO_DARK.matches,s.font,s.family,s.noteFull,s.hlStyle,s.bubbleLv,s.boardBg,s.boardPat,s.tex,s.look,dot&&JSON.stringify(dotLS())].join('|');if(sig===ASIG)return;ASIG=sig}      // 다시 그릴 때마다 불림: 값이 그대로면 문서 전체 모양을 다시 셈하지 않게
   delete s.look;delete s.skin;delete s.plain;      // 없앤 '예전 모양' 설정 (2026-12)
   if(dot)r.dataset.dot=dot;else{delete r.dataset.dot;dotGone()}
   r.toggleAttribute('data-sq',!!dot&&!!dotLS().sq);
@@ -148,6 +148,7 @@ function showSettings(){      // 설정: 겉모습 / 글쓰기 / 데이터 — �
       SIMPLE?null:row('이름 목록 모양','왼쪽 인물 · 설정 목록',segOld([['text','글자 (｜로 구분)'],['chip','이름표']],s.leftStyle||'text',k=>{setSetting('leftStyle',k);renderLeft()})),
       SIMPLE?null:row('작게 보기','구상 보드를 줄여 글자가 이보다 작아지면 포스트잇을 모양만',segOld([['0','끄기'],['6','6px'],['8','8px'],['10','10px']],String(frDefPx()),k=>{setSetting('defPx',+k);applyView()})),
       row('화면 색',cur[1],...[['자동',[THEMES[0]]],['라이트',THEMES.filter(t=>t[0]!=='auto'&&!DARK_THEMES.has(t[0]))],['다크',THEMES.filter(t=>DARK_THEMES.has(t[0]))]].map(([n,L])=>h('div',{class:'tdots'},h('span',{class:'tlab'},n),h('div',{class:'tdl'},...L.map(dot))))),
+      row('질감',th==='contrast'?'고대비에서는 깔지 않아요':'바탕 · 포스트잇의 결 · 집필실은 집필실 설정에서 따로',h('div',{class:'tdots'},...[['','매끈'],...MAT].map(([k,n])=>h('button',{class:'tsw'+(matNow()===k?' sel':''),'aria-pressed':String(matNow()===k),onclick:()=>setSetting('tex',k)},h('i',{'data-t':k||'none'}),h('span',{},n))))),
       SIMPLE?null:row('포스트잇 모양','기본',h('div',{class:'swgrid'},...SHAPES.map(([k,n])=>h('button',{class:'swb'+((s.noteShape||'')===k?' on':''),onclick:()=>setSetting('noteShape',k)},h('span',{class:'shp '+k},h('b'),k==='tape'||k==='bubble'?h('i'):null),n))),
         h('div',{class:'kshape'},h('span',{class:'muted'},'분류별로 다르게'),...S.kinds.map(k=>h('label',{class:'kshr'},h('i',{style:`background:${k.colorMode==='random'?RANDOM_BG:k.color}`}),k.name,
           sel([['global','기본 모양'],...SHAPES,['random','랜덤']],k.shape===undefined||k.shape===null?'global':k.shape,v=>{act(()=>{if(v==='global')delete k.shape;else k.shape=v});showSettings()}))))),
