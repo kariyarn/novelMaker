@@ -580,6 +580,7 @@ const ZKB_MIN=120;      // 이만큼 넘게 가려져야 화면 키보드로 봄
 function zvFitKeyboard(){
   const vv=window.visualViewport;let top=0,h=0;
   if(vv&&Math.abs(vv.scale-1)<.01&&innerHeight-vv.height>ZKB_MIN){top=Math.max(0,Math.round(vv.offsetTop));h=Math.round(Math.min(innerHeight-top,vv.height))}
+  else if(vv&&Math.abs(vv.scale-1)<.01&&dotSpOn()&&document.activeElement===ZV.ta)h=innerHeight-dotSpH();      // 나눈 키보드 (features/dotViews.js)
   const k=h?top+'|'+h:'';if(ZV.kb===k)return;ZV.kb=k;
   const s=ZV.lay.style;if(h){s.top=top+'px';s.height=h+'px';s.bottom='auto'}else s.top=s.height=s.bottom='';
 }

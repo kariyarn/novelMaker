@@ -186,8 +186,33 @@ function dotPeopleOn(v){      // 다시 그려도 쓰던 칸 · 커서 · 스크
 function dotFit(){
   const vv=window.visualViewport,r=document.documentElement,a=document.activeElement,else_=a&&a!==document.body&&(a.closest('.wrgoal')||!a.closest('.wrv')),kb=UI.mode==='write'&&!else_&&vv.scale<1.05&&innerHeight-vv.height>120;      // 글이 아닌 칸(하루 목표 · 찾기)을 누른 것이면 쓰는 칸만 남기지 않음: 누른 칸까지 사라지며 화면이 통째로 바뀌었음
   r.classList.toggle('dotkb',kb);if(kb){r.style.setProperty('--dvh',vv.height+'px');r.style.setProperty('--dtop',vv.offsetTop+'px')}
+  dotSplit(vv,a);
 }
-if(window.visualViewport&&matchMedia('(pointer: coarse)').matches){visualViewport.addEventListener('resize',dotFit);visualViewport.addEventListener('scroll',dotFit);document.addEventListener('focusin',dotFit)}
+/* 아이패드의 나눈 키보드 (왼쪽 · 오른쪽으로 갈라져 떠 있음): 브라우저는 가려진 곳을 알려 주지 않음(visualViewport 가 그대로) → 톱니 → 글자에서 '나눔'을 고른 기기에서만, 글 칸에 커서가 있는 동안 자리를 바꿈.
+   가로는 둘 중 고름 — 글이 위에 넓게 · 글자 수와 단추는 두 키보드 사이 / 글이 두 키보드 사이에 길게 · 글자 수와 단추는 키보드 위 양옆. 세로는 키보드 위만 씀. 키보드는 위아래로 옮길 수 있어서 높이는 점선을 끌어 맞춤 (가로 · 세로 따로 기억) */
+const DOT_TOUCH=!!window.visualViewport&&matchMedia('(pointer: coarse)').matches;
+const dotSpOn=()=>DOT_TOUCH&&dotLS().kbd==='split'&&isTablet()&&innerWidth>=700;
+const dotSpWide=()=>innerWidth>=1000&&innerWidth>innerHeight;
+const dotSpKey=()=>dotSpWide()?'spw':'spt';
+const dotSpH=()=>Math.round(Math.max(160,Math.min(innerHeight-220,dotLS()[dotSpKey()]||(dotSpWide()?452:364))));      // 아래에서부터 비워 둘 높이 (처음 값은 아이패드 미니의 나눈 키보드 + 점선 자리)
+function dotSplit(vv,a){
+  const r=document.documentElement,c=r.classList,was=c.contains('dotsp'),key=c.contains('dotspw')||c.contains('dotspm'),inV=!!a&&a!==document.body&&!!a.closest('.wrv');
+  const on=UI.mode==='write'&&dotSpOn()&&vv.scale<1.05&&innerHeight-vv.height<=120&&inV&&!wrRO()&&(was||a.matches('.wrta,.wrtitle')),wide=on&&dotSpWide();      // 한번 바뀐 뒤에는 단추 · 하루 목표를 눌러도 그대로
+  if(on)r.style.setProperty('--sph',dotSpH()+'px');
+  const mid=wide&&dotLS().spv==='mid';if(on===was&&wide===key&&mid===c.contains('dotspm'))return;
+  c.toggle('dotsp',on);c.toggle('dotspw',wide&&!mid);c.toggle('dotspm',mid);if(mid)wsSide(a.closest('.wrv'));wrRefit();if(on&&a.matches('.wrta'))wrSee(a);
+}
+function dotSpBar(){      // 글 칸과 키보드 사이의 점선: 끌거나 ↑ ↓ 로 높이를 맞춤. 누르는 동안에도 커서는 글에 그대로
+  let d=null;const set=v=>{dotSet({[dotSpKey()]:v});const n=dotSpH();dotSet({[dotSpKey()]:n});document.documentElement.style.setProperty('--sph',n+'px');e.setAttribute('aria-valuenow',String(n))};
+  const end=()=>{if(!d)return;d=null;e.classList.remove('on');const t=document.activeElement;if(t&&t.matches('.wrta'))wrSee(t)};
+  const e=h('div',{class:'wrspl',role:'slider',tabIndex:0,'aria-orientation':'vertical','aria-label':'키보드 높이 맞추기','aria-valuemin':'160','aria-valuemax':String(Math.max(160,innerHeight-220)),'aria-valuenow':String(dotSpH()),
+    onmousedown:x=>x.preventDefault(),
+    onpointerdown:x=>{x.preventDefault();d={y:x.clientY,h:dotSpH()};e.setPointerCapture(x.pointerId);e.classList.add('on')},
+    onpointermove:x=>{if(d)set(d.h+d.y-x.clientY)},onpointerup:end,onpointercancel:end,
+    onkeydown:x=>{const k={ArrowUp:8,ArrowDown:-8}[x.key];if(k){x.preventDefault();x.stopPropagation();set(dotSpH()+k)}}});
+  return e;
+}
+if(DOT_TOUCH){visualViewport.addEventListener('resize',dotFit);visualViewport.addEventListener('scroll',dotFit);document.addEventListener('focusin',dotFit);document.addEventListener('focusout',()=>setTimeout(dotFit,120))}      // 120ms: 다시 그리며 커서가 잠깐 빠졌다 돌아올 때 화면이 깜빡이지 않게
 
 /* ---------- 작품 고르기: 작품마다 도트 표지. 하는 일은 서재와 같은 것 (features/shelf.js) ---------- */
 const DOT_FIELD=[...Array(21*11).keys()].map(i=>`M${i%21+.5} ${(i/21|0)+.5}h.01`).join('');

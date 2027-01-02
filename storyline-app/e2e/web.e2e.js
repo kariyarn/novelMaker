@@ -1590,6 +1590,59 @@ test('집필실: 아이패드에 키보드를 이어 쓸 때 새 글 · 글 넘�
   }finally{await browser.close();srv.close()}
 });
 
+test('집필실: 아이패드의 나눈 키보드 · 가로는 글 위 · 글자 수와 단추는 가운데, 세로는 키보드 위만 · 점선으로 높이', {timeout:120000}, async()=>{
+  const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch(),shots=process.env.E2E_SHOTS;
+  try{
+    const d=await openDevice(browser,url,sb,{viewport:{width:1133,height:744},screen:{width:744,height:1133},hasTouch:true,isMobile:true}),page=d.page,ta=page.locator('.wrta');
+    await page.getByPlaceholder('비밀번호').waitFor();await login(page);await appReady(page);await skipTour(page);await page.evaluate(()=>dotEnter());
+    const split=()=>page.evaluate(()=>document.documentElement.classList.contains('dotsp')),box=s=>page.locator(s).first().boundingBox();
+    const shot=async n=>{if(!shots)return;await page.waitForTimeout(700);      // 나눈 키보드 자리를 덮어 찍음 (사용자 화면에서 잰 크기)
+      await page.evaluate(()=>{const W=innerWidth,w=W>innerHeight,add=(l,t,a,b)=>{const e=document.createElement('div');e.className='fakekb';e.style.cssText=`position:fixed;z-index:99;left:${l}px;top:${t}px;width:${a}px;height:${b}px;background:#c6c7ccee;border-radius:10px`;document.body.append(e)};if(w){add(0,innerHeight-428,351,343);add(W-363,innerHeight-428,363,343)}else{add(0,innerHeight-340,317,340);add(W-363,innerHeight-340,363,340)}});
+      await page.screenshot({path:path.join(shots,n+'.png')});await page.evaluate(()=>document.querySelectorAll('.fakekb').forEach(e=>e.remove()))};
+    await ta.first().tap();assert.equal(await split(),false,'고르지 않았으면 그대로');
+    await page.evaluate(()=>{document.activeElement.blur();dotSetup.tab='text'});await page.getByLabel('집필실 설정',{exact:true}).tap();await page.getByRole('button',{name:'나눔',exact:true}).tap();await shot('split-set');
+    await page.keyboard.press('Escape');await page.evaluate(()=>{document.activeElement.blur();renderAll()});await page.waitForFunction(()=>!document.documentElement.classList.contains('dotsp'));
+    // 가로: 글 칸은 키보드 위, 글자 수 · 단추는 두 키보드 사이 (왼쪽 351 · 오른쪽 363 · 위끝 316)
+    await ta.first().tap();await page.waitForFunction(()=>document.documentElement.classList.contains('dotspw'));
+    for(let i=0;i<9;i++)await page.keyboard.insertText('바다는 오래 조용했다. 등대의 불빛이 물 위를 천천히 쓸고 지나갔다. 아무도 오지 않았다. ');
+    const mid=async s=>{const b=await box(s);assert.ok(b.x>=351&&b.x+b.width<=770&&b.y>=316&&b.y+b.height<=744,`${s} 가 두 키보드 사이에 (${JSON.stringify(b)})`)};
+    let b=await box('.wrpad');assert.ok(b.y+b.height<=316&&b.height>240,'글 칸은 키보드 위');for(const s of ['.dmx','.wrgoal','.wrfoot .wrb:last-child','.wrfoot .wrb'])await mid(s);
+    const sees=()=>page.evaluate(()=>{const t=document.activeElement,w=t.closest('.wrwin,.wrscr').getBoundingClientRect();wrSee(t);const a=t.getBoundingClientRect();return a.top<w.bottom&&a.bottom>w.top&&w.bottom<=innerHeight-dotSpH()});assert.ok(await sees());
+    await shot('split-wide');
+    await page.getByLabel('글자 크게',{exact:true}).tap();await page.waitForTimeout(200);assert.ok(await split(),'단추를 눌러도 그대로');
+    // 점선을 끌면 높이가 바뀌고 가로 · 세로 따로 기억
+    await ta.first().tap();const h0=await page.evaluate(()=>dotSpH()),g=await box('.wrspl');await page.mouse.move(g.x+g.width/2,g.y+16);await page.mouse.down();await page.mouse.move(g.x+g.width/2,g.y-24,{steps:4});await page.mouse.up();
+    assert.deepEqual(await page.evaluate(()=>[dotSpH(),dotLS().spw,document.activeElement.matches('.wrta')]),[h0+40,h0+40,true]);await page.evaluate(()=>{dotSet({spw:null});dotFit()});
+    // 화에 놓기는 화 띠가 보여야 함 · 커서가 빠지면 원래 화면
+    await page.evaluate(()=>wrPut(true));assert.equal(await split(),false);assert.ok(await page.locator('.wrstrip').isVisible());await page.evaluate(()=>wrPut(false));
+    // 원고
+    await page.evaluate(()=>wrGo({page:true}));await ta.first().tap();await page.waitForFunction(()=>document.documentElement.classList.contains('dotspw'));
+    b=await box('.wrpaper');assert.ok(b.y+b.height<=316);for(const s of ['.wrnum','.wracts','.wrfoot'])await mid(s);await shot('split-page');
+    // 가로 · 가운데에: 글은 두 키보드 사이에 길게, 글자 수 · 단추는 키보드 위 양옆
+    const sides=async(l,r)=>{const P=await box(r[0]);assert.ok(P.x>=351&&P.x+P.width<=770&&P.height>650,'글은 가운데에 길게 '+JSON.stringify(P));
+      for(const s of l){const b=await box(s);assert.ok(b.x>=0&&b.x+b.width<=P.x&&b.y>=0&&b.y+b.height<=316,`${s} 는 왼쪽 키보드 위 (${JSON.stringify(b)})`)}
+      for(const s of r.slice(1))for(const b of await page.locator(s).evaluateAll(L=>L.map(e=>e.getBoundingClientRect().toJSON())))assert.ok(b.x>=P.x+P.width&&b.x+b.width<=1133&&b.y>=0&&b.y+b.height<=316,`${s} 는 오른쪽 키보드 위 (${JSON.stringify(b)})`)};
+    await page.evaluate(()=>{dotSet({spv:'mid'});dotFit()});await ta.first().tap();await page.waitForFunction(()=>document.documentElement.classList.contains('dotspm'));
+    await sides(['.wrnum','.wracts','.wrspl'],['.wrpaper','.wrfoot>:not(.wrwho)']);await shot('mid-page');
+    await page.evaluate(()=>wrGo({page:false,id:wrNow().id}));await ta.first().tap();await page.evaluate(()=>{const t=document.activeElement;t.setSelectionRange(t.value.length,t.value.length);wrSee(t)});
+    await sides(['.dmx','.wrgoal','.wrspl'],['.wrpad','.wrfoot>.wrb']);
+    for(const big of [false,true]){if(big){await page.evaluate(()=>wrGo({page:true,id:wrNow().id}));await ta.first().tap()}
+      for(const k of await page.evaluate(()=>WG.map(x=>x[0]))){      // 어느 위젯이든 오른쪽 위 한 칸에 들어가고 단추와 겹치지 않음
+        await page.evaluate(k=>{dotSet({spg:k});wsSide(document.querySelector('.wrv'))},k);
+        const g=await page.evaluate(()=>{const L=[...document.querySelectorAll('.wgbox')].filter(e=>e.offsetWidth),r=L[0].getBoundingClientRect();return {n:L.length,x:r.left,r:r.right,b:r.bottom,foot:Math.min(...[...document.querySelectorAll('.wrfoot>*')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().top)),cut:[...L[0].children].some(c=>getComputedStyle(c).display!=='none'&&!c.hidden&&c.offsetWidth<20||c.offsetHeight&&(c.getBoundingClientRect().top<r.top||c.getBoundingClientRect().bottom>r.bottom))}});
+        assert.ok(g.n===1&&g.x>=770&&g.r<=1133&&g.b<=g.foot&&!g.cut,`${big?'원고':'첫 화면'} ${k} ${JSON.stringify(g)}`);if(['sheet','clock','due','cat'].includes(k))await shot(`wg-${big?'p':'h'}-${k}`)}}
+    await page.evaluate(()=>{dotSet({spg:'off'});wsSide(document.querySelector('.wrv'))});assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.wgbox')].filter(e=>e.offsetWidth).length),0);await page.evaluate(()=>{dotSet({spv:''});dotFit()});
+    // 붙은 키보드로 바꾸면(보이는 높이가 줄면) 원래 하던 대로
+    assert.deepEqual(await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{value:380,configurable:true});dotFit();const c=document.documentElement.classList,r=[c.contains('dotkb'),c.contains('dotsp')];delete visualViewport.height;dotFit();return r}),[true,false]);
+    // 세로: 위 막대 · 글 칸 · 원은 그대로, 키보드에 걸리던 카드만 빠짐
+    await page.evaluate(()=>{document.activeElement.blur();wrGo({page:false})});await page.setViewportSize({width:744,height:1133});await ta.first().tap();await page.waitForFunction(()=>document.documentElement.classList.contains('dotsp'));
+    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dotspw')),false);
+    for(const s of ['.wrpad','.wrdial']){b=await box(s);assert.ok(b.y+b.height<=793&&b.height>500,s+' 는 키보드 위')}assert.equal(await page.locator('.wrcards').isVisible(),false);await shot('split-tall');
+    await page.evaluate(()=>document.activeElement.blur());await page.waitForFunction(()=>!document.documentElement.classList.contains('dotsp'));assert.ok(await page.locator('.wrcards').isVisible());
+    assert.deepEqual(d.problems,[]);
+  }finally{await browser.close();srv.close()}
+});
+
 test('집필실: 작품 고르기 화면 · 보관함 · 네모 도트 · 앱을 열 때 나올 화면', {timeout:120000}, async()=>{
   const {out}=build(),{srv,url}=await serve(out),sb=fakeSupabase({key:CLOUD.key}),browser=await chromium.launch();
   try{

@@ -16,6 +16,7 @@ function texOn(r,on,dark){
 const WG=[['clock','시계 · 집중','시계와 집중 시간',0],['note','화 메모','화 메모',0],['week','7일 기록','이번 주 기록',1],['speed','속도','쓰는 속도',1],['due','마감','마감까지 남은 시간',1],
   ['cat','고양이','고양이',0,1],['sheet','원고지','오늘 채운 원고지',1,1],['dice','될까?','될까? 주사위',1,1],['gone','오래 못 본 인물','오래 못 본 인물',0,1]];      // [이름, 설정에 쓰는 말, 읽어 주는 말, 처음 자리 (0 왼쪽 · 1 오른쪽), 처음에는 꺼 둠 (writeToys.js)]
 const wgOn=k=>{const v=dotLS()[k];return WG.find(x=>x[0]===k)[4]?v==='on':v!=='off'};
+const wgSp=k=>dotSpOn()&&dotLS().spv==='mid'&&(dotLS().spg||'sheet')===k;      // 아이패드의 나눈 키보드 · 가운데에: 오른쪽 키보드 위에 놓을 위젯 하나 (처음은 원고지)
 const WG_MID=612;      // 가운데 글 자리의 반 + 여백
 let WS=null;      // {g: {이름: 위젯}, day: 오늘 쓴 글자, focus: 집중 시간, typed: 방금 친 것 [때, 글자 수]}
 function wsSide(v){      // 다시 그려도 같은 위젯을 옮겨 붙임 (집중 시간 · 쓰던 메모가 끊기지 않게)
@@ -23,12 +24,12 @@ function wsSide(v){      // 다시 그려도 같은 위젯을 옮겨 붙임 (집
     WS={g:Object.fromEntries(WG.map(([k,,say])=>{const w=h('aside',{class:'wgbox up','aria-label':say});wsDrag(w,k);return [k,w]})),focus:null,typed:[],born:Date.now()};
     addEventListener('resize',()=>{wsPlace();WS.face='';wsClock();hgDraw()});setInterval(wsTick,1000);
   }
-  const at=document.activeElement,memo=WS.g.note.contains(at);WG.forEach(([k])=>{v.append(WS.g[k]);WS.g[k].hidden=!wgOn(k)});if(memo)at.focus();
+  const at=document.activeElement,memo=WS.g.note.contains(at);WG.forEach(([k])=>{v.append(WS.g[k]);WS.g[k].hidden=!wgOn(k)&&!wgSp(k);WS.g[k].classList.toggle('sp',wgSp(k))});if(memo)at.focus();
   WS.day=Repo.feedback?wlDays(1)[0].n:0;WS.face='';wsClock();wsWeek();wsNote();wsSpeed();wsDue();wsToys();requestAnimationFrame(()=>{wsPlace();hgDraw()});
 }
 /* 자리: 가로는 화면 가운데에서, 세로는 위에서 떨어진 거리로 기억. 가운데 글 자리로는 못 들어가고, 같은 쪽끼리 겹치면 아래로 밀림 */
 function wsPlace(){
-  const at=dotLS().wpos||{},side=[[],[]];WG.forEach(([k,,,r])=>{const w=WS.g[k],W=w.offsetWidth;if(!W)return;
+  const at=dotLS().wpos||{},side=[[],[]];WG.forEach(([k,,,r])=>{const w=WS.g[k],W=w.offsetWidth;if(w.classList.contains('sp')){w.style.left=w.style.top='';return}if(!W)return;
     const p=at[k]||[(r?1:-1)*(innerWidth/4+314)-W/2,88],R=p[0]+W/2>0,x=innerWidth/2+p[0];side[+R].push({w,y:p[1],H:w.offsetHeight});
     w.style.left=Math.round(R?Math.min(innerWidth-W-8,Math.max(innerWidth/2+WG_MID,x)):Math.max(8,Math.min(innerWidth/2-WG_MID-W,x)))+'px'});
   side.forEach(L=>{L.sort((a,b)=>a.y-b.y);let y=8;L.forEach(o=>{o.y=Math.max(y,o.y);y=o.y+o.H+16});y=innerHeight-8;[...L].reverse().forEach(o=>{o.y=Math.min(o.y,y-o.H);y=o.y-16});L.forEach(o=>o.w.style.top=Math.round(Math.max(8,o.y))+'px')});
@@ -46,8 +47,9 @@ function wsSnap(w,k,x,y,box){
   return [X?X[0]:cx+Math.round((x-cx)/WG_G)*WG_G,Y?Y[0]:88+Math.round((y-88)/WG_G)*WG_G];
 }
 function wsDrag(w,k){      // 5px 넘게 움직여야 끌기: 단추 위에서 시작해도 되고, 그냥 누르면 단추
+  const sp=()=>document.documentElement.classList.contains('dotspm');w.addEventListener('mousedown',e=>{if(sp()&&!e.target.closest('textarea,input'))e.preventDefault()});      // 눌러도 커서는 글에 그대로
   w.addEventListener('pointerdown',e=>{
-    if(e.button||e.target.closest('textarea,input'))return;const r=w.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,was=dotLS().wpos;let on=false,fit=true,box=[];
+    if(sp()||e.button||e.target.closest('textarea,input'))return;const r=w.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,was=dotLS().wpos;let on=false,fit=true,box=[];
     const rel=(x,y)=>[Math.round(x-innerWidth/2),Math.round(y)],put=(x,y)=>{dotSet({wpos:{...dotLS().wpos,[k]:rel(x,y)}});fit=wsPlace()};
     const start=()=>{      // 나머지는 지금 자리에 그대로 둠 (하나를 빼도 딸려 올라오지 않게)
       const all={...was};WG.forEach(([n])=>{const b=WS.g[n].getBoundingClientRect();if(!b.width)return;all[n]=rel(b.left,b.top);if(n!==k)box.push(b)});dotSet({wpos:all});
