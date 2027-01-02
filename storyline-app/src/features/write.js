@@ -15,11 +15,17 @@ const dotLS=()=>{if(!DOT){try{DOT=JSON.parse(localStorage.getItem('sl-dot'))}cat
 const dotSet=o=>{Object.assign(dotLS(),o);try{localStorage.setItem('sl-dot',JSON.stringify(DOT))}catch(e){}};
 const dotOn=()=>!!dotLS().on;
 const DOT_OPEN=[['','마지막에 쓰던 화면'],['story','일반'],['write','집필실']];
+const dotDark=k=>DARK_THEMES.has(DOT_THEME[k]);
+/* 기기가 밝을 때 · 어두울 때 저절로 바꾸기 (ca). 정한 적이 없고 색도 고른 적이 없으면 앱의 화면 색이 '자동'인지를 따름 */
+const dotAuto=()=>{const d=dotLS();return d.ca==null?!DOT_THEME[d.c]&&themeNow()==='auto':!!d.ca};
+const dotPair=dark=>{const k=dotLS()[dark?'cn':'cd'];return DOT_THEME[k]&&dotDark(k)===dark?k:dark?'nord':'beige'};      // 저절로 바뀔 때 쓸 밝은 색 · 어두운 색
 function dotColor(){      // 고른 적이 없으면 지금 쓰는 테마에 가까운 색으로
+  if(dotAuto())return dotPair(AUTO_DARK.matches);
   const c=dotLS().c;if(DOT_THEME[c])return c;
-  const t=themeNow(),now=t==='auto'&&AUTO_DARK.matches?AUTO_NIGHT:t;
-  return Object.keys(DOT_THEME).find(k=>DOT_THEME[k]===now)||'beige';
+  const t=themeNow();return Object.keys(DOT_THEME).find(k=>DOT_THEME[k]===t)||'beige';
 }
+const dotRepaint=()=>{applySettings();const v=document.querySelector('.wrv');if(v){fitAll(v);v.querySelectorAll('canvas').forEach(c=>c._m&&c._m.draw());wrDial()}};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(UI.mode==='write'&&dotAuto())dotRepaint()});      // 쓰는 중에 기기가 어두워져도 바로
 function dotEnter(){
   closePop();if(PHONE){const pref=phPref.get();phoneStop();phPref.set(pref);document.getElementById('tophone')?.remove()}      // 폰 화면에서 들어옴: 고른 화면 설정은 그대로
   dotSet({on:true});UI.peek=null;UI.wr=null;goMode('write');
@@ -46,11 +52,12 @@ const wrFirst=c=>((c.text||'').trim().split('\n')[0]||'빈 글').slice(0,80);
 const wrN=t=>(t||'').replace(/\s/g,'').length,wrLen=t=>wrN(t).toLocaleString()+'자';
 const wrWait=()=>S.cards.filter(c=>!c.discarded&&!c.filed&&!episodeOf(c.id)).sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));      // 화에 안 놓은 글 (보관 칸에 든 것도) · 최근에 고친 것부터
 const wrKind=()=>{const k=S.kinds.find(x=>x.id===wrNow().kind)||S.kinds.find(x=>kindDest(x)==='draft')||S.kinds[0];return k.id};
-const wrGo=o=>{Object.assign(wrNow(),{old:false,go:true,put:false,foc:false,sel:null,peek:null,dial:null},o);renderAll()};
+const wrGo=o=>{Object.assign(wrNow(),{old:false,go:true,put:false,foc:false,sel:null,peek:null,dial:null,rd:null},o);renderAll()};
 const wrMorph=(e,fn)=>{const el=e.currentTarget;morph(fn,()=>el,()=>document.querySelector('.wrpaper'))};      // 누른 카드가 원고가 됨
 const wrGrow=(el,fn,to)=>morph(fn,()=>el,()=>document.querySelector(to));      // 누른 줄 · 카드가 그 자리에서 펼쳐져 종이가 됨
 function wrBack(){const w=wrNow(),i=S.episodes.findIndex(e=>e.id===w.ep),id=w.id;morph(()=>wrGo({page:false,id:null,ep:null,from:null}),()=>document.querySelector('.wrpaper'),()=>i>=0?document.querySelector(`.wreps [data-ep="${S.episodes[i].id}"]`):document.querySelector(`.wrcards [data-id="${id}"]`))}      // 원고가 제 화 · 제 카드로 돌아감
 function wrOpen(id){const e=episodeOf(id);wrGo({id,ep:e?e.ep.id:null,page:true})}
+const wrPhone=()=>matchMedia('(pointer: coarse)').matches&&!isTablet();      // 폰: 카드를 누르기만 했을 때는 키보드를 띄우지 않음 (키보드가 화면을 차지해 저절로 전체 화면이 되는 것처럼 보였음). 글 칸을 누르면 그때
 function wrBlank(kind){      // 새 글: 원고 화면이면 그 크기 그대로 (화에서는 다음 장면), 아니면 첫 화면의 빈 칸
   if(wrNo())return;const w=wrNow();if(w.page&&w.ep){w.kind=kind||null;return wrScene()}
   wrSwap(()=>wrGo({id:null,ep:null,page:!!w.page,v:w.page?w.v:null,kind:kind||null,foc:true}),dotLS().fresh||'tide');
@@ -180,10 +187,8 @@ function wrPut(on){
   document.querySelectorAll('.wrb[draggable]').forEach(b=>b.setAttribute('aria-pressed',String(on)));
 }
 function wrPutBar(){
-  const E=S.episodes,more=wrBtn('다른 곳…',()=>msMenu(more,[wrNow().id]),{class:'wrflat','data-pop':'1',title:'보관 칸 · 위키 · 몇 화쯤'});
-  const go=h('input',{class:'dbgo',inputmode:'numeric','aria-label':'놓을 화 번호를 넣고 Enter',autocomplete:'off',onkeydown:e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
-    const v=parseInt(go.value,10);if(!(v>=1&&v<=E.length))return toast(`1화부터 ${E.length}화까지 있어요`);wrPutAt(v-1)}});
-  return h('div',{class:'wrputbar'},h('b',{},'어느 화에 놓을까요?'),h('label',{class:'dfield in','data-tip':'화 번호를 넣고 Enter'},dotIcon(null,'find'),go),more,wrBtn('그만두기',()=>wrPut(false),{class:'wrflat'}));
+  const more=wrBtn('다른 곳…',()=>msMenu(more,[wrNow().id]),{class:'wrflat','data-pop':'1',title:'보관 칸 · 위키 · 몇 화쯤'});
+  return h('div',{class:'wrputbar'},h('b',{},'어느 화에 놓을까요?'),dotGoEp('놓을 화 번호',wrPutAt),more,wrBtn('그만두기',()=>wrPut(false),{class:'wrflat'}));
 }
 function wrPutAt(i){      // 지금 쓰는 글을 i화 맨 뒤에 (화 수와 같으면 새 화)
   const w=wrNow(),id=w.id,E=S.episodes;if(!id||!cardById(id))return;
@@ -198,12 +203,12 @@ function wrFoot(){
   const w=wrNow(),c=w.id&&cardById(w.id),off=!c,foot=document.querySelector('.wrfoot');if(!foot)return;
   if(!w.page){
     const cs=c?[c]:[];
-    foot.replaceChildren(wrWho(cs),...wrFsBtns(),wrRO()?'':dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off,class:'wrflat'}),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
+    foot.replaceChildren(wrWho(cs),...wrMic(),...wrFsBtns(),wrRO()?'':dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off,class:'wrflat'}),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
       dotBtn('plus','새 글',()=>wrBlank(),{class:c?'ac':'',disabled:off,'data-tk':keyText('⌘Enter')}));
     return;
   }
   const ep=S.episodes.find(e=>e.id===w.ep),cs=ep?ep.cardIds.map(cardById).filter(Boolean):c?[c]:[],n=wrN(cs.map(x=>x.text).join(''));
-  foot.replaceChildren(h('span',{class:'wrbar','aria-hidden':'true'},h('i',{style:`clip-path:inset(0 ${100-Math.min(100,n/(epGoal()||5000)*100)}% 0 0)`})),wrWho(cs),h('b',{class:'wrcnt'},n.toLocaleString()+'자'),...wrFsBtns());
+  foot.replaceChildren(h('span',{class:'wrbar','aria-hidden':'true'},h('i',{style:`clip-path:inset(0 ${100-Math.min(100,n/(epGoal()||5000)*100)}% 0 0)`})),wrWho(cs),h('b',{class:'wrcnt'},n.toLocaleString()+'자'),...wrMic(),...wrFsBtns());
   const acts=document.querySelector('.wracts');
   if(acts)acts.replaceChildren(...[dotBtn('plus',ep?'새 장면':'새 글',()=>wrBlank(),{disabled:off&&!ep,'data-tk':keyText('⌘Enter')}),wrSend(ep?'다른 화로':'화에 놓기',{disabled:off,class:ep?'':'ac'}),
     ep?dotBtn('copy','원고 복사',()=>copyEpisodeText(S.episodes.findIndex(e=>e.id===wrNow().ep))):null,dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off})].filter(Boolean));
@@ -358,16 +363,16 @@ function wrPage(c,ep,i){
 /* ---------- 집필실 설정: 고르는 대로 뒤 화면이 바로 바뀜 ---------- */
 function dotSetup(btn){
   const box=h('div',{class:'dset'}),d=dotLS(),base=S.settings.font||DEF_FONT;
-  const use=o=>{dotSet(o);applySettings();const v=document.querySelector('.wrv');fitAll(v);v.querySelectorAll('canvas').forEach(c=>c._m&&c._m.draw());wrDial();draw()};
+  const use=o=>{dotSet(o);dotRepaint();draw()};
   const row=(l,...c)=>h('div',{class:'dsrow',role:'group','aria-label':l},h('span',{},l),h('div',{},...c));
   const size=(l,now,to)=>{const b=(k,t,n)=>h('button',{type:'button',class:'wrb wrdot','aria-label':`${l} ${t}`,disabled:!to(n),onclick:()=>use(to(n))},dotIcon(null,k));return row(l,b('minus','작게',now-1),h('b',{},dotNum(now)),b('plus','크게',now+1))};
   const wsize=(l,k)=>size(l,wrFs(k),n=>n>=14&&n<=48&&{[k]:n});
-  const pick=(l,k,now,L)=>row(l,h('span',{class:'dsseg in'},...L.map(([v,n,pic])=>h('button',{type:'button',class:'wrb','aria-label':n,'data-tip':pic?n:null,'aria-pressed':String(v===now),onclick:()=>use({[k]:v})},pic||n))));
+  const pick=(l,k,now,L,to)=>row(l,h('span',{class:'dsseg in'},...L.map(([v,n,pic])=>h('button',{type:'button',class:'wrb','aria-label':n,'data-tip':pic?n:null,'aria-pressed':String(v===now),onclick:()=>use(to?to(v):{[k]:v})},pic||n))));
   const pv=(f,sq)=>{const cs=[...Array(81).keys()].map(i=>[i%9-4,(i/9|0)-4]).filter(([x,y])=>Math.hypot(x,y)<4.5),on=new Set(f?cs.map(p=>[f(p[0],p[1]),p]).sort((a,b)=>a[0]-b[0]).slice(0,34).map(x=>x[1].join()):cs.map(String)),path=t=>cs.filter(p=>on.has(p.join())===t).map(([x,y])=>`M${x+4.5} ${y+4.5}h.01`).join('');
     const e=h('span',{class:'dgl dspv'+(sq?' '+sq:''),'aria-hidden':'true'});e.innerHTML=`<svg viewBox="0 0 9 9"><path class="off" d="${path(false)}"/><path d="${path(true)}"/></svg>`;return e};
   let more=false,tab=dotSetup.tab||'text';const fonts=[['','앱과 같게'],['base','기본'],['sans','고딕'],['serif','명조'],...fontLabels().map(([id,n])=>['u:'+id,n])],fam=v=>v?`font-family:${famCss(v==='base'?'':v)}`:null;      // 글꼴 이름은 제 글꼴로
   const draw=()=>{
-    const at=document.activeElement,key=box.contains(at)?at.getAttribute('aria-label')||at.textContent:null,wide=matchMedia('(hover:hover) and (pointer:fine)').matches;if(tab==='side'&&!wide)tab='text';
+    const at=document.activeElement,key=box.contains(at)?at.getAttribute('aria-label')||at.textContent:null,wide=matchMedia('(hover:hover) and (pointer:fine)').matches;if(tab==='side'&&!wide)tab='text';const auto=dotAuto();
     const page={text:()=>[
       wsize('첫 화면','hs'),wsize('원고','fs'),size('단추 · 목록',d.ui||base,n=>n>=12&&n<=18&&{ui:n}),
       pick('줄 간격','lh',d.lh||'1.95',[['1.65','좁게'],['1.95','보통'],['2.3','넓게']]),
@@ -391,8 +396,9 @@ function dotSetup(btn){
     color:()=>[
       h('h3',{},'질감'),
       h('div',{class:'dstex',role:'group','aria-label':'질감'},...TEX.map(([k,n])=>h('button',{type:'button',class:'dsc','aria-label':n,'aria-pressed':String(texPick()===k),onclick:()=>use({tex:k})},h('i',{'data-t':k||texNow(),style:(k||texNow())==='paper'?`background-image:${texTile(document.documentElement.style.colorScheme==='dark')}`:null},k?null:dotIcon(null,'set')),h('small',{},n)))),
-      h('h3',{},'색'),
-      h('div',{class:'dscol',role:'group','aria-label':'색'},...DOT_COL.map(([k,n,a,b])=>h('button',{type:'button',class:'dsc','aria-label':n,'aria-pressed':String(dotColor()===k),onclick:()=>use({c:k})},h('i',{style:`background:${a};color:${b}`},dotIcon(null,'pen')),h('small',{},n))))]};
+      pick('밝기','ca',auto?1:0,[[1,'기기에 맞춰'],[0,'직접 고르기']],v=>v?{ca:1,[dotDark(dotColor())?'cn':'cd']:dotColor()}:{ca:0,c:dotColor()}),
+      ...[false,true].flatMap(dark=>[h('h3',{},(dark?'어두운 색':'밝은 색'),auto?h('small',{},dark?'기기가 어두울 때':'기기가 밝을 때'):null),
+        h('div',{class:'dscol',role:'group','aria-label':dark?'어두운 색':'밝은 색'},...DOT_COL.filter(x=>dotDark(x[0])===dark).map(([k,n,a,b])=>h('button',{type:'button',class:'dsc','aria-label':n,'aria-pressed':String((auto?dotPair(dark):dotColor())===k),onclick:()=>use(auto?{ca:1,[dark?'cn':'cd']:k}:{ca:0,c:k})},h('i',{style:`background:${a};color:${b}`},dotIcon(null,'pen')),h('small',{},n))))])]};
     const tabs=[['text','글자','gaL'],['color','색 · 질감','eye'],['dot','도트','all'],['move','움직임','hour'],wide?['side','위젯','cols']:null].filter(Boolean);
     box.replaceChildren(h('header',{},h('b',{},'집필실 설정'),dotBtn('x','설정 닫기',()=>{closePop();btn.focus()},{class:'wrflat'})),
       h('nav',{role:'tablist','aria-label':'설정 갈래'},...tabs.map(([k,n,ic])=>wrBtn([dotIcon(null,ic),n],()=>{tab=dotSetup.tab=k;draw();box.lastChild.scrollTop=0},{role:'tab','aria-selected':String(k===tab)}))),
@@ -431,7 +437,7 @@ function renderWrite(m){
   const at=id=>wrTas().find(t=>t.dataset.id===(id||''))||wrTas().pop();
   if(eps){const on=q('.wrep.cur')||q('.wrgrp.here');eps.scrollLeft=k&&k.eps!=null?k.eps:on?on.offsetLeft-eps.offsetLeft-Math.max(16,Math.min(eps.clientWidth/3,eps.clientWidth-on.offsetWidth-16)):0}
   if(wrRO()){if(!k)scr.scrollTop=0}
-  else if(!k){const t=at(w.id);if(foc||!matchMedia('(pointer: coarse)').matches||!w.page&&w.id)t.focus({preventScroll:!w.page});t.setSelectionRange(t.value.length,t.value.length);if(w.page)t.scrollIntoView({block:t.offsetHeight>scr.clientHeight?'end':'nearest'});const on=q('.wrrow.on');if(on)on.scrollIntoView({block:'center'})}
+  else if(!k){const t=at(w.id);if(foc||!matchMedia('(pointer: coarse)').matches||!w.page&&w.id&&!wrPhone())t.focus({preventScroll:!w.page});t.setSelectionRange(t.value.length,t.value.length);if(w.page)t.scrollIntoView({block:t.offsetHeight>scr.clientHeight?'end':'nearest'});const on=q('.wrrow.on');if(on)on.scrollIntoView({block:'center'})}
   else if(k.foc){const t=at(k.id);t.focus({preventScroll:true});t.setSelectionRange(k.a,k.b)}
   else{const t=at(w.id);t.setSelectionRange(t.value.length,t.value.length)}
   if(k){const cs=q('.wrcards');if(cs)cs.scrollTo(k.cx,k.cy);const r=q('.wrrows');if(r)r.scrollTop=k.rows;if(k.at===(!!w.page&&(w.ep||w.id)))scr.scrollTop=k.top}

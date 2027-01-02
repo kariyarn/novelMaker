@@ -32,6 +32,8 @@
 .dfield:focus-within{outline:2.5px solid var(--d-or);outline-offset:3px}
 .wrv .dfield input{flex:1;min-width:0;width:44px;height:100%;padding:0;border:0;border-radius:0;outline:0;background:none;box-shadow:none;color:var(--ink);font-weight:600}
 .dfield .dgl{opacity:.72}
+.dfield .dgorun{width:36px;margin-right:-10px;color:var(--d-or)}
+.dbgo:placeholder-shown~.dgorun{display:none}
 .dwait{display:inline-flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
 
 /* 첫 화면 */
@@ -79,6 +81,11 @@
 .wrcard:active{scale:.985}
 .wrhit{padding:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:inherit}
 .wrv .wrhit:hover{background:none}
+/* 둘러보기에서 제자리에 펼친 카드 */
+.wrcards:has(.open){align-items:start}
+.wrcard.open{justify-content:flex-start}
+.wrcard.open .wrhit{display:none}
+.wrread{max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--w-ff,var(--ff));line-height:1.75;user-select:text;-webkit-user-select:text}
 .wrx{position:relative;flex:none;display:grid;place-items:center;width:20px;height:20px;padding:0;border-radius:8px;background:none;color:var(--sub)}
 .wrx::before{content:"";position:absolute;inset:-12px -8px}
 .wrxs{flex:none;display:flex;gap:16px}
@@ -175,6 +182,7 @@
 .dsbody{grid-area:body;display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;padding:8px 28px 24px;scrollbar-width:none}
 .dsbody h3{margin:8px 0 0;color:var(--sub);font-size:var(--td-sm);font-weight:600}
 .dsbody h3:first-child{margin-top:0}
+.dsbody h3 small{margin-left:8px;font-weight:400}
 .dsnote{margin:0;color:var(--sub);font-size:var(--td-sm)}
 .dsrow{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:12px;font-weight:600}
 .dsrow>div{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
@@ -208,6 +216,17 @@
 .wrta:focus{border-color:transparent;background:transparent;box-shadow:none;outline:0}
 .wrwell .wrta{min-height:100%;font-size:var(--w-hs,calc(var(--td-xl)*1.32));line-height:calc(var(--w-lh,1.95)*.78);letter-spacing:-.02em}
 .wrfoot{flex:none;display:flex;align-items:center;gap:12px;min-width:0;transition:opacity .3s ease}
+/* 눌러서 말하기 (features/writeVoice.js) */
+.wrmic{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wrpad{position:relative}
+.wrhear{position:absolute;z-index:3;left:16px;right:16px;bottom:76px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:20px;background:var(--d-paper);box-shadow:0 0 0 1px var(--d-rim),4px 7px 16px -6px var(--d-sh);color:var(--ink);pointer-events:none}
+.wrhear p{display:flex;flex-direction:column;justify-content:flex-end;flex:1;min-width:0;max-height:4.5em;margin:0;overflow:hidden;line-height:1.5}
+.wrwave{flex:none;display:flex;align-items:center;gap:4px;height:20px}
+.wrwave i{width:4px;height:4px;border-radius:50%;background:var(--d-or);animation:wrwave .9s ease-in-out infinite alternate}
+.wrwave i:nth-child(2n){animation-delay:-.45s}
+.wrwave i:nth-child(3n){animation-delay:-.7s}
+@keyframes wrwave{to{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.wrwave i{animation:none}}
 .wrfoot>:is(.wrwho,.wrhint){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wrwho{display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden;white-space:nowrap;color:var(--sub);font-size:var(--td-sm)}
 .wrwho [data-ent]{display:inline-flex;align-items:center;gap:6px}
@@ -448,6 +467,7 @@
   .wrtop>div{gap:8px}
   .dtabs{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 12px 26px -8px var(--d-sh),inset 0 0 0 1px var(--d-rim)}
   .wrv .dtabs .wrtab{min-height:48px}
+  .page .wrtop .workbtn>span:last-child{display:none}      /* 원고에서는 이름이 한 글자만 남아서 그림만 */
   :is(.page,:root.dotkb) .dtabs,.page .dexit{display:none}
   .dwgrid{grid-template-columns:1fr 1fr;gap:12px}
   .dwork{min-width:0;border-radius:24px}
@@ -483,8 +503,10 @@
   .wrpage{padding:20px 24px 30vh}
   .wrpaper .wrfoot{padding:0 20px env(safe-area-inset-bottom)}
   .wrfoot .wrwho{display:none}
-  .wrpad .wrfoot{justify-content:flex-end}
+  .wrpad .wrfoot{justify-content:flex-end;gap:4px}
+  .wrpad .wrfoot .wrflat{margin:0 -2px}
   .dside{display:inline-flex}
+  :root[data-dot] #toast{bottom:calc(88px + env(safe-area-inset-bottom))}      /* 알림이 아래 탭 · 마이크 단추를 덮지 않게 */
   .wrside{position:fixed;left:0;right:0;bottom:0;z-index:7;max-height:74%;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;visibility:hidden;transform:translateY(102%);transition:transform .28s cubic-bezier(.32,.72,0,1),visibility .28s}
   .side .wrside{visibility:visible;transform:none}
   .wrnum{display:none}
@@ -531,6 +553,9 @@
 @media (max-height:520px){.wrstrip:not(.put),.dbmini{display:none}.ro .wrhome>.wrstrip{display:none}}
 
 @media (max-width:700px) and (max-height:800px){.wrhome,.ro .wrhome{grid-template-rows:minmax(0,1fr) 72px auto auto auto;gap:10px}.ro .wrhome{grid-template-rows:72px auto minmax(0,1fr) auto}.wrdial .dmx{width:60px}.wrep{height:72px}.wrcard{min-height:84px}}
+@media (max-width:700px) and (max-height:800px){.wrep{padding-block:6px}.wrep>.wrinfo{top:28px;line-height:1.35}}
+/* 사파리 주소 막대가 있는 아이폰: 쓰는 칸이 한 줄도 안 남아서, 오늘 쓴 글자 대신 쓰는 칸을 넓힘 */
+@media (max-width:700px) and (min-height:641px) and (max-height:720px){.wrv:not(.ro) .wrhome:not(.all){grid-template:"pad" minmax(0,1fr) "lab" auto "cards" auto "strip" auto/minmax(0,1fr)}.wrv:not(.ro) .wrhome:not(.all)>.wrdial{display:none}}
 @media (max-width:700px) and (max-height:640px){.wrhome:not(.all)>.wrdial{display:none}.wrhome:not(.all)>.wrlab{display:flex}.wrhome{grid-template:"pad" minmax(0,1fr) "lab" auto "strip" auto/minmax(0,1fr)}.ro .wrhome{grid-template:"lab" auto "cards" minmax(0,1fr) "strip" auto/minmax(0,1fr)}}
 
 /* 화면 키보드가 올라와 있으면 쓰는 칸만 */
