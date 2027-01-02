@@ -52,25 +52,28 @@ function wrSlide(fn){
   const top=new Map(wrTas().map(t=>[t.dataset.id,t.getBoundingClientRect().top]));fn();
   wrTas().forEach(t=>{const d=top.get(t.dataset.id)-t.getBoundingClientRect().top;if(Math.abs(d)>1)t.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.23,1,.32,1)'})});
 }
-/* 지우기: 글자가 점이 되어 소용돌이로 빨려 들어가 사라짐. 글은 이미 지워졌고 그림만 남아 도는 것이라 바로 이어서 쓸 수 있음 */
+/* 지우기: 화면 가득한 도트가 나선 세 줄기로 밀려 들어와 휘감고, 글자를 데리고 가운데로 빠짐. 카드를 지울 때는 그 둘레만
+   글은 이미 지워졌고 그림만 남은 것이라, 치기 시작하거나 스크롤하면 바로 비킴 */
 function wrSwirl(ids,fn){
   if(UI.mode!=='write'||dotLS().whirl==='off'||calmMotion()||document.hidden)return fn();
-  const P=ids.slice(0,8).map(id=>{
+  let big=false;const P=ids.slice(0,8).map(id=>{
     const el=[...document.querySelectorAll('.wrta,.wrpk,.wrcard')].find(x=>x.dataset.id===id||x.matches('.wrpk')&&x.closest('.wrcase').dataset.c===id),t=el&&(el.querySelector('.wrl')||el),box=el&&(el.closest('.wrwell,.wrscr,.wrrows,.dblist')||el),s=box&&swapShot(box,t);if(!s||!s.pts.length)return null;
-    const b=box.getBoundingClientRect(),xs=s.pts.map(p=>p[0]),ys=s.pts.map(p=>p[1]),[l,r,a,z]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];return {...s,b,cx:b.left+(l+r)/2,cy:b.top+(a+z)/2,far:Math.hypot(r-l,z-a)/2+1}}).filter(Boolean);
+    const b=box.getBoundingClientRect();big=big||el.matches('.wrta');return {...s,pts:s.pts.map(p=>[p[0]+b.left,p[1]+b.top])}}).filter(Boolean);
   wrSlide(fn);if(!P.length)return;
-  const W=innerWidth,H=innerHeight,q=Math.min(2,devicePixelRatio||1),cv=h('canvas',{class:'wrsuck','aria-hidden':'true',width:W*q,height:H*q}),g=cv.getContext('2d'),T=1250,t0=performance.now(),sq=!!dotLS().sq,each=Math.ceil(6000/P.length);
-  /* 점마다 세 갈래 나선 팔 중 가까운 쪽으로 모이면서(mix) 팔 전체가 같이 돌고(spin), 바깥부터 가운데로 빨려 듦 */
-  const dots=P.flatMap(({pts,b,cx,cy,far})=>{const L=[],step=Math.max(1,pts.length/each),A3=Math.PI*2/3;for(let k=0;k<pts.length;k+=step){const x=pts[k|0][0]+b.left-cx,y=pts[k|0][1]+b.top-cy,R=Math.hypot(x,y),A=Math.atan2(y,x),arm=L.length%3*A3+(Math.random()+Math.random()-1)*.42,to=((arm-A)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;L.push([cx,cy,R,A,far,to,Math.random()*.1])}return L});
-  const cut=x=>Math.max(0,Math.min(1,x)),soft=x=>x*x*(3-2*x);
+  const W=innerWidth,H=innerHeight,q=Math.min(2,devicePixelRatio||1),cv=h('canvas',{class:'wrsuck','aria-hidden':'true',width:W*q,height:H*q}),g=cv.getContext('2d'),T=big?1700:1100,t0=performance.now(),sq=!!dotLS().sq,all=P.flatMap(p=>p.pts),mid=k=>{let a=Infinity,b=-Infinity;for(const p of all){a=Math.min(a,p[k]);b=Math.max(b,p[k])}return (a+b)/2};
+  const cx=mid(0),cy=mid(1),far=big?Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy)):Math.max(240,...all.map(p=>Math.hypot(p[0]-cx,p[1]-cy)+60)),G=big?Math.max(12,Math.sqrt(W*H/7500)):10;
+  const cut=x=>Math.max(0,Math.min(1,x)),soft=x=>x*x*(3-2*x),arm=d=>5.2*Math.sqrt(d/far),spin=t=>8.5*Math.pow(t,1.35);      // 팔의 휜 정도 · 도는 각도: 바탕과 글자가 같이 씀
+  const field=[];for(let y=cy%G;y<H;y+=G)for(let x=cx%G;x<W;x+=G){const d=Math.hypot(x-cx,y-cy);if(d<far)field.push([x,y,d,Math.atan2(y-cy,x-cx)+arm(d)])}
+  const A3=Math.PI*2/3,step=Math.max(1,all.length/6000),dots=[];for(let k=0;k<all.length;k+=step){const x=all[k|0][0]-cx,y=all[k|0][1]-cy,R=Math.hypot(x,y),A=Math.atan2(y,x),to=dots.length%3*A3+(Math.random()+Math.random()-1)*.4-A;dots.push([R,A,(to%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI,Math.random()*.08])}
+  const end=()=>{cv.remove();document.removeEventListener('beforeinput',end,true);document.removeEventListener('wheel',end,true)};
   const draw=now=>{
-    const t=Math.min(1,(now-t0)/T),hot=[];g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);
-    const put=([cx,cy,R,A,far,to],u)=>{const mix=soft(cut(t/.4)),d=(R+(far*Math.sqrt(R/far)*.62-R)*mix)*(1-Math.pow(u,1.7)),a=A+(to-4.4*Math.sqrt(d/far))*mix+9*Math.pow(t,1.7),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d*(1-.45*mix),z=SWAP_P*.42*(1+.35*mix)*(1-Math.pow(u,6));if(sq)g.rect(x-z,y-z,z*2,z*2);else{g.moveTo(x+z,y);g.arc(x,y,z,0,7)}};
-    g.fillStyle=P[0].ink;g.beginPath();for(const p of dots){const u=cut((t-.16-p[6])/.74);if(u>=1)continue;if(p[2]/p[4]*(1-u)<t*.9-.22)hot.push([p,u]);else put(p,u)}g.fill();
-    g.fillStyle=P[0].acc;g.beginPath();for(const [p,u] of hot)put(p,u);g.fill();
-    if(t<1&&cv.isConnected)requestAnimationFrame(draw);else cv.remove();
+    if(!cv.isConnected)return end();const t=cut((now-t0)/T),rot=spin(t),dot=(x,y,z)=>{if(sq)g.rect(x-z,y-z,z*2,z*2);else{g.moveTo(x+z,y);g.arc(x,y,z,0,7)}};g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);
+    const from=far*(1.15-1.3*soft(cut(t/.42))),to=far*(1.2-1.2*soft(cut((t-.46)/.54))),edge=far*.16;      // 바깥에서 안으로 차오르고, 다시 바깥부터 가운데로 빠짐
+    g.fillStyle=P[0].acc;g.beginPath();for(const [x,y,d,a] of field){const on=cut((d-from)/edge)*cut((to-d)/edge);if(on<=0)continue;const z=G*.47*on*(.16+.84*soft(.5+.5*Math.cos(3*(a-rot))));if(z>.5)dot(x,y,z)}g.fill();
+    const mix=soft(cut((t-.08)/.4));g.fillStyle=P[0].ink;g.beginPath();for(const [R,A,w,late] of dots){const u=cut((t-.34-late)/.56);if(u>=1)continue;const d=R*(1-soft(u)),a=A+(w-arm(d)+rot)*mix;dot(cx+Math.cos(a)*d,cy+Math.sin(a)*d,SWAP_P*.42*(1+.4*mix))}g.fill();
+    if(t<1)requestAnimationFrame(draw);else end();
   };
-  document.querySelectorAll('.wrsuck').forEach(x=>x.remove());document.body.append(cv);requestAnimationFrame(draw);
+  document.querySelectorAll('.wrsuck').forEach(x=>x.remove());document.body.append(cv);document.addEventListener('beforeinput',end,true);document.addEventListener('wheel',end,{capture:true,passive:true});requestAnimationFrame(draw);
 }
 /* « : 빠지는 장면의 글자가 점이 되어 왼쪽부터 기다리는 글의 제 줄(안 보이면 모래시계 단추 · 폰에서는 화면 왼쪽)로 빨려 들고, 아래 장면들은 미끄러져 올라옴 */
 function wrSuck(ids,fn){

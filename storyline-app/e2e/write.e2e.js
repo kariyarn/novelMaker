@@ -497,7 +497,7 @@ test('집필실: 쓰던 글 바로 지우기 — 첫 화면 · 원고 · 펼친 
     await on(win);await still(win);await fillUp(win);
     await win.evaluate(()=>wrGo({page:false,id:null,ep:null}));assert.equal(await del().isDisabled(),true,'빈 칸은 지울 것이 없음');
     await win.evaluate(()=>wrGo({page:false,id:wrWait().find(c=>c.text==='기다림 가').id}));await del().click();assert.equal(await n('.wrsuck'),1);assert.equal(await has('기다림 가'),false);assert.deepEqual(await texts(win),['']);
-    await win.locator('.wrta').click();await win.keyboard.type('이어서');assert.deepEqual(await texts(win),['이어서'],'도는 동안에도 씀');await gone();
+    await win.locator('.wrta').click();await win.keyboard.type('이어서');assert.deepEqual(await texts(win),['이어서'],'도는 동안에도 씀');assert.equal(await n('.wrsuck'),0,'치기 시작하면 바로 비킴');
     assert.ok(await win.evaluate(()=>S.trash.some(t=>t.data.text==='기다림 가')));
     await win.evaluate(()=>{wrOpenEp(1);wrLand(wrTas()[0],0)});await del().click();assert.deepEqual(await win.evaluate(()=>S.episodes[1].cardIds.map(i=>cardById(i).text)),['장면 둘'],'화의 장면도 묻지 않고 바로');assert.equal(await n('.wrsuck'),1);
     await undo();assert.deepEqual(await win.evaluate(()=>S.episodes[1].cardIds.map(i=>cardById(i).text)),['장면 하나','장면 둘'],'제자리로');await gone();
