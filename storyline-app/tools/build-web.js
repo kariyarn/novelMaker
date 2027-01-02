@@ -54,7 +54,7 @@ function build(){
   html=html.replace('</body>','<script src="web/storage.bundle.js"></script>\n</body>');
   fs.writeFileSync(path.join(OUT,'index.html'),html);
   // 화면 코드 · 모양 · 아이콘
-  copy('styles/fonts');fs.writeFileSync(path.join(OUT,'styles/app.css'),b.css);copy('icon.svg');copy('build/icon.png','icon.png');
+  copy('styles/fonts');copy('styles/tex');fs.writeFileSync(path.join(OUT,'styles/app.css'),b.css);copy('icon.svg');copy('build/icon.png','icon.png');
   copy('web/web.css');copy('web/icon-180.png');copy('web/icon-maskable.png');      // 웹 아이콘: tools/make-web-icons.js 로 만들어 둔 것
   fs.writeFileSync(path.join(OUT,'web/manifest.webmanifest'),JSON.stringify({
     name:'캐릭터 스토리라인',short_name:'스토리라인',start_url:'/',display:'standalone',background_color:'#f3f3f2',theme_color:'#f3f3f2',lang:'ko',

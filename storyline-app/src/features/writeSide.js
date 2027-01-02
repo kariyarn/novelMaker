@@ -1,6 +1,6 @@
 /* ============ 질감과 위젯 (집필실) ============
    질감은 색과 따로 고름 (sl-dot 의 tex · 없으면 색에 맞춤). 샌드(paper)는 모래 결을 그려 화면 전체에 얇게 덮고, 나머지는 styles/texture.css 가 판과 단추의 모양을 바꿈 */
-const TEX=[['','색에 맞게'],['none','매끈'],['paper','샌드'],['pixel','도트'],['cyber','사이버']],TEX_OF={hanji:'paper',parch:'paper',neon:'cyber'};
+const TEX=[['','색에 맞게'],['none','매끈'],['paper','샌드'],['pixel','도트'],['cyber','사이버'],['sheet','종이'],['crumple','구긴 종이'],['linen','리넨'],['leather','가죽']],TEX_OF={hanji:'paper',parch:'paper',neon:'cyber'};
 const texPick=()=>TEX.some(x=>x[0]===dotLS().tex)?dotLS().tex:'',texNow=()=>texPick()||TEX_OF[dotColor()]||'none';
 function texTile(dark){      // 되풀이해도 이어지는 모래 결 한 장 (SVG)
   const c=dark?[1,.98,.92]:[.2,.14,.06],a=dark?.44:.8;
