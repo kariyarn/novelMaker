@@ -445,7 +445,7 @@ test('집필실: 화 띠는 먼저 펼치고 연필로 열기 · 기다리는 �
     await win.getByLabel('접기',{exact:true}).click();assert.equal(await win.locator('.wrpk').count(),0);assert.equal(await win.evaluate(()=>S.episodes.findIndex(e=>e.id===wrNow().ep)),1);
     for(const k of ['dot','tide','sweep','none']){      // 그리는 중에도 새 글이 이미 칸에 있고, 끝나면 그림이 치워짐
       await win.evaluate(k=>{dotSet({swap:k});wrGo({page:false,id:null,ep:null})},k);await win.locator('.wrcard',{hasText:'기다림 가'}).click();assert.deepEqual(await texts(win),['기다림 가'],k);
-      await win.locator('.wrcard',{hasText:'기다림 나'}).click();assert.deepEqual(await texts(win),['기다림 나']);assert.equal(await win.locator('.wrswap').count(),k==='none'?0:1,k);
+      await win.locator('.wrcard',{hasText:'기다림 나'}).click();assert.deepEqual(await texts(win),['기다림 나']);assert.equal(await win.locator('.wrswap').count()>0,k!=='none',k);      // 그래픽 칩이 있으면 점 그림이 한 장 더 겹침
       if(k==='tide'){await win.keyboard.type('!');assert.equal(await win.locator('.wrswap').count(),0,'치기 시작하면 바로 비킴');await win.keyboard.press('Backspace')}
       await win.waitForFunction(()=>!document.querySelector('.wrswap'));assert.notEqual(await win.evaluate(()=>getComputedStyle(document.querySelector('.wrwin')).opacity),'0')}
     assert.deepEqual(problems,[]);
@@ -473,7 +473,7 @@ test('집필실: 기다리는 글 나눠 보기 · 순서 (모두 보기 · 원�
 });
 
 test('집필실: 새 글 · « 효과와 끄기 · « 는 장면 가운데 · 목표를 넘기면 거꾸로 차거나 원 밖으로', async()=>{
-  const {app,win,problems}=await launch(newHome());const n=s=>win.locator(s).count(),gone=()=>win.waitForFunction(()=>!document.querySelector('.wrswap,.wrsuck'));
+  const {app,win,problems}=await launch(newHome());const n=s=>win.locator(s).count().then(x=>Math.min(1,x)),gone=()=>win.waitForFunction(()=>!document.querySelector('.wrswap,.wrsuck'));
   try{
     await on(win);await still(win);await fillUp(win);
     for(const page of [false,true]){
