@@ -1,7 +1,6 @@
 /* ============ 쓰던 글이 도트로 흩어졌다가 다른 글(글 바꿀 때)이나 빈 칸(새 글)이 됨 · « 로 뺀 장면은 점이 되어 기다리는 글로 빨려 듦 ============
    앞 글과 새 글을 작은 점으로 옮겨 그 사이만 그림. 글 칸은 이미 새 글이라 그리는 중에도 바로 쓸 수 있고, 치기 시작하면 그림은 사라짐
-   집필실 설정 → 움직임: 모이기(점이 새 글 자리로 옮겨 감) · 밀물(아래에서 차올라 앞 글을 덮고 빠지면 새 글) · 훑기(왼쪽부터 지나간 자리가 새 글) · 끄기
-   첫 화면 편집창에서 글을 지우면(whirl): 도트가 차올라 창을 가득 채운 뒤, 도트판이 소용돌이로 돌돌 말리며 가운데로 사라짐 */
+   집필실 설정 → 움직임: 모이기(점이 새 글 자리로 옮겨 감) · 밀물(아래에서 차올라 앞 글을 덮고 빠지면 새 글) · 훑기(왼쪽부터 지나간 자리가 새 글) · 끄기 */
 const SWAP=[['dot','모이기'],['tide','밀물'],['sweep','훑기'],['none','끄기']];
 const SWAP_P=3;      // 점 하나의 간격
 const swapBox=()=>document.querySelector('.wrwell,.wrpaper');
@@ -20,10 +19,10 @@ function swapShot(box=swapBox(),ta=box&&box.querySelector('.wrta')){      // box
 }
 function wrSwap(fn,k){
   if(k==='none'||calmMotion()||document.hidden)return fn();
-  const a=swapShot();fn();const b=swapShot();if(a&&b&&a.W===b.W&&(k==='tide'||k==='whirl'||a.pts.length||b.pts.length))swapPlay(k,a,b);
+  const a=swapShot();fn();const b=swapShot();if(a&&b&&a.W===b.W&&(k==='tide'||a.pts.length||b.pts.length))swapPlay(k,a,b);
 }
 function swapPlay(k,a,b){
-  const box=swapBox(),win=box.querySelector('.wrwin,.wrscr'),{W,H,q,ink,acc}=b,cv=h('canvas',{class:'wrswap','aria-hidden':'true',width:W*q,height:H*q}),g=cv.getContext('2d'),T=k==='dot'?680:k==='tide'?900:k==='whirl'?1700:620,t0=performance.now();
+  const box=swapBox(),win=box.querySelector('.wrwin,.wrscr'),{W,H,q,ink,acc}=b,cv=h('canvas',{class:'wrswap','aria-hidden':'true',width:W*q,height:H*q}),g=cv.getContext('2d'),T=k==='dot'?680:k==='tide'?900:620,t0=performance.now();
   const sq=!!dotLS().sq,ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,cut=x=>Math.max(0,Math.min(1,x)),r=SWAP_P*.42;let stop=false;
   const dot=(x,y,z=r)=>{if(sq)g.rect(x-z,y-z,z*2,z*2);else{g.moveTo(x+z,y);g.arc(x,y,z,0,7)}};
   const pic=(s,x,y,w,hh)=>{if(w>0&&hh>0)g.drawImage(s.cv,x*q,y*q,w*q,hh*q,x,y,w,hh)};
@@ -36,12 +35,6 @@ function swapPlay(k,a,b){
     if(k==='dot'){
       const was=cut(1-t/.14),is=cut((t-.84)/.16);if(was){g.globalAlpha=was;pic(a,0,0,W,H)}if(is){g.globalAlpha=is;pic(b,0,0,W,H)}
       g.globalAlpha=Math.min(cut(t/.1),1-is);g.beginPath();pair.forEach(([s,e,d,w])=>{const u=ease(cut((t-.14-d)/.5)),arc=Math.sin(u*Math.PI)*w;dot(s[0]+(e[0]-s[0])*u,s[1]+(e[1]-s[1])*u+arc)});g.fill();
-    }else if(k==='whirl'){
-      const P=W*H>4e5?10:7,lv=ease(cut(t/.34)),s=cut((t-.38)/.62),far=Math.hypot(W,H)/2,line=x=>H+14-(H+28)*lv+Math.sin(x/46+t*9)*6;
-      if(!s)for(let x=0;x<W;x+=P)pic(a,x,0,Math.min(P,W-x),Math.max(0,Math.min(H,line(x))));
-      g.fillStyle=acc;g.beginPath();for(let x=P/2;x<W;x+=P)for(let y=P/2;y<H;y+=P){if(!s){if(y>line(x))dot(x,y,P*.42);continue}
-        const dx=x-mid[0],dy=y-mid[1],d=Math.hypot(dx,dy),n=d/far,left=1-Math.pow(cut(s*1.25-.25*(1-n)),2.2);if(left<=0)continue;      // 바깥 도트부터 안으로 말려 듦
-        const A=Math.atan2(dy,dx)+Math.pow(s,1.6)*(5+6*(1-n));dot(mid[0]+Math.cos(A)*d*left,mid[1]+Math.sin(A)*d*left,P*.42*(.3+.7*left))}g.fill();
     }else if(k==='tide'){
       const up=t<.5,lv=up?ease(t/.5):1-ease((t-.5)/.5),line=x=>H+14-(H+28)*lv+Math.sin(x/46+t*9)*6+Math.sin(x/19-t*13)*2.5,P=W*H>4e5?10:6;
       for(let x=0;x<W;x+=P)pic(up?a:b,x,0,Math.min(P,W-x),Math.max(0,Math.min(H,line(x))));

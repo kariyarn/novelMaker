@@ -491,16 +491,13 @@ test('집필실: 새 글 · « 효과와 끄기 · « 는 장면 가운데 · �
   }finally{await close(app)}
 });
 
-test('집필실: 첫 화면에서 쓰던 글 바로 지우기 — 소용돌이는 편집창 안에서만 · 끄기 · 되돌리기', async()=>{
-  const {app,win,problems}=await launch(newHome());const n=s=>win.locator(s).count(),gone=()=>win.waitForFunction(()=>!document.querySelector('.wrswap')),del=()=>win.locator('.wrpad .wrfoot').getByLabel('지우기'),has=t=>win.evaluate(t=>S.cards.some(c=>c.text===t),t),open=t=>win.evaluate(t=>wrGo({page:false,ep:null,id:wrWait().find(c=>c.text===t).id}),t);
+test('집필실: 첫 화면에서 쓰던 글 바로 지우기 · 되돌리기', async()=>{
+  const {app,win,problems}=await launch(newHome()),del=()=>win.locator('.wrpad .wrfoot').getByLabel('지우기'),has=()=>win.evaluate(()=>S.cards.some(c=>c.text==='기다림 가'));
   try{
     await on(win);await still(win);await fillUp(win);
     await win.evaluate(()=>wrGo({page:false,id:null,ep:null}));assert.equal(await del().isDisabled(),true,'빈 칸은 지울 것이 없음');
-    await open('기다림 가');await del().click();assert.equal(await n('.wrwell>.wrswap'),1);assert.equal(await has('기다림 가'),false);assert.deepEqual(await texts(win),['']);await gone();assert.notEqual(await win.evaluate(()=>getComputedStyle(document.querySelector('.wrwin')).opacity),'0');
-    await win.locator('#toast .tundo').click();assert.equal(await has('기다림 가'),true);
-    await open('기다림 가');await del().click();await win.locator('.wrta').click();await win.keyboard.type('이어서');assert.equal(await n('.wrswap'),0,'치기 시작하면 바로 비킴');assert.deepEqual(await texts(win),['이어서']);
-    await win.locator('.wrcard',{hasText:'기다림 나'}).hover();await win.getByLabel('‘기다림 나’ 지우기').click();assert.equal(await n('.wrswap,.wrsuck'),0,'카드를 지울 때는 없음');
-    await win.evaluate(()=>dotSet({whirl:'off'}));await open('기다림 다');await del().click();assert.equal(await n('.wrswap'),0);assert.equal(await has('기다림 다'),false);
+    await win.evaluate(()=>wrGo({page:false,ep:null,id:wrWait().find(c=>c.text==='기다림 가').id}));await del().click();assert.equal(await has(),false);assert.deepEqual(await texts(win),['']);
+    await win.locator('#toast .tundo').click();assert.equal(await has(),true);
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });

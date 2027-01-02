@@ -198,7 +198,7 @@ function wrFoot(){
   const w=wrNow(),c=w.id&&cardById(w.id),off=!c,foot=document.querySelector('.wrfoot');if(!foot)return;
   if(!w.page){
     const cs=c?[c]:[];
-    foot.replaceChildren(wrWho(cs),...wrFsBtns(),wrRO()?'':dotBtn('trash','지우기',()=>delCard(wrNow().id,f=>wrSwap(f,dotLS().whirl==='off'?'none':'whirl')),{disabled:off,class:'wrflat'}),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
+    foot.replaceChildren(wrWho(cs),...wrFsBtns(),wrRO()?'':dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off,class:'wrflat'}),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
       dotBtn('plus','새 글',()=>wrBlank(),{class:c?'ac':'',disabled:off,'data-tk':keyText('⌘Enter')}));
     return;
   }
@@ -382,7 +382,6 @@ function dotSetup(btn){
       pick('글 바꿀 때','swap',d.swap||'dot',SWAP.map(([k,n])=>[k,n])),
       pick('새 글','fresh',d.fresh||'tide',SWAP.map(([k,n])=>[k,k==='dot'?'쏟아지기':n])),
       pick('« 로 뺄 때','suck',d.suck==='off'?'off':'',[['','빨려 들기'],['off','끄기']]),
-      pick('쓰던 글 지울 때','whirl',d.whirl==='off'?'off':'',[['','소용돌이'],['off','끄기']]),
       pick('목표 채움','cheer',d.cheer==='off'?'off':'',[['','알려 주기'],['off','끄기']])],
     side:()=>[
       h('div',{class:'dsfonts in',role:'group','aria-label':'보일 위젯'},...WG.map(([k,n])=>h('button',{type:'button',class:'wrb','aria-pressed':String(wgOn(k)),onclick:()=>{use({[k]:wgOn(k)?'off':'on'});wsSide(document.querySelector('.wrv'));requestAnimationFrame(()=>{if(wgOn(k)&&!wsPlace())toast('자리가 모자라 겹쳐요 · 다른 위젯을 꺼 주세요')})}},n))),
