@@ -491,6 +491,22 @@ test('집필실: 새 글 · « 효과와 끄기 · « 는 장면 가운데 · �
   }finally{await close(app)}
 });
 
+test('집필실: 쓰던 글 바로 지우기 — 첫 화면 · 원고 · 펼친 글, 소용돌이와 끄기 · 되돌리기', async()=>{
+  const {app,win,problems}=await launch(newHome());const n=s=>win.locator(s).count(),gone=()=>win.waitForFunction(()=>!document.querySelector('.wrsuck')),del=()=>win.locator('.wrfoot').getByLabel('지우기'),undo=()=>win.locator('#toast .tundo').click(),has=t=>win.evaluate(t=>S.cards.some(c=>c.text===t),t);
+  try{
+    await on(win);await still(win);await fillUp(win);
+    await win.evaluate(()=>wrGo({page:false,id:null,ep:null}));assert.equal(await del().isDisabled(),true,'빈 칸은 지울 것이 없음');
+    await win.evaluate(()=>wrGo({page:false,id:wrWait().find(c=>c.text==='기다림 가').id}));await del().click();assert.equal(await n('.wrsuck'),1);assert.equal(await has('기다림 가'),false);assert.deepEqual(await texts(win),['']);
+    await win.locator('.wrta').click();await win.keyboard.type('이어서');assert.deepEqual(await texts(win),['이어서'],'도는 동안에도 씀');await gone();
+    assert.ok(await win.evaluate(()=>S.trash.some(t=>t.data.text==='기다림 가')));
+    await win.evaluate(()=>{wrOpenEp(1);wrLand(wrTas()[0],0)});await del().click();assert.deepEqual(await win.evaluate(()=>S.episodes[1].cardIds.map(i=>cardById(i).text)),['장면 둘'],'화의 장면도 묻지 않고 바로');assert.equal(await n('.wrsuck'),1);
+    await undo();assert.deepEqual(await win.evaluate(()=>S.episodes[1].cardIds.map(i=>cardById(i).text)),['장면 하나','장면 둘'],'제자리로');await gone();
+    await win.locator('.wrlist .wrtabs').getByLabel('기다리는 글',{exact:true}).click();await win.locator('.wrrow',{hasText:'기다림 나'}).click();await win.getByLabel('이 글 지우기').click();assert.equal(await n('.wrsuck'),1);assert.equal(await has('기다림 나'),false);await gone();
+    await win.evaluate(()=>{dotSet({whirl:'off'});wrLand(wrTas()[0],0)});await del().click();assert.equal(await n('.wrsuck'),0);
+    assert.deepEqual(problems,[]);
+  }finally{await close(app)}
+});
+
 test('집필실: 화수 양옆으로 앞 · 다음 화 · 화수를 누르면 다이얼 (끌기 · 휠 · 방향키 · 번호) · 연필을 눌러야 감', async()=>{
   const {app,win,problems}=await launch(newHome());const ep=()=>win.evaluate(()=>S.episodes.findIndex(e=>e.id===wrNow().ep)+1),at=()=>win.evaluate(()=>wdAt()+1);
   try{
@@ -541,14 +557,13 @@ test('집필실: 질감은 색에 맞추거나 따로 · 남은 글자는 음수
       for(const n of [0,1,2,3,4,5,6])day(n);r.off=!wsDays(id).length&&new Date(dotLS().due[id])>now&&/월 .*일 23:59/.test(say());dotSet({dueWk:null});return r});
     assert.deepEqual(wk,{old:true,five:true,type:'time',all:true,time:true,off:true});
     // 놀이 위젯: 처음엔 꺼져 있고, 켜면 보임 · 딱 맞추기
-    const toy=await win.evaluate(async()=>{const r={off:['cat','sheet','idea','dice','gone'].every(k=>WS.g[k].hidden)},v=document.querySelector('.wrv');['cat','sheet','idea','dice','gone'].forEach(k=>dotSet({[k]:'on'}));wsSide(v);
-      r.none=!/null|undefined/.test(['cat','sheet','idea','dice','gone'].map(k=>WS.g[k].innerText).join());WS.day=399;wsSheet();const a=WS.g.sheet.innerText;wsGoal(1);r.sheet=/2장째 · 199칸/.test(a)&&/3장째 · 0칸/.test(WS.g.sheet.innerText);
-      const n=S.cards.length;WS.g.idea.querySelector('button').click();await new Promise(r=>setTimeout(r,1500));const who=WS.idea[0];WS.g.idea.querySelector('.wrdot').click();r.idea=S.cards.length===n+1&&S.cards[0].text.startsWith(who);
+    const toy=await win.evaluate(async()=>{const r={off:['cat','sheet','dice','gone'].every(k=>WS.g[k].hidden)},v=document.querySelector('.wrv');['cat','sheet','dice','gone'].forEach(k=>dotSet({[k]:'on'}));wsSide(v);
+      r.none=!/null|undefined/.test(['cat','sheet','dice','gone'].map(k=>WS.g[k].innerText).join());WS.day=399;wsSheet();const a=WS.g.sheet.innerText;wsGoal(1);r.sheet=/2장째 · 199칸/.test(a)&&/3장째 · 0칸/.test(WS.g.sheet.innerText);
       WS.g.dice.querySelector('button').click();await new Promise(r=>setTimeout(r,900));r.dice=/된다/.test(WS.g.dice.innerText);WS.g.cat.querySelector('button').click();r.cat=/기지개|기다리는|쓰는|조는/.test(WS.g.cat.innerText);
       WS.grid=h('div',{},h('i'),h('b'));const w=WS.g.cat,W=w.offsetWidth,x=innerWidth/2+700,box=[{left:x,right:x+W,top:200,bottom:300}];      // 7px 어긋난 자리 → 줄이 맞음
       r.snap=[...wsSnap(w,'cat',x+7,306,box)].join()===[x,316].join()&&wsSnap(w,'cat',innerWidth-x-W+6,520,box)[0]===innerWidth-x-W;WS.grid=null;
-      ['cat','sheet','idea','dice','gone'].forEach(k=>dotSet({[k]:''}));wsSide(v);return r});
-    assert.deepEqual(toy,{off:true,none:true,sheet:true,idea:true,dice:true,cat:true,snap:true});
+      ['cat','sheet','dice','gone'].forEach(k=>dotSet({[k]:''}));wsSide(v);return r});
+    assert.deepEqual(toy,{off:true,none:true,sheet:true,dice:true,cat:true,snap:true});
     await win.evaluate(()=>{dotSet({due:null});wsSide(document.querySelector('.wrv'));UIP.dayGoal=99999;wrGo({page:false,id:null,ep:null})});
     await win.waitForTimeout(50);
     await win.evaluate(()=>document.querySelector('[aria-label="25분 집중하기"]').click());await win.locator('.wrta').click();await win.keyboard.type('다라');await win.evaluate(()=>renderAll());assert.match(await win.evaluate(()=>WS.g.clock.innerText),/2자/);

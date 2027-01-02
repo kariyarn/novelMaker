@@ -482,7 +482,8 @@
   .wrpaper{border-radius:28px 28px 0 0}
   .wrpage{padding:20px 24px 30vh}
   .wrpaper .wrfoot{padding:0 20px env(safe-area-inset-bottom)}
-  .wrpaper .wrfoot .wrwho{display:none}
+  .wrfoot .wrwho{display:none}
+  .wrpad .wrfoot{justify-content:flex-end}
   .dside{display:inline-flex}
   .wrside{position:fixed;left:0;right:0;bottom:0;z-index:7;max-height:74%;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;visibility:hidden;transform:translateY(102%);transition:transform .28s cubic-bezier(.32,.72,0,1),visibility .28s}
   .side .wrside{visibility:visible;transform:none}
@@ -574,9 +575,6 @@
 .wscat svg+svg{color:var(--d-or)}
 .wssheet{display:grid;width:100%;color:var(--d-or)}
 .wssheet svg+svg{color:var(--d-off)}
-.wsidea{display:grid;gap:4px;align-content:center;width:100%;min-height:112px;box-sizing:border-box;padding:12px;border-radius:16px;font-size:var(--td-sm);line-height:1.5;text-align:center;word-break:keep-all}
-.wsrow{display:flex;gap:8px;width:100%}
-.wrv .wgbox .wsrow .wrdot{flex:none;width:36px;padding:0}
 .wrv .wsdie{width:76px;height:76px;padding:14px;color:var(--d-or)}
 .wsgo{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 8px;border-radius:12px;background:none;color:var(--ink);font-size:var(--td-sm)}
 .wsgo:hover{background:var(--d-well)}

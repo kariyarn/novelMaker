@@ -196,17 +196,18 @@ function wrPutAt(i){      // 지금 쓰는 글을 i화 맨 뒤에 (화 수와 �
 /* ---------- 쓰는 동안 바뀌는 곳: 글자 수 · 나온 인물 · 단추 ---------- */
 function wrFoot(){
   const w=wrNow(),c=w.id&&cardById(w.id),off=!c,foot=document.querySelector('.wrfoot');if(!foot)return;
+  const del=wrRO()?[]:[dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off,class:'wrflat','data-td':w.ep?'주황색 줄이 있는 장면을 지워요':'이 글을 지워요'})];
   if(!w.page){
     const cs=c?[c]:[];
-    foot.replaceChildren(wrWho(cs),...wrFsBtns(),dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
+    foot.replaceChildren(wrWho(cs),...wrFsBtns(),...del,dotBtn('big','크게 쓰기',()=>morph(()=>wrGo({page:true}),()=>document.querySelector('.wrpad'),()=>document.querySelector('.wrpaper'))),wrSend('화에 놓기',{disabled:off}),
       dotBtn('plus','새 글',()=>wrBlank(),{class:c?'ac':'',disabled:off,'data-tk':keyText('⌘Enter')}));
     return;
   }
   const ep=S.episodes.find(e=>e.id===w.ep),cs=ep?ep.cardIds.map(cardById).filter(Boolean):c?[c]:[],n=wrN(cs.map(x=>x.text).join(''));
-  foot.replaceChildren(h('span',{class:'wrbar','aria-hidden':'true'},h('i',{style:`clip-path:inset(0 ${100-Math.min(100,n/(epGoal()||5000)*100)}% 0 0)`})),wrWho(cs),h('b',{class:'wrcnt'},n.toLocaleString()+'자'),...wrFsBtns());
+  foot.replaceChildren(h('span',{class:'wrbar','aria-hidden':'true'},h('i',{style:`clip-path:inset(0 ${100-Math.min(100,n/(epGoal()||5000)*100)}% 0 0)`})),wrWho(cs),h('b',{class:'wrcnt'},n.toLocaleString()+'자'),...wrFsBtns(),...del);
   const acts=document.querySelector('.wracts');
   if(acts)acts.replaceChildren(...[dotBtn('plus',ep?'새 장면':'새 글',()=>wrBlank(),{disabled:off&&!ep,'data-tk':keyText('⌘Enter')}),wrSend(ep?'다른 화로':'화에 놓기',{disabled:off,class:ep?'':'ac'}),
-    ep?dotBtn('copy','원고 복사',()=>copyEpisodeText(S.episodes.findIndex(e=>e.id===wrNow().ep))):null,dotBtn('trash','지우기',()=>delCard(wrNow().id),{disabled:off})].filter(Boolean));
+    ep?dotBtn('copy','원고 복사',()=>copyEpisodeText(S.episodes.findIndex(e=>e.id===wrNow().ep))):null].filter(Boolean));
   wrMark();wwSync();
 }
 /* 원고 화면 왼쪽 목록: 이 화의 장면 · 화에 안 놓은 글 · 화 */
@@ -382,6 +383,7 @@ function dotSetup(btn){
       pick('글 바꿀 때','swap',d.swap||'dot',SWAP.map(([k,n])=>[k,n])),
       pick('새 글','fresh',d.fresh||'tide',SWAP.map(([k,n])=>[k,k==='dot'?'쏟아지기':n])),
       pick('« 로 뺄 때','suck',d.suck==='off'?'off':'',[['','빨려 들기'],['off','끄기']]),
+      pick('지울 때','whirl',d.whirl==='off'?'off':'',[['','소용돌이'],['off','끄기']]),
       pick('목표 채움','cheer',d.cheer==='off'?'off':'',[['','알려 주기'],['off','끄기']])],
     side:()=>[
       h('div',{class:'dsfonts in',role:'group','aria-label':'보일 위젯'},...WG.map(([k,n])=>h('button',{type:'button',class:'wrb','aria-pressed':String(wgOn(k)),onclick:()=>{use({[k]:wgOn(k)?'off':'on'});wsSide(document.querySelector('.wrv'));requestAnimationFrame(()=>{if(wgOn(k)&&!wsPlace())toast('자리가 모자라 겹쳐요 · 다른 위젯을 꺼 주세요')})}},n))),
