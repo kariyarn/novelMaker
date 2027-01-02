@@ -25,7 +25,7 @@ async function deleteCardsKey(ids){      // 여러 장 고른 채 ⌘⌫: 한 �
   const full=cs.filter(c=>(c.text||'').trim()),used=cs.filter(c=>episodeOf(c.id)).length;
   if(full.length&&!await askConfirm(`고른 ${cs.length}장을 삭제할까요?${used?`\n(${used}장은 화에 사용 중이라 타임라인에서도 빠져요)`:''}\n휴지통에서 되살릴 수 있어요.`,{ok:'삭제',danger:true}))return;
   const del=new Set(cs.map(c=>c.id));
-  wrSwirl([...del],()=>act(()=>{full.forEach(c=>S.trash.push({id:uid(),type:'card',data:c,at:Date.now()}));cutCards([...del]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>!del.has(x)))}));
+  act(()=>{full.forEach(c=>S.trash.push({id:uid(),type:'card',data:c,at:Date.now()}));cutCards([...del]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>!del.has(x)))});
   if(del.has(SELCARD))SELCARD=null;msClear();toast(`${cs.length}장을 휴지통으로 보냈어요`,{undo:true});
 }
 /* 포스트잇 모양: 분류마다 따로 (전체 설정 따름 / 모양 하나 / 랜덤 — 랜덤은 카드마다 고정된 모양) */

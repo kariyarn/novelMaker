@@ -491,18 +491,16 @@ test('집필실: 새 글 · « 효과와 끄기 · « 는 장면 가운데 · �
   }finally{await close(app)}
 });
 
-test('집필실: 쓰던 글 바로 지우기 — 첫 화면 · 원고 · 펼친 글, 소용돌이와 끄기 · 되돌리기', async()=>{
-  const {app,win,problems}=await launch(newHome());const n=s=>win.locator(s).count(),gone=()=>win.waitForFunction(()=>!document.querySelector('.wrsuck')),del=()=>win.locator('.wrfoot').getByLabel('지우기'),undo=()=>win.locator('#toast .tundo').click(),has=t=>win.evaluate(t=>S.cards.some(c=>c.text===t),t);
+test('집필실: 첫 화면에서 쓰던 글 바로 지우기 — 소용돌이는 편집창 안에서만 · 끄기 · 되돌리기', async()=>{
+  const {app,win,problems}=await launch(newHome());const n=s=>win.locator(s).count(),gone=()=>win.waitForFunction(()=>!document.querySelector('.wrswap')),del=()=>win.locator('.wrpad .wrfoot').getByLabel('지우기'),has=t=>win.evaluate(t=>S.cards.some(c=>c.text===t),t),open=t=>win.evaluate(t=>wrGo({page:false,ep:null,id:wrWait().find(c=>c.text===t).id}),t);
   try{
     await on(win);await still(win);await fillUp(win);
     await win.evaluate(()=>wrGo({page:false,id:null,ep:null}));assert.equal(await del().isDisabled(),true,'빈 칸은 지울 것이 없음');
-    await win.evaluate(()=>wrGo({page:false,id:wrWait().find(c=>c.text==='기다림 가').id}));await del().click();assert.equal(await n('.wrsuck'),1);assert.equal(await has('기다림 가'),false);assert.deepEqual(await texts(win),['']);
-    await win.locator('.wrta').click();await win.keyboard.type('이어서');assert.deepEqual(await texts(win),['이어서'],'도는 동안에도 씀');assert.equal(await n('.wrsuck'),0,'치기 시작하면 바로 비킴');
-    assert.ok(await win.evaluate(()=>S.trash.some(t=>t.data.text==='기다림 가')));
-    await win.evaluate(()=>{wrOpenEp(1);wrLand(wrTas()[0],0)});await del().click();assert.deepEqual(await win.evaluate(()=>S.episodes[1].cardIds.map(i=>cardById(i).text)),['장면 둘'],'화의 장면도 묻지 않고 바로');assert.equal(await n('.wrsuck'),1);
-    await undo();assert.deepEqual(await win.evaluate(()=>S.episodes[1].cardIds.map(i=>cardById(i).text)),['장면 하나','장면 둘'],'제자리로');await gone();
-    await win.locator('.wrlist .wrtabs').getByLabel('기다리는 글',{exact:true}).click();await win.locator('.wrrow',{hasText:'기다림 나'}).click();await win.getByLabel('이 글 지우기').click();assert.equal(await n('.wrsuck'),1);assert.equal(await has('기다림 나'),false);await gone();
-    await win.evaluate(()=>{dotSet({whirl:'off'});wrLand(wrTas()[0],0)});await del().click();assert.equal(await n('.wrsuck'),0);
+    await open('기다림 가');await del().click();assert.equal(await n('.wrwell>.wrswap'),1);assert.equal(await has('기다림 가'),false);assert.deepEqual(await texts(win),['']);await gone();assert.notEqual(await win.evaluate(()=>getComputedStyle(document.querySelector('.wrwin')).opacity),'0');
+    await win.locator('#toast .tundo').click();assert.equal(await has('기다림 가'),true);
+    await open('기다림 가');await del().click();await win.locator('.wrta').click();await win.keyboard.type('이어서');assert.equal(await n('.wrswap'),0,'치기 시작하면 바로 비킴');assert.deepEqual(await texts(win),['이어서']);
+    await win.locator('.wrcard',{hasText:'기다림 나'}).hover();await win.getByLabel('‘기다림 나’ 지우기').click();assert.equal(await n('.wrswap,.wrsuck'),0,'카드를 지울 때는 없음');
+    await win.evaluate(()=>dotSet({whirl:'off'}));await open('기다림 다');await del().click();assert.equal(await n('.wrswap'),0);assert.equal(await has('기다림 다'),false);
     assert.deepEqual(problems,[]);
   }finally{await close(app)}
 });

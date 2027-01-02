@@ -38,14 +38,14 @@ function footEl(card){
   return h('div',{class:'kfoot'},...chips,more,add,nearTag(card),card.star?h('span',{class:'kstar'},'꼭 쓸 것'):null);
 }
 function refreshFoot(id){const c=cardById(id);document.querySelectorAll(`.kcard[data-id="${id}"] .kfoot`).forEach(f=>f.replaceWith(footEl(c)));document.querySelectorAll(`.kcard.board[data-id="${id}"]`).forEach(syncOne)}
-async function delCard(id){      // 집필실에서는 화에 쓴 장면도 묻지 않고 바로 (되돌리기 · 휴지통이 있음)
+async function delCard(id,fx=f=>f()){      // fx: 지우는 순간에 얹는 효과 (집필실 첫 화면의 소용돌이)
   const c=cardById(id);if(!c)return;
   const used=episodeOf(id),u=used?`${used.i+1}화에 사용 중`:'',pn=c.pin?'핀을 꽂은 중요한 카드':'';
   const why=u&&pn?`${u}이고, ${pn}예요`:(u?`${u}이에요`:`${pn}예요`);
-  if((u&&UI.mode!=='write'||pn)&&!await askConfirm(`이 카드는 ${why}.\n삭제하면 ${used?'타임라인에서도 빠지고 ':''}휴지통으로 가요. 삭제할까요?`,{ok:'삭제',danger:true}))return;
+  if((u||pn)&&!await askConfirm(`이 카드는 ${why}.\n삭제하면 ${used?'타임라인에서도 빠지고 ':''}휴지통으로 가요. 삭제할까요?`,{ok:'삭제',danger:true}))return;
   const empty=!(c.text||'').trim();      // 빈 포스트잇은 휴지통을 거치지 않고 바로 지움 (되돌리기는 돼요)
   if(!empty)feelGone(id);
-  wrSwirl([id],()=>act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});cutCards([id]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))}));
+  fx(()=>act(()=>{if(!empty)S.trash.push({id:uid(),type:'card',data:c,at:Date.now()});cutCards([id]);S.episodes.forEach(e=>e.cardIds=e.cardIds.filter(x=>x!==id))}));
   toast(empty?'빈 포스트잇을 지웠어요':'휴지통으로 보냈어요',{undo:true});
 }
 function dropIfEmpty(id){      // 글을 다 쓰고 나왔는데 비어 있으면 저장하지 않고 지움 (휴지통 · 되돌리기 기록 없이)
